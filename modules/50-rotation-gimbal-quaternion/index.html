@@ -1,0 +1,237 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>有限转动不可交换、万向节死锁与四元数双覆盖 · 理论力学 (C5 刚体力学 §5.1.2, §5.1.4, §5.8.2)</title><style>
+:root{--bg:#05070f;--panel:rgba(16,22,40,.9);--line:rgba(120,165,255,.18);--text:#dce6ff;--muted:#8d9cc4;--a:#7fe0ff;--b:#ffd27a;--good:#7fe3a0;--violet:#c7a7ff;--bad:#ff9a9a}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:radial-gradient(1000px 700px at 25% 5%,#0d1730,#04060d 60%,#02030a);color:var(--text);font-family:ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif;overflow:hidden}
+.app{display:flex;height:100vh;width:100vw}.stage{position:relative;flex:1;min-width:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.brand{position:absolute;left:24px;top:20px;pointer-events:none;max-width:min(760px,72vw)}.brand h1{font-size:18px;margin:0}.brand p{font-size:12.5px;color:var(--muted);margin:5px 0 0;line-height:1.55}.intro{color:#b9c6ea!important}
+.hud{position:absolute;left:24px;bottom:22px;display:flex;gap:18px;font-size:12.5px;color:var(--muted);pointer-events:none;flex-wrap:wrap;max-width:calc(100% - 48px)}.hud b{color:var(--a);font-variant-numeric:tabular-nums}
+.panel{width:340px;flex:none;padding:20px;overflow:auto;background:var(--panel);border-left:1px solid var(--line);backdrop-filter:blur(12px)}
+.eq{font-family:ui-monospace,monospace;font-size:12.5px;line-height:1.9;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:rgba(5,9,20,.6);color:#cfe0ff;margin-bottom:16px}
+.group{margin-bottom:15px}.row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px}.val{font-family:ui-monospace,monospace;color:var(--b);font-variant-numeric:tabular-nums}.val.good{color:var(--good)}.val.bad{color:var(--bad)}
+input[type=range]{width:100%;accent-color:var(--a)}
+.hint{color:#8290b6;font-size:11.5px;line-height:1.65;margin:6px 0 2px;padding-left:9px;border-left:2px solid rgba(120,165,255,.22)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 14px}.tabs button{margin:0;padding:8px 4px;font-size:11.5px}.tabs button.on{background:var(--a);color:#04101a;border-color:var(--a);font-weight:600}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 14px}.btns button{margin:0}.btns button.full{grid-column:1/-1}
+button{font:inherit;font-size:12.5px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:rgba(127,224,255,.12);color:var(--text);cursor:pointer}button:hover{border-color:var(--a)}button.primary{background:var(--a);color:#04101a;border-color:var(--a);font-weight:600}
+.doc{display:block;margin:14px 0 8px;padding:10px 12px;border-radius:9px;border:1px solid rgba(120,165,255,.22);background:rgba(10,16,32,.55);color:#bfefff;text-decoration:none;font-size:12.5px}
+.tag{color:#6d7ba3;font-size:10.5px;line-height:1.6;border-top:1px solid rgba(120,165,255,.14);padding-top:10px}
+#errbox{position:fixed;left:16px;bottom:16px;max-width:70vw;z-index:9999;padding:10px 12px;border-radius:8px;background:rgba(80,10,20,.95);border:1px solid #b44;color:#ffd7d7;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap}
+
+ .card-space{position:absolute;left:10px;right:10px;top:96px;bottom:88px;pointer-events:none}
+ .selftest{position:absolute;left:14px;bottom:12px;width:min(660px,calc(100% - 28px));max-height:72%;overflow:auto;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(5,8,18,.94);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.6;color:var(--muted);white-space:pre-wrap;z-index:70}.selftest.fail{border-color:rgba(255,123,123,.7);color:#ffd7d7}
+ @media(max-width:820px){.app{flex-direction:column}.panel{width:auto;height:46vh;border-left:0;border-top:1px solid var(--line)}.stage{height:54vh}.brand{left:14px;top:12px;max-width:92vw}.brand h1{font-size:15px}.brand p{font-size:11.5px}.hud{left:14px;bottom:48px;gap:12px;max-width:calc(100% - 28px)}}
+</style>
+<!-- TM-SEO:START -->
+<meta name="description" content="有限转动不可交换、万向节死锁与四元数双覆盖 · 理论力学 (C5 刚体力学 §5.1.2, §5.1.4, §5.8.2)：可拖拽交互演示、公式推导与数值自测。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#05060f">
+<link rel="canonical" href="https://wck3069.github.io/Theoretical-Mechanics/modules/50-rotation-gimbal-quaternion/index.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="理论力学：从质点到哈密顿">
+<meta property="og:title" content="有限转动不可交换、万向节死锁与四元数双覆盖 · 理论力学 (C5 刚体力学 §5.1.2, §5.1.4, §5.8.2)">
+<meta property="og:description" content="有限转动不可交换、万向节死锁与四元数双覆盖 · 理论力学 (C5 刚体力学 §5.1.2, §5.1.4, §5.8.2)：可拖拽交互演示、公式推导与数值自测。">
+<meta property="og:url" content="https://wck3069.github.io/Theoretical-Mechanics/modules/50-rotation-gimbal-quaternion/index.html">
+<meta property="og:image" content="https://wck3069.github.io/Theoretical-Mechanics/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="理论力学：从质点到哈密顿">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="有限转动不可交换、万向节死锁与四元数双覆盖 · 理论力学 (C5 刚体力学 §5.1.2, §5.1.4, §5.8.2)">
+<meta name="twitter:description" content="有限转动不可交换、万向节死锁与四元数双覆盖 · 理论力学 (C5 刚体力学 §5.1.2, §5.1.4, §5.8.2)：可拖拽交互演示、公式推导与数值自测。">
+<meta name="twitter:image" content="https://wck3069.github.io/Theoretical-Mechanics/assets/og-cover.png">
+<!-- TM-SEO:END -->
+<link rel="stylesheet" href="../../assets/tm-atelier.css">
+</head><body data-tm-mx="M50" data-tm-chap="chapter-05-rigid-body">
+<div class="app"><div class="stage"><canvas id="cv"></canvas>
+<div class="brand"><h1>有限转动不可交换、万向节死锁与四元数双覆盖</h1><p>有限转动不满足交换律；欧拉角在 θ=±90° 失去一个自由度；单位四元数以双覆盖无奇异地表示 SO(3)。</p><p class="intro">C5 刚体力学 §5.1.2 / §5.1.4 / §5.8.2 · 三种模式依次演示：两序列的测地偏差角 Δφ、ZYX 万向节锁的 det J=cos θ、S³→SO(3) 的 2π 变号与 4π 复原。</p></div>
+<div class="card-space" aria-hidden="true"></div><div class="hud"><span id="h1">–</span><span id="h2">–</span><span id="h3">–</span></div><div id="selftestPanel" class="selftest" hidden></div></div><aside class="panel">
+<div class="tabs"><button id="tab0" class="on">不可交换</button><button id="tab1">万向节死锁</button><button id="tab2">四元数双覆盖</button></div>
+<div class="eq" id="eqbox">R_AB=Rₓ(α)R_y(β) &nbsp; R_BA=R_y(β)Rₓ(α)<br>Δφ=acos[(Tr(R_AB R_BAᵀ)−1)/2]</div>
+<div id="gNC">
+<div class="group"><div class="row"><label>绕 x 轴转角 α</label><span class="val" id="alphaV">90°</span></div><input id="alpha" type="range" min="0" max="180" step="1" value="90"><div class="hint">先在物体坐标系绕 y 转 β，再绕 x 转 α；左右次序不可对调。</div></div>
+<div class="group"><div class="row"><label>绕 y 轴转角 β</label><span class="val" id="betaV">90°</span></div><input id="beta" type="range" min="0" max="180" step="1" value="90"><div class="hint">α=β=90° 时两个序列相差 120°（2π/3），不是微小量。</div></div>
+</div>
+<div id="gGL" hidden>
+<div class="group"><div class="row"><label>偏航 ψ (yaw)</label><span class="val" id="yawV">40°</span></div><input id="yaw" type="range" min="-180" max="180" step="1" value="40"></div>
+<div class="group"><div class="row"><label>俯仰 θ (pitch)</label><span class="val" id="pitchV">55°</span></div><input id="pitch" type="range" min="-90" max="90" step="1" value="55"><div class="hint">θ→90° 时横滚轴与偏航轴重合，det J=cos θ→0。</div></div>
+<div class="group"><div class="row"><label>横滚 φ (roll)</label><span class="val" id="rollV">25°</span></div><input id="roll" type="range" min="-180" max="180" step="1" value="25"></div>
+<div class="group"><div class="row"><label>雅可比 det J</label><span class="val good" id="detJV">0.574</span></div></div>
+</div>
+<div id="gQC" hidden>
+<div class="group"><div class="row"><label>自转速率 ω</label><span class="val" id="omegaV">1.60 rad/s</span></div><input id="omega" type="range" min="0.2" max="4" step="0.05" value="1.6"><div class="hint">用无奇异的指数更新 q←q⊗exp(ω_b dt/2)；按 2π / 4π 按钮看双覆盖。</div></div>
+<div class="group"><div class="row"><label>累计转角 / 带子扭转</label><span class="val" id="qcStateV">0° / 0 圈</span></div></div>
+</div>
+<div class="btns"><button id="snap90">锁到 θ=90°</button><button id="autoSweep">自动扫掠</button><button id="rot2pi" hidden>转 2π（q→−q）</button><button id="rot4pi" hidden>转 4π（q→+q）</button><button id="play">暂停/继续</button><button id="reset">重置</button></div>
+ <p class="hint">拖动滑块会暂停自动扫掠。模式 3 的带子扭转是拓扑示意：2π 时姿态复原但 q 变号、带子打结；4π 时 q 复原、带子解开。Canvas 2D 软件投影与深度排序，无外部库。</p>
+<a class="doc" href="./note.html">阅读推导与出处 →</a><div class="tag">C5 刚体力学 §5.1.2 有限转动 · §5.1.4 欧拉角与万向节锁 · §5.8.2 四元数与双覆盖</div>
+</aside></div>
+<script>
+window.addEventListener('error',function(e){var d=document.getElementById('errbox');if(!d){d=document.createElement('div');d.id='errbox';document.body.appendChild(d)}d.textContent='脚本错误：'+(e.message||e.error)+'\n'+(e.filename||'')+':'+(e.lineno||'')});
+(function(){
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),TAU=Math.PI*2,RAD=180/Math.PI;
+function el(id){return document.getElementById(id)}
+function shell(c,w,h,seed){c.clearRect(0,0,w,h);var g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#0b1226');g.addColorStop(.55,'#060a16');g.addColorStop(1,'#02030a');c.fillStyle=g;c.fillRect(0,0,w,h);var f=function(v){return v-Math.floor(v)};for(var i=0;i<90;i++){var x=f(Math.sin(i*12.9898+seed)*43758.5453)*w,y=f(Math.sin(i*78.233+seed*3)*24634.6345)*h,a=.08+f(Math.sin(i*4.17)*9157.13)*.22;c.fillStyle='rgba(207,224,255,'+a.toFixed(3)+')';c.fillRect(x,y,1.2,1.2)}c.strokeStyle='rgba(120,160,255,.055)';c.lineWidth=1;c.beginPath();for(var x2=60;x2<w;x2+=80){c.moveTo(x2,0);c.lineTo(x2,h)}for(var y2=60;y2<h;y2+=80){c.moveTo(0,y2);c.lineTo(w,y2)}c.stroke()}
+function resize(){var b=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(b.width*d);cv.height=Math.round(b.height*d);ctx.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();
+
+function eye(){return [[1,0,0],[0,1,0],[0,0,1]]}
+function mul(A,B){var C=[[0,0,0],[0,0,0],[0,0,0]],i,j,k;for(i=0;i<3;i++)for(j=0;j<3;j++){var s=0;for(k=0;k<3;k++)s+=A[i][k]*B[k][j];C[i][j]=s}return C}
+function trans(A){return [[A[0][0],A[1][0],A[2][0]],[A[0][1],A[1][1],A[2][1]],[A[0][2],A[1][2],A[2][2]]]}
+function tr(A){return A[0][0]+A[1][1]+A[2][2]}
+function det3(A){return A[0][0]*(A[1][1]*A[2][2]-A[1][2]*A[2][1])-A[0][1]*(A[1][0]*A[2][2]-A[1][2]*A[2][0])+A[0][2]*(A[1][0]*A[2][1]-A[1][1]*A[2][0])}
+function Rx(a){var c=Math.cos(a),s=Math.sin(a);return [[1,0,0],[0,c,-s],[0,s,c]]}
+function Ry(a){var c=Math.cos(a),s=Math.sin(a);return [[c,0,s],[0,1,0],[-s,0,c]]}
+function Rz(a){var c=Math.cos(a),s=Math.sin(a);return [[c,-s,0],[s,c,0],[0,0,1]]}
+function mv(M,v){return [M[0][0]*v[0]+M[0][1]*v[1]+M[0][2]*v[2],M[1][0]*v[0]+M[1][1]*v[1]+M[1][2]*v[2],M[2][0]*v[0]+M[2][1]*v[1]+M[2][2]*v[2]]}
+function froDiff(A,B){var s=0,i,j;for(i=0;i<3;i++)for(j=0;j<3;j++){var d=A[i][j]-B[i][j];s+=d*d}return Math.sqrt(s)}
+function orthoErr(M){return froDiff(mul(trans(M),M),eye())}
+function deltaPhi(A,B){var c=(tr(mul(A,trans(B)))-1)/2;if(c>1)c=1;if(c<-1)c=-1;return Math.acos(c)}
+function qmul(p,q){return [p[0]*q[0]-p[1]*q[1]-p[2]*q[2]-p[3]*q[3],p[0]*q[1]+p[1]*q[0]+p[2]*q[3]-p[3]*q[2],p[0]*q[2]-p[1]*q[3]+p[2]*q[0]+p[3]*q[1],p[0]*q[3]+p[1]*q[2]-p[2]*q[1]+p[3]*q[0]]}
+function qexp(axis,ang){var h=ang/2,s=Math.sin(h);return [Math.cos(h),axis[0]*s,axis[1]*s,axis[2]*s]}
+function qnorm(q){return Math.sqrt(q[0]*q[0]+q[1]*q[1]+q[2]*q[2]+q[3]*q[3])}
+function qneg(q){return [-q[0],-q[1],-q[2],-q[3]]}
+function qdiff(p,q){var s=0,i;for(i=0;i<4;i++){var d=p[i]-q[i];s+=d*d}return Math.sqrt(s)}
+function qToR(q){var w=q[0],x=q[1],y=q[2],z=q[3];return [[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)],[2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)],[2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]]}
+
+var AZ=-0.62,EL=0.30,ca=Math.cos(AZ),sa=Math.sin(AZ),ce=Math.cos(EL),se=Math.sin(EL);
+function proj(p,cx,cy,S){var x=ca*p[0]-sa*p[1],y=sa*p[0]+ca*p[1],z=p[2],y2=ce*y-se*z,z2=se*y+ce*z;return [cx+S*x,cy-S*y2,z2]}
+function strokeSegs(segs,cx,cy,S){var arr=[],i;for(i=0;i<segs.length;i++){var s=segs[i],a=proj(s.a,cx,cy,S),b=proj(s.b,cx,cy,S);arr.push({a:a,b:b,depth:(a[2]+b[2])/2,color:s.color,width:s.width||1.5,dash:s.dash})}arr.sort(function(u,v){return u.depth-v.depth});for(i=0;i<arr.length;i++){var q=arr[i];ctx.save();ctx.strokeStyle=q.color;ctx.lineWidth=q.width;if(q.dash)ctx.setLineDash(q.dash);ctx.beginPath();ctx.moveTo(q.a[0],q.a[1]);ctx.lineTo(q.b[0],q.b[1]);ctx.stroke();ctx.restore()}}
+function frameSegs(R,L,alpha){var cols=[[R[0][0],R[1][0],R[2][0]],[R[0][1],R[1][1],R[2][1]],[R[0][2],R[1][2],R[2][2]]],colsColor=['rgba(127,224,255,'+alpha+')','rgba(255,210,122,'+alpha+')','rgba(199,167,255,'+alpha+')'],segs=[],i;for(i=0;i<3;i++)segs.push({a:[0,0,0],b:[cols[i][0]*L,cols[i][1]*L,cols[i][2]*L],color:colsColor[i],width:2});return segs}
+var AC_PTS=[[1.25,0,0],[-0.95,0,0],[0.05,0.95,0],[0.05,-0.95,0],[-0.75,0.5,0],[-0.75,-0.5,0],[-0.82,0,0.55]];
+var AC_EDGES=[[0,1],[0,2],[0,3],[1,4],[1,5],[2,3],[4,5],[6,1],[6,4],[6,5]];
+function aircraftSegs(R,alpha){var segs=[],i,a,b;for(i=0;i<AC_EDGES.length;i++){a=AC_EDGES[i][0];b=AC_EDGES[i][1];segs.push({a:mv(R,AC_PTS[a]),b:mv(R,AC_PTS[b]),color:'rgba(220,235,255,'+alpha+')',width:1.5})}return segs}
+function circleSegs(u,v,r,n,color,width){var segs=[],i,t0,t1;for(i=0;i<n;i++){t0=i*TAU/n;t1=(i+1)*TAU/n;segs.push({a:[r*(Math.cos(t0)*u[0]+Math.sin(t0)*v[0]),r*(Math.cos(t0)*u[1]+Math.sin(t0)*v[1]),r*(Math.cos(t0)*u[2]+Math.sin(t0)*v[2])],b:[r*(Math.cos(t1)*u[0]+Math.sin(t1)*v[0]),r*(Math.cos(t1)*u[1]+Math.sin(t1)*v[1]),r*(Math.cos(t1)*u[2]+Math.sin(t1)*v[2])],color:color,width:width})}return segs}
+ function depthBands(u,v,r,color){var bands=[],i,N=112;for(i=0;i<N;i++){var a=i*TAU/N,b=(i+1)*TAU/N,p=[r*Math.cos(a)*u[0]+r*Math.sin(a)*v[0],r*Math.cos(a)*u[1]+r*Math.sin(a)*v[1],r*Math.cos(a)*u[2]+r*Math.sin(a)*v[2]],q=[r*Math.cos(b)*u[0]+r*Math.sin(b)*v[0],r*Math.cos(b)*u[1]+r*Math.sin(b)*v[1],r*Math.cos(b)*u[2]+r*Math.sin(b)*v[2]];bands.push({a:p,b:q,depth:(p[2]+q[2])/2,color:color,i:i})}bands.sort(function(a,b){return a.depth-b.depth});return bands}
+ function drawBands(bands,cx,cy,S,r,color,hot){var i,pts=[proj(bands[0].a,cx,cy,S)];for(i=1;i<bands.length;i++)pts.push(proj(bands[i].a,cx,cy,S));pts.push(proj(bands[bands.length-1].b,cx,cy,S));
+  ctx.save();ctx.shadowColor=color;ctx.shadowBlur=12;ctx.lineJoin='round';ctx.lineCap='round';for(i=0;i<bands.length;i++){var b=bands[i],a=proj(b.a,cx,cy,S),c=proj(b.b,cx,cy,S),light=.30+.70*((b.depth+r)/(2*r)),w=1.25+2.9*Math.pow(light,1.5);ctx.strokeStyle=hot?'rgba(255,'+Math.round(95+125*light)+','+Math.round(102+35*light)+','+(.62+.35*light)+')':'rgba('+Math.round(95+105*light)+','+Math.round(190+45*light)+',255,'+(.48+.46*light)+')';ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(c[0],c[1]);ctx.stroke()}linePath(pts,color,.75,.75,8);ctx.restore()}
+ function ringPoint(u,v,r,a){return [r*(Math.cos(a)*u[0]+Math.sin(a)*v[0]),r*(Math.cos(a)*u[1]+Math.sin(a)*v[1]),r*(Math.cos(a)*u[2]+Math.sin(a)*v[2])]}
+ function drawSingularityHalo(cx,cy,S,psi,lock,pulse){var a=ringPoint([Math.cos(psi),Math.sin(psi),0],[0,0,1],1.55,psi),b=ringPoint([Math.cos(psi),Math.sin(psi),0],[0,0,1],.88,psi),pa=proj(a,cx,cy,S),pb=proj(b,cx,cy,S),mx=(pa[0]+pb[0])/2,my=(pa[1]+pb[1])/2,rx=Math.max(10,Math.abs(pa[0]-pb[0])/2+8),ry=Math.max(8,Math.abs(pa[1]-pb[1])/2+8);ctx.save();ctx.translate(mx,my);ctx.rotate(Math.atan2(pa[1]-pb[1],pa[0]-pb[0]));ctx.scale(rx,ry);var g=ctx.createRadialGradient(0,0,.15,0,0,1.8);g.addColorStop(0,'rgba(255,55,70,'+(lock?.72:.12)+')');g.addColorStop(.35,'rgba(255,86,92,'+(lock?.36:.06)+')');g.addColorStop(1,'rgba(255,45,65,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,1.8+pulse*.12,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,117,124,'+(lock?.68:.14)+')';ctx.lineWidth=Math.max(.012,.026/rx);ctx.setLineDash([.12,.08]);ctx.beginPath();ctx.arc(0,0,1.35,0,TAU);ctx.stroke();ctx.restore();if(lock){ctx.save();ctx.strokeStyle='rgba(255,112,118,'+(.45+.25*Math.sin(pulse*TAU))+')';ctx.lineWidth=1.3;ctx.shadowColor='#ff4057';ctx.shadowBlur=12;ctx.setLineDash([4,5]);ctx.beginPath();ctx.moveTo(pa[0],pa[1]);ctx.lineTo(pb[0],pb[1]);ctx.stroke();ctx.restore();dot(pa,'#ff8991',4,15);dot(pb,'#ff8991',3,12)}}
+function dot3(p,cx,cy,S,color,r){var q=proj(p,cx,cy,S);ctx.fillStyle=color;ctx.beginPath();ctx.arc(q[0],q[1],r||4,0,TAU);ctx.fill()}
+ function box(x,y,w,h,title,sub){ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();var g=ctx.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,'rgba(12,22,45,.72)');g.addColorStop(.55,'rgba(5,10,24,.48)');g.addColorStop(1,'rgba(4,7,18,.66)');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);ctx.strokeStyle='rgba(127,175,255,.20)';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);ctx.fillStyle='rgba(127,224,255,.6)';ctx.fillRect(x+12,y,28,1);ctx.fillStyle='#c5d4f1';ctx.font='11.5px ui-monospace,monospace';ctx.fillText(title,x+12,y+20);if(sub){ctx.fillStyle='#8291b7';ctx.font='10.5px ui-sans-serif,system-ui,sans-serif';ctx.fillText(sub,x+12,y+36)}ctx.restore()}
+ function safeSpace(w,h){var x=10,y=Math.max(96,Math.min(122,Math.round(h*.115))),cw=Math.max(1,w-20),ch=Math.max(1,h-y-88);return {x:x,y:y,w:cw,h:ch}}
+  function worldPoly(points,color,edge,width,alpha){if(!points.length)return;ctx.save();ctx.beginPath();points.forEach(function(p,i){if(i)ctx.lineTo(p[0],p[1]);else ctx.moveTo(p[0],p[1])});ctx.closePath();ctx.fillStyle=color;ctx.fill();if(edge){ctx.shadowColor=edge;ctx.shadowBlur=8;ctx.strokeStyle=edge;ctx.lineWidth=width||1;ctx.stroke()}ctx.restore()}
+  function linePath(points,color,width,alpha,glow){ctx.save();ctx.globalAlpha=alpha===undefined?1:alpha;ctx.strokeStyle=color;ctx.lineWidth=width||1;if(glow){ctx.shadowColor=color;ctx.shadowBlur=glow}ctx.beginPath();points.forEach(function(p,i){if(i)ctx.lineTo(p[0],p[1]);else ctx.moveTo(p[0],p[1])});ctx.stroke();ctx.restore()}
+  function dot(p,color,r,glow){ctx.save();ctx.shadowColor=color;ctx.shadowBlur=glow||10;ctx.fillStyle=color;ctx.beginPath();ctx.arc(p[0],p[1],r,0,TAU);ctx.fill();ctx.restore()}
+ function axisLabel(p,label,color){ctx.save();ctx.font='600 11px ui-monospace,monospace';ctx.textBaseline='middle';ctx.shadowColor='#02050d';ctx.shadowBlur=4;ctx.fillStyle=color;ctx.fillText(label,p[0]+7,p[1]-7);ctx.restore()}
+ function ribbonMesh(angle,cx,cy,S){var rows=[],i,j,N=48,W=6,turns=(1-Math.cos(angle/2))/2,cols=[{h:190,s:88,l:68},{h:43,s:82,l:66}],A=Math.sin(AZ),C=Math.cos(AZ),E=Math.cos(EL),F=Math.sin(EL);
+  for(i=0;i<N;i++){var s=i/(N-1),z=-1.36+2.72*s,centerAngle=TAU*turns*s,half=.34*(.68+.32*Math.sin(Math.PI*s)),row=[];for(j=0;j<W;j++){var side=2*j/(W-1)-1,w=half*side,bulge=.045*(1-side*side)*Math.sin(Math.PI*s),x=w*Math.cos(centerAngle)-bulge*Math.sin(centerAngle),y=w*Math.sin(centerAngle)+bulge*Math.cos(centerAngle),zz=z,px=C*x-A*y,py=A*x+C*y,depth=F*py+E*zz,normal=[Math.cos(centerAngle)*Math.cos(centerAngle+Math.PI/2),Math.sin(centerAngle)*Math.cos(centerAngle+Math.PI/2),.28*Math.sin(Math.PI*s)],nl=Math.hypot(normal[0],normal[1],normal[2])||1,light=Math.max(0,(-.32*normal[0]+.56*normal[1]+.76*normal[2])/nl),c=cols[side<0?0:1];row.push({p:[cx+S*px,cy-S*(E*py-F*zz)],depth:depth,side:side,light:light,color:'hsla('+c.h+','+c.s+'%,'+Math.round(c.l*(.60+.50*light))+'%,0.78)',edge:side===-1?'rgba(137,239,255,.92)':(side===1?'rgba(255,218,142,.94)':'rgba(210,239,255,.34)')})}rows.push(row)}
+  var faces=[];for(i=0;i<N-1;i++)for(j=0;j<W-1;j++){var q=[rows[i][j],rows[i+1][j],rows[i+1][j+1],rows[i][j+1]];faces.push({q:q,depth:q.reduce(function(s,v){return s+v.depth},0)/4})}faces.sort(function(a,b){return a.depth-b.depth});return {faces:faces,rows:rows}}
+ function drawRibbon(angle,cx,cy,S){var mesh=ribbonMesh(angle,cx,cy,S),i,j;ctx.save();ctx.lineJoin='round';for(i=0;i<mesh.faces.length;i++){var f=mesh.faces[i];worldPoly(f.q.map(function(v){return v.p}),f.q[0].color,f.q[0].side<0?'rgba(126,232,255,.40)':'rgba(255,214,133,.38)',.55)}
+  for(i=0;i<mesh.rows.length;i++)for(j=0;j<W;j++){var v=mesh.rows[i][j];if(Math.abs(v.side)===1){dot(v.p,v.side<0?'#8bedff':'#ffda8e',1.25,7)}}ctx.restore()}
+  var AC_PTS=[[1.48,0,0],[0.12,.94,0],[-.68,.42,0],[-.82,0,0],[-.68,-.42,0],[0.12,-.94,0],[-.62,0,.58],[-.62,0,-.38]];
+ var AC_FACES=[[0,1,6],[1,2,6],[2,3,6],[3,4,6],[4,5,6],[5,0,6],[0,7,1],[1,7,2],[2,7,3],[3,7,4],[4,7,5],[5,7,0],[1,0,5],[2,1,5],[3,2,5],[4,3,5]];
+  function aircraft(R,cx,cy,S,alpha){alpha=alpha===undefined?1:alpha;var faces=[],i,j,v=[],n=[],light=[-.35,.5,.8],world=AC_PTS.map(function(p){return mv(R,p)}),projected=world.map(function(p){return proj(p,cx,cy,S)});
+  for(i=0;i<AC_FACES.length;i++){var f=AC_FACES[i],a=world[f[0]],b=world[f[1]],c=world[f[2]],u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],w=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];var nl=Math.hypot(n[0],n[1],n[2])||1;n=[n[0]/nl,n[1]/nl,n[2]/nl];var shade=Math.max(0,n[0]*light[0]+n[1]*light[1]+n[2]*light[2]),gold=f[0]===2||f[0]===3||f[0]===4;faces.push({ids:f,depth:(a[2]+b[2]+c[2])/3,shade:shade,gold:gold})}
+  faces.sort(function(a,b){return a.depth-b.depth});for(i=0;i<faces.length;i++){var q=faces[i],ids=q.ids,col=q.gold?'255,202,112':'102,222,250',a2=.19+.25*q.shade;worldPoly([projected[ids[0]],projected[ids[1]],projected[ids[2]]],'rgba('+col+','+(alpha*a2).toFixed(3)+')',q.gold?'rgba(255,215,137,'+(alpha*(.48+.24*q.shade)).toFixed(3)+')':'rgba(143,235,255,'+(alpha*(.52+.28*q.shade)).toFixed(3)+')',1)}
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=alpha*.28;for(i=0;i<AC_FACES.length;i++){var ids=AC_FACES[i];linePath(ids.map(function(k){return projected[k]}).concat([projected[ids[0]]]),'rgba(120,226,255,1)',2.7,1,7)}ctx.restore();
+  v=world.map(function(p){return mv(R,[p[0]*.45,p[1]*.06,p[2]*.035])});var body=v.map(function(p){return proj(p,cx,cy,S)}),bodyGrad=ctx.createLinearGradient(body[0][0],body[6][1],body[0][0],body[7][1]);bodyGrad.addColorStop(0,'rgba(218,245,255,'+(alpha*.72)+')');bodyGrad.addColorStop(.4,'rgba(108,189,218,'+(alpha*.50)+')');bodyGrad.addColorStop(1,'rgba(32,79,114,'+(alpha*.78)+')');worldPoly([body[0],body[1],body[2],body[3],body[4],body[5]],bodyGrad,'rgba(200,244,255,'+(alpha*.82)+')',1.1);var spine=[[-.62,0,.11],[.40,0,.075],[1.32,0,0],[-.62,0,.17]].map(function(p){return proj(mv(R,p),cx,cy,S)});linePath(spine,'rgba(255,220,146,'+(alpha*.88)+')',1.4,1,6);
+  for(i=0;i<2;i++){var eng=proj(mv(R,[-.77,i?-.21:.21,-.12]),cx,cy,S);ctx.save();ctx.shadowColor=i?'#ffd27a':'#7fe0ff';ctx.shadowBlur=12;ctx.fillStyle=i?'rgba(255,210,122,'+alpha+')':'rgba(127,224,255,'+alpha+')';ctx.beginPath();ctx.arc(eng[0],eng[1],2.2,0,TAU);ctx.fill();ctx.restore()}}
+  function referenceSphere(cx,cy,S,r,alpha){var segs=[],i,j,latN=7,lonN=12,steps=96;for(i=1;i<latN;i++){var lat=-Math.PI/2+i*Math.PI/latN;for(j=0;j<steps;j++){var a=j*TAU/steps,b=(j+1)*TAU/steps,color=j%8===0?'rgba(127,196,255,'+(alpha*1.45)+')':'rgba(127,196,255,'+alpha+')';segs.push({a:[r*Math.cos(lat)*Math.cos(a),r*Math.cos(lat)*Math.sin(a),r*Math.sin(lat)],b:[r*Math.cos(lat)*Math.cos(b),r*Math.cos(lat)*Math.sin(b),r*Math.sin(lat)],color:color,width:.75,dash:j%8===0?[2,5]:[1,7]})}}for(i=0;i<lonN;i++){var lon=i*TAU/lonN;for(j=0;j<steps;j++){var a2=-Math.PI/2+j*Math.PI/steps,b2=-Math.PI/2+(j+1)*Math.PI/steps;segs.push({a:[r*Math.cos(a2)*Math.cos(lon),r*Math.cos(a2)*Math.sin(lon),r*Math.sin(a2)],b:[r*Math.cos(b2)*Math.cos(lon),r*Math.cos(b2)*Math.sin(lon),r*Math.sin(b2)],color:'rgba(127,196,255,'+alpha+')',width:.75,dash:[1,7]})}}strokeSegs(segs,cx,cy,S)}
+  function bodyAxes(R,cx,cy,S,L,alpha){var cols=['#ff6f79','#9ee96b','#78b7ff'],p=[proj([0,0,0],cx,cy,S)],i;for(i=0;i<3;i++){var end=proj(mv(R,[i===0?L:0,i===1?L:0,i===2?L:0]),cx,cy,S);ctx.save();ctx.shadowColor=cols[i];ctx.shadowBlur=10;ctx.strokeStyle=cols[i];ctx.globalAlpha=alpha;ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);ctx.lineTo(end[0],end[1]);ctx.stroke();ctx.restore();dot(end,cols[i],2.8,9);axisLabel(end,'xyz'[i],cols[i])}dot(p[0],'#e9f4ff',2.3,7)}
+
+var mode=0,playing=true,t=0,angleAccum=0,qcur=[1,0,0,0],targetAngle=null,autoSweep=false;
+function updateUI(){el('alphaV').textContent=el('alpha').value+'°';el('betaV').textContent=el('beta').value+'°';el('yawV').textContent=el('yaw').value+'°';el('pitchV').textContent=el('pitch').value+'°';el('rollV').textContent=el('roll').value+'°';el('omegaV').textContent=Number(el('omega').value).toFixed(2)+' rad/s'}
+function setMode(m){mode=m;for(var i=0;i<3;i++)el('tab'+i).className=i===m?'on':'';el('gNC').hidden=m!==0;el('gGL').hidden=m!==1;el('gQC').hidden=m!==2;el('rot2pi').hidden=m!==2;el('rot4pi').hidden=m!==2;el('snap90').hidden=m!==1;el('autoSweep').hidden=m===2;el('eqbox').innerHTML=m===0?'R_AB=Rₓ(α)R_y(β) &nbsp; R_BA=R_y(β)Rₓ(α)<br>Δφ=acos[(Tr(R_AB R_BAᵀ)−1)/2]':(m===1?'R=R_z(ψ)R_y(θ)Rₓ(φ)<br>det J = cos θ &nbsp;（θ=90° 奇异）':'qₖ₊₁=qₖ⊗exp(ω_b dt/2)<br>R(q)=R(−q) &nbsp; 2π→−q，4π→+q');updateUI()}
+function updatePlayButton(){el('play').textContent=playing?'暂停':'继续'}
+function reset(){t=0;angleAccum=0;qcur=[1,0,0,0];targetAngle=null;playing=true;autoSweep=false;el('alpha').value=90;el('beta').value=90;el('yaw').value=40;el('pitch').value=55;el('roll').value=25;el('omega').value=1.6;updatePlayButton();updateUI()}
+
+function drawNC(w,h){var alpha=Number(el('alpha').value)/RAD,beta=Number(el('beta').value)/RAD,RAB=mul(Rx(alpha),Ry(beta)),RBA=mul(Ry(beta),Rx(alpha)),dphi=deltaPhi(RAB,RBA);
+ var sp=safeSpace(w,h),stripH=Math.max(86,Math.min(138,h*.20)),bh=sp.h-stripH-12,boxes;
+ if(w<760){boxes=[{x:sp.x,y:sp.y,w:sp.w,h:bh/2-5},{x:sp.x,y:sp.y+bh/2+10,w:sp.w,h:bh/2-5}]}else{boxes=[{x:sp.x,y:sp.y,w:(sp.w-12)/2,h:bh},{x:sp.x+(sp.w+12)/2,y:sp.y,w:(sp.w-12)/2,h:bh}]}
+ function one(bx,mid,inter,label){box(bx.x,bx.y,bx.w,bx.h,label,'虚线：第一步姿态 · 着色：最终机体 · RGB：最终机体轴');var cx=bx.x+bx.w*.5,cy=bx.y+bx.h*.52,S=Math.min(bx.w*.30,bx.h*.25);ctx.save();ctx.beginPath();ctx.rect(bx.x+1,bx.y+40,bx.w-2,bx.h-55);ctx.clip();referenceSphere(cx,cy,S,1.78,.052);var segs=frameSegs(mid,1.24,.48);for(var i=0;i<segs.length;i++)segs[i].dash=[4,5];strokeSegs(segs,cx,cy,S);aircraft(inter,cx,cy,S,.96);bodyAxes(inter,cx,cy,S,1.32,.92);ctx.restore();ctx.fillStyle='#7fbdd1';ctx.font='10.5px ui-monospace,monospace';ctx.fillText('参考经纬球 · 深度排序半透明翼面',bx.x+12,bx.y+bx.h-10)}
+ one(boxes[0],Ry(beta),RAB,'左：Rₓ(α)·R_y(β) → Ry(β) 后 Rₓ(α)');
+ one(boxes[1],Rx(alpha),RBA,'右：R_y(β)·Rₓ(α) → Rx(α) 后 R_y(β)');
+ var sy=sp.y+sp.h-stripH;box(sp.x,sy,sp.w,stripH,'测地偏差角 Δφ = acos[(Tr(R_AB R_BAᵀ)−1)/2]','α='+el('alpha').value+'°，β='+el('beta').value+'°');
+ ctx.save();ctx.beginPath();ctx.rect(sp.x+1,sy+40,sp.w-2,stripH-41);ctx.clip();
+ var gx=Math.min(w*.31,210),gy=sy+stripH*.60,gr=Math.min(stripH*.32,44);
+ ctx.strokeStyle='rgba(120,165,255,.34)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(gx,gy,gr,Math.PI,TAU);ctx.stroke();
+ for(var k=0;k<=4;k++){var aa=Math.PI+Math.PI*k/4;ctx.beginPath();ctx.moveTo(gx+Math.cos(aa)*(gr-5),gy+Math.sin(aa)*(gr-5));ctx.lineTo(gx+Math.cos(aa)*(gr+5),gy+Math.sin(aa)*(gr+5));ctx.stroke()}
+ var pa=TAU-dphi;ctx.save();ctx.shadowColor='#ffd27a';ctx.shadowBlur=12;ctx.strokeStyle='#ffd27a';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(gx,gy,gr,Math.PI,pa);ctx.stroke();ctx.restore();ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(gx+Math.cos(pa)*gr,gy+Math.sin(pa)*gr,4.5,0,TAU);ctx.fill();
+ ctx.fillStyle='#dce6ff';ctx.font='600 13px ui-monospace,monospace';ctx.fillText('Δφ = '+(dphi*RAD).toFixed(2)+'° = '+(dphi/Math.PI).toFixed(4)+'π',gx+gr+15,gy-6);
+ ctx.fillStyle='#8d9cc4';ctx.font='10.5px ui-monospace,monospace';ctx.fillText('α=β=90° → Δφ=120°；可交换时恒为 0',gx+gr+15,gy+15);
+ var ox=Math.max(gx+gr+210,w*.72),oy=gy,S2=Math.min(stripH*.25,30);
+ strokeSegs(frameSegs(RAB,1.2,.88),ox,oy,S2);strokeSegs(frameSegs(RBA,1.2,.55),ox,oy,S2);ctx.fillStyle='#8d9cc4';ctx.font='10px ui-monospace,monospace';ctx.fillText('cyan=R_AB · amber=R_BA',Math.min(ox-72,sp.x+sp.w-175),sy+stripH-8);ctx.restore();
+ el('h1').innerHTML='Δφ <b>'+(dphi*RAD).toFixed(2)+'°</b>';el('h2').innerHTML='α <b>'+el('alpha').value+'°</b> β <b>'+el('beta').value+'°</b>';el('h3').innerHTML='可交换偏差 <b>'+(dphi===0?'0':'≠0')+'</b>';
+ el('alphaV').textContent=el('alpha').value+'°';el('betaV').textContent=el('beta').value+'°'}
+
+function drawGL(w,h){var psi=Number(el('yaw').value)/RAD,theta=Number(el('pitch').value)/RAD,phi=Number(el('roll').value)/RAD;
+ var cp=Math.cos(psi),sp=Math.sin(psi),ct=Math.cos(theta),st=Math.sin(theta),cf=Math.cos(phi),sf=Math.sin(phi);
+ var X1=[cp,sp,0],Y1=[-sp,cp,0],Z=[0,0,1],Z2=[st*cp,st*sp,ct],X2=[ct*cp,ct*sp,-st];
+ var detJ=ct,lock=Math.abs(detJ)<.02;
+ var sp=safeSpace(w,h),x=sp.x,y=sp.y,bw=sp.w,bh=sp.h;box(x,y,bw,bh,'ZYX 欧拉万向节：外环 ψ / 中环 θ / 内环 φ','发光厚度随深度排序 · 红色光晕标记共享转轴与奇异区');
+ var cx=x+bw*.5,cy=y+bh*.50,S=Math.min(bw,bh)*.33;
+ ctx.save();ctx.beginPath();ctx.rect(x+1,y+42,bw-2,bh-79);ctx.clip();
+ referenceSphere(cx,cy,S,1.92,.038);
+ var gimbalBands=depthBands(X1,Z,1.55,'#7fe0ff').concat(depthBands(Y1,Z2,1.22,'#ffd27a')).concat(depthBands(X2,Z2,.88,'#c7a7ff'));
+ gimbalBands.sort(function(a,b){return a.depth-b.depth});for(var gi=0;gi<gimbalBands.length;gi++){var gb=gimbalBands[gi],ga=proj(gb.a,cx,cy,S),gc=proj(gb.b,cx,cy,S),gl=.24+.76*(gb.depth+1.55)/3.1,gcRGB=gb.color==='#7fe0ff'?'127,224,255':(gb.color==='#ffd27a'?'255,210,122':'199,167,255');ctx.save();ctx.shadowColor=gb.color;ctx.shadowBlur=9;ctx.lineCap='round';ctx.strokeStyle='rgba('+gcRGB+','+(gl*.88).toFixed(3)+')';ctx.lineWidth=(lock&&gb.color!=='#ffd27a'?2.1:1.3)+3.1*Math.pow(gl,1.6);ctx.beginPath();ctx.moveTo(ga[0],ga[1]);ctx.lineTo(gc[0],gc[1]);ctx.stroke();ctx.restore()}
+ drawSingularityHalo(cx,cy,S,psi,lock,t);
+ aircraft(mul(mul(Rz(psi),Ry(theta)),Rx(phi)),cx,cy,S*.56,.88);
+ bodyAxes(mul(mul(Rz(psi),Ry(theta)),Rx(phi)),cx,cy,S*.80,.82);
+ ctx.restore();
+ var badgeW=lock?154:112,bx=x+bw-badgeW-13,by=y+bh-58;ctx.fillStyle=lock?'rgba(97,16,31,.80)':'rgba(16,57,50,.76)';ctx.fillRect(bx,by,badgeW,32);ctx.strokeStyle=lock?'rgba(255,122,132,.68)':'rgba(127,227,160,.45)';ctx.strokeRect(bx+.5,by+.5,badgeW-1,31);ctx.fillStyle=lock?'#ff9a9a':'#7fe3a0';ctx.font='600 12px ui-monospace,monospace';ctx.fillText(lock?'! SINGULAR / 死锁':'NORMAL / 正常',bx+10,by+20);
+ ctx.fillStyle='#b9c6ea';ctx.font='11.5px ui-monospace,monospace';ctx.fillText('det J = cos θ = '+detJ.toFixed(5),x+14,y+bh-24);
+ el('h1').innerHTML='det J <b>'+detJ.toFixed(4)+'</b>';el('h2').innerHTML='θ <b>'+el('pitch').value+'°</b>';el('h3').innerHTML='状态 <b>'+(lock?'奇异':'正常')+'</b>';
+ el('yawV').textContent=el('yaw').value+'°';el('pitchV').textContent=el('pitch').value+'°';el('rollV').textContent=el('roll').value+'°';
+ el('detJV').textContent=detJ.toFixed(4);el('detJV').className=lock?'val bad':'val good'}
+
+function drawQC(w,h){var sp=safeSpace(w,h),stripH=Math.max(82,Math.min(114,h*.18)),bh=sp.h-stripH-12,boxes;
+ if(w<760){boxes=[{x:sp.x,y:sp.y,w:sp.w,h:bh/2-5},{x:sp.x,y:sp.y+bh/2+10,w:sp.w,h:bh/2-5}]}else{boxes=[{x:sp.x,y:sp.y,w:sp.w*.55-6,h:bh},{x:sp.x+sp.w*.55+6,y:sp.y,w:sp.w*.45-6,h:bh}]}
+ var turns=(1-Math.cos(angleAccum/2))/2,Rbody=Rz(angleAccum),i;
+ var bx=boxes[0];box(bx.x,bx.y,bx.w,bx.h,'S³ 指数更新 → 机体姿态 + 狄拉克带','青色 / 金色双面连续扭转 · 2π 打结，4π 解开');
+ var cx=bx.x+bx.w*.50,cy=bx.y+bx.h*.51,S=Math.min(bx.w*.34,bx.h*.33);
+ ctx.save();ctx.beginPath();ctx.rect(bx.x+1,bx.y+40,bx.w-2,bx.h-52);ctx.clip();referenceSphere(cx,cy,S,1.82,.035);strokeSegs(frameSegs(eye(),1.58,.18),cx,cy,S);drawRibbon(angleAccum,cx,cy,S);aircraft(Rbody,cx,cy,S*.53,.84);bodyAxes(Rbody,cx,cy,S*.90,.78);ctx.restore();
+ ctx.fillStyle='#8d9cc4';ctx.font='10.5px ui-monospace,monospace';ctx.fillText('R(q)=R(−q) · |q|='+qnorm(qcur).toFixed(6),bx.x+12,bx.y+bx.h-10);
+ var bx2=boxes[1];box(bx2.x,bx2.y,bx2.w,bx2.h,'S³ → SO(3) 二对一覆盖','q 与 −q 映到同一姿态 R');
+ var cx2=bx2.x+bx2.w*.5,cy2=bx2.y+bx2.h*.40,R=Math.min(bx2.w,bx2.h)*.27;
+ ctx.save();ctx.shadowColor='#78b7ff';ctx.shadowBlur=10;ctx.strokeStyle='rgba(127,183,255,.44)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(cx2,cy2,R,0,TAU);ctx.stroke();ctx.restore();
+ var aq=angleAccum/2,d1=[cx2+R*Math.cos(aq),cy2-R*Math.sin(aq)],d2=[cx2-R*Math.cos(aq),cy2+R*Math.sin(aq)];
+ dot(d1,'#7fe0ff',5,13);dot(d2,'#ffd27a',5,13);ctx.fillStyle='#dce6ff';ctx.font='600 11px ui-monospace,monospace';ctx.fillText('q',d1[0]+8,d1[1]-6);ctx.fillText('−q',d2[0]+8,d2[1]+14);
+ var sy=sp.y+sp.h-stripH;box(sp.x,sy,sp.w,stripH,'累计转角 / 姿态 / 四元数符号','2π 姿态复原但 q 变号；4π 才真正回到 +q');
+ ctx.fillStyle='#dce6ff';ctx.font='600 13px ui-monospace,monospace';ctx.fillText('θ='+(angleAccum*RAD).toFixed(1)+'°   w=cos(θ/2)='+qcur[0].toFixed(5)+'   带子='+turns.toFixed(3)+' 圈',sp.x+12,sy+stripH*.60);
+ el('h1').innerHTML='累计角 <b>'+(angleAccum*RAD).toFixed(0)+'°</b>';el('h2').innerHTML='q<sub>w</sub> <b>'+qcur[0].toFixed(4)+'</b>';el('h3').innerHTML='状态 <b>'+(qcur[0]<0?'−q':' +q')+'</b>';
+ el('omegaV').textContent=Number(el('omega').value).toFixed(2)+' rad/s';el('qcStateV').textContent=(angleAccum*RAD).toFixed(0)+'° / '+turns.toFixed(2)+' 圈'}
+
+function step(dt){t+=dt;if(mode===0&&playing&&autoSweep){el('beta').value=90+70*Math.sin(t*.7)}if(mode===1&&playing&&autoSweep){el('pitch').value=70+55*Math.sin(t*.6)}
+ if(mode===2&&playing){var d=Number(el('omega').value)*dt;if(targetAngle!==null&&angleAccum+d>=targetAngle)d=targetAngle-angleAccum;angleAccum+=d;qcur=qmul(qcur,qexp([0,0,1],d));var n=qnorm(qcur);if(Math.abs(n-1)>1e-10)qcur=[qcur[0]/n,qcur[1]/n,qcur[2]/n,qcur[3]/n];if(targetAngle!==null&&angleAccum>=targetAngle-1e-12){angleAccum=targetAngle;qcur=[Math.cos(targetAngle/2),0,0,Math.sin(targetAngle/2)];targetAngle=null;playing=false;updatePlayButton()}}}
+function draw(){var w=cv.clientWidth,h=cv.clientHeight;shell(ctx,w,h,5050);if(mode===0)drawNC(w,h);else if(mode===1)drawGL(w,h);else drawQC(w,h)}
+el('tab0').onclick=function(){setMode(0)};el('tab1').onclick=function(){setMode(1)};el('tab2').onclick=function(){setMode(2)};
+function pauseAuto(){playing=false;autoSweep=false;updatePlayButton()}
+['alpha','beta','yaw','pitch','roll'].forEach(function(id){el(id).addEventListener('input',pauseAuto)});
+el('snap90').onclick=function(){el('pitch').value=90;pauseAuto();updateUI()};
+el('autoSweep').onclick=function(){autoSweep=!autoSweep;playing=autoSweep;updatePlayButton()};
+function startRot(target){setMode(2);angleAccum=0;qcur=[1,0,0,0];targetAngle=target;playing=true;updatePlayButton()}
+el('rot2pi').onclick=function(){startRot(TAU)};el('rot4pi').onclick=function(){startRot(2*TAU)};
+el('play').onclick=function(){playing=!playing;updatePlayButton()};el('reset').onclick=function(){reset()};
+setMode(0);reset();updatePlayButton();
+var last=performance.now();function frame(now){var dt=Math.min(.05,(now-last)/1000);last=now;if(playing)step(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+
+function runSelfTest(){var lines=[],passN=0,failN=0;
+ function relLine(name,exp,act,tol){var rel=Math.abs(act-exp)/Math.max(Math.abs(exp),1e-12),ok=isFinite(rel)&&rel<=tol;lines.push((ok?'[PASS] ':'[FAIL] ')+name+' : expected='+exp.toExponential(6)+' actual='+act.toExponential(6)+' relerr='+rel.toExponential(2)+' tol='+tol);if(ok)passN++;else failN++}
+ function absLine(name,exp,act,tol,unit){var err=Math.abs(act-exp),ok=isFinite(err)&&err<=tol;lines.push((ok?'[PASS] ':'[FAIL] ')+name+' : expected='+exp.toFixed(6)+' actual='+act.toFixed(6)+' '+unit+'='+err.toExponential(2)+' tol='+tol);if(ok)passN++;else failN++}
+ var a=Math.PI/2,b=Math.PI/2,RAB=mul(Rx(a),Ry(b)),RBA=mul(Ry(b),Rx(a)),d=deltaPhi(RAB,RBA);
+ absLine('ST1 α=β=π/2：Δφ=2π/3（120°）',2*Math.PI/3,d,1e-10,'rad');
+ var mats=[Rx(.7),Ry(1.3),Rz(-.4),RAB,RBA,mul(Rz(.9),mul(Ry(.6),Rx(-.8)))],maxO=0,maxD=0;
+ for(var i=0;i<mats.length;i++){maxO=Math.max(maxO,orthoErr(mats[i]));maxD=Math.max(maxD,Math.abs(det3(mats[i])-1))}
+ absLine('ST2 旋转矩阵正交性 ||RᵀR−I||_F 最大值',0,maxO,1e-12,'abs');
+ absLine('ST3 det(R)=1 残差最大值',0,maxD,1e-12,'abs');
+ function zyxJ(theta,phi){var ct=Math.cos(theta),st=Math.sin(theta),cf=Math.cos(phi),sf=Math.sin(phi);return [[1,0,st],[0,cf,ct*sf],[0,-sf,ct*cf]]}
+ var thetas=[.3,.9,1.4,-.6],maxJ=0;for(i=0;i<thetas.length;i++)maxJ=Math.max(maxJ,Math.abs(det3(zyxJ(thetas[i],.37))-Math.cos(thetas[i])));
+ absLine('ST4 ZYX 雅可比 det J=cosθ 残差最大值',0,maxJ,1e-12,'abs');
+ absLine('ST5 θ=π/2 时 det J=0（万向节锁）',0,det3(zyxJ(Math.PI/2,.5)),1e-12,'abs');
+ var R1=mul(mul(Rz(.7),Ry(Math.PI/2)),Rx(.2)),R2=mul(mul(Rz(2.1),Ry(Math.PI/2)),Rx(1.6));
+ absLine('ST6 θ=π/2 时 R(ψ,φ) 只依赖 ψ−φ（Frobenius 差）',0,froDiff(R1,R2),1e-10,'abs');
+ function integrate(total,axis,N){var q=[1,0,0,0],dev=0,k,st=total/N;for(k=0;k<N;k++){q=qmul(q,qexp(axis,st));dev=Math.max(dev,Math.abs(qnorm(q)-1))}return {q:q,dev:dev}}
+ var g2=integrate(TAU,[0,0,1],2000),g4=integrate(2*TAU,[0,0,1],4000);
+ absLine('ST7 指数更新保持 |q|=1 最大偏差',0,g2.dev,1e-12,'abs');
+ absLine('ST8 R(−q)=R(q) 的 Frobenius 差',0,froDiff(qToR(g2.q),qToR(qneg(g2.q))),1e-12,'abs');
+ absLine('ST9 2π 旋转后 q(2π)=−q(0)',0,qdiff(g2.q,[-1,0,0,0]),1e-9,'abs');
+ absLine('ST10 2π 后姿态 R(q)=I',0,froDiff(qToR(g2.q),eye()),1e-9,'abs');
+ absLine('ST11 4π 旋转后 q(4π)=+q(0)',0,qdiff(g4.q,[1,0,0,0]),1e-9,'abs');
+ var panel=el('selftestPanel');panel.hidden=false;panel.classList.toggle('fail',failN>0);panel.textContent=lines.join('\n')+'\nSELFTEST '+passN+'/'+(passN+failN)+(failN?' \u2717':' \u2713');window.__selftest={passed:passN,failed:failN,details:lines.join('\n')}}
+ if(/[?&]selftest=1/.test(location.search)){try{runSelfTest()}catch(e){var pp=el('selftestPanel');if(pp){pp.hidden=false;pp.textContent='selftest 异常 : '+(e&&e.message)}window.__selftest={passed:0,failed:1,details:String(e&&e.message)}}}
+})();</script><script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script src="../../assets/tm-offline-kb.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body></html>
