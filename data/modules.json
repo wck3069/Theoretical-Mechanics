@@ -673,6 +673,166 @@
       "sim": "modules/40-threshold-collider/index.html",
       "note": "modules/40-threshold-collider/note.html",
       "color": "#8fe8a0"
+    },
+    {
+      "milestone": "M41",
+      "slug": "41-nonholonomic-rolling-disk",
+      "title": "非完整滚动圆盘：达朗贝尔 vs 变分约束",
+      "src": "书稿 ch03 · §3.5.2–3.5.4",
+      "tags": [
+        "非完整约束",
+        "纯滚动",
+        "达朗贝尔",
+        "Vakonomic"
+      ],
+      "summary": "比较直立薄圆盘纯滚动的达朗贝尔–拉格朗日方程与 Vakonomic 变分约束，展示圆轨迹、约束力零功与动量不守恒，以及乘子偏移导致的模型分岔。",
+      "sim": "modules/41-nonholonomic-rolling-disk/index.html",
+      "note": "modules/41-nonholonomic-rolling-disk/note.html",
+      "color": "#6fb7ff"
+    },
+    {
+      "milestone": "M42",
+      "slug": "42-second-variation-conjugate",
+      "title": "作用量二阶变分与共轭点",
+      "src": "书稿 ch02 · §2.4.2–2.4.3",
+      "tags": [
+        "二阶变分",
+        "共轭点",
+        "Jacobi方程",
+        "Morse指数"
+      ],
+      "summary": "以固定端点谐振子分解作用量二阶变分，扫描 $\\tau=\\omega T/\\pi$ 展示 Jacobi 共轭点、射击聚焦与 Morse 指数。",
+      "sim": "modules/42-second-variation-conjugate/index.html",
+      "note": "modules/42-second-variation-conjugate/note.html",
+      "color": "#e6c98c"
+    },
+    {
+      "milestone": "M43",
+      "slug": "43-action-angle-separatrix",
+      "title": "作用–角变量与单摆分离曲线",
+      "src": "书稿 ch06 · §6.7.1–6.7.2",
+      "tags": [
+        "作用–角变量",
+        "单摆",
+        "分离曲线",
+        "绝热不变量"
+      ],
+      "summary": "用 $J(E)=\\frac{1}{2\\pi}\\oint p\\,dq$ 与 $T=2\\pi\\,dJ/dE$ 展示单摆分离线两侧 $8/\\pi\\to4/\\pi$ 的作用量跳变、周期对数发散与绝热不变量。",
+      "sim": "modules/43-action-angle-separatrix/index.html",
+      "note": "modules/43-action-angle-separatrix/note.html",
+      "color": "#e7d39b"
+    },
+    {
+      "milestone": "M44",
+      "slug": "44-driven-rod-energy-budget",
+      "title": "驱动旋转杆滑块：E_L 与机械能收支",
+      "src": "书稿 ch03 · §3.4.2 例1.15",
+      "tags": [
+        "雅可比能量",
+        "约束力",
+        "电机功",
+        "机械能"
+      ],
+      "summary": "从驱动旋转杆滑块导出径向方程与雅可比能量 $E_L$，区分法向约束力零虚功与电机真实功率，核验机械能收支 $E_{\\mathrm{mech}}=E_L+m\\Omega^2r^2$。",
+      "sim": "modules/44-driven-rod-energy-budget/index.html",
+      "note": "modules/44-driven-rod-energy-budget/note.html",
+      "color": "#7fe0ff"
+    },
+    {
+      "milestone": "M45",
+      "slug": "45-symplectic-vs-volume",
+      "title": "4D 保体积非辛反例与含时正则变换",
+      "src": "书稿 ch06 · §6.5.1–6.5.2",
+      "tags": [
+        "辛结构",
+        "保体积",
+        "正则变换",
+        "阻尼振子"
+      ],
+      "summary": "在四维相空间对比辛挤压与保体积非辛映射，展示共轭投影面积、行列式和辛残差；再用含时生成函数将 Caldirola–Kanai 阻尼振子化为自治哈密顿系统，并验证闭合椭圆与解析阻尼轨道。",
+      "sim": "modules/45-symplectic-vs-volume/index.html",
+      "note": "modules/45-symplectic-vs-volume/note.html",
+      "color": "#e7d39b"
+    },
+    {
+      "milestone": "M46",
+      "slug": "46-natural-transversality",
+      "title": "自然边界条件与移动端点横截条件",
+      "src": "书稿 ch02 · §2.3.1–2.3.2",
+      "tags": [
+        "自然边界条件",
+        "横截条件",
+        "最短路径",
+        "Zermelo漂移"
+      ],
+      "summary": "研究固定左端点、右端点沿目标曲线滑动的最短路径，比较 α=0 的正交入射与 Zermelo 漂移下的非正交横截条件，并覆盖竖直自由壁的自然边界条件。",
+      "sim": "modules/46-natural-transversality/index.html",
+      "note": "modules/46-natural-transversality/note.html",
+      "color": "#e6c98c"
+    },
+    {
+      "milestone": "M47",
+      "slug": "47-hamilton-jacobi-turning",
+      "title": "哈密顿–雅可比方程、波前演化与转折点分支",
+      "src": "书稿 ch06 · §6.6.1–6.6.2",
+      "tags": [
+        "哈密顿–雅可比",
+        "转折点",
+        "波前",
+        "特征函数"
+      ],
+      "summary": "用 W+、W− 两支在转折点连续拼接一维谐振子的 HJ 完全积分，展示 S(q,t)=const 波前反射、每周期 W 的增加，以及 β=∂W±/∂E−t 在换支时严格不变。",
+      "sim": "modules/47-hamilton-jacobi-turning/index.html",
+      "note": "modules/47-hamilton-jacobi-turning/note.html",
+      "color": "#c8b4ff"
+    },
+    {
+      "milestone": "M48",
+      "slug": "48-grin-ray-bending",
+      "title": "梯度折射率 (GRIN) 光纤自聚焦与半圆弧海市蜃楼",
+      "src": "书稿 ch02 · §2.6.1",
+      "tags": [
+        "GRIN光纤",
+        "费马原理",
+        "Beltrami",
+        "海市蜃楼"
+      ],
+      "summary": "以费马原理与 Beltrami 恒等式研究梯度折射率介质中的光线，对比 sech 自聚焦、抛物线球差焦散，以及 n=y₀/y 的精确半圆弧海市蜃楼。",
+      "sim": "modules/48-grin-ray-bending/index.html",
+      "note": "modules/48-grin-ray-bending/note.html",
+      "color": "#ffd27a"
+    },
+    {
+      "milestone": "M49",
+      "slug": "49-pendulum-slack-constraint",
+      "title": "拉格朗日乘子与单边约束松弛：单摆飞跃与抛体切换",
+      "src": "书稿 ch03 · 例1.17",
+      "tags": [
+        "单边约束",
+        "拉格朗日乘子",
+        "张力",
+        "约束松弛"
+      ],
+      "summary": "用拉格朗日乘子与单边绳约束单摆划分下半圆振荡、完整圆周和松弛飞行，展示自由抛体、再张紧冲击及非弹性径向动能损失。",
+      "sim": "modules/49-pendulum-slack-constraint/index.html",
+      "note": "modules/49-pendulum-slack-constraint/note.html",
+      "color": "#6fb7ff"
+    },
+    {
+      "milestone": "M50",
+      "slug": "50-rotation-gimbal-quaternion",
+      "title": "有限转动不可交换、万向节死锁与四元数双覆盖",
+      "src": "书稿 ch05 · §5.1.2/5.1.4/5.8.2",
+      "tags": [
+        "有限转动",
+        "万向节死锁",
+        "四元数",
+        "双覆盖"
+      ],
+      "summary": "对比 Rx(α)Ry(β) 与 Ry(β)Rx(α) 的有限转动，展示 ZYX 欧拉角万向节死锁，并用单位四元数解释 SO(3) 的 2π 变号与 4π 复原双覆盖。",
+      "sim": "modules/50-rotation-gimbal-quaternion/index.html",
+      "note": "modules/50-rotation-gimbal-quaternion/note.html",
+      "color": "#d8b48a"
     }
   ]
 }
