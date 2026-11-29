@@ -1,0 +1,326 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>梯度折射率 (GRIN) 光纤自聚焦与半圆弧海市蜃楼 · 理论力学 (C2 变分法 §2.6.1 例1.10-1.11)</title><style>
+:root{--bg:#040712;--panel:rgba(9,15,31,.9);--line:rgba(110,170,255,.2);--text:#dce6ff;--muted:#8d9cc4;--a:#69dcff;--b:#ffd27a;--violet:#b49aff}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:radial-gradient(1000px 700px at 25% 5%,#0d1730,#04060d 60%,#02030a);color:var(--text);font-family:ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif;overflow:hidden}
+.app{display:flex;height:100vh;width:100vw}.stage{position:relative;flex:1;min-width:0;background:radial-gradient(ellipse at 48% 44%,rgba(24,54,96,.2),transparent 66%),linear-gradient(160deg,#070d1d,#030610 72%)}
+.optics-viewport{position:absolute;top:98px;right:26px;bottom:86px;left:26px;overflow:hidden;isolation:isolate;border:1px solid rgba(126,182,255,.24);border-radius:22px;background:#040712;box-shadow:inset 0 1px 0 rgba(226,241,255,.12),inset 0 -1px 0 rgba(70,125,205,.1),0 24px 80px rgba(0,3,12,.5),0 0 0 1px rgba(3,7,18,.55)}
+.optics-viewport::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;background:linear-gradient(132deg,rgba(226,242,255,.065),transparent 23%,transparent 70%,rgba(60,139,255,.035));box-shadow:inset 0 0 44px rgba(2,5,14,.28)}
+.optics-viewport::after{content:"";position:absolute;top:0;right:18%;bottom:0;left:18%;z-index:2;pointer-events:none;border-radius:inherit;border-top:1px solid rgba(206,232,255,.18);border-bottom:1px solid rgba(80,150,235,.08)}
+#cv{position:absolute;inset:0;display:block;width:100%;height:100%;border-radius:inherit;touch-action:none}
+.brand{position:absolute;left:24px;top:20px;pointer-events:none;max-width:min(760px,72vw)}.brand h1{font-size:19px;margin:0}.brand p{font-size:12.5px;color:var(--muted);margin:5px 0 0;line-height:1.55}
+body[data-tm-mx] .brand h1{color:#e5edff!important;text-shadow:0 2px 22px rgba(92,167,255,.22)!important}
+.intro{color:#b9c6ea!important}
+.hud{position:absolute;left:24px;bottom:22px;display:flex;gap:18px;font-size:12.5px;color:var(--muted);pointer-events:none;flex-wrap:wrap}.hud b{color:var(--a);font-variant-numeric:tabular-nums}
+body[data-tm-mx] .hud b{color:var(--a)!important}
+.panel{width:330px;flex:none;padding:20px;overflow:auto;background:var(--panel);border-left:1px solid var(--line);backdrop-filter:blur(12px)}
+.eq{font-family:ui-monospace,monospace;font-size:12.5px;line-height:1.9;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:rgba(5,9,20,.6);color:#cfe0ff;margin-bottom:16px}
+.group{margin-bottom:15px}.row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px}.val{font-family:ui-monospace,monospace;color:var(--b)}
+input[type=range]{width:100%;accent-color:var(--a)}input[type=checkbox]{accent-color:var(--a)}
+select{width:100%;font:inherit;font-size:12.5px;padding:8px;border-radius:9px;border:1px solid var(--line);background:rgba(10,16,32,.7);color:var(--text)}
+.hint{color:#8290b6;font-size:11.5px;line-height:1.65;margin:6px 0 2px;padding-left:9px;border-left:2px solid rgba(120,165,255,.22)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 14px}.btns button{margin:0}.btns button.full{grid-column:1/-1}
+button{font:inherit;font-size:12.5px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:rgba(127,224,255,.12);color:var(--text);cursor:pointer}
+button:hover{border-color:var(--a)}button.primary{background:var(--a);color:#04101a;border-color:var(--a);font-weight:600}
+.doc{display:block;margin:14px 0 8px;padding:10px 12px;border-radius:9px;border:1px solid rgba(120,165,255,.22);background:rgba(10,16,32,.55);color:#bfefff;text-decoration:none;font-size:12.5px}
+.tag{color:#6d7ba3;font-size:10.5px;line-height:1.6;border-top:1px solid rgba(120,165,255,.14);padding-top:10px}
+#errbox{position:fixed;left:16px;bottom:16px;max-width:70vw;z-index:9999;padding:10px 12px;border-radius:8px;background:rgba(80,10,20,.95);border:1px solid #b44;color:#ffd7d7;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap}
+@media(max-width:820px){.app{flex-direction:column}.panel{width:auto;height:45vh;border-left:0;border-top:1px solid var(--line)}.stage{height:55vh}.optics-viewport{top:112px;right:12px;bottom:86px;left:12px;border-radius:16px}.brand{left:14px;top:12px;max-width:92vw}.brand h1{font-size:16px}.brand p{font-size:11.5px;line-height:1.45}.brand .intro{display:none}.hud{left:14px;bottom:10px;gap:12px}}
+
+  .selftest{position:absolute;left:14px;bottom:12px;width:min(640px,calc(100% - 28px));max-height:72%;overflow:auto;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(5,8,18,.9);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.6;color:var(--muted);white-space:pre-wrap}
+</style><!-- TM-SEO:START -->
+<meta name="description" content="梯度折射率 (GRIN) 光纤自聚焦与半圆弧海市蜃楼 · 理论力学 (C2 变分法 §2.6.1 例1.10-1.11)：可拖拽交互演示、公式推导与数值自测。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#05060f">
+<link rel="canonical" href="https://wck3069.github.io/Theoretical-Mechanics/modules/48-grin-ray-bending/index.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="理论力学：从质点到哈密顿">
+<meta property="og:title" content="梯度折射率 (GRIN) 光纤自聚焦与半圆弧海市蜃楼 · 理论力学 (C2 变分法 §2.6.1 例1.10-1.11)">
+<meta property="og:description" content="梯度折射率 (GRIN) 光纤自聚焦与半圆弧海市蜃楼 · 理论力学 (C2 变分法 §2.6.1 例1.10-1.11)：可拖拽交互演示、公式推导与数值自测。">
+<meta property="og:url" content="https://wck3069.github.io/Theoretical-Mechanics/modules/48-grin-ray-bending/index.html">
+<meta property="og:image" content="https://wck3069.github.io/Theoretical-Mechanics/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="理论力学：从质点到哈密顿">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="梯度折射率 (GRIN) 光纤自聚焦与半圆弧海市蜃楼 · 理论力学 (C2 变分法 §2.6.1 例1.10-1.11)">
+<meta name="twitter:description" content="梯度折射率 (GRIN) 光纤自聚焦与半圆弧海市蜃楼 · 理论力学 (C2 变分法 §2.6.1 例1.10-1.11)：可拖拽交互演示、公式推导与数值自测。">
+<meta name="twitter:image" content="https://wck3069.github.io/Theoretical-Mechanics/assets/og-cover.png">
+<!-- TM-SEO:END -->
+<link rel="stylesheet" href="../../assets/tm-atelier.css">
+</head><body data-tm-mx="M48" data-tm-chap="chapter-02-variational">
+<div class="app"><div class="stage"><div class="optics-viewport"><canvas id="cv"></canvas></div>
+<div class="brand"><h1>梯度折射率 (GRIN) 光纤自聚焦与半圆弧海市蜃楼</h1><p>费马原理给出守恒量 C=n(y)cosθ：折射率分布决定光线是无像差自聚焦、带球差的近似聚焦，还是精确圆弧。</p><p class="intro">C2 变分法 §2.6.1 例1.10–1.11 · 切换 sech / 抛物线 / y₀/y 剖面，观察焦点、Beltrami 不变量与光子脉冲。</p></div>
+<div class="hud"><span>C=n(y)cosθ <b id="beltrami">–</b></span><span>漂移 <b id="drift">–</b></span><span>焦点 <b id="focus">–</b></span><span>剖面 <b id="hprof">–</b></span></div><div id="selftestPanel" class="selftest" hidden></div></div><aside class="panel">
+<div class="eq">δ∫ n(y)√(1+y′²) dx=0 &nbsp;|&nbsp; C=n(y)/√(1+y′²)=n(y)cosθ &nbsp;|&nbsp; y″=(1+y′²)(dn/dy)/n</div>
+<div class="group"><div class="row"><label>折射率剖面</label><span class="val" id="profileV">sech</span></div><select id="profile"><option value="sech">理想 sech：n=n₀sech(αy)</option><option value="parabolic">抛物线：n=n₀(1−½α²y²)</option><option value="mirage">海市蜃楼：n=y₀/y</option></select><div class="hint">sech 对任意发射角精确无像差；抛物线仅有小角度近似；y₀/y 的光线是精确半圆。</div></div>
+<div class="group"><div class="row"><label>最大发射角 θ₀</label><span class="val" id="thetaV">30°</span></div><input id="theta" type="range" min="5" max="45" step="1" value="30"><div class="hint">光线扇在 −θ₀…+θ₀ 之间均匀分布（海市蜃楼为 0…θ₀ 的上仰角）。</div></div>
+<div class="group"><div class="row"><label>梯度 α</label><span class="val" id="alphaV">0.80</span></div><input id="alpha" type="range" min="0.2" max="1.2" step="0.05" value="0.8"><div class="hint">自聚焦周期 2π/α；在海市蜃楼分支中 α 不参与（n=y₀/y）。</div></div>
+<div class="group"><div class="row"><label>光线条数</label><span class="val" id="raysV">9</span></div><input id="rays" type="range" min="3" max="17" step="2" value="9"></div>
+<div class="btns"><button class="primary" id="play">暂停/继续</button><button id="reset">重置</button><button class="full" id="p1">预设 1：理想 sech 无像差</button><button class="full" id="p2">预设 2：抛物线球差焦散</button><button class="full" id="p3">预设 3：半圆弧海市蜃楼</button></div>
+<p class="hint">口径：光纤从 (0,0) 出发、Beltrami 常数 C=cosθ（取 n₀=1）；海市蜃楼从 (0,y₀) 上仰发射、圆心落在地面 y=0。光子脉冲沿各光线循环运动。</p><a class="doc" href="./note.html">📄 阅读推导与出处 →</a><div class="tag">变分法 · 费马原理 · Beltrami 恒等式 · RK4 · 对应书稿：C2 §2.6.1 例1.10–1.11</div>
+</aside></div>
+<script>
+window.addEventListener('error',function(e){var d=document.getElementById('errbox');if(!d){d=document.createElement('div');d.id='errbox';document.body.appendChild(d)}d.textContent='脚本错误：'+(e.message||e.error)+'\n'+(e.filename||'')+':'+(e.lineno||'')});
+(function(){
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function shell(c,w,h,seed){c.clearRect(0,0,w,h);var g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#081126');g.addColorStop(.55,'#050a17');g.addColorStop(1,'#02040c');c.fillStyle=g;c.fillRect(0,0,w,h);var f=function(v){return v-Math.floor(v)};for(var i=0;i<90;i++){var x=f(Math.sin(i*12.9898+seed)*43758.5453)*w,y=f(Math.sin(i*78.233+seed*3)*24634.6345)*h,a=.06+f(Math.sin(i*4.17)*9157.13)*.2;c.fillStyle='rgba(207,224,255,'+a.toFixed(3)+')';c.fillRect(x,y,1.1,1.1)}c.strokeStyle='rgba(105,160,240,.045)';c.lineWidth=1;c.beginPath();for(var x2=60;x2<w;x2+=80){c.moveTo(x2,0);c.lineTo(x2,h)}for(var y2=60;y2<h;y2+=80){c.moveTo(0,y2);c.lineTo(w,y2)}c.stroke()}
+function resize(){var b=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(b.width*d);cv.height=Math.round(b.height*d);ctx.setTransform(d,0,0,d,0,0);if(typeof proj!=='undefined'&&proj)setProjection()}
+addEventListener('resize',resize);
+
+var N0=1,Y0=1,thetaMax=30*Math.PI/180;
+var proj=null,raysData=[],playing=true,t=0,last=performance.now();
+function rad(d){return d*Math.PI/180}
+function nFiber(y,a,kind){return kind==='sech'?1/Math.cosh(a*y):1-0.5*a*a*y*y}
+function dlnn(y,a,kind){return kind==='sech'?-a*Math.tanh(a*y):-a*a*y/(1-0.5*a*a*y*y)}
+function rk4X(y,yp,h,a,kind){
+  function f(yy,v){return [v,(1+v*v)*dlnn(yy,a,kind)]}
+  var k1=f(y,yp),k2=f(y+h*k1[0]/2,yp+h*k1[1]/2),k3=f(y+h*k2[0]/2,yp+h*k2[1]/2),k4=f(y+h*k3[0],yp+h*k3[1]);
+  return [y+h*(k1[0]+2*k2[0]+2*k3[0]+k4[0])/6,yp+h*(k1[1]+2*k2[1]+2*k3[1]+k4[1])/6]
+}
+function traceX(kind,a,theta,xend,N){
+  var y=0,yp=Math.tan(theta),h=xend/N,C=nFiber(0,a,kind)/Math.sqrt(1+yp*yp);
+  var pts=[{x:0,y:0}],drift=0,prev=0,focus=null;
+  for(var i=1;i<=N;i++){
+    var r=rk4X(y,yp,h,a,kind);y=r[0];yp=r[1];
+    var nn=nFiber(y,a,kind),B=nn/Math.sqrt(1+yp*yp);
+    if(Math.abs(B-C)>drift)drift=Math.abs(B-C);
+    pts.push({x:i*h,y:y});
+    if(focus===null&&prev*y<0&&nn>0)focus=(i-1)*h+h*prev/(prev-y);
+    prev=y;
+    if(nn<=1e-6)break
+  }
+  return {pts:pts,C:C,drift:drift,focus:focus,yend:y}
+}
+function arcDeriv(x,y,th){return [Math.cos(th),Math.sin(th),-Math.cos(th)/y]}
+function rk4Arc(x,y,th,h){
+  var k1=arcDeriv(x,y,th),k2=arcDeriv(x+h*k1[0]/2,y+h*k1[1]/2,th+h*k1[2]/2),k3=arcDeriv(x+h*k2[0]/2,y+h*k2[1]/2,th+h*k2[2]/2),k4=arcDeriv(x+h*k3[0],y+h*k3[1],th+h*k3[2]);
+  return [x+h*(k1[0]+2*k2[0]+2*k3[0]+k4[0])/6,y+h*(k1[1]+2*k2[1]+2*k3[1]+k4[1])/6,th+h*(k1[2]+2*k2[2]+2*k3[2]+k4[2])/6]
+}
+function traceArc(theta,sMax,N){
+  var x=0,y=Y0,th=theta,h=sMax/N,C=Math.cos(theta);
+  var xc=Y0*Math.tan(theta),R=Y0/Math.cos(theta);
+  var pts=[{x:0,y:Y0}],drift=0,res=0;
+  for(var i=1;i<=N;i++){
+    var r=rk4Arc(x,y,th,h);x=r[0];y=r[1];th=r[2];
+    var B=(Y0/y)*Math.cos(th);
+    if(Math.abs(B-C)>drift)drift=Math.abs(B-C);
+    var rr=Math.abs((x-xc)*(x-xc)+y*y-R*R);if(rr>res)res=rr;
+    pts.push({x:x,y:y});
+    if(y<0.02*Y0)break
+  }
+  return {pts:pts,C:C,drift:drift,res:res,xc:xc,R:R}
+}
+function setProjection(){
+  var w=cv.clientWidth,h=cv.clientHeight,padL=w<560?72:94,padR=w<560?18:30,padT=54,padB=34,kind=document.getElementById('profile').value,a=Number(document.getElementById('alpha').value);
+  var xEnd,yMin,yMax;
+  if(kind==='mirage'){
+    xEnd=Y0*(Math.tan(thetaMax)+1/Math.cos(thetaMax))*1.08;yMin=0;yMax=Y0/Math.cos(thetaMax)*1.12
+  }else{
+    xEnd=2*Math.PI/a*1.06;yMax=Math.max(0.4,1.15*Math.asinh(Math.tan(thetaMax))/a);yMin=-yMax
+  }
+  proj={xMin:0,xMax:xEnd,yMin:yMin,yMax:yMax,padL:padL,padR:padR,padT:padT,padB:padB,w:w,h:h};
+  proj.fx=function(x){return padL+(x-proj.xMin)/(proj.xMax-proj.xMin)*(w-padL-padR)};
+  proj.fy=function(y){return padT+(proj.yMax-y)/(proj.yMax-proj.yMin)*(h-padT-padB)}
+}
+function rebuild(){
+  var kind=document.getElementById('profile').value,a=Number(document.getElementById('alpha').value),nr=Number(document.getElementById('rays').value),thDeg=Number(document.getElementById('theta').value);
+  thetaMax=rad(thDeg);setProjection();raysData=[];
+  var i,f,th,tr;
+  for(i=0;i<nr;i++){
+    if(kind==='mirage'){
+      f=nr===1?1:i/(nr-1);th=thetaMax*(0.04+0.96*f);tr=traceArc(th,7.5,1600);
+      raysData.push({pts:tr.pts,C:tr.C,drift:tr.drift,circle:tr.res,kind:'arc',theta:th,xc:tr.xc,R:tr.R})
+    }else{
+      f=nr===1?0.5:i/(nr-1);th=(-1+2*f)*thetaMax;tr=traceX(kind,a,th,proj.xMax,900);
+      raysData.push({pts:tr.pts,C:tr.C,drift:tr.drift,focus:tr.focus,kind:'x',theta:th,yend:tr.yend})
+    }
+  }
+  var maxDrift=0;for(i=0;i<raysData.length;i++)maxDrift=Math.max(maxDrift,raysData[i].drift);
+  document.getElementById('profileV').textContent=kind==='mirage'?'y₀/y':kind;
+  document.getElementById('thetaV').textContent=thDeg+'°';
+  document.getElementById('alphaV').textContent=a.toFixed(2);
+  document.getElementById('raysV').textContent=String(nr);
+  document.getElementById('beltrami').textContent=raysData[0].C.toFixed(6);
+  document.getElementById('drift').textContent=maxDrift.toExponential(1);
+  var edge=raysData[raysData.length-1];
+  if(kind==='mirage'){
+    document.getElementById('focus').textContent='落地 x='+(edge.xc+edge.R).toFixed(2)+' / R='+edge.R.toFixed(2)
+  }else{
+    document.getElementById('focus').textContent='π/α='+(Math.PI/a).toFixed(2)+(edge.focus!==null?' / 外缘焦点='+edge.focus.toFixed(2):'')
+  }
+  document.getElementById('hprof').textContent=kind==='mirage'?'圆弧':(kind==='sech'?'无像差':'有球差')
+}
+function mixColor(c1,c2,t){return [c1[0]+(c2[0]-c1[0])*t,c1[1]+(c2[1]-c1[1])*t,c1[2]+(c2[2]-c1[2])*t]}
+function rgba(c,a){return 'rgba('+Math.round(c[0])+','+Math.round(c[1])+','+Math.round(c[2])+','+a+')'}
+function mediumQ(y,kind,a){if(kind==='mirage')return Math.min(1,0.3/Math.max(y,0.03));return Math.max(0,Math.min(1,nFiber(y,a,kind)))}
+function mediumColor(q){
+  var c,a;
+  if(q<0.48){c=mixColor([4,7,18],[7,20,39],q/0.48);a=0.9-0.06*q/0.48}
+  else if(q<0.82){c=mixColor([7,20,39],[12,42,77],(q-0.48)/0.34);a=0.84-0.14*(q-0.48)/0.34}
+  else{c=mixColor([12,42,77],[56,165,255],(q-0.82)/0.18);a=0.7-0.48*(q-0.82)/0.18}
+  return rgba(c,a.toFixed(3))
+}
+function drawMedium(w,h){
+  var kind=document.getElementById('profile').value,a=Number(document.getElementById('alpha').value);
+  var g=ctx.createLinearGradient(0,0,0,h),steps=64,i,t,y,q;
+  for(i=0;i<=steps;i++){
+    t=i/steps;y=proj.yMax-t*(proj.yMax-proj.yMin);q=mediumQ(y,kind,a);g.addColorStop(t,mediumColor(q))
+  }
+  ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  var axial=ctx.createLinearGradient(proj.padL,0,w-proj.padR,0);
+  axial.addColorStop(0,'rgba(56,165,255,0)');axial.addColorStop(.5,'rgba(56,165,255,0.055)');axial.addColorStop(1,'rgba(56,165,255,0)');
+  ctx.fillStyle=axial;ctx.fillRect(proj.padL,proj.padT,w-proj.padL-proj.padR,h-proj.padT-proj.padB);
+  ctx.fillStyle='rgba(158,192,235,.62)';ctx.font='10px ui-monospace,monospace';
+  ctx.fillText(w<560?'OPTICAL MEDIUM · n(y)':'DEEP-COSMOS OPTICAL MEDIUM',16,21);
+  ctx.textAlign='right';ctx.fillStyle='rgba(125,163,211,.56)';ctx.fillText(w<560?'LOW → HIGH':'低 n · 深靛  →  高 n · 蓝宝石',w-16,21);ctx.textAlign='left'
+}
+function drawProfile(w,h){
+  var kind=document.getElementById('profile').value,a=Number(document.getElementById('alpha').value),compact=w<560;
+  var gx=compact?17:20,gw=compact?20:24,top=proj.padT+8,bottom=h-proj.padB-8,steps=56,i,t,y,q,px,py;
+  ctx.save();
+  ctx.fillStyle='rgba(3,7,18,.48)';ctx.fillRect(gx-5,top-5,gw+10,bottom-top+10);
+  ctx.strokeStyle='rgba(122,176,240,.16)';ctx.lineWidth=1;ctx.strokeRect(gx-5.5,top-5.5,gw+11,bottom-top+11);
+  var fill=ctx.createLinearGradient(gx,0,gx+gw,0);fill.addColorStop(0,'rgba(56,165,255,0.02)');fill.addColorStop(1,'rgba(56,165,255,0.16)');
+  ctx.beginPath();ctx.moveTo(gx,bottom);
+  for(i=0;i<=steps;i++){t=i/steps;y=proj.yMin+t*(proj.yMax-proj.yMin);q=mediumQ(y,kind,a);ctx.lineTo(gx+q*gw,bottom-t*(bottom-top))}
+  ctx.lineTo(gx,top);ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+  ctx.strokeStyle='rgba(105,220,255,.28)';ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(gx,top);ctx.lineTo(gx,bottom);ctx.stroke();ctx.setLineDash([]);
+  ctx.beginPath();
+  for(i=0;i<=steps;i++){t=i/steps;y=proj.yMin+t*(proj.yMax-proj.yMin);q=mediumQ(y,kind,a);px=gx+q*gw;py=bottom-t*(bottom-top);if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)}
+  ctx.strokeStyle='rgba(116,225,255,.9)';ctx.lineWidth=1.35;ctx.shadowColor='rgba(56,165,255,.8)';ctx.shadowBlur=8;ctx.stroke();ctx.shadowBlur=0;
+  ctx.strokeStyle='rgba(150,197,242,.32)';ctx.lineWidth=1;
+  for(i=0;i<3;i++){py=top+(bottom-top)*i/2;ctx.beginPath();ctx.moveTo(gx-3,py);ctx.lineTo(gx+3,py);ctx.stroke()}
+  ctx.fillStyle='rgba(160,199,239,.72)';ctx.font='9px ui-monospace,monospace';ctx.fillText('n(y)',gx-2,top-11);
+  ctx.fillStyle='rgba(117,222,255,.9)';ctx.beginPath();ctx.arc(gx+gw,kind==='mirage'?bottom:proj.fy(0),2.2,0,Math.PI*2);ctx.fill();
+  if(!compact){ctx.fillStyle='rgba(137,178,222,.62)';ctx.font='9px ui-monospace,monospace';ctx.fillText('n₀',gx+gw+6,(kind==='mirage'?bottom:proj.fy(0))+3)}
+  ctx.restore()
+}
+function drawMarkers(w,h){
+  var kind=document.getElementById('profile').value,a=Number(document.getElementById('alpha').value);
+  ctx.save();ctx.setLineDash([5,5]);ctx.lineWidth=1;
+  if(kind==='mirage'){
+    var gy=proj.fy(0);
+    ctx.strokeStyle='rgba(255,210,122,.55)';ctx.beginPath();ctx.moveTo(proj.padL,gy);ctx.lineTo(w-proj.padR,gy);ctx.stroke();
+    ctx.setLineDash([]);ctx.fillStyle='#ffd27a';ctx.font='11px ui-monospace,monospace';ctx.fillText('地面 y=0（n→∞）',proj.padL+6,gy-6);
+    var tr=raysData[raysData.length-1],last=tr.pts[tr.pts.length-1];
+    ctx.strokeStyle='rgba(127,224,255,.45)';ctx.beginPath();ctx.arc(proj.fx(tr.xc),gy,5,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#7fe0ff';ctx.fillText('圆心 xc='+tr.xc.toFixed(2)+', R='+tr.R.toFixed(2),w-proj.padR-190,gy-8);
+    ctx.fillStyle='#ffd27a';ctx.fillRect(proj.fx(last.x)-2,proj.fy(last.y)-2,4,4)
+  }else{
+    var y0=proj.fy(0);ctx.strokeStyle='rgba(150,180,240,.35)';ctx.beginPath();ctx.moveTo(proj.padL,y0);ctx.lineTo(w-proj.padR,y0);ctx.stroke();
+    var xs=[Math.PI/a,2*Math.PI/a],labels=['x=π/α','x=2π/α'];
+    for(var i=0;i<2;i++){
+      var sx=proj.fx(xs[i]);ctx.strokeStyle='rgba(127,224,255,.6)';ctx.beginPath();ctx.moveTo(sx,proj.padT);ctx.lineTo(sx,h-proj.padB);ctx.stroke();
+      ctx.setLineDash([]);ctx.fillStyle='rgba(127,224,255,.82)';
+      ctx.font='11px ui-monospace,monospace';ctx.fillText(labels[i],sx+6,proj.padT+22);ctx.setLineDash([5,5]);
+    }
+    if(kind==='parabolic'&&raysData.length&&raysData[raysData.length-1].focus!==null){
+      var fx=proj.fx(raysData[raysData.length-1].focus);ctx.strokeStyle='rgba(255,210,122,.7)';ctx.beginPath();ctx.moveTo(fx,proj.padT+24);ctx.lineTo(fx,h-proj.padB);ctx.stroke();
+      ctx.setLineDash([]);ctx.fillStyle='#ffd27a';ctx.fillText('球差焦点',fx+5,proj.padT+66)
+    }
+  }
+  ctx.restore()
+}
+function drawRays(w,h){
+  var i,j,p,pts;
+  for(i=0;i<raysData.length;i++){
+    var rd=raysData[i],frac=raysData.length>1?i/(raysData.length-1):0.5;
+    var hue=196+70*frac;
+    ctx.strokeStyle='hsla('+hue.toFixed(0)+',92%,72%,0.78)';ctx.lineWidth=1.5;ctx.beginPath();
+    pts=rd.pts;
+    for(j=0;j<pts.length;j++){
+      var sx=proj.fx(pts[j].x),sy=proj.fy(pts[j].y);
+      if(j===0)ctx.moveTo(sx,sy);else ctx.lineTo(sx,sy)
+    }
+    ctx.stroke();
+    var ph=((t*0.16+i*0.137)%1+1)%1;
+    p=pts[Math.min(pts.length-1,Math.floor(ph*(pts.length-1)))];
+    ctx.save();ctx.shadowColor='hsla('+hue.toFixed(0)+',100%,75%,1)';ctx.shadowBlur=12;
+    ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(proj.fx(p.x),proj.fy(p.y),3,0,Math.PI*2);ctx.fill();ctx.restore()
+  }
+  var src=raysData.length?raysData[0].pts[0]:{x:0,y:0};
+  ctx.save();ctx.shadowColor='#7fe0ff';ctx.shadowBlur=14;ctx.fillStyle='#7fe0ff';
+  ctx.beginPath();ctx.arc(proj.fx(src.x),proj.fy(src.y),5,0,Math.PI*2);ctx.fill();ctx.restore();
+  ctx.fillStyle='#b9c6ea';ctx.font='11px ui-monospace,monospace';ctx.fillText('发射点',proj.fx(src.x)+9,proj.fy(src.y)-8)
+}
+function draw(){
+  var w=cv.clientWidth,h=cv.clientHeight;if(!proj)setProjection();
+  shell(ctx,w,h,1041);drawMedium(w,h);drawMarkers(w,h);drawRays(w,h)
+}
+function frame(now){var dt=Math.min(.05,(now-last)/1000);last=now;if(playing)t+=dt;draw();requestAnimationFrame(frame)}
+resize();rebuild();requestAnimationFrame(frame);
+['profile','theta','alpha','rays'].forEach(function(id){var el=document.getElementById(id);el.addEventListener('input',rebuild);el.addEventListener('change',rebuild)});
+document.getElementById('play').onclick=function(){playing=!playing};
+document.getElementById('reset').onclick=function(){t=0};
+function preset(kind,th,a,nr){document.getElementById('profile').value=kind;document.getElementById('theta').value=th;document.getElementById('alpha').value=a;document.getElementById('rays').value=nr;rebuild()}
+document.getElementById('p1').onclick=function(){preset('sech',35,0.8,9)};
+document.getElementById('p2').onclick=function(){preset('parabolic',40,0.8,11)};
+document.getElementById('p3').onclick=function(){preset('mirage',35,0.8,9)};
+
+  /* ---------------- 自检（?selftest=1） ---------------- */
+  function runSelfTest(){
+    var lines=[],passN=0,failN=0;
+    function relLine(name,exp,act,tol){
+      var rel=Math.abs(act-exp)/Math.max(Math.abs(exp),1e-12),ok=isFinite(rel)&&rel<=tol;
+      lines.push((ok?'[PASS] ':'[FAIL] ')+name+' : expected='+exp.toExponential(6)+' actual='+act.toExponential(6)+' relerr='+rel.toExponential(2)+' tol='+tol);
+      if(ok)passN++;else failN++
+    }
+    function absLine(name,exp,act,tol,unit){
+      var err=Math.abs(act-exp),ok=isFinite(err)&&err<=tol;
+      lines.push((ok?'[PASS] ':'[FAIL] ')+name+' : expected='+exp.toFixed(6)+' actual='+act.toFixed(6)+' '+unit+'='+err.toExponential(2)+' tol='+tol);
+      if(ok)passN++;else failN++
+    }
+    function condLine(name,ok,detail){
+      lines.push((ok?'[PASS] ':'[FAIL] ')+name+(detail?' : '+detail:''));
+      if(ok)passN++;else failN++
+    }
+    var A=0.8,ideal=Math.PI/A;
+    var ts=traceX('sech',A,rad(25),ideal,2000);
+    var tp=traceX('parabolic',A,rad(25),ideal,2000);
+    var tm=traceArc(rad(25),7.5,4000);
+    absLine('ST1 sech RK4 Beltrami 漂移 |n/√(1+y′²)−C|',0,ts.drift,1e-8,'abs');
+    absLine('ST2 parabolic RK4 Beltrami 漂移',0,tp.drift,1e-8,'abs');
+    absLine('ST3 mirage RK4 Beltrami 漂移 |n cosθ−C|',0,tm.drift,1e-8,'abs');
+    absLine('ST4 sech 25° 在 x=π/α 的残余 y',0,ts.yend,1e-6,'abs');
+    absLine('ST5 sech 25° 在 x=2π/α 的残余 y',0,traceX('sech',A,rad(25),2*ideal,4000).yend,1e-6,'abs');
+    [5,15].forEach(function(d){
+      absLine('ST6 sech '+d+'° 在 x=π/α 的残余 y',0,traceX('sech',A,rad(d),ideal,2000).yend,1e-6,'abs');
+      absLine('ST7 sech '+d+'° 在 x=2π/α 的残余 y',0,traceX('sech',A,rad(d),2*ideal,4000).yend,1e-6,'abs')
+    });
+    var worst=0;
+    [0.2,0.8,1.2].forEach(function(aa){[5,15,25].forEach(function(dd){
+      worst=Math.max(worst,Math.abs(traceX('sech',aa,rad(dd),Math.PI/aa,2000).yend));
+      worst=Math.max(worst,Math.abs(traceX('sech',aa,rad(dd),2*Math.PI/aa,4000).yend))
+    })});
+    absLine('ST8 sech 多 α/多角度复焦最坏残余',0,worst,1e-6,'abs');
+    var tsFocus=traceX('sech',A,rad(25),ideal*1.02,2040);
+    relLine('ST9 sech 25° 首次过轴焦点 = π/α',ideal,tsFocus.focus,1e-5);
+    condLine('ST10 parabolic 25° 在 x=π/α 偏移显著非零（球差>0.05）',Math.abs(tp.yend)>0.05,'y(π/α)='+tp.yend.toExponential(4));
+    condLine('ST11 parabolic 25° 焦点比 π/α 提前 >2%',Math.abs(tp.focus-ideal)>0.02*ideal,'focus='+tp.focus.toFixed(4)+' ideal='+ideal.toFixed(4));
+    absLine('ST12 mirage 25° 圆弧残差 max|(x−xc)²+y²−R²|',0,tm.res,1e-7,'abs');
+    var tm45=traceArc(rad(45),7.5,4000);
+    absLine('ST13 mirage 45° 圆弧残差',0,tm45.res,1e-7,'abs');
+    absLine('ST14 mirage 发射点在圆上 |xc²+y₀²−R²|',0,tm.xc*tm.xc+Y0*Y0-tm.R*tm.R,1e-9,'abs');
+    var last=tm.pts[tm.pts.length-1];
+    relLine('ST15 mirage 落地点 x=xc+R',tm.xc+tm.R,last.x,0.01);
+    absLine('ST16 mirage 落地点 y≈地面',0,last.y,0.03,'abs');
+    var panel=document.getElementById('selftestPanel');
+    panel.hidden=false;
+    panel.textContent=lines.join('\n')+'\nSELFTEST '+passN+'/'+(passN+failN)+(failN?' ✗':' ✓');
+    window.__selftest={passed:passN,failed:failN,details:lines.join('\n')}
+  }
+  if(/[?&]selftest=1/.test(location.search)){
+    try{runSelfTest()}catch(e){
+      var pp=document.getElementById('selftestPanel');
+      if(pp){pp.hidden=false;pp.textContent='selftest 异常 : '+(e&&e.message)}
+      window.__selftest={passed:0,failed:1,details:String(e&&e.message)}
+    }
+  }
+
+})();</script><script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script src="../../assets/tm-offline-kb.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body></html>
