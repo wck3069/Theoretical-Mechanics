@@ -84,36 +84,160 @@ function shell(c,w,h,seed){
  addEventListener('resize',resize);resize();
  function vNow(){return Number(ve.value)*Math.log(m0/m)}
  function draw(t){
-  const w=cv.clientWidth,h=cv.clientHeight,L=64,R=26,T=Math.round(h*0.30),B=94,xmax=Math.log(20),veN=Number(ve.value),ymax=veN*xmax;
+  const w=cv.clientWidth,h=cv.clientHeight;
+  const topPad=Math.max(138,Math.round(h*0.24)),botPad=76;
+  const chartX=24,chartY=topPad,chartW=Math.max(220,w*0.44),chartH=Math.max(180,h-topPad-botPad);
+  const L=chartX+48,R=chartX+chartW-20,T=chartY+32,B=chartY+chartH-44;
+  const xmax=Math.log(20),veN=Number(ve.value),mdN=Number(md.value),rTgt=Number(r.value),ymax=veN*xmax;
   shell(ctx,w,h,306);
-  const px=u=>L+u/xmax*(w*0.5-L),py=val=>h-B-val/ymax*(h-T-B);
-  ctx.strokeStyle='rgba(150,180,240,.18)';ctx.lineWidth=1;ctx.font='11px ui-monospace,monospace';ctx.fillStyle='#8d9cc4';
-  [[0,'1'],[1,'e'],[Math.log(10),'10'],[xmax,'20']].forEach(t2=>{const x=px(t2[0]);ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,h-B);ctx.stroke();ctx.textAlign='center';ctx.fillText(t2[1],x,h-B+16)});
-  for(let k=1;k<=3;k++){const y=py(veN*k);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w*0.5-R,y);ctx.stroke();ctx.textAlign='right';ctx.fillText(k+'vₑ',L-8,y+4)}
-  ctx.textAlign='center';ctx.fillStyle='#8d9cc4';ctx.fillText('ln(m₀/m) 横轴已是 log：比值=e 处 Δv=vₑ',(px(0)+px(xmax))/2,h-B+34);
-  ctx.beginPath();ctx.moveTo(px(0),py(0));ctx.lineTo(px(xmax),py(ymax));ctx.strokeStyle='#7fe0ff';ctx.lineWidth=2.2;ctx.stroke();
-  ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(px(1),py(veN),5,0,Math.PI*2);ctx.fill();ctx.textAlign='left';ctx.fillText('e → Δv=vₑ',px(1)+9,py(veN)-8);
-  const cu=Math.log(Math.max(m0/m,1)),cy2=py(veN*cu);ctx.strokeStyle='rgba(255,210,122,.4)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(px(cu),h-B);ctx.lineTo(px(cu),cy2);ctx.lineTo(L,cy2);ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px(cu),cy2,6,0,Math.PI*2);ctx.fill();
-  const rx0=w*0.58,yc=h*0.44,v=vNow(),sc=110/Math.max(veN,1);
-  if(playing){const dt=Math.min(0.05,(t-last)/1000);
-   const lost=Math.min(m-m0/Number(r.value),Number(md.value)*dt*0.35);m=Math.max(m0/Number(r.value),m-lost);emit+=lost;
-   const nx=rx0+xrock-24;
-   while(emit>=0.05){emit-=0.05;parts.push({x:nx-6,y:yc+(Math.random()-.5)*14,vx:(vNow()-veN)*sc,age:0})}
-   xrock=Math.min(xrock+v*sc*dt,w-rx0-120);
-   if(m<=m0/Number(r.value)+1e-9)playing=false;
-   parts.forEach(p=>{p.x+=p.vx*dt;p.age+=dt});parts=parts.filter(p=>p.age<6&&p.x>-20&&p.x<w+20);
+
+  // Left Card: Framed Tsiolkovsky Log Plot
+  ctx.save();
+  ctx.fillStyle='rgba(7,12,26,0.72)';ctx.strokeStyle='rgba(127,224,255,0.22)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.roundRect(chartX,chartY,chartW,chartH,14);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#e8eeff';ctx.font='600 12px ui-monospace,monospace';ctx.textAlign='left';
+  ctx.fillText('齐奥尔科夫斯基曲线  Δv = vₑ ln(m₀/m)',chartX+16,chartY+22);
+
+  const px=u=>L+u/xmax*(R-L),py=val=>B-val/ymax*(B-T);
+  ctx.strokeStyle='rgba(140,175,235,0.16)';ctx.lineWidth=1;ctx.font='10.5px ui-monospace,monospace';ctx.fillStyle='#9eb2dd';
+  [[0,'1'],[1,'e'],[Math.log(5),'5'],[Math.log(10),'10'],[xmax,'20']].forEach(t2=>{
+    const x=px(t2[0]);ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,B);ctx.stroke();
+    ctx.textAlign='center';ctx.fillText(t2[1],x,B+15);
+  });
+  for(let k=1;k<=3;k++){
+    const y=py(veN*k);
+    if(y>=T-4){ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(R,y);ctx.stroke();ctx.textAlign='right';ctx.fillText(k+'vₑ',L-7,y+3.5)}
   }
-  parts.forEach(p=>{const fwd=p.vx>0;ctx.fillStyle=fwd?'rgba(255,170,120,':'rgba(127,224,255,';ctx.globalAlpha=Math.max(0,1-p.age/6);ctx.fillRect(p.x,p.y,fwd?4:3,2);ctx.globalAlpha=1});
-  const rx=rx0+xrock;
-  ctx.fillStyle='#e8eefc';ctx.beginPath();ctx.moveTo(rx+26,yc);ctx.lineTo(rx-14,yc-11);ctx.lineTo(rx-14,yc+11);ctx.closePath();ctx.fill();
-  ctx.fillStyle='rgba(127,224,255,.25)';ctx.fillRect(rx-14,yc-11,Math.max(4,26*(m/m0)),22);ctx.strokeStyle='rgba(127,224,255,.6)';ctx.strokeRect(rx-14,yc-11,26,22);
-  const fl=10+Number(md.value)*1.6;ctx.fillStyle='rgba(255,150,80,.65)';ctx.beginPath();ctx.moveTo(rx-14,yc-5);ctx.lineTo(rx-14-fl,yc);ctx.lineTo(rx-14,yc+5);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#8d9cc4';ctx.textAlign='left';ctx.font='12px ui-monospace,monospace';
-  ctx.fillText('m='+(m).toFixed(2)+' kg, v='+v.toFixed(0)+' m/s',rx0-30,yc+46);
-  if(v>veN){ctx.fillStyle='#ff9a9a';ctx.fillText('v > vₑ：尾气在实验室系向前飞！',rx0-30,yc+64)}
-  document.getElementById('F').textContent=(veN*Number(md.value)).toExponential(2);
-  document.getElementById('ac').textContent=(veN*Number(md.value)/m).toFixed(1);
+  ctx.strokeStyle='rgba(160,198,255,0.38)';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(L,T);ctx.lineTo(L,B);ctx.lineTo(R,B);ctx.stroke();
+  ctx.textAlign='center';ctx.fillStyle='rgba(165,186,232,0.82)';
+  ctx.fillText('质量比 m₀/m（对数横轴 ln(m₀/m)）',(L+R)/2,B+32);
+
+  // Shaded area & luminous line
+  const cu=Math.log(Math.max(m0/m,1)),tu=Math.log(Math.max(rTgt,1));
+  const areaG=ctx.createLinearGradient(L,T,L,B);
+  areaG.addColorStop(0,'rgba(127,224,255,0.24)');areaG.addColorStop(1,'rgba(127,224,255,0.02)');
+  ctx.fillStyle=areaG;ctx.beginPath();ctx.moveTo(px(0),B);ctx.lineTo(px(cu),py(veN*cu));ctx.lineTo(px(cu),B);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(127,224,255,0.22)';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(px(0),py(0));ctx.lineTo(px(xmax),py(ymax));ctx.stroke();
+  ctx.strokeStyle='#7fe0ff';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(px(0),py(0));ctx.lineTo(px(xmax),py(ymax));ctx.stroke();
+
+  // Target mass ratio marker
+  ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(183,155,255,0.55)';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(px(tu),B);ctx.lineTo(px(tu),py(veN*tu));ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#c8b2ff';ctx.beginPath();ctx.arc(px(tu),py(veN*tu),4.5,0,Math.PI*2);ctx.fill();
+
+  // Milestone e -> Δv = ve
+  ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(px(1),py(veN),5,0,Math.PI*2);ctx.fill();
+  ctx.textAlign='left';ctx.font='600 10.5px ui-monospace,monospace';ctx.fillText('e → Δv=vₑ',px(1)+8,py(veN)-7);
+
+  // Current operating point
+  const cy2=py(veN*cu);
+  ctx.strokeStyle='rgba(255,210,122,0.55)';ctx.setLineDash([4,4]);ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(px(cu),B);ctx.lineTo(px(cu),cy2);ctx.lineTo(L,cy2);ctx.stroke();ctx.setLineDash([]);
+  const dotH=ctx.createRadialGradient(px(cu),cy2,1,px(cu),cy2,16);
+  dotH.addColorStop(0,'rgba(255,255,255,0.9)');dotH.addColorStop(1,'rgba(127,224,255,0)');
+  ctx.fillStyle=dotH;ctx.beginPath();ctx.arc(px(cu),cy2,16,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(px(cu),cy2,5.5,0,Math.PI*2);ctx.fill();
+
+  // Right Card: Deep-Space Propulsion Chamber
+  const vpX=chartX+chartW+18,vpY=topPad,vpW=Math.max(200,w-vpX-24),vpH=chartH;
+  ctx.fillStyle='rgba(6,10,22,0.74)';ctx.strokeStyle='rgba(127,224,255,0.22)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.roundRect(vpX,vpY,vpW,vpH,14);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#e8eeff';ctx.font='600 12px ui-monospace,monospace';ctx.textAlign='left';
+  ctx.fillText(veN>=12000?'电推进（离子引擎）· 惯性参考系':'化学推进 · 惯性实验室参考系',vpX+16,vpY+22);
+
+  // Simulation step
+  const rx0=vpX+Math.max(82,vpW*0.26),yc=vpY+vpH*0.44,v=vNow(),sc=92/Math.max(veN,1);
+  if(playing){
+    const dt=Math.min(0.05,(t-last)/1000);
+    const lost=Math.min(m-m0/rTgt,mdN*dt*0.35);m=Math.max(m0/rTgt,m-lost);emit+=lost;
+    const nx=rx0+xrock-42;
+    while(emit>=0.04){emit-=0.04;parts.push({x:nx,y:yc+(Math.random()-.5)*14,vx:(vNow()-veN)*sc,vy:(Math.random()-.5)*10,age:0})}
+    xrock=Math.min(xrock+v*sc*dt,vpW-(rx0-vpX)-78);
+    if(m<=m0/rTgt+1e-9)playing=false;
+    parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.age+=dt});
+    parts=parts.filter(p=>p.age<5&&p.x>vpX+8&&p.x<vpX+vpW-8);
+  }
+
+  // Clip viewport for streaks, exhaust, and rocket
+  ctx.save();
+  ctx.beginPath();ctx.roundRect(vpX+2,vpY+30,vpW-4,vpH-104,10);ctx.clip();
+  // Inertial frame reference ruler ticks
+  ctx.strokeStyle='rgba(127,180,255,0.14)';ctx.lineWidth=1;
+  for(let gx=vpX+24;gx<vpX+vpW-12;gx+=38){
+    ctx.beginPath();ctx.moveTo(gx,vpY+36);ctx.lineTo(gx,vpY+vpH-84);ctx.stroke();
+  }
+  ctx.strokeStyle='rgba(127,224,255,0.12)';
+  ctx.beginPath();ctx.moveTo(vpX+12,yc);ctx.lineTo(vpX+vpW-12,yc);ctx.stroke();
+
+  // Exhaust particles (cyan = backward in lab frame, warm coral = forward in lab frame when v > ve)
+  parts.forEach(p=>{
+    const fwd=p.vx>0,alpha=Math.max(0,1-p.age/5);
+    ctx.fillStyle=fwd?'rgba(255,156,120,'+(alpha*0.92).toFixed(3)+')':'rgba(127,224,255,'+(alpha*0.88).toFixed(3)+')';
+    ctx.beginPath();ctx.arc(p.x,p.y,fwd?3.4:2.6,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=fwd?'rgba(255,210,122,'+(alpha*0.45).toFixed(3)+')':'rgba(127,224,255,'+(alpha*0.35).toFixed(3)+')';
+    ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-Math.sign(p.vx||-1)*10,p.y);ctx.stroke();
+  });
+
+  // Detailed metallic spacecraft
+  const rx=rx0+xrock,ion=veN>=12000;
+  const fuelFrac=Math.max(0,Math.min(1,(m-m0/20)/(m0-m0/20)));
+  // Swept tail fins
+  ctx.fillStyle='#3d5c94';ctx.strokeStyle='rgba(145,215,255,0.7)';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(rx-28,yc-14);ctx.lineTo(rx-44,yc-27);ctx.lineTo(rx-36,yc-14);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(rx-28,yc+14);ctx.lineTo(rx-44,yc+27);ctx.lineTo(rx-36,yc+14);ctx.closePath();ctx.fill();ctx.stroke();
+  // Thruster bell nozzle
+  ctx.fillStyle='#2b3855';ctx.strokeStyle='#88b2e8';
+  ctx.beginPath();ctx.moveTo(rx-36,yc-7);ctx.lineTo(rx-46,yc-11);ctx.lineTo(rx-46,yc+11);ctx.lineTo(rx-36,yc+7);ctx.closePath();ctx.fill();ctx.stroke();
+  // Dynamic thruster plume (chemical amber or ion plasma cyan-violet)
+  const flameLen=(playing?26:12)+mdN*3.4+Math.sin(t*0.035)*4;
+  const plG=ctx.createLinearGradient(rx-46,yc,rx-46-flameLen,yc);
+  if(ion){plG.addColorStop(0,'rgba(220,248,255,0.95)');plG.addColorStop(0.45,'rgba(127,224,255,0.75)');plG.addColorStop(1,'rgba(155,120,255,0)');}
+  else{plG.addColorStop(0,'rgba(255,250,220,0.95)');plG.addColorStop(0.4,'rgba(255,175,70,0.82)');plG.addColorStop(1,'rgba(255,80,40,0)');}
+  ctx.fillStyle=plG;
+  ctx.beginPath();ctx.moveTo(rx-46,yc-9);ctx.lineTo(rx-46-flameLen,yc);ctx.lineTo(rx-46,yc+9);ctx.closePath();ctx.fill();
+
+  // Main cylindrical fuselage
+  const bodyG=ctx.createLinearGradient(rx,yc-15,rx,yc+15);
+  bodyG.addColorStop(0,'#e8f1ff');bodyG.addColorStop(0.45,'#9db6de');bodyG.addColorStop(1,'#3f5480');
+  ctx.fillStyle=bodyG;ctx.beginPath();ctx.roundRect(rx-36,yc-14,56,28,4);ctx.fill();
+  ctx.strokeStyle='rgba(200,226,255,0.75)';ctx.lineWidth=1.2;ctx.stroke();
+  // Aerodynamic nose cone
+  ctx.fillStyle=bodyG;ctx.beginPath();ctx.moveTo(rx+20,yc-14);ctx.quadraticCurveTo(rx+42,yc-11,rx+52,yc);ctx.quadraticCurveTo(rx+42,yc+11,rx+20,yc+14);ctx.closePath();ctx.fill();ctx.stroke();
+  // Cutaway propellant tank showing live m(t)/m0
+  ctx.fillStyle='rgba(6,12,28,0.82)';ctx.fillRect(rx-30,yc-9,42,18);
+  const tankW=40*(m/m0);
+  const fG=ctx.createLinearGradient(rx-29,yc-8,rx-29,yc+8);
+  fG.addColorStop(0,'#9af0ff');fG.addColorStop(1,'#2994c9');
+  ctx.fillStyle=fG;ctx.fillRect(rx-29,yc-8,tankW,16);
+  ctx.strokeStyle='rgba(127,224,255,0.75)';ctx.lineWidth=1;ctx.strokeRect(rx-30,yc-9,42,18);
+  ctx.fillStyle='#ffffff';ctx.font='600 9px ui-monospace,monospace';ctx.textAlign='center';
+  ctx.fillText((m/m0*100).toFixed(0)+'%',rx-9,yc+3);
+
+  // Velocity vector on spacecraft nose
+  if(v>50){
+    const vl=Math.min(54,18+v/Math.max(veN,1)*18);
+    ctx.strokeStyle='#7ff0cf';ctx.fillStyle='#7ff0cf';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(rx+56,yc);ctx.lineTo(rx+56+vl,yc);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(rx+56+vl,yc);ctx.lineTo(rx+48+vl,yc-4.5);ctx.lineTo(rx+48+vl,yc+4.5);ctx.closePath();ctx.fill();
+    ctx.font='600 10px ui-monospace,monospace';ctx.textAlign='left';ctx.fillText('v',rx+60+vl,yc+3);
+  }
+  ctx.restore();
+
+  // Bottom lab-frame telemetry strip inside right viewport
+  const stY=vpY+vpH-66;
+  ctx.strokeStyle='rgba(127,224,255,0.16)';ctx.beginPath();ctx.moveTo(vpX+14,stY-8);ctx.lineTo(vpX+vpW-14,stY-8);ctx.stroke();
+  ctx.font='11px ui-monospace,monospace';ctx.textAlign='left';
+  ctx.fillStyle='#dbe6ff';ctx.fillText('剩余质量 m = '+m.toFixed(2)+' / '+m0+' kg    火箭速度 v = '+v.toFixed(0)+' m/s',vpX+16,stY+10);
+  const vGas=v-veN;
+  ctx.fillStyle=vGas>0?'#ff9c8a':'#7fe0ff';ctx.font='600 11px ui-monospace,monospace';
+  ctx.fillText(vGas>0?'★ v > vₑ：尾气在实验室系向前飞行 (v−vₑ = +'+vGas.toFixed(0)+' m/s)':'尾气实验室系速度 v−vₑ = '+vGas.toFixed(0)+' m/s（向后）',vpX+16,stY+30);
+  ctx.fillStyle='rgba(155,180,228,0.75)';ctx.font='10px ui-monospace,monospace';
+  ctx.fillText('质量比 m₀/m = '+(m0/m).toFixed(2)+'  ·  瞬时加速度 a = '+(veN*mdN/m).toFixed(0)+' m/s²',vpX+16,stY+48);
+  ctx.restore();
+
+  document.getElementById('F').textContent=(veN*mdN).toExponential(2);
+  document.getElementById('ac').textContent=(veN*mdN/m).toFixed(1);
   document.getElementById('vg').textContent=(v-veN).toFixed(0)+' m/s';
   last=t;requestAnimationFrame(draw)
  }

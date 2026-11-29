@@ -61,21 +61,324 @@ let playing=true,t=0;
 function solveA(L,s){var lo=1e-3,hi=1e4;for(var i=0;i<200;i++){var a=(lo+hi)/2,f=a*Math.cosh(L/(2*a))-a-s;if(f>0)lo=a;else hi=a}return (lo+hi)/2}
 function reset(){t=0}
 function step(dt){t+=dt}
-function draw(){var w=cv.clientWidth,h=cv.clientHeight,L=Number(document.getElementById('span').value),s=Number(document.getElementById('sag').value),a=solveA(L,s);shell(ctx,w,h,731);
-var ox=w*.5,oy=h*.34,k=Math.min(w*.72/L,h*.45/Math.max(s,1));
-var ropeLen=2*a*Math.sinh(L/(2*a));
-for(var seg=0;seg<200;seg++){var xa=-L/2+L*seg/200,xb=-L/2+L*(seg+1)/200,ya=a*Math.cosh(xa/a)-a,yb=a*Math.cosh(xb/a)-a;var fq=(Math.cosh((xa+xb)/(2*a))-1)/Math.max(Math.cosh(L/(2*a))-1,1e-9);ctx.strokeStyle='rgba('+(170+85*fq|0)+','+(205-15*fq|0)+','+(255-133*fq|0)+',.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ox+xa*k,oy+s*k-ya*k);ctx.lineTo(ox+xb*k,oy+s*k-yb*k);ctx.stroke()}
-ctx.fillStyle='#8d9cc4';[-L/2,L/2].forEach(function(x){ctx.fillRect(ox+x*k-6,oy-20,12,22)});ctx.beginPath();ctx.moveTo(ox-L*k/2,oy);ctx.lineTo(ox+L*k/2,oy);ctx.setLineDash([5,5]);ctx.strokeStyle='rgba(150,180,240,.28)';ctx.stroke();ctx.setLineDash([]);
-ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(ox,oy+s*k,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#b9c6ea';ctx.font='12px ui-monospace,monospace';ctx.fillText('最低点',ox+10,oy+s*k+4);
-ctx.fillStyle='#7fe0ff';ctx.font='12px ui-monospace,monospace';ctx.fillText('y=a cosh(x/a)',w*.06,h*.74);
-function parLen(cp){var s2=0;for(var i2=0;i2<100;i2++){var xx=-L/2+L*i2/100,dy=cp*(2*xx+L/100)*L/100;s2+=Math.sqrt((L/100)*(L/100)+dy*dy)}return s2}
-var plo=0,phi=20;for(var b2=0;b2<60;b2++){var cm=(plo+phi)/2;if(parLen(cm)<ropeLen)plo=cm;else phi=cm}var cp=(plo+phi)/2;
-var Ic=0,Ip=0,Dc=0,Dp=0;for(var i3=0;i3<200;i3++){var xr=-L/2+L*(i3+.5)/200,ds1=Math.sqrt(1+Math.pow(Math.sinh(xr/a),2))*L/200,yc=a*Math.cosh(xr/a)-a;Dc+=(s-yc)*ds1;Ic+=ds1;var yq=cp*(xr*xr-L*L/4),ds2=Math.sqrt(1+Math.pow(2*cp*xr,2))*L/200;Dp+=(s-yq)*ds2;Ip+=ds2}
-ctx.setLineDash([6,5]);ctx.strokeStyle='rgba(255,210,122,.55)';ctx.beginPath();for(var i4=0;i4<=100;i4++){var xp=-L/2+L*i4/100,yp=cp*(xp*xp-L*L/4);ctx.lineTo(ox+xp*k,oy+s*k-yp*k)}ctx.stroke();ctx.setLineDash([]);
-var yc1=oy+(s-Dc/Ic)*k,yc2=oy+(s-Dp/Ip)*k;ctx.fillStyle='#7fe0ff';ctx.beginPath();ctx.arc(ox,yc1,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(ox,yc2,4,0,Math.PI*2);ctx.fill();
-ctx.fillStyle='#b9c6ea';ctx.font='12px ui-monospace,monospace';ctx.fillText('悬链线质心(低) vs 同长抛物线(高) Δh='+((Dp/Ip-Dc/Ic)).toFixed(3)+' m',w*.06,h*.78);
-ctx.fillText('张力色标：支点最大 T_max=λg(a+s)='+((a+s)).toFixed(2),w*.06,h*.82);
-document.getElementById('aV').textContent=a.toFixed(2);document.getElementById('len').textContent=ropeLen.toFixed(2);document.getElementById('t0').textContent=a.toFixed(2)+'/'+(a+s).toFixed(2);document.getElementById('spanV').textContent=L.toFixed(1)+' m';document.getElementById('sagV').textContent=s.toFixed(2)+' m'}
+function rrect(c,x,y,w,h,r){var rr=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+rr,y);c.arcTo(x+w,y,x+w,y+h,rr);c.arcTo(x+w,y+h,x,y+h,rr);c.arcTo(x,y+h,x,y,rr);c.arcTo(x,y,x+w,y,rr);c.closePath()}
+function tensionColor(fq,alpha){
+  // Smooth cool cyan (T0) -> warm gold -> luminous coral (T_max)
+  var r,g,b;
+  if(fq<.5){var u=fq*2;r=127+(255-127)*u;g=224+(210-224)*u;b=255+(122-255)*u}
+  else{var u2=(fq-.5)*2;r=255;g=210+(122-210)*u2;b=122+(102-122)*u2}
+  return 'rgba('+(r|0)+','+(g|0)+','+(b|0)+','+(alpha===undefined?1:alpha)+')';
+}
+function drawArrow(c,x1,y1,x2,y2,col,lw){
+  var dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy);if(len<4)return;
+  var ux=dx/len,uy=dy/len,hl=Math.min(9,len*.35),hw=hl*.5;
+  c.save();c.strokeStyle=col;c.fillStyle=col;c.lineWidth=lw||2;c.lineCap='round';
+  c.beginPath();c.moveTo(x1,y1);c.lineTo(x2-ux*hl*.6,y2-uy*hl*.6);c.stroke();
+  c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-ux*hl-uy*hw,y2-uy*hl+ux*hw);c.lineTo(x2-ux*hl+uy*hw,y2-uy*hl-ux*hw);c.closePath();c.fill();
+  c.restore();
+}
+function drawPylon(c,x,y,side){
+  c.save();
+  // Mounting bracket plate & anchor post
+  var pw=16,ph=34,px=side<0?x-pw:x;
+  var g=c.createLinearGradient(px,y-22,px+pw,y+12);
+  g.addColorStop(0,'rgba(135,170,230,.38)');g.addColorStop(1,'rgba(42,64,110,.70)');
+  rrect(c,px,y-22,pw,ph,4);c.fillStyle=g;c.fill();
+  c.strokeStyle='rgba(175,210,255,.55)';c.lineWidth=1.1;c.stroke();
+  // Hatch lines on bracket
+  c.strokeStyle='rgba(195,220,255,.28)';c.lineWidth=1;
+  c.beginPath();
+  for(var hy=-16;hy<=8;hy+=7){c.moveTo(px+3,y+hy);c.lineTo(px+pw-3,y+hy-5)}
+  c.stroke();
+  // Shackle pin right at anchor point (x,y)
+  c.fillStyle='#ffd27a';c.beginPath();c.arc(x,y,4.8,0,Math.PI*2);c.fill();
+  c.strokeStyle='#151b2e';c.lineWidth=1.5;c.stroke();
+  c.restore();
+}
+function draw(){
+  var w=cv.clientWidth,h=cv.clientHeight,L=Number(document.getElementById('span').value),s=Number(document.getElementById('sag').value),a=solveA(L,s);
+  shell(ctx,w,h,731);
+  var ropeLen=2*a*Math.sinh(L/(2*a));
+  var T0=a,Tmax=a+s,halfW=ropeLen*.5;
+  var slopeEnd=Math.sinh(L/(2*a)),angEnd=Math.atan(slopeEnd);
+
+  // Exact same-length parabola anchored at the EXACT same endpoints (-L/2, 0) & (+L/2, 0)
+  // depth_par(x) = cp*(L^2/4 - x^2), arc length = 2 * int_0^{L/2} sqrt(1 + (2*cp*x)^2) dx
+  function parArcLen(cp){
+    var u=cp*L;
+    if(u<1e-9)return L;
+    return (L/2)*(Math.sqrt(1+u*u)+Math.asinh(u)/u);
+  }
+  var plo=0,phi=50;
+  for(var b2=0;b2<70;b2++){var cm=(plo+phi)/2;if(parArcLen(cm)<ropeLen)plo=cm;else phi=cm}
+  var cp=(plo+phi)/2;
+  var sagPar=cp*L*L/4;
+
+  // Accurate physical centroids (depth below anchor line y = oy; deeper = lower gravitational potential)
+  var Ic=0,Ip=0,Dc=0,Dp=0,Nint=240;
+  for(var i3=0;i3<Nint;i3++){
+    var xr=-L/2+L*(i3+.5)/Nint,dx=L/Nint;
+    var ds1=Math.cosh(xr/a)*dx;
+    var depCat=a*(Math.cosh(L/(2*a))-Math.cosh(xr/a));
+    Dc+=depCat*ds1;Ic+=ds1;
+    var ds2=Math.sqrt(1+4*cp*cp*xr*xr)*dx;
+    var depPar=cp*(L*L/4-xr*xr);
+    Dp+=depPar*ds2;Ip+=ds2;
+  }
+  var avgDepCat=Dc/Ic,avgDepPar=Dp/Ip;
+  var dH=Math.max(0,avgDepCat-avgDepPar); // positive: parabola COM is higher than catenary COM
+  var dV=ropeLen*dH; // lambda*g = 1
+
+  // Stage geometry: upper interactive hanging apparatus + lower dual analytics cards
+  var topPad=Math.max(122,h*.185);
+  var cardH=Math.max(138,Math.min(182,h*.25));
+  var cardY=h-cardH-58;
+  var availH=Math.max(160,cardY-topPad-24);
+  var ox=w*.5;
+  var maxDep=Math.max(s,sagPar,.45);
+  var k=Math.min((w-180)/L,(availH-72)/maxDep,78);
+  var oy=topPad+Math.max(38,(availH-maxDep*k)*.42);
+  var xL=ox-L*k/2,xR=ox+L*k/2;
+
+  // Helper: map physical (x, depthBelowAnchor) -> canvas (px, py)
+  function mapX(x){return ox+x*k}
+  function mapY(dep){return oy+dep*k}
+
+  // Span dimension line above anchors
+  ctx.save();
+  var dimY=oy-22;
+  ctx.strokeStyle='rgba(145,180,245,.32)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(xL,dimY);ctx.lineTo(xR,dimY);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(xL,dimY-4);ctx.lineTo(xL,dimY+4);ctx.moveTo(xR,dimY-4);ctx.lineTo(xR,dimY+4);ctx.stroke();
+  ctx.fillStyle='#081024';ctx.fillRect(ox-34,dimY-8,68,15);
+  ctx.fillStyle='#9eb5e2';ctx.font='11px ui-monospace,monospace';ctx.textAlign='center';
+  ctx.fillText('L = '+L.toFixed(1)+' m',ox,dimY+3.5);
+
+  // Dashed anchor horizontal reference line & vertical sag guide at x=0
+  ctx.setLineDash([5,5]);ctx.strokeStyle='rgba(150,180,240,.26)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(xL,oy);ctx.lineTo(xR,oy);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox,mapY(Math.max(s,sagPar)));ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Vertical sag bracket on x=0
+  if(s*k>28){
+    ctx.fillStyle='#9fb4de';ctx.font='10.5px ui-monospace,monospace';ctx.textAlign='right';
+    ctx.fillText('s = '+s.toFixed(2)+' m',ox-10,oy+s*k*.52);
+  }
+  ctx.restore();
+
+  // Translucent shaded difference band between catenary and same-length parabola
+  ctx.save();
+  ctx.beginPath();
+  for(var id=0;id<=120;id++){
+    var xd=-L/2+L*id/120,dc=a*(Math.cosh(L/(2*a))-Math.cosh(xd/a));
+    if(id===0)ctx.moveTo(mapX(xd),mapY(dc));else ctx.lineTo(mapX(xd),mapY(dc));
+  }
+  for(var id2=120;id2>=0;id2--){
+    var xd2=-L/2+L*id2/120,dp=cp*(L*L/4-xd2*xd2);
+    ctx.lineTo(mapX(xd2),mapY(dp));
+  }
+  ctx.closePath();
+  ctx.fillStyle='rgba(255,210,122,.10)';ctx.fill();
+  ctx.restore();
+
+  // Same-length parabola reference curve (anchored at EXACT same points xL, xR!)
+  ctx.save();
+  ctx.setLineDash([6,5]);ctx.strokeStyle='rgba(255,210,122,.68)';ctx.lineWidth=1.7;
+  ctx.beginPath();
+  for(var i4=0;i4<=120;i4++){
+    var xp=-L/2+L*i4/120,depP=cp*(L*L/4-xp*xp);
+    if(i4===0)ctx.moveTo(mapX(xp),mapY(depP));else ctx.lineTo(mapX(xp),mapY(depP));
+  }
+  ctx.stroke();ctx.setLineDash([]);
+  ctx.restore();
+
+  // Catenary rope with tension glow & gradient segments
+  var Nseg=160;
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  for(var seg=0;seg<Nseg;seg++){
+    var xa=-L/2+L*seg/Nseg,xb=-L/2+L*(seg+1)/Nseg,xm=(xa+xb)*.5;
+    var da=a*(Math.cosh(L/(2*a))-Math.cosh(xa/a)),db=a*(Math.cosh(L/(2*a))-Math.cosh(xb/a));
+    var fq=(Math.cosh(xm/a)-1)/Math.max(Math.cosh(L/(2*a))-1,1e-9);
+    // Soft outer glow
+    ctx.strokeStyle=tensionColor(fq,.20);ctx.lineWidth=8.5;
+    ctx.beginPath();ctx.moveTo(mapX(xa),mapY(da));ctx.lineTo(mapX(xb),mapY(db));ctx.stroke();
+    // Core strand
+    ctx.strokeStyle=tensionColor(fq,.96);ctx.lineWidth=3.2;
+    ctx.beginPath();ctx.moveTo(mapX(xa),mapY(da));ctx.lineTo(mapX(xb),mapY(db));ctx.stroke();
+  }
+
+  // Uniform arc-length metallic chain beads (visualizing equal mass dm = lambda ds!)
+  var nLinks=Math.max(14,Math.min(34,Math.round(ropeLen*3.2)));
+  var pulsePhase=(t*.45)%1;
+  for(var il=1;il<nLinks;il++){
+    var sFrac=(il/nLinks-.5)*ropeLen;
+    var xl=a*Math.asinh(sFrac/a);
+    var dl=a*(Math.cosh(L/(2*a))-Math.cosh(xl/a));
+    var fql=(Math.cosh(xl/a)-1)/Math.max(Math.cosh(L/(2*a))-1,1e-9);
+    var bx=mapX(xl),by=mapY(dl);
+    var distPulse=Math.abs(((il/nLinks)-pulsePhase+1.5)%1-.5);
+    var boost=distPulse<.08?(1-distPulse/.08):0;
+    ctx.fillStyle=tensionColor(fql,.95);
+    ctx.beginPath();ctx.arc(bx,by,2.8+boost*1.5,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='rgba(8,14,30,.75)';ctx.lineWidth=.9;ctx.stroke();
+  }
+  ctx.restore();
+
+  // Anchor pylons on top of rope ends
+  drawPylon(ctx,xL,oy,-1);
+  drawPylon(ctx,xR,oy,1);
+
+  // Force vectors at right anchor: tangent T_max decomposed into horizontal T_0 & vertical W/2
+  var vLen=Math.max(38,Math.min(64,28+22*Math.log10(1+Tmax)));
+  var txU=Math.cos(angEnd),tyU=-Math.sin(angEnd); // pulling outward & upward along tangent
+  var fxR=xR+txU*vLen,fyR=oy+tyU*vLen;
+  ctx.save();
+  ctx.setLineDash([3,3]);ctx.strokeStyle='rgba(127,224,255,.38)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(fxR,oy);ctx.lineTo(fxR,fyR);ctx.lineTo(xR,fyR);ctx.stroke();ctx.setLineDash([]);
+  drawArrow(ctx,xR,oy,fxR,oy,'rgba(127,224,255,.85)',1.7);
+  drawArrow(ctx,xR,oy,xR,fyR,'rgba(127,240,207,.85)',1.7);
+  drawArrow(ctx,xR,oy,fxR,fyR,'#ff9472',2.4);
+  // Matching tangent T_max on left anchor
+  drawArrow(ctx,xL,oy,xL-txU*vLen,oy+tyU*vLen,'#ff9472',2.2);
+  ctx.font='600 10.5px ui-monospace,monospace';ctx.textAlign='left';
+  var tightAngle=Math.abs(fyR-oy)<16;
+  ctx.fillStyle='#ff9f80';ctx.fillText('T_max='+Tmax.toFixed(1),tightAngle?xR+14:fxR+5,tightAngle?oy-18:fyR+3);
+  ctx.fillStyle='#7fe0ff';ctx.fillText('T₀',fxR+4,tightAngle?oy+13:oy+4);
+  ctx.fillStyle='#7ff0cf';ctx.fillText('W/2',xR+4,tightAngle?oy-32:fyR-5);
+  ctx.restore();
+
+  // Lowest point marker & horizontal tension equilibrium arrows T0 <-> T0
+  var botY=mapY(s);
+  ctx.save();
+  drawArrow(ctx,ox-6,botY,ox-34,botY,'rgba(127,224,255,.82)',1.8);
+  drawArrow(ctx,ox+6,botY,ox+34,botY,'rgba(127,224,255,.82)',1.8);
+  ctx.fillStyle='#7fe0ff';ctx.beginPath();ctx.arc(ox,botY,5.2,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#050a18';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='#cfe3ff';ctx.font='600 10.5px ui-monospace,monospace';ctx.textAlign='center';
+  ctx.fillText('最低点 (T = T₀ = '+T0.toFixed(2)+')',ox,botY+20);
+  ctx.restore();
+
+  // Accurate Center-of-Mass markers (catenary deeper/lower than same-length parabola)
+  var ycCat=mapY(avgDepCat),ycPar=mapY(avgDepPar);
+  ctx.save();
+  if(s*k>=30){
+    drawArrow(ctx,ox,ycCat+4,ox,Math.min(botY-9,ycCat+24),'rgba(127,240,207,.65)',1.5);
+  }
+  // Parabola COM (gold diamond)
+  ctx.fillStyle='#ffd27a';ctx.beginPath();
+  ctx.moveTo(ox,ycPar-4.8);ctx.lineTo(ox+4.8,ycPar);ctx.lineTo(ox,ycPar+4.8);ctx.lineTo(ox-4.8,ycPar);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#080e1f';ctx.lineWidth=1.2;ctx.stroke();
+  // Catenary COM (mint circle)
+  ctx.fillStyle='#7ff0cf';ctx.beginPath();ctx.arc(ox,ycCat,4.8,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#080e1f';ctx.lineWidth=1.3;ctx.stroke();
+
+  // Clean non-overlapping callouts for the two COMs
+  ctx.font='600 10.5px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';
+  if(s*k<34){
+    // Shallow/near-taut: place clean legend above span line so zero rope overlap
+    ctx.textAlign='right';ctx.fillStyle='#ffd27a';ctx.fillText('◆ 抛物线质心（较高）',ox-48,dimY-12);
+    ctx.textAlign='left';ctx.fillStyle='#7ff0cf';ctx.fillText('● 悬链线质心（更低）',ox+48,dimY-12);
+  }else{
+    var sep=Math.abs(ycCat-ycPar)<14?7:0;
+    ctx.textAlign='left';
+    ctx.fillStyle='#ffd27a';ctx.fillText('◆ 抛物线质心',ox+12,ycPar-sep+3);
+    ctx.fillStyle='#7ff0cf';ctx.fillText('● 悬链线质心（更低）',ox+12,ycCat+sep+4);
+  }
+  ctx.restore();
+
+  // ---- LOWER DUAL-PANEL ANALYTICS CARDS ----
+  var padX=24,gapC=14,cw=(w-2*padX-gapC)/2;
+  // Left Card: Tension distribution T(x) = lambda*g*a*cosh(x/a)
+  ctx.save();
+  rrect(ctx,padX,cardY,cw,cardH,12);
+  ctx.fillStyle='rgba(7,12,26,.84)';ctx.fill();
+  ctx.strokeStyle='rgba(127,224,255,.22)';ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle='#cfe3ff';ctx.font='600 12px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';ctx.textAlign='left';
+  ctx.fillText('沿绳张力分布  T(x) = λg·a·cosh(x/a)',padX+14,cardY+21);
+  if(s<.25){
+    ctx.fillStyle='#ff9a8a';ctx.font='600 10.5px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';ctx.textAlign='right';
+    ctx.fillText('近拉直：T_max 急剧发散！',padX+cw-14,cardY+21);
+  }
+
+  var px0=padX+48,py0=cardY+36,pw=cw-64,ph=cardH-62;
+  var tSpan=Math.max(Tmax-T0,1e-3);
+  var tMinPlot=T0-tSpan*.22,tMaxPlot=Tmax+tSpan*.14;
+  function mapTX(x){return px0+((x+L/2)/L)*pw}
+  function mapTY(tv){return py0+ph-((tv-tMinPlot)/Math.max(tMaxPlot-tMinPlot,1e-6))*ph}
+
+  // Grid & axes
+  ctx.strokeStyle='rgba(140,175,240,.14)';ctx.lineWidth=1;
+  [0,.5,1].forEach(function(fr){
+    var gy=py0+ph*fr;ctx.beginPath();ctx.moveTo(px0,gy);ctx.lineTo(px0+pw,gy);ctx.stroke();
+  });
+  ctx.strokeStyle='rgba(150,185,245,.30)';
+  ctx.beginPath();ctx.moveTo(px0,py0);ctx.lineTo(px0,py0+ph);ctx.lineTo(px0+pw,py0+ph);ctx.stroke();
+
+  // Gradient area fill under T(x)
+  ctx.beginPath();
+  for(var it=0;it<=100;it++){
+    var xt=-L/2+L*it/100,Tv=a*Math.cosh(xt/a);
+    if(it===0)ctx.moveTo(mapTX(xt),mapTY(Tv));else ctx.lineTo(mapTX(xt),mapTY(Tv));
+  }
+  ctx.lineTo(px0+pw,py0+ph);ctx.lineTo(px0,py0+ph);ctx.closePath();
+  var tg=ctx.createLinearGradient(0,py0,0,py0+ph);
+  tg.addColorStop(0,'rgba(255,148,114,.28)');tg.addColorStop(.55,'rgba(255,210,122,.16)');tg.addColorStop(1,'rgba(127,224,255,.04)');
+  ctx.fillStyle=tg;ctx.fill();
+
+  // Tension curve colored by tension
+  for(var it2=0;it2<80;it2++){
+    var x1t=-L/2+L*it2/80,x2t=-L/2+L*(it2+1)/80;
+    var T1t=a*Math.cosh(x1t/a),T2t=a*Math.cosh(x2t/a);
+    var fqt=((T1t+T2t)*.5-T0)/Math.max(Tmax-T0,1e-9);
+    ctx.strokeStyle=tensionColor(fqt,.95);ctx.lineWidth=2.3;
+    ctx.beginPath();ctx.moveTo(mapTX(x1t),mapTY(T1t));ctx.lineTo(mapTX(x2t),mapTY(T2t));ctx.stroke();
+  }
+
+  // Horizontal dashed T0 line + cleanly separated labels
+  var yT0=mapTY(T0),yTm=mapTY(Tmax);
+  ctx.setLineDash([3,4]);ctx.strokeStyle='rgba(127,224,255,.48)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(px0,yT0);ctx.lineTo(px0+pw,yT0);ctx.stroke();ctx.setLineDash([]);
+  var fmtT=Tmax>=50?2:1;
+  ctx.fillStyle='#7fe0ff';ctx.font='10px ui-monospace,monospace';ctx.textAlign='right';
+  ctx.fillText(T0.toFixed(fmtT),px0-5,yT0+3);
+  ctx.fillStyle='#ff9f80';ctx.fillText(Tmax.toFixed(fmtT),px0-5,yTm+4);
+  ctx.fillStyle='#7b8fb8';ctx.textAlign='center';
+  ctx.fillText('-L/2',px0,py0+ph+13);ctx.fillText('0 (T₀)',px0+pw*.5,py0+ph+13);ctx.fillText('+L/2',px0+pw,py0+ph+13);
+  ctx.restore();
+
+  // Right Card: Minimum Potential Energy & Geometry Summary
+  var rx=padX+cw+gapC;
+  ctx.save();
+  rrect(ctx,rx,cardY,cw,cardH,12);
+  ctx.fillStyle='rgba(7,12,26,.84)';ctx.fill();
+  ctx.strokeStyle='rgba(255,210,122,.24)';ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle='#cfe3ff';ctx.font='600 12px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';ctx.textAlign='left';
+  ctx.fillText('最小势能验证 · 同跨同绳长对比',rx+14,cardY+21);
+
+  var tx=rx+14,tw=cw-28;
+  var dhStr=dH<.1?(dH*1000).toFixed(2)+' mm':dH.toFixed(4)+' m';
+  var dvStr=dV<.1?(dV*1000).toFixed(2)+'×10⁻³':dV.toFixed(4);
+  var degEnd=(angEnd*180/Math.PI).toFixed(1)+'°';
+
+  ctx.font='11px ui-monospace,monospace';
+  ctx.fillStyle='#7ff0cf';ctx.fillText('悬链线质心深度  h_cat = '+avgDepCat.toFixed(4)+' m',tx,cardY+44);
+  ctx.fillStyle='#ffd27a';ctx.fillText('抛物线质心深度  h_par = '+avgDepPar.toFixed(4)+' m',tx,cardY+62);
+  ctx.fillStyle='#dce8ff';ctx.fillText('质心更低 Δh = '+dhStr+'  (ΔV = +'+dvStr+' > 0)',tx,cardY+80);
+  ctx.fillStyle='#9eb5e2';ctx.fillText('绳长/跨度 S/L = '+(ropeLen/L).toFixed(3)+'   支点倾角 θ = '+degEnd,tx,cardY+98);
+
+  // Tension color scale legend bar
+  var barY=cardY+cardH-30,barH=9;
+  var lg=ctx.createLinearGradient(tx,0,tx+tw,0);
+  lg.addColorStop(0,tensionColor(0,1));lg.addColorStop(.5,tensionColor(.5,1));lg.addColorStop(1,tensionColor(1,1));
+  rrect(ctx,tx,barY,tw,barH,4.5);ctx.fillStyle=lg;ctx.fill();
+  ctx.font='10px ui-monospace,monospace';
+  ctx.fillStyle='#7fe0ff';ctx.textAlign='left';ctx.fillText('张力最小 T₀ = '+T0.toFixed(2),tx,barY+21);
+  ctx.fillStyle='#ff9f80';ctx.textAlign='right';ctx.fillText('支点最大 T_max = '+Tmax.toFixed(2),tx+tw,barY+21);
+  ctx.restore();
+
+  document.getElementById('aV').textContent=a.toFixed(2);document.getElementById('len').textContent=ropeLen.toFixed(2);document.getElementById('t0').textContent=a.toFixed(2)+'/'+(a+s).toFixed(2);document.getElementById('spanV').textContent=L.toFixed(1)+' m';document.getElementById('sagV').textContent=s.toFixed(2)+' m';
+}
 document.getElementById('play').onclick=function(){playing=!playing};document.getElementById('reset').onclick=function(){reset()};
 document.getElementById('p1').onclick=function(){document.getElementById('span').value=8;document.getElementById('sag').value=.4};document.getElementById('p2').onclick=function(){document.getElementById('span').value=8;document.getElementById('sag').value=2.5};document.getElementById('p3').onclick=function(){document.getElementById('span').value=8;document.getElementById('sag').value=.12};
 var last=performance.now();function frame(now){var dt=Math.min(.05,(now-last)/1000);last=now;if(playing)step(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);

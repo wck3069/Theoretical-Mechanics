@@ -60,17 +60,208 @@ function resize(){var b=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||
 let playing=true,t=0;
 function reset(){t=0}
 function step(dt){t+=dt}
-function draw(){var w=cv.clientWidth,h=cv.clientHeight,ma=Number(document.getElementById('ma').value),mb=Number(document.getElementById('mb').value),M=Number(document.getElementById('M').value);shell(ctx,w,h,1041);
-var clamped=false;if(M<ma+mb){M=ma+mb;clamped=true}
-var Elab=(M*M-ma*ma-mb*mb)/(2*mb),Tlab=Elab-ma,Eca=(M*M+ma*ma-mb*mb)/(2*M),Ecb=(M*M+mb*mb-ma*ma)/(2*M),Tcoll=Math.max(0,M-ma-mb),ratio=Tlab/Math.max(Tcoll,1e-6);var bx=w*.5,by=h*.42,S=Math.min(w,h)*.11;
-ctx.strokeStyle='rgba(150,180,240,.55)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(bx-S,by,14,0,Math.PI*2);ctx.arc(bx+S,by,14,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#7fe0ff';ctx.beginPath();ctx.arc(bx-S,by,14,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(bx+S,by,14,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(127,224,255,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(bx-S+16,by);ctx.lineTo(bx-4,by);ctx.stroke();
-var x0=w*.12,maxv=Math.max(Elab,M,2),bw=w*.58,LG=function(v){return bw*Math.log10(Math.max(v,.1)+1)/Math.log10(maxv+1)};
-ctx.fillStyle='rgba(150,160,190,.45)';ctx.fillRect(x0,h*.62,LG(ma),22);ctx.fillStyle='rgba(127,224,255,.75)';ctx.fillRect(x0+LG(ma),h*.62,LG(Tlab),22);
-ctx.fillStyle='rgba(150,160,190,.45)';ctx.fillRect(x0,h*.70,LG(ma+mb),22);ctx.fillStyle='rgba(255,210,122,.8)';ctx.fillRect(x0+LG(ma+mb),h*.70,LG(Tcoll),22);
-ctx.fillStyle='#8d9cc4';ctx.font='12px ui-monospace,monospace';ctx.fillText('固定靶：静能(灰)+动能(蓝)，末态整体前冲，动能部分浪费',x0,h*.62-6);ctx.fillText('对撞机：静能+动能(橙)，末态可静止，动能全部可用',x0,h*.70-6);ctx.fillStyle='#dce6ff';ctx.fillText(Elab.toFixed(2),x0+LG(ma)+LG(Tlab)+8,h*.62+16);ctx.fillText(M.toFixed(2),x0+LG(ma+mb)+LG(Tcoll)+8,h*.70+16);
-ctx.fillStyle='#b9c6ea';ctx.fillText('条形为对数刻度；T_lab=E_lab−mₐ='+(Tlab).toFixed(2)+'，对撞总动能 M−mₐ−m_b='+Tcoll.toFixed(2),x0,h*.78);
-if(clamped){ctx.fillStyle='#ff9a9a';ctx.fillText('已强制 M≥mₐ+m_b（末态至少包含原粒子）',x0,h*.84)}
-document.getElementById('elab').textContent=Elab.toFixed(2)+'/'+Tlab.toFixed(2);document.getElementById('ebeam').textContent=M.toFixed(2)+' (Eₐ='+Eca.toFixed(2)+',E_b='+Ecb.toFixed(2)+')';document.getElementById('ratio').textContent=ratio.toFixed(1)+'×';document.getElementById('maV').textContent=ma.toFixed(1);document.getElementById('mbV').textContent=mb.toFixed(1);document.getElementById('MV').textContent=M.toFixed(1)}
+function rrect(c,x,y,w,h,r){var rr=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+rr,y);c.arcTo(x+w,y,x+w,y+h,rr);c.arcTo(x+w,y+h,x,y+h,rr);c.arcTo(x,y+h,x,y,rr);c.arcTo(x,y,x+w,y,rr);c.closePath()}
+function drawParticle(c,x,y,r,col,core,label,flatX){
+  c.save();
+  c.translate(x,y);
+  var sx=flatX||1;
+  var halo=c.createRadialGradient(0,0,r*.2,0,0,r*2.2);
+  halo.addColorStop(0,col);halo.addColorStop(1,'rgba(0,0,0,0)');
+  c.globalAlpha=.45;c.fillStyle=halo;c.beginPath();c.arc(0,0,r*2.2,0,Math.PI*2);c.fill();c.globalAlpha=1;
+  c.save();c.scale(sx,1);
+  var g=c.createRadialGradient(-r*.28,-r*.28,1,0,0,r);
+  g.addColorStop(0,'#ffffff');g.addColorStop(.45,core);g.addColorStop(1,col);
+  c.fillStyle=g;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fill();
+  c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=1.1;c.stroke();
+  c.restore();
+  if(label){
+    c.fillStyle='#dce8ff';c.font='600 10.5px ui-monospace,monospace';c.textAlign='center';
+    c.fillText(label,0,r+14);
+  }
+  c.restore();
+}
+function drawArrow(c,x1,y1,x2,y2,col){
+  var dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy);if(len<4)return;
+  var ux=dx/len,uy=dy/len;
+  c.save();c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2;
+  c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+  c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-ux*7-uy*3.8,y2-uy*7+ux*3.8);c.lineTo(x2-ux*7+uy*3.8,y2-uy*7-ux*3.8);c.closePath();c.fill();
+  c.restore();
+}
+function draw(){
+  var w=cv.clientWidth,h=cv.clientHeight,ma=Number(document.getElementById('ma').value),mb=Number(document.getElementById('mb').value),M=Number(document.getElementById('M').value);
+  shell(ctx,w,h,1041);
+  var clamped=false;if(M<ma+mb){M=ma+mb;clamped=true}
+  var Elab=(M*M-ma*ma-mb*mb)/(2*mb),Tlab=Elab-ma,Eca=(M*M+ma*ma-mb*mb)/(2*M),Ecb=(M*M+mb*mb-ma*ma)/(2*M),Tcoll=Math.max(0,M-ma-mb),ratio=Tlab/Math.max(Tcoll,1e-6);
+  var wasted=Math.max(0,Tlab-Tcoll);
+
+  var padX=24,topPad=Math.max(124,h*.195),botPad=60;
+  var usableW=w-2*padX,usableH=Math.max(260,h-topPad-botPad);
+  var chH=Math.min(205,Math.max(135,usableH*.45));
+  var gap=14,chW=(usableW-gap)/2;
+  var phase=(t*.48)%1;
+  var pre=phase<.46,flash=phase>=.46&&phase<.56,post=phase>=.56;
+  var pIn=Math.min(1,phase/.46),pOut=Math.max(0,(phase-.56)/.44);
+  var rA=Math.max(9,Math.min(14,8+Math.log2(ma+1)*2.3));
+  var rB=Math.max(9,Math.min(16,8+Math.log2(mb+1)*2.0));
+  var rM=Math.max(13,Math.min(21,11+Math.log10(M+1)*4.5));
+  var gammaLab=Math.max(1,Elab/Math.max(ma,.1));
+  var flatLab=Math.max(.42,1/Math.min(gammaLab,2.4));
+
+  // Helper to draw chamber frame & beamline
+  function chamberFrame(x,y,cw,ch,title,sub,accent){
+    ctx.save();
+    rrect(ctx,x,y,cw,ch,13);
+    ctx.fillStyle='rgba(7,12,26,.82)';ctx.fill();
+    ctx.strokeStyle=accent;ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle='#dce8ff';ctx.font='600 12.5px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';ctx.textAlign='left';
+    ctx.fillText(title,x+14,y+22);
+    ctx.fillStyle='#8d9cc4';ctx.font='11px ui-monospace,monospace';
+    ctx.fillText(sub,x+14,y+38);
+    var by=y+ch*.60;
+    // Beam pipe axis
+    ctx.strokeStyle='rgba(120,165,255,.16)';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+    ctx.beginPath();ctx.moveTo(x+18,by);ctx.lineTo(x+cw-18,by);ctx.stroke();ctx.setLineDash([]);
+    ctx.restore();
+    return by;
+  }
+
+  // ---- LEFT CHAMBER: FIXED TARGET (LAB FRAME) ----
+  var lx=padX,ly=topPad;
+  var lby=chamberFrame(lx,ly,chW,chH,'固定靶系 (Lab Frame)','p_tot = p_lab ≠ 0 · 末态整体前冲','rgba(127,224,255,.26)');
+  var lHitX=lx+chW*.46;
+  ctx.save();
+  if(pre){
+    var ax=lx+34+(lHitX-rA-rB-(lx+34))*pIn;
+    // Relativistic wake streak
+    var sg=ctx.createLinearGradient(ax-55,lby,ax,lby);
+    sg.addColorStop(0,'rgba(127,224,255,0)');sg.addColorStop(1,'rgba(127,224,255,.55)');
+    ctx.strokeStyle=sg;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(Math.max(lx+18,ax-55),lby);ctx.lineTo(ax,lby);ctx.stroke();
+    drawParticle(ctx,ax,lby,rA,'rgba(70,185,255,.85)','#7fe0ff','mₐ',flatLab);
+    drawArrow(ctx,ax+rA+4,lby-16,ax+rA+34,lby-16,'#7fe0ff');
+    drawParticle(ctx,lHitX,lby,rB,'rgba(255,195,90,.85)','#ffd27a','m_b (静止)',1);
+  }else if(flash){
+    var fp=(phase-.46)/.10;
+    var fg=ctx.createRadialGradient(lHitX,lby,2,lHitX,lby,34+fp*24);
+    fg.addColorStop(0,'rgba(255,255,255,.95)');fg.addColorStop(.45,'rgba(127,224,255,.65)');fg.addColorStop(1,'rgba(127,224,255,0)');
+    ctx.fillStyle=fg;ctx.beginPath();ctx.arc(lHitX,lby,34+fp*24,0,Math.PI*2);ctx.fill();
+  }else if(post){
+    var mx=lHitX+(lx+chW-40-lHitX)*pOut;
+    var wg=ctx.createLinearGradient(lHitX,lby,mx,lby);
+    wg.addColorStop(0,'rgba(255,138,138,.05)');wg.addColorStop(1,'rgba(255,138,138,.50)');
+    ctx.strokeStyle=wg;ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(lHitX,lby);ctx.lineTo(mx,lby);ctx.stroke();
+    drawParticle(ctx,mx,lby,rM,'rgba(255,130,130,.85)','#ff9e9e','M (高速前冲)',.82);
+    drawArrow(ctx,mx+rM+4,lby-14,Math.min(lx+chW-16,mx+rM+42),lby-14,'#ff8a8a');
+    ctx.fillStyle='#ff9a9a';ctx.font='10.5px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';ctx.textAlign='center';
+    ctx.fillText('质心前冲带走浪费动能 '+wasted.toFixed(1),lx+chW*.52,ly+chH-14);
+  }
+  ctx.restore();
+
+  // ---- RIGHT CHAMBER: COLLIDER (CM FRAME) ----
+  var rx=padX+chW+gap,ry=topPad;
+  var rby=chamberFrame(rx,ry,chW,chH,'对撞机 / 质心系 (CM Frame)','pₐ + p_b = 0 · 动能 100% 转化为质量','rgba(255,210,122,.28)');
+  var rHitX=rx+chW*.50;
+  ctx.save();
+  if(pre){
+    var ax2=rx+32+(rHitX-rA-2-(rx+32))*pIn;
+    var bx2=rx+chW-32-(rx+chW-32-(rHitX+rB+2))*pIn;
+    var s1=ctx.createLinearGradient(ax2-45,rby,ax2,rby);
+    s1.addColorStop(0,'rgba(127,224,255,0)');s1.addColorStop(1,'rgba(127,224,255,.55)');
+    ctx.strokeStyle=s1;ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(Math.max(rx+18,ax2-45),rby);ctx.lineTo(ax2,rby);ctx.stroke();
+    var s2=ctx.createLinearGradient(bx2+45,rby,bx2,rby);
+    s2.addColorStop(0,'rgba(255,210,122,0)');s2.addColorStop(1,'rgba(255,210,122,.55)');
+    ctx.strokeStyle=s2;ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(Math.min(rx+chW-18,bx2+45),rby);ctx.lineTo(bx2,rby);ctx.stroke();
+    drawParticle(ctx,ax2,rby,rA,'rgba(70,185,255,.85)','#7fe0ff','mₐ',.76);
+    drawParticle(ctx,bx2,rby,rB,'rgba(255,195,90,.85)','#ffd27a','m_b',.76);
+    drawArrow(ctx,ax2+rA+2,rby-16,ax2+rA+26,rby-16,'#7fe0ff');
+    drawArrow(ctx,bx2-rB-2,rby-16,bx2-rB-26,rby-16,'#ffd27a');
+  }else if(flash){
+    var fp2=(phase-.46)/.10;
+    var fg2=ctx.createRadialGradient(rHitX,rby,2,rHitX,rby,36+fp2*26);
+    fg2.addColorStop(0,'rgba(255,255,255,.98)');fg2.addColorStop(.45,'rgba(255,210,122,.72)');fg2.addColorStop(1,'rgba(255,210,122,0)');
+    ctx.fillStyle=fg2;ctx.beginPath();ctx.arc(rHitX,rby,36+fp2*26,0,Math.PI*2);ctx.fill();
+  }else if(post){
+    var pulse=1+.06*Math.sin(pOut*Math.PI*4);
+    ctx.strokeStyle='rgba(127,240,207,'+(.55*(1-pOut)).toFixed(2)+')';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(rHitX,rby,rM+pOut*34,0,Math.PI*2);ctx.stroke();
+    drawParticle(ctx,rHitX,rby,rM*pulse,'rgba(100,235,195,.85)','#7ff0cf','M (质心静止 v=0)',1);
+    ctx.fillStyle='#7ff0cf';ctx.font='10.5px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';ctx.textAlign='center';
+    ctx.fillText('末态静止 · 阈值动能 T_coll = '+Tcoll.toFixed(2)+' 全部可用',rHitX,ry+chH-14);
+  }
+  ctx.restore();
+
+  // ---- BOTTOM FRAMED LOGARITHMIC ENERGY BUDGET CARD ----
+  var byTop=topPad+chH+14;
+  var byH=Math.max(145,h-byTop-botPad);
+  ctx.save();
+  rrect(ctx,padX,byTop,usableW,byH,13);
+  ctx.fillStyle='rgba(7,12,26,.84)';ctx.fill();
+  ctx.strokeStyle='rgba(127,224,255,.22)';ctx.lineWidth=1;ctx.stroke();
+
+  ctx.fillStyle='#dce8ff';ctx.font='600 12.5px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';ctx.textAlign='left';
+  ctx.fillText('阈值能量预算对比（对数刻度 log₁₀(1 + E)）',padX+16,byTop+24);
+
+  // Efficiency ratio badge on top-right
+  var badgeTxt='动能比 T_lab / T_coll = '+(Tcoll>1e-5?(ratio.toFixed(1)+'×'):'—');
+  ctx.font='700 12px ui-monospace,monospace';
+  var bwBadge=ctx.measureText(badgeTxt).width+20;
+  rrect(ctx,padX+usableW-bwBadge-14,byTop+9,bwBadge,22,7);
+  ctx.fillStyle='rgba(255,210,122,.14)';ctx.fill();
+  ctx.strokeStyle='rgba(255,210,122,.45)';ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle='#ffd27a';ctx.textAlign='center';ctx.fillText(badgeTxt,padX+usableW-bwBadge/2-14,byTop+24);
+
+  var bx0=padX+18,barMaxW=Math.max(160,usableW-215);
+  var maxv=Math.max(Elab,M,2);
+  var LG=function(v){return barMaxW*Math.log10(Math.max(v,0)+1)/Math.log10(maxv+1)};
+
+  // Log-scale grid ticks
+  var ticks=[0,1,3,10,30,100,300,1000,3000,10000];
+  var bar1Y=byTop+58,bar2Y=byTop+Math.min(118,byH*.58),barH=24;
+  ctx.strokeStyle='rgba(140,175,240,.12)';ctx.lineWidth=1;
+  ticks.forEach(function(tk){
+    if(tk>maxv*1.02)return;
+    var tx=bx0+LG(tk);
+    ctx.beginPath();ctx.moveTo(tx,bar1Y-8);ctx.lineTo(tx,bar2Y+barH+8);ctx.stroke();
+    ctx.fillStyle='#6f82ad';ctx.font='9.5px ui-monospace,monospace';ctx.textAlign='center';
+    ctx.fillText(String(tk),tx,bar2Y+barH+20);
+  });
+
+  // Bar 1: Fixed-Target
+  var wLabTot=LG(Elab),wMa=Math.min(wLabTot,LG(ma)),wTlab=Math.max(0,wLabTot-wMa);
+  ctx.fillStyle='#a8bce6';ctx.font='11.5px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';ctx.textAlign='left';
+  ctx.fillText('固定靶：静能 mₐ (灰) + 束流动能 T_lab (蓝)，其中前冲浪费 '+wasted.toFixed(1),bx0,bar1Y-7);
+  rrect(ctx,bx0,bar1Y,barMaxW,barH,6);ctx.fillStyle='rgba(120,160,255,.08)';ctx.fill();
+  if(wMa>1){rrect(ctx,bx0,bar1Y,wMa,barH,5);ctx.fillStyle='rgba(155,168,200,.52)';ctx.fill()}
+  if(wTlab>1){
+    var g1=ctx.createLinearGradient(bx0+wMa,0,bx0+wLabTot,0);
+    g1.addColorStop(0,'rgba(127,224,255,.88)');g1.addColorStop(1,'rgba(92,168,255,.88)');
+    rrect(ctx,bx0+wMa,bar1Y,wTlab,barH,5);ctx.fillStyle=g1;ctx.fill();
+  }
+  ctx.fillStyle='#dce8ff';ctx.font='600 11.5px ui-monospace,monospace';ctx.textAlign='left';
+  ctx.fillText('E_lab='+Elab.toFixed(2)+' (T='+Tlab.toFixed(2)+')',bx0+wLabTot+10,bar1Y+16);
+
+  // Bar 2: Collider
+  var wColTot=LG(M),wMab=Math.min(wColTot,LG(ma+mb)),wTcol=Math.max(0,wColTot-wMab);
+  ctx.fillStyle='#a8bce6';ctx.font='11.5px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';ctx.textAlign='left';
+  ctx.fillText('对撞机：静能 mₐ+m_b (灰) + 对撞总动能 T_coll = M−mₐ−m_b (橙)',bx0,bar2Y-7);
+  rrect(ctx,bx0,bar2Y,barMaxW,barH,6);ctx.fillStyle='rgba(120,160,255,.08)';ctx.fill();
+  if(wMab>1){rrect(ctx,bx0,bar2Y,wMab,barH,5);ctx.fillStyle='rgba(155,168,200,.52)';ctx.fill()}
+  if(wTcol>1){
+    var g2=ctx.createLinearGradient(bx0+wMab,0,bx0+wColTot,0);
+    g2.addColorStop(0,'rgba(255,210,122,.92)');g2.addColorStop(1,'rgba(255,168,85,.90)');
+    rrect(ctx,bx0+wMab,bar2Y,wTcol,barH,5);ctx.fillStyle=g2;ctx.fill();
+  }
+  ctx.fillStyle='#ffd27a';ctx.font='600 11.5px ui-monospace,monospace';ctx.textAlign='left';
+  ctx.fillText('√s=M='+M.toFixed(2)+' (T='+Tcoll.toFixed(2)+')',bx0+wColTot+10,bar2Y+16);
+
+  if(clamped){
+    ctx.fillStyle='#ff9a9a';ctx.font='11px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';ctx.textAlign='left';
+    ctx.fillText('⚠ 已强制 M ≥ mₐ + m_b（末态至少包含原粒子静质量）',bx0,byTop+byH-10);
+  }
+  ctx.restore();
+
+  document.getElementById('elab').textContent=Elab.toFixed(2)+'/'+Tlab.toFixed(2);document.getElementById('ebeam').textContent=M.toFixed(2)+' (Eₐ='+Eca.toFixed(2)+',E_b='+Ecb.toFixed(2)+')';document.getElementById('ratio').textContent=ratio.toFixed(1)+'×';document.getElementById('maV').textContent=ma.toFixed(1);document.getElementById('mbV').textContent=mb.toFixed(1);document.getElementById('MV').textContent=M.toFixed(1);
+}
 document.getElementById('play').onclick=function(){playing=!playing};document.getElementById('reset').onclick=function(){reset()};
 document.getElementById('p1').onclick=function(){document.getElementById('ma').value=1;document.getElementById('mb').value=1;document.getElementById('M').value=4};document.getElementById('p2').onclick=function(){document.getElementById('ma').value=1;document.getElementById('mb').value=1;document.getElementById('M').value=100};document.getElementById('p3').onclick=function(){document.getElementById('ma').value=1;document.getElementById('mb').value=20;document.getElementById('M').value=22};
 var last=performance.now();function frame(now){var dt=Math.min(.05,(now-last)/1000);last=now;if(playing)step(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);

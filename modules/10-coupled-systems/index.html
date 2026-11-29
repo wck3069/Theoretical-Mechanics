@@ -594,6 +594,7 @@ window.TMART = (function () {
 'use strict';
 (function () {
   var $ = function (id) { return document.getElementById(id); };
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   var G = 9.81;
   var cv = $('cv'), ctx = cv.getContext('2d');
   var W = 0, H = 0, DPR = 1;
@@ -647,46 +648,151 @@ window.TMART = (function () {
       if (pb) { pb.disabled = true; pb.textContent = '已暂停'; }
     }
   }
+  function drawBackdrop(cx, cy) {
+    var g = ctx.createRadialGradient(cx, cy, 18, cx, cy, Math.max(W, H) * 0.65);
+    g.addColorStop(0, 'rgba(38,62,115,0.16)');
+    g.addColorStop(1, 'rgba(3,5,12,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(127,180,255,0.05)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (var x = cx % 46; x < W; x += 46) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (var y = cy % 46; y < H; y += 46) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+  }
+  function drawVec(x1, y1, x2, y2, col, lbl, ox, oy) {
+    if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+    ctx.save();
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    var a = Math.atan2(y2 - y1, x2 - x1);
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - 8.5 * Math.cos(a - 0.38), y2 - 8.5 * Math.sin(a - 0.38));
+    ctx.lineTo(x2 - 8.5 * Math.cos(a + 0.38), y2 - 8.5 * Math.sin(a + 0.38));
+    ctx.closePath(); ctx.fill();
+    if (lbl) {
+      ctx.font = '600 10.5px ui-monospace,monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(lbl, x2 + (ox || 0), y2 + (oy || 0));
+    }
+    ctx.restore();
+  }
+  function drawRail(y) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(140,185,245,0.52)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, y + 1); ctx.lineTo(W, y + 1); ctx.stroke();
+    ctx.strokeStyle = 'rgba(127,180,255,0.16)'; ctx.lineWidth = 1;
+    for (var hx = 8; hx < W + 16; hx += 16) {
+      ctx.beginPath(); ctx.moveTo(hx, y + 1); ctx.lineTo(hx - 10, y + 13); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawWedge() {
     var v = wedgeVals();
-    var gy = H * 0.76, scale = Math.min(W, H) * 0.30;
-    var wx = W * 0.46 + 0.5 * v.aX * wedge.t * wedge.t * scale;
-    var baseW = 300, Hw = baseW * Math.tan(v.a);
+    var gy = H * 0.74, scale = Math.min(W, H) * 0.30;
+    var baseW = Math.min(320, W * 0.36), Hw = baseW * Math.tan(v.a);
+    var wx0 = W * 0.48;
+    var dX = 0.5 * v.aX * wedge.t * wedge.t * scale;
+    var wx = wx0 + dX;
     var x0 = wx - baseW / 2, x1 = wx + baseW / 2;
     var topY = gy - Hw;
+    drawBackdrop(W * 0.5, gy - Hw * 0.4);
+    drawRail(gy);
 
-    ctx.strokeStyle = 'rgba(140,160,220,.5)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(0, gy + 1); ctx.lineTo(W, gy + 1); ctx.stroke();
-
+    // Starting ghost silhouette so horizontal recoil ΔX is obvious
+    var gx0 = wx0 - baseW / 2, gx1 = wx0 + baseW / 2;
+    ctx.save();
+    ctx.setLineDash([4, 5]);
+    ctx.strokeStyle = 'rgba(127,224,255,0.22)'; ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(x0, gy); ctx.lineTo(x1, gy); ctx.lineTo(x0, topY); ctx.closePath();
-    ctx.fillStyle = 'rgba(50,70,130,.55)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(127,224,255,.6)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.moveTo(gx0, gy); ctx.lineTo(gx1, gy); ctx.lineTo(gx0, gy - Hw); ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Precision rollers under wedge (frictionless contact)
+    for (var ri = 0; ri < 4; ri++) {
+      var rx = x0 + baseW * (0.14 + ri * 0.24);
+      ctx.fillStyle = '#21345c';
+      ctx.strokeStyle = 'rgba(127,224,255,0.65)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(rx, gy - 4, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    // Metallic shaded wedge body
+    var wg = ctx.createLinearGradient(x0, topY, x1, gy);
+    wg.addColorStop(0, 'rgba(62,98,168,0.85)');
+    wg.addColorStop(0.55, 'rgba(28,46,88,0.88)');
+    wg.addColorStop(1, 'rgba(17,28,58,0.92)');
+    ctx.beginPath();
+    ctx.moveTo(x0, gy - 8); ctx.lineTo(x1, gy - 8); ctx.lineTo(x0, topY - 8); ctx.closePath();
+    ctx.fillStyle = wg; ctx.fill();
+    ctx.strokeStyle = 'rgba(136,224,255,0.85)'; ctx.lineWidth = 1.8; ctx.stroke();
+
+    // Angle alpha arc at lower-right corner
+    ctx.strokeStyle = 'rgba(255,210,122,0.75)'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(x1, gy - 8, 36, Math.PI, Math.PI + v.a, false); ctx.stroke();
+    ctx.fillStyle = '#ffd27a'; ctx.font = '600 11px ui-monospace,monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('α=' + wedge.alpha.toFixed(0) + '°', x1 - 42, gy - 14);
+    ctx.fillStyle = 'rgba(195,222,255,0.9)'; ctx.textAlign = 'left';
+    ctx.fillText('M = ' + wedge.ratio.toFixed(1) + 'm', x0 + 14, gy - 20);
 
     var s = 0.5 * v.aRel * wedge.t * wedge.t;
     var frac = Math.min(1, s / 0.9);
-    var bw = 30;
-    // 让方块底面贴合斜面：沿外法线抬起半个边长（另留 1px 视觉间隙），
-    // 并把行程限制在斜面两端内，避免旋转后的下角陷进地面。
+    var bw = 34;
     var ux = Math.cos(v.a), uy = Math.sin(v.a);
     var slopeLen = Math.hypot(baseW, Hw);
     var along = bw / 2 + frac * (slopeLen - bw);
-    var px = x0 + ux * along, py = topY + uy * along;
+    var px = x0 + ux * along, py = (topY - 8) + uy * along;
     var bx = px + Math.sin(v.a) * (bw / 2 + 1), by = py - Math.cos(v.a) * (bw / 2 + 1);
+
+    // Conserved horizontal Center of Mass line (X_cm = const)
+    var wedgeComX = x0 + baseW / 3;
+    var comX = (wedge.ratio * wedgeComX + bx) / (wedge.ratio + 1);
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = 'rgba(127,240,207,0.58)'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(comX, topY - 40); ctx.lineTo(comX, gy + 16); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#7ff0cf'; ctx.font = '600 10px ui-monospace,monospace'; ctx.textAlign = 'center';
+    ctx.fillText('X_cm 守恒 (p_X = 0)', comX, topY - 46);
+
+    // Metallic gold sliding block
     ctx.save();
     ctx.translate(bx, by);
     ctx.rotate(v.a);
-    ctx.fillStyle = 'rgba(255,210,122,.9)';
-    ctx.fillRect(-bw / 2, -bw / 2, bw, bw);
-    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.strokeRect(-bw / 2, -bw / 2, bw, bw);
+    var bg = ctx.createLinearGradient(-bw / 2, -bw / 2, bw / 2, bw / 2);
+    bg.addColorStop(0, '#ffe3a3'); bg.addColorStop(1, '#d9922c');
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.roundRect(-bw / 2, -bw / 2, bw, bw, 4); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,245,210,0.8)'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = '#071122'; ctx.font = '700 12px ui-monospace,monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('m', 0, 1);
     ctx.restore();
 
-    // 速度箭头：斜面后退 + 物块沿斜面
-    ctx.strokeStyle = '#7fe0ff'; ctx.lineWidth = 2;
-    var arrowY = gy + 22;
-    ctx.beginPath(); ctx.moveTo(wx, arrowY); ctx.lineTo(wx - 40, arrowY); ctx.stroke();
-    ctx.fillStyle = 'rgba(127,224,255,.85)'; ctx.font = '11px ui-monospace,monospace';
-    ctx.textAlign = 'center'; ctx.fillText('X', wx - 52, arrowY + 4);
+    // Acceleration / recoil vectors
+    drawVec(bx + ux * 18, by + uy * 18, bx + ux * 68, by + uy * 68, '#ffd27a', 'a_rel', 16, 12);
+    var arrowY = gy + 26;
+    drawVec(wx + 12, arrowY, wx - 48, arrowY, '#7fe0ff', 'a_X (斜面后退)', -18, 14);
+
+    // Energy partition card (top-right)
+    if (W > 560) {
+      var cw = 204, ch = 74, cx0 = W - cw - 22, cy0 = 24;
+      ctx.fillStyle = 'rgba(7,12,26,0.78)';
+      ctx.strokeStyle = 'rgba(127,224,255,0.24)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(cx0, cy0, cw, ch, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e8eeff'; ctx.font = '600 11px ui-monospace,monospace'; ctx.textAlign = 'left';
+      ctx.fillText('重力势能 → 动能分配', cx0 + 11, cy0 + 20);
+      var bw2 = cw - 22;
+      ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(cx0 + 11, cy0 + 30, bw2, 11);
+      ctx.fillStyle = '#7fe0ff'; ctx.fillRect(cx0 + 11, cy0 + 30, bw2 * v.eta, 11);
+      ctx.fillStyle = '#ffd27a'; ctx.fillRect(cx0 + 11 + bw2 * v.eta, cy0 + 30, bw2 * (1 - v.eta), 11);
+      ctx.font = '10px ui-monospace,monospace';
+      ctx.fillStyle = '#7fe0ff'; ctx.fillText('斜面 ' + (v.eta * 100).toFixed(1) + '%', cx0 + 11, cy0 + 58);
+      ctx.fillStyle = '#ffd27a'; ctx.textAlign = 'right';
+      ctx.fillText('滑块 ' + ((1 - v.eta) * 100).toFixed(1) + '%', cx0 + cw - 11, cy0 + 58);
+    }
+    ctx.restore();
 
     setHud([
       ['a_rel', v.aRel.toFixed(2) + ' m/s²'],
@@ -719,45 +825,106 @@ window.TMART = (function () {
     while (rem > 1e-9) { var h = Math.min(0.004, rem); rk4Spring(spring, h); rem -= h; }
     if (spring.r < spring.l0 * 0.5) { resetSpring(); }
     spring.trail.push({ x: spring.r * Math.sin(spring.th), y: spring.r * Math.cos(spring.th) });
-    if (spring.trail.length > 220) spring.trail.shift();
+    if (spring.trail.length > 260) spring.trail.shift();
   }
   function resetSpring() {
     spring.r = springR0(); spring.vr = 0; spring.th = spring.th0; spring.om = 0; spring.trail = [];
   }
   function drawSpring() {
-    var cx = W * 0.5, cy = H * 0.2;
-    var scale = Math.min(W, H) * 0.30;
+    var cx = W * 0.5, cy = H * 0.19;
+    var r0 = springR0();
+    var scale = Math.min(W, H) * 0.34 / Math.max(0.55, r0 * 0.85);
     var bx = cx + spring.r * Math.sin(spring.th) * scale;
     var by = cy + spring.r * Math.cos(spring.th) * scale;
+    drawBackdrop(cx, cy + r0 * scale * 0.85);
 
-    ctx.strokeStyle = 'rgba(120,140,190,.18)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(cx - 220, cy); ctx.lineTo(cx + 220, cy); ctx.stroke();
+    ctx.save();
+    // Polar reference arcs: natural length l0 and static equilibrium r0
+    ctx.setLineDash([4, 5]);
+    ctx.strokeStyle = 'rgba(127,224,255,0.16)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + r0 * scale * 1.35); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, spring.l0 * scale, Math.PI * 0.22, Math.PI * 0.78); ctx.stroke();
+    ctx.strokeStyle = 'rgba(127,240,207,0.26)';
+    ctx.beginPath(); ctx.arc(cx, cy, r0 * scale, Math.PI * 0.18, Math.PI * 0.82); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(127,240,207,0.68)'; ctx.font = '10px ui-monospace,monospace'; ctx.textAlign = 'left';
+    ctx.fillText('r₀ = ' + r0.toFixed(2) + 'm', cx + r0 * scale * 0.58, cy + r0 * scale * 0.84);
 
-    // 弹簧折线
-    var dx = bx - cx, dy = by - cy, len = Math.sqrt(dx * dx + dy * dy), ux = dx / len, uy = dy / len;
-    var px = -uy, py = ux, n = 12;
-    ctx.strokeStyle = '#7ff0cf'; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.moveTo(cx, cy);
-    for (var i = 1; i <= n; i++) {
-      var f = i / n, off = (i % 2 ? 8 : -8) * (i === n ? 0 : 1);
-      ctx.lineTo(cx + dx * f + px * off, cy + dy * f + py * off);
+    // Ceiling anchor plate with hatch
+    ctx.fillStyle = 'rgba(32,48,84,0.88)';
+    ctx.fillRect(cx - 88, cy - 12, 176, 12);
+    ctx.strokeStyle = 'rgba(127,224,255,0.52)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx - 88, cy); ctx.lineTo(cx + 88, cy); ctx.stroke();
+    ctx.strokeStyle = 'rgba(127,224,255,0.2)'; ctx.lineWidth = 1;
+    for (var sx = cx - 82; sx <= cx + 82; sx += 12) {
+      ctx.beginPath(); ctx.moveTo(sx, cy - 12); ctx.lineTo(sx - 6, cy); ctx.stroke();
     }
-    ctx.stroke();
 
-    ctx.fillStyle = 'rgba(127,240,207,.9)';
-    ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(bx, by, 12, 0, Math.PI * 2); ctx.fill();
+    // Luminous tapered trail
+    ctx.lineCap = 'round';
+    for (var ti = 1; ti < spring.trail.length; ti++) {
+      var p0 = spring.trail[ti - 1], p1 = spring.trail[ti];
+      var f = ti / spring.trail.length;
+      ctx.strokeStyle = 'rgba(183,155,255,' + (f * f * 0.75).toFixed(3) + ')';
+      ctx.lineWidth = 0.8 + f * 2.4;
+      ctx.beginPath();
+      ctx.moveTo(cx + p0.x * scale, cy + p0.y * scale);
+      ctx.lineTo(cx + p1.x * scale, cy + p1.y * scale);
+      ctx.stroke();
+    }
 
-    // 轨迹
-    ctx.strokeStyle = 'rgba(183,155,255,.35)'; ctx.lineWidth = 1;
+    // Helical coil spring colored dynamically by tension vs compression
+    var dx = bx - cx, dy = by - cy, len = Math.max(20, Math.hypot(dx, dy));
+    var ux = dx / len, uy = dy / len, px = -uy, py = ux;
+    var stretch = clamp((spring.r - r0) / (0.22 * r0), -1, 1);
+    var spCol = stretch >= 0
+      ? 'rgb(' + Math.round(127 + stretch * 128) + ',' + Math.round(240 - stretch * 45) + ',' + Math.round(207 - stretch * 95) + ')'
+      : 'rgb(' + Math.round(127 + stretch * 35) + ',' + Math.round(240 + stretch * 15) + ',255)';
+    var coils = 14, lead = 16, coilLen = Math.max(12, len - lead * 2), amp = 10;
+    ctx.strokeStyle = spCol; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
     ctx.beginPath();
-    spring.trail.forEach(function (p, i) {
-      var x = cx + p.x * scale, y = cy + p.y * scale;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    });
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + ux * lead, cy + uy * lead);
+    for (var i = 1; i <= coils; i++) {
+      var t1 = lead + (i - 0.5) / coils * coilLen;
+      var side = (i % 2 ? 1 : -1) * amp;
+      ctx.lineTo(cx + ux * t1 + px * side, cy + uy * t1 + py * side);
+    }
+    ctx.lineTo(bx - ux * lead, by - uy * lead);
+    ctx.lineTo(bx, by);
     ctx.stroke();
 
-    var r0 = springR0(), wr = Math.sqrt(spring.k / spring.m), wt = Math.sqrt(G / r0);
+    // Pivot pin
+    ctx.fillStyle = '#dcebff';
+    ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+
+    // 3D glowing bob
+    var halo = ctx.createRadialGradient(bx, by, 2, bx, by, 34);
+    halo.addColorStop(0, 'rgba(127,240,207,0.5)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(bx, by, 34, 0, Math.PI * 2); ctx.fill();
+    var bobG = ctx.createRadialGradient(bx - 4, by - 5, 2, bx, by, 14);
+    bobG.addColorStop(0, '#ffffff'); bobG.addColorStop(0.4, '#7ff0cf'); bobG.addColorStop(1, '#195c55');
+    ctx.fillStyle = bobG; ctx.beginPath(); ctx.arc(bx, by, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+
+    // Frequency ratio readout (top-right)
+    var wr = Math.sqrt(spring.k / spring.m), wt = Math.sqrt(G / r0), ratio = wr / wt;
+    if (W > 560) {
+      var cw = 196, ch = 66, cx0 = W - cw - 22, cy0 = 24;
+      ctx.fillStyle = 'rgba(7,12,26,0.78)';
+      ctx.strokeStyle = Math.abs(ratio - 2) < 0.15 ? 'rgba(255,210,122,0.55)' : 'rgba(127,240,207,0.26)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(cx0, cy0, cw, ch, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e8eeff'; ctx.font = '600 11px ui-monospace,monospace'; ctx.textAlign = 'left';
+      ctx.fillText('径向 / 摆动 频率比', cx0 + 11, cy0 + 19);
+      ctx.fillStyle = Math.abs(ratio - 2) < 0.15 ? '#ffd27a' : '#7ff0cf';
+      ctx.font = '600 12px ui-monospace,monospace';
+      ctx.fillText('ω_r / ω_θ = ' + ratio.toFixed(2), cx0 + 11, cy0 + 39);
+      ctx.fillStyle = 'rgba(180,200,240,0.8)'; ctx.font = '9.5px ui-monospace,monospace';
+      ctx.fillText(Math.abs(ratio - 2) < 0.15 ? '★ 接近 2:1 参量共振拍频!' : '2:1 附近出现能量周期互换', cx0 + 11, cy0 + 56);
+    }
+    ctx.restore();
+
     setHud([
       ['r / r₀', spring.r.toFixed(3) + ' / ' + r0.toFixed(3) + ' m'],
       ['θ', (spring.th * 180 / Math.PI).toFixed(1) + '°'],
@@ -792,29 +959,96 @@ window.TMART = (function () {
       cart.vX = -cart.l * Math.cos(cart.th) * cart.om / (cart.ratio + 1);
       cart.X += cart.vX * h;
     }
+    cart.trail.push({ x: cart.X * 3 + cart.l * Math.sin(cart.th), y: cart.l * Math.cos(cart.th) });
+    if (cart.trail.length > 160) cart.trail.shift();
   }
   function resetCart() {
-    cart.th = cart.th0; cart.om = 0; cart.X = 0; cart.vX = 0;
+    cart.th = cart.th0; cart.om = 0; cart.X = 0; cart.vX = 0; cart.trail = [];
   }
   function drawCart() {
-    var cx = W * 0.5, railY = H * 0.55, scale = Math.min(W, H) * 0.26;
-    var cartW = 90, cartH = 34;
+    var cx = W * 0.5, railY = H * 0.44, scale = Math.min(W, H) * 0.29;
+    var cartW = 104, cartH = 38;
     var x = cx + cart.X * scale * 3;
-    var pivotX = x, pivotY = railY - cartH;
+    var pivotX = x, pivotY = railY - cartH * 0.35;
     var bx = pivotX + cart.l * Math.sin(cart.th) * scale;
     var by = pivotY + cart.l * Math.cos(cart.th) * scale;
+    drawBackdrop(cx, railY + 40);
+    drawRail(railY + 9);
 
-    ctx.strokeStyle = 'rgba(140,160,220,.45)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(0, railY); ctx.lineTo(W, railY); ctx.stroke();
-    ctx.fillStyle = 'rgba(50,70,130,.55)';
-    ctx.strokeStyle = 'rgba(127,224,255,.6)'; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.rect(x - cartW / 2, railY - cartH, cartW, cartH); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x - cartW / 4, railY, 7, 0, Math.PI * 2);
-    ctx.arc(x + cartW / 4, railY, 7, 0, Math.PI * 2); ctx.fillStyle = '#1a2440'; ctx.fill();
-    ctx.strokeStyle = 'rgba(210,220,250,.7)'; ctx.lineWidth = 1.6;
+    ctx.save();
+    // Conserved horizontal COM line (true physics x_cm = const)
+    var comX = cx + ((cart.ratio + 1) * cart.X + cart.l * Math.sin(cart.th)) / (cart.ratio + 1) * scale;
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = 'rgba(127,240,207,0.45)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(comX, railY - 76); ctx.lineTo(comX, by + 44); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#7ff0cf'; ctx.font = '600 10px ui-monospace,monospace'; ctx.textAlign = 'center';
+    ctx.fillText('质心水平线 (p_X = 0)', comX, railY - 82);
+
+    // Pendulum trail
+    ctx.lineCap = 'round';
+    for (var ti = 1; ti < cart.trail.length; ti++) {
+      var p0 = cart.trail[ti - 1], p1 = cart.trail[ti], f = ti / cart.trail.length;
+      ctx.strokeStyle = 'rgba(255,210,122,' + (f * f * 0.55).toFixed(3) + ')';
+      ctx.lineWidth = 0.8 + f * 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx + p0.x * scale, pivotY + p0.y * scale);
+      ctx.lineTo(cx + p1.x * scale, pivotY + p1.y * scale);
+      ctx.stroke();
+    }
+
+    // Metallic rail cart body
+    var cg = ctx.createLinearGradient(x - cartW / 2, railY - cartH, x + cartW / 2, railY);
+    cg.addColorStop(0, 'rgba(72,110,185,0.92)'); cg.addColorStop(1, 'rgba(22,36,72,0.94)');
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.roundRect(x - cartW / 2, railY - cartH, cartW, cartH, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(138,224,255,0.85)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = 'rgba(220,238,255,0.92)'; ctx.font = '600 11px ui-monospace,monospace';
+    ctx.textAlign = 'center'; ctx.fillText('M = ' + cart.ratio.toFixed(1) + 'm', x, railY - cartH + 14);
+
+    // Dual spoked wheels
+    var wheelAngle = (cart.X * scale * 3) / 9;
+    [-cartW * 0.28, cartW * 0.28].forEach(function (wxOff) {
+      var wx = x + wxOff, wy = railY;
+      ctx.fillStyle = '#15203a'; ctx.strokeStyle = 'rgba(138,224,255,0.75)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(wx, wy, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,210,122,0.7)'; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(wx + 7 * Math.cos(wheelAngle), wy + 7 * Math.sin(wheelAngle));
+      ctx.lineTo(wx - 7 * Math.cos(wheelAngle), wy - 7 * Math.sin(wheelAngle));
+      ctx.stroke();
+    });
+
+    // Angle theta arc from vertical
+    ctx.setLineDash([3, 4]);
+    ctx.strokeStyle = 'rgba(200,220,255,0.3)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pivotX, pivotY); ctx.lineTo(pivotX, pivotY + cart.l * scale * 0.92); ctx.stroke();
+    ctx.setLineDash([]);
+    if (Math.abs(cart.th) > 0.02) {
+      ctx.strokeStyle = 'rgba(255,210,122,0.75)'; ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(pivotX, pivotY, 44, Math.PI / 2, Math.PI / 2 - cart.th, cart.th > 0);
+      ctx.stroke();
+    }
+
+    // Metallic pendulum rod + pivot bearing
+    ctx.strokeStyle = 'rgba(218,232,255,0.88)'; ctx.lineWidth = 2.6;
     ctx.beginPath(); ctx.moveTo(pivotX, pivotY); ctx.lineTo(bx, by); ctx.stroke();
-    ctx.fillStyle = '#ffd27a';
-    ctx.beginPath(); ctx.arc(bx, by, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e8f4ff';
+    ctx.beginPath(); ctx.arc(pivotX, pivotY, 4.5, 0, Math.PI * 2); ctx.fill();
+
+    // 3D glowing gold pendulum bob
+    var halo = ctx.createRadialGradient(bx, by, 2, bx, by, 34);
+    halo.addColorStop(0, 'rgba(255,210,122,0.52)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(bx, by, 34, 0, Math.PI * 2); ctx.fill();
+    var bg2 = ctx.createRadialGradient(bx - 4, by - 5, 2, bx, by, 14);
+    bg2.addColorStop(0, '#fff7dc'); bg2.addColorStop(0.45, '#ffd27a'); bg2.addColorStop(1, '#945d14');
+    ctx.fillStyle = bg2; ctx.beginPath(); ctx.arc(bx, by, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,245,210,0.75)'; ctx.lineWidth = 1.2; ctx.stroke();
+
+    // Cart recoil velocity arrow
+    drawVec(x, railY - cartH - 14, x + cart.vX * 65, railY - cartH - 14, '#7fe0ff', 'v_X', 0, -10);
+    ctx.restore();
 
     setHud([
       ['θ', (cart.th * 180 / Math.PI).toFixed(1) + '°'],

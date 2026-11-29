@@ -61,15 +61,131 @@ let playing=true,t=0,x=1,y=0,vx=0,vy=0.9,sT=0,sV=0,cnt=0,trail=[],esc=0;
 function potV(r,n){return n===0?Math.log(r):Math.pow(r,n)/n}
 function reset(){x=1;y=0;vx=0;vy=Number(document.getElementById('v0').value);sT=0;sV=0;cnt=0;t=0;trail=[];esc=0}
 function step(dt){var n=Number(document.getElementById('n').value),k=Number(document.getElementById('kk').value);for(var j=0;j<20;j++){var h=0.01,r2=x*x+y*y,r=Math.sqrt(r2)||1e-6,c=-k*Math.pow(r,n-2);var ax=c*x,ay=c*y;vx+=ax*h;vy+=ay*h;x+=vx*h;y+=vy*h;var r3=Math.sqrt(x*x+y*y)||1e-6;if(r3>20||r3<0.05){esc=1;break}sT+=0.5*(vx*vx+vy*vy);sV+=k*Math.pow(r3,n);cnt++}trail.push([x,y]);if(trail.length>160)trail.shift();t+=dt}
-function draw(){var w=cv.clientWidth,h=cv.clientHeight,n=Number(document.getElementById('n').value);shell(ctx,w,h,612);
-var ox=w*.42,oy=h*.55,S=Math.min(w,h)*.16;ctx.strokeStyle='rgba(150,180,240,.30)';ctx.beginPath();ctx.arc(ox,oy,S,0,Math.PI*2);ctx.arc(ox,oy,S*2,0,Math.PI*2);ctx.stroke();
-if(trail.length>1){ctx.beginPath();trail.forEach(function(p,i){i?ctx.lineTo(ox+p[0]*S,oy-p[1]*S):ctx.moveTo(ox+p[0]*S,oy-p[1]*S)});ctx.strokeStyle='rgba(127,224,255,.45)';ctx.lineWidth=1.5;ctx.stroke()}
-ctx.strokeStyle='rgba(127,224,255,.8)';ctx.beginPath();ctx.moveTo(ox+x*S,oy-y*S);ctx.lineTo(ox+x*S+vx*S*.12,oy-y*S-vy*S*.12);ctx.stroke();ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(ox+x*S,oy-y*S,6,0,Math.PI*2);ctx.fill();
-var gx=70,gy=h-120,gw=Math.min(280,w*.28),gh=h*.22;ctx.strokeStyle='rgba(150,180,240,.2)';ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(gx+gw,gy);ctx.stroke();ctx.beginPath();var vmax=Math.max(Math.abs(potV(.5,n)),Math.abs(potV(3,n)),.1);for(var i=0;i<=100;i++){var r=.5+2.5*i/100,v=potV(r,n);ctx.lineTo(gx+i/100*gw,gy-v/vmax*gh*.45)}ctx.strokeStyle='#7fe0ff';ctx.lineWidth=2;ctx.stroke();
-var kk2=Number(document.getElementById('kk').value),rr=Math.sqrt(x*x+y*y);var En=.5*(vx*vx+vy*vy)+kk2*potV(rr,n);if(Math.abs(En)<=1.3*vmax){ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(255,210,122,.75)';ctx.beginPath();ctx.moveTo(gx,gy-En/vmax*gh*.45);ctx.lineTo(gx+gw,gy-En/vmax*gh*.45);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ffd27a';ctx.fillText('E',gx+gw+4,gy-En/vmax*gh*.45+4)}
-if(esc){ctx.fillStyle='#ff9a9a';ctx.font='13px ui-monospace,monospace';ctx.fillText('轨道逃逸或坠心：边界项不闭合，位力定理不适用（点「重置」重试）',w*.06,h*.88)}
-var a=cnt?2*sT/cnt:0,b=cnt?sV/cnt:0;document.getElementById('h1').textContent=a.toFixed(3);document.getElementById('h2').textContent=b.toFixed(3);document.getElementById('h3').textContent=(Math.abs(a-b)/Math.max(Math.abs(a),1e-9)*100).toFixed(1)+'%';
-document.getElementById('nv').textContent=n.toFixed(1);document.getElementById('v0v').textContent=Number(document.getElementById('v0').value).toFixed(2);document.getElementById('kv').textContent=Number(document.getElementById('kk').value).toFixed(1)}
+function draw(){
+ var w=cv.clientWidth,h=cv.clientHeight,n=Number(document.getElementById('n').value),kk2=Number(document.getElementById('kk').value);
+ shell(ctx,w,h,612);
+ var split=w>=620;
+ var ox=split?w*0.36:w*0.5,oy=h*0.55,S=Math.min(split?w*0.26:w*0.34,h*0.26);
+
+ // Radial potential field glow & polar rings
+ ctx.save();
+ var coreHalo=ctx.createRadialGradient(ox,oy,2,ox,oy,S*1.9);
+ coreHalo.addColorStop(0,'rgba(255,210,122,0.22)');coreHalo.addColorStop(0.35,'rgba(127,224,255,0.09)');coreHalo.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=coreHalo;ctx.beginPath();ctx.arc(ox,oy,S*1.9,0,Math.PI*2);ctx.fill();
+
+ ctx.strokeStyle='rgba(127,185,255,0.14)';ctx.lineWidth=1;
+ [0.5,1,1.5,2].forEach(function(rad){
+  ctx.beginPath();ctx.arc(ox,oy,S*rad,0,Math.PI*2);ctx.stroke();
+ });
+ ctx.strokeStyle='rgba(127,185,255,0.10)';
+ ctx.beginPath();ctx.moveTo(ox-S*2.1,oy);ctx.lineTo(ox+S*2.1,oy);ctx.moveTo(ox,oy-S*2.1);ctx.lineTo(ox,oy+S*2.1);ctx.stroke();
+ ctx.fillStyle='rgba(150,178,228,0.62)';ctx.font='10px ui-monospace,monospace';ctx.textAlign='left';
+ ctx.fillText('r=1',ox+S+4,oy-4);ctx.fillText('r=2',ox+S*2+4,oy-4);
+
+ // Central force star core
+ var starG=ctx.createRadialGradient(ox-2,oy-2,1,ox,oy,10);
+ starG.addColorStop(0,'#fff9e0');starG.addColorStop(0.5,'#ffd27a');starG.addColorStop(1,'rgba(255,140,80,0)');
+ ctx.fillStyle=starG;ctx.beginPath();ctx.arc(ox,oy,10,0,Math.PI*2);ctx.fill();
+
+ // Tapered luminous orbit trail
+ if(trail.length>2){
+  ctx.lineCap='round';
+  for(var ti=1;ti<trail.length;ti++){
+   var f=ti/trail.length;
+   ctx.strokeStyle='rgba(127,224,255,'+(f*f*0.85).toFixed(3)+')';
+   ctx.lineWidth=1+f*2.4;
+   ctx.beginPath();ctx.moveTo(ox+trail[ti-1][0]*S,oy-trail[ti-1][1]*S);ctx.lineTo(ox+trail[ti][0]*S,oy-trail[ti][1]*S);ctx.stroke();
+  }
+ }
+
+ // Position, radius spoke, velocity & central force arrows
+ var px=ox+x*S,py=oy-y*S,rr=Math.sqrt(x*x+y*y)||1e-6;
+ ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(255,210,122,0.35)';ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(px,py);ctx.stroke();ctx.setLineDash([]);
+ function vec(x1,y1,dx,dy,col,lbl){
+  if(Math.hypot(dx,dy)<4)return;
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1+dx,y1+dy);ctx.stroke();
+  var a2=Math.atan2(dy,dx);
+  ctx.beginPath();ctx.moveTo(x1+dx,y1+dy);
+  ctx.lineTo(x1+dx-8*Math.cos(a2-0.38),y1+dy-8*Math.sin(a2-0.38));
+  ctx.lineTo(x1+dx-8*Math.cos(a2+0.38),y1+dy-8*Math.sin(a2+0.38));
+  ctx.closePath();ctx.fill();
+  ctx.font='600 10.5px ui-monospace,monospace';ctx.textAlign='left';ctx.fillText(lbl,x1+dx+5,y1+dy+3);
+ }
+ vec(px,py,vx*S*0.28,-vy*S*0.28,'#7ff0cf','v');
+ var fLen=Math.min(52,Math.max(18,kk2*Math.pow(rr,n-1)*24));
+ vec(px,py,-(x/rr)*fLen,(y/rr)*fLen,'#ff9a8a','F');
+
+ // Glowing orbiting particle
+ var pH=ctx.createRadialGradient(px,py,1,px,py,22);
+ pH.addColorStop(0,'rgba(255,210,122,0.65)');pH.addColorStop(1,'rgba(255,210,122,0)');
+ ctx.fillStyle=pH;ctx.beginPath();ctx.arc(px,py,22,0,Math.PI*2);ctx.fill();
+ var pB=ctx.createRadialGradient(px-2.5,py-2.5,1,px,py,8.5);
+ pB.addColorStop(0,'#ffffff');pB.addColorStop(0.45,'#ffd27a');pB.addColorStop(1,'#8f5512');
+ ctx.fillStyle=pB;ctx.beginPath();ctx.arc(px,py,8.5,0,Math.PI*2);ctx.fill();
+
+ // Right-side stacked cards: (1) Potential Well V(r), (2) Virial 2<T> vs <rV'> Bar Gauge
+ var a=cnt?2*sT/cnt:0,b=cnt?sV/cnt:0;
+ var errPct=Math.abs(a-b)/Math.max(Math.abs(a),1e-9)*100;
+ if(split){
+  var cw=Math.min(286,w*0.33),cx0=w-cw-22;
+  var c1y=Math.max(122,h*0.22),c1h=Math.min(200,h*0.31);
+  // Card 1: Potential curve V(r)
+  ctx.fillStyle='rgba(7,12,26,0.80)';ctx.strokeStyle='rgba(127,224,255,0.24)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.roundRect(cx0,c1y,cw,c1h,12);ctx.fill();ctx.stroke();
+  var regime=Math.abs(n+1)<0.05?'开普勒引力 (n=−1)':(Math.abs(n-2)<0.05?'谐振子 (n=2)':(Math.abs(n)<0.05?'对数势 (n=0)':'幂次势 n='+n.toFixed(1)));
+  ctx.fillStyle='#e8eeff';ctx.font='600 11px ui-monospace,monospace';ctx.textAlign='left';
+  ctx.fillText('势能曲线 V(r) · '+regime,cx0+12,c1y+20);
+  var gx=cx0+18,gw=cw-36,gyTop=c1y+34,gyBot=c1y+c1h-22,gyMid=(gyTop+gyBot)*0.52;
+  ctx.strokeStyle='rgba(140,175,235,0.22)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(gx,gyMid);ctx.lineTo(gx+gw,gyMid);ctx.moveTo(gx,gyTop);ctx.lineTo(gx,gyBot);ctx.stroke();
+  var vmax=Math.max(Math.abs(potV(0.45,n)),Math.abs(potV(2.8,n)),0.25)*kk2;
+  var mapY=function(val){return Math.max(gyTop,Math.min(gyBot,gyMid-val/vmax*(gyBot-gyTop)*0.44))};
+  ctx.beginPath();
+  for(var i=0;i<=100;i++){
+   var rPlot=0.45+2.35*i/100,vv=kk2*potV(rPlot,n);
+   if(i===0)ctx.moveTo(gx+i/100*gw,mapY(vv));else ctx.lineTo(gx+i/100*gw,mapY(vv));
+  }
+  ctx.strokeStyle='#7fe0ff';ctx.lineWidth=2.2;ctx.stroke();
+  var En=0.5*(vx*vx+vy*vy)+kk2*potV(rr,n);
+  if(Math.abs(En)<=1.35*vmax){
+   var ey=mapY(En);
+   ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(255,210,122,0.82)';ctx.lineWidth=1.4;
+   ctx.beginPath();ctx.moveTo(gx,ey);ctx.lineTo(gx+gw,ey);ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle='#ffd27a';ctx.font='600 10px ui-monospace,monospace';ctx.textAlign='right';ctx.fillText('E='+En.toFixed(2),gx+gw,ey-4);
+  }
+  var rxDot=gx+Math.max(0,Math.min(1,(rr-0.45)/2.35))*gw,ryDot=mapY(kk2*potV(rr,n));
+  ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(rxDot,ryDot,4.5,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#ffffff';ctx.lineWidth=1.2;ctx.stroke();
+  ctx.fillStyle='rgba(155,180,228,0.75)';ctx.font='9.5px ui-monospace,monospace';ctx.textAlign='left';ctx.fillText('r=0.5',gx,gyBot+13);
+  ctx.textAlign='right';ctx.fillText('r=2.8',gx+gw,gyBot+13);
+
+  // Card 2: Live Virial Bar Comparison (2<T> vs <rV'>)
+  var c2y=c1y+c1h+16,c2h=132;
+  ctx.fillStyle='rgba(7,12,26,0.80)';ctx.strokeStyle=errPct<5?'rgba(127,240,207,0.34)':'rgba(255,210,122,0.28)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.roundRect(cx0,c2y,cw,c2h,12);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#e8eeff';ctx.font='600 11px ui-monospace,monospace';ctx.textAlign='left';
+  ctx.fillText('位力定理时间平均验证',cx0+12,c2y+20);
+  var vmaxBar=Math.max(Math.abs(a),Math.abs(b),0.2);
+  var bw2=cw-98;
+  var bars=[{lbl:'2⟨T⟩',val:a,col:'#7fe0ff'},{lbl:'⟨rV′⟩',val:b,col:'#ffd27a'}];
+  bars.forEach(function(br,bi){
+   var by=c2y+38+bi*30;
+   ctx.fillStyle=br.col;ctx.font='600 10.5px ui-monospace,monospace';ctx.textAlign='left';ctx.fillText(br.lbl,cx0+12,by+11);
+   ctx.fillStyle='rgba(255,255,255,0.08)';ctx.fillRect(cx0+56,by+2,bw2,11);
+   ctx.fillStyle=br.col;ctx.fillRect(cx0+56,by+2,bw2*Math.min(1,Math.abs(br.val)/vmaxBar),11);
+   ctx.fillStyle='#dbe6ff';ctx.textAlign='right';ctx.fillText(br.val.toFixed(3),cx0+cw-12,by+11);
+  });
+  ctx.fillStyle=errPct<5?'#7ff0cf':'#ffd27a';ctx.font='600 10.5px ui-monospace,monospace';ctx.textAlign='left';
+  ctx.fillText('相对偏差: '+errPct.toFixed(1)+'%'+(errPct<5?' · 已收敛!':' (统计收敛中…)'),cx0+12,c2y+114);
+ }
+ if(esc){ctx.fillStyle='#ff9a9a';ctx.font='600 12.5px ui-monospace,monospace';ctx.textAlign='left';ctx.fillText('▲ 轨道逃逸或坠心：边界项不闭合，位力定理不适用（点「重置」重试）',24,h-56)}
+ ctx.restore();
+
+ document.getElementById('h1').textContent=a.toFixed(3);document.getElementById('h2').textContent=b.toFixed(3);document.getElementById('h3').textContent=errPct.toFixed(1)+'%';
+ document.getElementById('nv').textContent=n.toFixed(1);document.getElementById('v0v').textContent=Number(document.getElementById('v0').value).toFixed(2);document.getElementById('kv').textContent=kk2.toFixed(1)
+}
 document.getElementById('play').onclick=function(){playing=!playing};document.getElementById('reset').onclick=function(){reset()};
 document.getElementById('p1').onclick=function(){document.getElementById('n').value=-1;document.getElementById('v0').value=.9;reset()};document.getElementById('p2').onclick=function(){document.getElementById('n').value=2;document.getElementById('v0').value=.6;reset()};document.getElementById('p3').onclick=function(){document.getElementById('n').value=0;document.getElementById('v0').value=.7;reset()};document.getElementById('p4').onclick=function(){document.getElementById('n').value=-1;document.getElementById('v0').value=1.5;reset()};
 var last=performance.now();function frame(now){var dt=Math.min(.05,(now-last)/1000);last=now;if(playing&&!esc)step(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);

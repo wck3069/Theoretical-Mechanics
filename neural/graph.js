@@ -50,8 +50,13 @@
   var textures = {};
   var stars = [];
   var mathPromise = null;
-  var stats = { nodes: 0, edges: 0, mathTotal: 0, mathRendered: 0, mathFallback: 0, routes: 0, routeErrors: 0 };
-  window.__NV2 = { stats: stats, state: state, cam: cam, go: go, nodes: function () { return nodes; }, fit: fit };
+  var stats = { nodes: 0, edges: 0, crossings: 0, layoutMs: 0, mathTotal: 0, mathRendered: 0, mathFallback: 0, routes: 0, routeErrors: 0 };
+  window.__NV2 = {
+    stats: stats, state: state, cam: cam, go: go,
+    nodes: function () { return nodes; },
+    fit: fit,
+    relayout: function () { optimizeLayout(true); fit(false, false); }
+  };
 
   /* —— 工具函数 —— */
   function esc(s) {
@@ -133,12 +138,45 @@
     }
   }
 
-  /* —— 构建图谱模型（宽椭圆星座 + 外扇形分布 + 预热力导向） —— */
+  /* —— 几何工具（线段相交 / 点到线段距离 / 确定性伪随机） —— */
+  function segInt(ax, ay, bx, by, cx, cy, dx, dy) {
+    if ((ax > bx ? ax : bx) < (cx < dx ? cx : dx) || (cx > dx ? cx : dx) < (ax < bx ? ax : bx) ||
+        (ay > by ? ay : by) < (cy < dy ? cy : dy) || (cy > dy ? cy : dy) < (ay < by ? ay : by)) return false;
+    var abx = bx - ax, aby = by - ay;
+    var d1 = abx * (cy - ay) - aby * (cx - ax);
+    var d2 = abx * (dy - ay) - aby * (dx - ax);
+    if ((d1 >= 0 && d2 >= 0) || (d1 <= 0 && d2 <= 0)) return false;
+    var cdx = dx - cx, cdy = dy - cy;
+    var d3 = cdx * (ay - cy) - cdy * (ax - cx);
+    var d4 = cdx * (by - cy) - cdy * (bx - cx);
+    if ((d3 >= 0 && d4 >= 0) || (d3 <= 0 && d4 <= 0)) return false;
+    return true;
+  }
+
+  function ptSegDistSq(px, py, ax, ay, bx, by) {
+    var vx = bx - ax, vy = by - ay;
+    var l2 = vx * vx + vy * vy;
+    if (l2 < 1e-6) return (px - ax) * (px - ax) + (py - ay) * (py - ay);
+    var t = ((px - ax) * vx + (py - ay) * vy) / l2;
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    var dx = px - (ax + t * vx), dy = py - (ay + t * vy);
+    return dx * dx + dy * dy;
+  }
+
+  function makeRng(seed) {
+    var s = seed >>> 0;
+    return function () {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  /* —— 构建图谱模型（平面章骨架 + 最少交点优化 + 自适应弧线路由） —— */
   function addNode(kind, id, label, ci, r, x, y, extra) {
     var n = {
       kind: kind, id: id, label: label, ci: ci, r: r,
       x: x, y: y, vx: 0, vy: 0, fixed: false,
-      ax: x, ay: y, // 锚点（章节行星用）
+      ax: x, ay: y, // 最少交点锚点
       color: ci >= 0 && chapters[ci] ? chapters[ci].color : '#9fc5ff'
     };
     if (extra) Object.keys(extra).forEach(function (k) { n[k] = extra[k]; });
@@ -148,8 +186,501 @@
   }
 
   function hubAnchor(ci) {
-    var a = -Math.PI / 2 + ci * Math.PI * 2 / chapters.length;
+    var a = -Math.PI / 2 + ci * Math.PI * 2 / Math.max(1, chapters.length);
     return { x: Math.cos(a) * RX, y: Math.sin(a) * RY, ang: a };
+  }
+
+  function makeEdgePoly(e, bv) {
+    var ax = e.a.x, ay = e.a.y, bx = e.b.x, by = e.b.y;
+    if (Math.abs(bv) < 0.5) return [ax, ay, bx, by];
+    var dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 1;
+    var cx = (ax + bx) * 0.5 - dy / d * bv;
+    var cy = (ay + by) * 0.5 + dx / d * bv;
+    var pts = new Array(12);
+    for (var s = 0; s <= 5; s++) {
+      var t = s / 5, u = 1 - t;
+      pts[s * 2] = u * u * ax + 2 * u * t * cx + t * t * bx;
+      pts[s * 2 + 1] = u * u * ay + 2 * u * t * cy + t * t * by;
+    }
+    return pts;
+  }
+
+  function polyBounds(pts) {
+    var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (var i = 0; i < pts.length; i += 2) {
+      var x = pts[i], y = pts[i + 1];
+      if (x < x0) x0 = x; if (x > x1) x1 = x;
+      if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    return [x0, y0, x1, y1];
+  }
+
+  function polyCross(p1, b1, p2, b2) {
+    if (b1[2] < b2[0] || b2[2] < b1[0] || b1[3] < b2[1] || b2[3] < b1[1]) return false;
+    for (var i = 0; i < p1.length - 2; i += 2) {
+      for (var j = 0; j < p2.length - 2; j += 2) {
+        if (segInt(p1[i], p1[i + 1], p1[i + 2], p1[i + 3], p2[j], p2[j + 1], p2[j + 2], p2[j + 3])) return true;
+      }
+    }
+    return false;
+  }
+
+  /* —— 阶段 4：对当前可见边执行自适应贝塞尔弧度优化，规避残余交点与节点遮挡 —— */
+  function optimizeBends() {
+    var vis = [];
+    var i, j, k, vi, vj, fi;
+    for (i = 0; i < memberLinks.length; i++) {
+      memberLinks[i].bend = 0;
+      vis.push(memberLinks[i]);
+    }
+    for (i = 0; i < crossLinks.length; i++) {
+      var ce = crossLinks[i];
+      if (filterTypes[ce.type]) vis.push(ce);
+      else ce.bend = 0;
+    }
+    var V = vis.length, N = nodes.length;
+    var polys = new Array(V), bnds = new Array(V);
+    for (vi = 0; vi < V; vi++) {
+      polys[vi] = makeEdgePoly(vis[vi], 0);
+      bnds[vi] = polyBounds(polys[vi]);
+    }
+    var factors = [0, 0.08, -0.08, 0.16, -0.16, 0.25, -0.25, 0.36, -0.36, 0.46, -0.46];
+    for (var pass = 0; pass < 2; pass++) {
+      for (vi = 0; vi < V; vi++) {
+        var e = vis[vi];
+        if (e.type === 'member') continue;
+        var d = Math.hypot(e.b.x - e.a.x, e.b.y - e.a.y) || 1;
+        var bestC = Infinity, bestB = 0, bestP = polys[vi], bestBd = bnds[vi];
+        for (fi = 0; fi < factors.length; fi++) {
+          var bv = clamp(d * factors[fi], -125, 125);
+          var p = makeEdgePoly(e, bv), bd = polyBounds(p);
+          var cost = Math.abs(factors[fi]) * 0.65;
+          for (k = 0; k < N; k++) {
+            var nk = nodes[k];
+            if (nk === e.a || nk === e.b) continue;
+            if (nk.x < bd[0] - 54 || nk.x > bd[2] + 54 || nk.y < bd[1] - 54 || nk.y > bd[3] + 54) continue;
+            var minC = nk.r + 18, minC2 = minC * minC;
+            for (var s = 0; s < p.length - 2; s += 2) {
+              var d2 = ptSegDistSq(nk.x, nk.y, p[s], p[s + 1], p[s + 2], p[s + 3]);
+              if (d2 < minC2) {
+                var df = minC - Math.sqrt(d2);
+                cost += df * df * 0.05;
+              }
+            }
+          }
+          for (vj = 0; vj < V; vj++) {
+            if (vj === vi) continue;
+            var e2 = vis[vj];
+            if (e2.a === e.a || e2.a === e.b || e2.b === e.a || e2.b === e.b) continue;
+            if (polyCross(p, bd, polys[vj], bnds[vj])) cost += 28;
+          }
+          if (cost < bestC - 1e-6) { bestC = cost; bestB = bv; bestP = p; bestBd = bd; }
+        }
+        e.bend = bestB;
+        polys[vi] = bestP;
+        bnds[vi] = bestBd;
+      }
+    }
+    var crossCount = 0;
+    for (vi = 0; vi < V; vi++) {
+      var e1 = vis[vi];
+      for (vj = vi + 1; vj < V; vj++) {
+        var e2 = vis[vj];
+        if (e1.a === e2.a || e1.a === e2.b || e1.b === e2.a || e1.b === e2.b) continue;
+        if (polyCross(polys[vi], bnds[vi], polys[vj], bnds[vj])) crossCount++;
+      }
+    }
+    stats.crossings = crossCount;
+    needsDraw = true;
+  }
+
+  /* —— 阶段 1~3：平面章节骨架 + 双种子退火 + 局部贪心最少交点布局 —— */
+  function optimizeLayout(useCurrentFilter) {
+    var t0 = performance.now();
+    var nCh = chapters.length, N = nodes.length;
+    if (!nCh || !N) return;
+    var i, j, k;
+    for (i = 0; i < N; i++) nodes[i]._idx = i;
+
+    var allEdges = memberLinks.concat(crossLinks);
+    var E = allEdges.length;
+    var ea = new Int32Array(E), eb = new Int32Array(E), eVis = new Uint8Array(E), eMem = new Uint8Array(E);
+    var incList = new Array(N);
+    for (i = 0; i < N; i++) incList[i] = [];
+    for (i = 0; i < E; i++) {
+      var ed = allEdges[i];
+      ea[i] = ed.a._idx;
+      eb[i] = ed.b._idx;
+      eMem[i] = ed.type === 'member' ? 1 : 0;
+      eVis[i] = (ed.type === 'member' || (useCurrentFilter ? !!filterTypes[ed.type] : ed.type !== 'tool')) ? 1 : 0;
+      incList[ea[i]].push(i);
+      incList[eb[i]].push(i);
+    }
+    var incIdx = incList.map(function (a) { return Int32Array.from(a); });
+    var nr = new Float64Array(N);
+    for (i = 0; i < N; i++) nr[i] = nodes[i].r;
+
+    var chUnits = new Array(nCh);
+    for (i = 0; i < nCh; i++) chUnits[i] = [];
+    for (i = nCh; i < N; i++) chUnits[nodes[i].ci].push(i);
+
+    // 章节间加权邻接矩阵
+    var chW = new Array(nCh);
+    for (i = 0; i < nCh; i++) {
+      chW[i] = new Float64Array(nCh);
+    }
+    for (i = 0; i < crossLinks.length; i++) {
+      var cl = crossLinks[i];
+      var ca = cl.a.ci, cb = cl.b.ci;
+      if (ca !== cb) {
+        var w = (useCurrentFilter ? !!filterTypes[cl.type] : cl.type !== 'tool') ? 2.2 : 0.7;
+        chW[ca][cb] += w;
+        chW[cb][ca] += w;
+      }
+    }
+    var chEdges = [];
+    for (i = 0; i < nCh; i++) {
+      for (j = i + 1; j < nCh; j++) {
+        if (chW[i][j] > 0) chEdges.push({ i: i, j: j, w: chW[i][j] });
+      }
+    }
+
+    function evalHubs(hx, hy) {
+      var cost = 0, p, q, e1, e2, d, ds;
+      for (p = 0; p < chEdges.length; p++) {
+        e1 = chEdges[p];
+        for (q = p + 1; q < chEdges.length; q++) {
+          e2 = chEdges[q];
+          if (e1.i === e2.i || e1.i === e2.j || e1.j === e2.i || e1.j === e2.j) continue;
+          if (segInt(hx[e1.i], hy[e1.i], hx[e1.j], hy[e1.j], hx[e2.i], hy[e2.i], hx[e2.j], hy[e2.j])) {
+            cost += 10000 * (e1.w + e2.w);
+          }
+        }
+      }
+      for (p = 0; p < chEdges.length; p++) {
+        e1 = chEdges[p];
+        d = Math.hypot(hx[e1.i] - hx[e1.j], hy[e1.i] - hy[e1.j]);
+        cost += e1.w * (d - 540) * (d - 540) * 0.008;
+        for (k = 0; k < nCh; k++) {
+          if (k === e1.i || k === e1.j) continue;
+          ds = Math.sqrt(ptSegDistSq(hx[k], hy[k], hx[e1.i], hy[e1.i], hx[e1.j], hy[e1.j]));
+          if (ds < 340) cost += (340 - ds) * (340 - ds) * 0.35 * e1.w;
+        }
+      }
+      var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (p = 0; p < nCh; p++) {
+        if (hx[p] < x0) x0 = hx[p]; if (hx[p] > x1) x1 = hx[p];
+        if (hy[p] < y0) y0 = hy[p]; if (hy[p] > y1) y1 = hy[p];
+        for (q = p + 1; q < nCh; q++) {
+          d = Math.hypot(hx[p] - hx[q], hy[p] - hy[q]);
+          if (d < 520) cost += (520 - d) * (520 - d) * 2.8;
+          if (d > 1700) cost += (d - 1700) * (d - 1700) * 0.01;
+        }
+      }
+      var ar = (x1 - x0 + 1) / (y1 - y0 + 1);
+      cost += (ar - 1.55) * (ar - 1.55) * 240;
+      return cost;
+    }
+
+    var allVisible = true;
+    for (i = 0; i < E; i++) if (!eVis[i]) { allVisible = false; break; }
+    var wVis = 45, wHid = allVisible ? 45 : 6;
+    var seenEdge = new Uint8Array(E);
+
+    function solveOne(seed) {
+      var rng = makeRng(seed);
+      var nx = new Float64Array(N), ny = new Float64Array(N);
+
+      // Phase 1: 章节行星平面无交点布局
+      var bestHx = null, bestHy = null, bestHC = Infinity;
+      for (var trial = 0; trial < 8; trial++) {
+        var hx = new Float64Array(nCh), hy = new Float64Array(nCh);
+        for (i = 0; i < nCh; i++) {
+          var ang0 = (i / nCh) * Math.PI * 2 + trial * 0.91;
+          hx[i] = Math.cos(ang0) * 650 + (rng() - 0.5) * 240;
+          hy[i] = Math.sin(ang0) * 420 + (rng() - 0.5) * 200;
+        }
+        var curH = evalHubs(hx, hy);
+        for (var hs = 0; hs < 340; hs++) {
+          var ht = 1 - hs / 340, hTemp = 4500 * ht * ht + 1;
+          var hi = Math.floor(rng() * nCh), oxh = hx[hi], oyh = hy[hi];
+          if (rng() < 0.16 && nCh > 1) {
+            var hj = (hi + 1 + Math.floor(rng() * (nCh - 1))) % nCh;
+            hx[hi] = hx[hj]; hy[hi] = hy[hj]; hx[hj] = oxh; hy[hj] = oyh;
+            var ncH = evalHubs(hx, hy);
+            if (ncH < curH || rng() < Math.exp((curH - ncH) / hTemp)) curH = ncH;
+            else { hx[hj] = hx[hi]; hy[hj] = hy[hi]; hx[hi] = oxh; hy[hi] = oyh; }
+          } else {
+            var hRad = 280 * ht + 20;
+            hx[hi] += (rng() * 2 - 1) * hRad;
+            hy[hi] += (rng() * 2 - 1) * hRad;
+            var ncH2 = evalHubs(hx, hy);
+            if (ncH2 < curH || rng() < Math.exp((curH - ncH2) / hTemp)) curH = ncH2;
+            else { hx[hi] = oxh; hy[hi] = oyh; }
+          }
+        }
+        if (curH < bestHC) { bestHC = curH; bestHx = hx.slice(); bestHy = hy.slice(); }
+      }
+      var mhx = 0, mhy = 0;
+      for (i = 0; i < nCh; i++) { mhx += bestHx[i]; mhy += bestHy[i]; }
+      mhx /= nCh; mhy /= nCh;
+      for (i = 0; i < nCh; i++) { nx[i] = bestHx[i] - mhx; ny[i] = bestHy[i] - mhy; }
+
+      // Phase 2: 按跨章连线重心方向初始化单元卫星
+      for (var ci = 0; ci < nCh; ci++) {
+        var us = chUnits[ci];
+        var items = us.map(function (ui) {
+          var sx = 0, sy = 0, cnt = 0, inc = incIdx[ui];
+          for (var ii = 0; ii < inc.length; ii++) {
+            var ei = inc[ii];
+            if (eMem[ei]) continue;
+            var oi = ea[ei] === ui ? eb[ei] : ea[ei];
+            var oci = nodes[oi].ci;
+            if (oci !== ci) {
+              var dx = nx[oci] - nx[ci], dy = ny[oci] - ny[ci], d = Math.hypot(dx, dy) || 1;
+              var w = eVis[ei] ? 2.2 : 0.7;
+              sx += dx / d * w; sy += dy / d * w; cnt += w;
+            }
+          }
+          return { ui: ui, hasExt: cnt > 0, ang: cnt > 0 ? Math.atan2(sy, sx) : Math.atan2(ny[ci], nx[ci]) };
+        });
+        items.sort(function (a, b) { return a.ang - b.ang; });
+        for (var idx = 0; idx < items.length; idx++) {
+          var it = items[idx];
+          var a = it.hasExt ? (it.ang + (idx - items.length * 0.5) * 0.14) : (idx / Math.max(1, items.length)) * Math.PI * 2;
+          var r = 145 + (idx % 2) * 45;
+          nx[it.ui] = nx[ci] + Math.cos(a) * r;
+          ny[it.ui] = ny[ci] + Math.sin(a) * r;
+        }
+      }
+
+      function nodeCost(ui) {
+        var c = 0, ux = nx[ui], uy = ny[ui], ur = nr[ui], isHub = ui < nCh;
+        var inc = incIdx[ui], ii, jj, kk;
+        for (ii = 0; ii < inc.length; ii++) {
+          var e1 = inc[ii], a1 = ea[e1], b1 = eb[e1];
+          var ax = nx[a1], ay = ny[a1], bx = nx[b1], by = ny[b1];
+          var minX = ax < bx ? ax : bx, maxX = ax > bx ? ax : bx;
+          var minY = ay < by ? ay : by, maxY = ay > by ? ay : by;
+          var v1 = eVis[e1], m1 = eMem[e1];
+          for (jj = 0; jj < E; jj++) {
+            if (jj === e1) continue;
+            var a2 = ea[jj], b2 = eb[jj];
+            if (a2 === a1 || a2 === b1 || b2 === a1 || b2 === b1) continue;
+            var cx = nx[a2], cy = ny[a2], dx = nx[b2], dy = ny[b2];
+            if (maxX < (cx < dx ? cx : dx) || (cx > dx ? cx : dx) < minX ||
+                maxY < (cy < dy ? cy : dy) || (cy > dy ? cy : dy) < minY) continue;
+            if (segInt(ax, ay, bx, by, cx, cy, dx, dy)) {
+              c += (v1 && eVis[jj]) ? (m1 && eMem[jj] ? wVis + 15 : wVis) : wHid;
+            }
+          }
+          if (v1) {
+            var pMinX = minX - 54, pMaxX = maxX + 54, pMinY = minY - 54, pMaxY = maxY + 54;
+            for (kk = 0; kk < N; kk++) {
+              if (kk === a1 || kk === b1) continue;
+              var kx = nx[kk], ky = ny[kk];
+              if (kx < pMinX || kx > pMaxX || ky < pMinY || ky > pMaxY) continue;
+              var minC = nr[kk] + 22, d2 = ptSegDistSq(kx, ky, ax, ay, bx, by);
+              if (d2 < minC * minC) { var df = minC - Math.sqrt(d2); c += df * df * 0.045; }
+            }
+          }
+          if (!m1) {
+            var ex = bx - ax, ey = by - ay;
+            c += (ex * ex + ey * ey) * (v1 ? 0.000010 : 0.000003);
+          }
+        }
+        var uMinC = ur + 22, uMinC2 = uMinC * uMinC;
+        for (jj = 0; jj < E; jj++) {
+          if (!eVis[jj]) continue;
+          var a3 = ea[jj], b3 = eb[jj];
+          if (a3 === ui || b3 === ui) continue;
+          var cx2 = nx[a3], cy2 = ny[a3], dx2 = nx[b3], dy2 = ny[b3];
+          if (ux < (cx2 < dx2 ? cx2 : dx2) - uMinC || ux > (cx2 > dx2 ? cx2 : dx2) + uMinC ||
+              uy < (cy2 < dy2 ? cy2 : dy2) - uMinC || uy > (cy2 > dy2 ? cy2 : dy2) + uMinC) continue;
+          var d2u = ptSegDistSq(ux, uy, cx2, cy2, dx2, dy2);
+          if (d2u < uMinC2) { var dfu = uMinC - Math.sqrt(d2u); c += dfu * dfu * 0.045; }
+        }
+        for (kk = 0; kk < N; kk++) {
+          if (kk === ui) continue;
+          var minD = (isHub && kk < nCh) ? 460 : ((isHub || kk < nCh) ? 108 : 76);
+          var ndx = ux - nx[kk], ndy = uy - ny[kk];
+          if (ndx > minD || ndx < -minD || ndy > minD || ndy < -minD) continue;
+          var nd2 = ndx * ndx + ndy * ndy;
+          if (nd2 < minD * minD) {
+            var ndf = minD - Math.sqrt(nd2);
+            c += ndf * ndf * (isHub && kk < nCh ? 0.02 : 0.18);
+          }
+        }
+        if (!isHub) {
+          var hi2 = nodes[ui].ci, hd = Math.hypot(ux - nx[hi2], uy - ny[hi2]);
+          if (hd < 108) c += (108 - hd) * (108 - hd) * 0.10;
+          else if (hd > 280) c += (hd - 280) * (hd - 280) * 0.018;
+        } else {
+          var hus = chUnits[ui];
+          for (kk = 0; kk < hus.length; kk++) {
+            var u2 = hus[kk], ud = Math.hypot(ux - nx[u2], uy - ny[u2]);
+            if (ud < 108) c += (108 - ud) * (108 - ud) * 0.10;
+            else if (ud > 280) c += (ud - 280) * (ud - 280) * 0.018;
+          }
+        }
+        return c;
+      }
+
+      function pairSwapCost(ui, vi) {
+        var inc = [], iu = incIdx[ui], iv = incIdx[vi], ii, jj;
+        for (ii = 0; ii < iu.length; ii++) { seenEdge[iu[ii]] = 1; inc.push(iu[ii]); }
+        for (ii = 0; ii < iv.length; ii++) { if (!seenEdge[iv[ii]]) { seenEdge[iv[ii]] = 1; inc.push(iv[ii]); } }
+        var c = 0;
+        for (ii = 0; ii < inc.length; ii++) {
+          var e1 = inc[ii], a1 = ea[e1], b1 = eb[e1];
+          var ax = nx[a1], ay = ny[a1], bx = nx[b1], by = ny[b1];
+          var minX = ax < bx ? ax : bx, maxX = ax > bx ? ax : bx;
+          var minY = ay < by ? ay : by, maxY = ay > by ? ay : by;
+          var v1 = eVis[e1], m1 = eMem[e1];
+          for (jj = 0; jj < E; jj++) {
+            if (jj === e1 || (seenEdge[jj] && jj < e1)) continue;
+            var a2 = ea[jj], b2 = eb[jj];
+            if (a2 === a1 || a2 === b1 || b2 === a1 || b2 === b1) continue;
+            var cx = nx[a2], cy = ny[a2], dx = nx[b2], dy = ny[b2];
+            if (maxX < (cx < dx ? cx : dx) || (cx > dx ? cx : dx) < minX ||
+                maxY < (cy < dy ? cy : dy) || (cy > dy ? cy : dy) < minY) continue;
+            if (segInt(ax, ay, bx, by, cx, cy, dx, dy)) {
+              c += (v1 && eVis[jj]) ? (m1 && eMem[jj] ? wVis + 15 : wVis) : wHid;
+            }
+          }
+          if (!m1) {
+            var ex = bx - ax, ey = by - ay;
+            c += (ex * ex + ey * ey) * (v1 ? 0.000010 : 0.000003);
+          }
+        }
+        for (ii = 0; ii < inc.length; ii++) seenEdge[inc[ii]] = 0;
+        return c;
+      }
+
+      // Phase 3: 模拟退火（章内单元互换 + 行星微调 + 卫星多尺度极坐标探索）
+      var SA_STEPS = 3000;
+      for (var step = 0; step < SA_STEPS; step++) {
+        var frac = 1 - step / SA_STEPS, temp = 46 * frac * frac + 0.04;
+        var rc = rng();
+        if (rc < 0.28) {
+          var rci = Math.floor(rng() * nCh), rus = chUnits[rci];
+          if (rus.length < 2) continue;
+          var ia = Math.floor(rng() * rus.length);
+          var ib = Math.floor(rng() * (rus.length - 1));
+          if (ib >= ia) ib++;
+          var u1 = rus[ia], v1 = rus[ib];
+          var sc0 = pairSwapCost(u1, v1), ux0 = nx[u1], uy0 = ny[u1];
+          nx[u1] = nx[v1]; ny[u1] = ny[v1]; nx[v1] = ux0; ny[v1] = uy0;
+          var sc1 = pairSwapCost(u1, v1);
+          if (sc1 > sc0 && rng() >= Math.exp((sc0 - sc1) / temp)) {
+            nx[v1] = nx[u1]; ny[v1] = ny[u1]; nx[u1] = ux0; ny[u1] = uy0;
+          }
+        } else if (rc < 0.34) {
+          var rhi = Math.floor(rng() * nCh), hox = nx[rhi], hoy = ny[rhi];
+          var hc0 = nodeCost(rhi), hrad = 110 * frac + 16;
+          nx[rhi] += (rng() * 2 - 1) * hrad;
+          ny[rhi] += (rng() * 2 - 1) * hrad;
+          var hc1 = nodeCost(rhi);
+          if (hc1 > hc0 && rng() >= Math.exp((hc0 - hc1) / temp)) { nx[rhi] = hox; ny[rhi] = hoy; }
+        } else if (N > nCh) {
+          var rui = nCh + Math.floor(rng() * (N - nCh)), hubi = nodes[rui].ci;
+          var uox = nx[rui], uoy = ny[rui], uc0 = nodeCost(rui);
+          if (rng() < 0.24 * frac) {
+            var pang = rng() * Math.PI * 2, prad = 112 + rng() * 155;
+            nx[rui] = nx[hubi] + Math.cos(pang) * prad;
+            ny[rui] = ny[hubi] + Math.sin(pang) * prad;
+          } else {
+            var mrad = 180 * frac + 12;
+            nx[rui] += (rng() * 2 - 1) * mrad;
+            ny[rui] += (rng() * 2 - 1) * mrad;
+          }
+          var uc1 = nodeCost(rui);
+          if (uc1 > uc0 && rng() >= Math.exp((uc0 - uc1) / temp)) { nx[rui] = uox; ny[rui] = uoy; }
+        }
+      }
+
+      // 贪心局部精修（章内全对互换 + 残余交点节点环扫）
+      var radii = [130, 190, 250];
+      for (var pass = 0; pass < 2; pass++) {
+        var improved = false;
+        for (var pci = 0; pci < nCh; pci++) {
+          var pus = chUnits[pci];
+          for (i = 0; i < pus.length; i++) {
+            for (j = i + 1; j < pus.length; j++) {
+              var pu = pus[i], pv = pus[j];
+              var pc0 = pairSwapCost(pu, pv), px0 = nx[pu], py0 = ny[pu];
+              nx[pu] = nx[pv]; ny[pu] = ny[pv]; nx[pv] = px0; ny[pv] = py0;
+              var pc1 = pairSwapCost(pu, pv);
+              if (pc1 < pc0 - 0.1) improved = true;
+              else { nx[pv] = nx[pu]; ny[pv] = ny[pu]; nx[pu] = px0; ny[pu] = py0; }
+            }
+          }
+        }
+        for (var pui = nCh; pui < N; pui++) {
+          var phi = nodes[pui].ci;
+          var bestC = nodeCost(pui), bestX = nx[pui], bestY = ny[pui];
+          if (bestC < 8) continue;
+          for (var ak = 0; ak < 16; ak++) {
+            var aang = (ak / 16) * Math.PI * 2;
+            for (var ri = 0; ri < radii.length; ri++) {
+              nx[pui] = nx[phi] + Math.cos(aang) * radii[ri];
+              ny[pui] = ny[phi] + Math.sin(aang) * radii[ri];
+              var candC = nodeCost(pui);
+              if (candC < bestC - 0.1) { bestC = candC; bestX = nx[pui]; bestY = ny[pui]; improved = true; }
+            }
+          }
+          nx[pui] = bestX; ny[pui] = bestY;
+        }
+        if (!improved) break;
+      }
+
+      // 计算总交点评分（可见交点优先 + 全量交点次之）
+      var visCross = 0, hidCross = 0;
+      for (i = 0; i < E; i++) {
+        var a1 = ea[i], b1 = eb[i];
+        for (j = i + 1; j < E; j++) {
+          var a2 = ea[j], b2 = eb[j];
+          if (a1 === a2 || a1 === b2 || b1 === a2 || b1 === b2) continue;
+          if (segInt(nx[a1], ny[a1], nx[b1], ny[b1], nx[a2], ny[a2], nx[b2], ny[b2])) {
+            if (eVis[i] && eVis[j]) visCross++;
+            else hidCross++;
+          }
+        }
+      }
+      return { nx: nx, ny: ny, score: visCross * 100 + hidCross * 4 };
+    }
+
+    // 双种子择优：确保每次都能稳定落入最少交点解
+    var seeds = [20260401, 7777];
+    var bestSol = null;
+    for (var si = 0; si < seeds.length; si++) {
+      var sol = solveOne(seeds[si]);
+      if (!bestSol || sol.score < bestSol.score) bestSol = sol;
+    }
+
+    // 刚体旋转对齐主轴至水平方向（等距变换，完全保持交点数与间距不变，同时贴合宽屏视口）
+    var mx = 0, my = 0;
+    for (i = 0; i < N; i++) { mx += bestSol.nx[i]; my += bestSol.ny[i]; }
+    mx /= N; my /= N;
+    var sxx = 0, syy = 0, sxy = 0;
+    for (i = 0; i < N; i++) {
+      var rx = bestSol.nx[i] - mx, ry = bestSol.ny[i] - my;
+      sxx += rx * rx; syy += ry * ry; sxy += rx * ry;
+    }
+    var pcaAng = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+    var cosA = Math.cos(-pcaAng), sinA = Math.sin(-pcaAng);
+    for (i = 0; i < N; i++) {
+      var dx0 = bestSol.nx[i] - mx, dy0 = bestSol.ny[i] - my;
+      var rx1 = dx0 * cosA - dy0 * sinA;
+      var ry1 = dx0 * sinA + dy0 * cosA;
+      nodes[i].x = nodes[i].ax = rx1;
+      nodes[i].y = nodes[i].ay = ry1;
+      nodes[i].vx = nodes[i].vy = 0;
+      nodes[i].fixed = false;
+    }
+    alpha = 0;
+    optimizeBends();
+    stats.layoutMs = Math.round(performance.now() - t0);
   }
 
   function buildModel() {
@@ -172,109 +703,76 @@
     chapters.forEach(function (ch, ci) {
       var hub = byNode['chapter:' + ch.slug];
       var list = (ch.modules || []).filter(function (mid) { return modules[mid]; });
-      var mCount = list.length;
-      // 单元按外向扇区排布，避免挤向画布中心
-      var spread = Math.min(Math.PI * 1.48, 0.55 + mCount * 0.19);
-      list.forEach(function (mid, idx) {
+      list.forEach(function (mid) {
         var m = modules[mid];
-        var t = mCount <= 1 ? 0 : (idx / (mCount - 1) - 0.5);
-        var a = hub.ang + t * spread;
-        var ring = (idx % 2 === 0 ? 128 : 178) + (mCount > 7 ? 16 : 0);
         var cnt = chunksOf(mid).length;
         var r = clamp(7.5 + Math.sqrt(cnt) * 1.15, 8.5, 13.5);
-        addNode('unit', mid, m.title, ci, r,
-          hub.x + Math.cos(a) * ring,
-          hub.y + Math.sin(a) * ring,
-          { mod: m, count: cnt, short: shortTitle(m.title), prefAng: a, prefDist: ring }
-        );
+        addNode('unit', mid, m.title, ci, r, hub.x, hub.y, {
+          mod: m, count: cnt, short: shortTitle(m.title)
+        });
       });
     });
 
     chapters.forEach(function (ch) {
       var hub = byNode['chapter:' + ch.slug];
       (ch.modules || []).forEach(function (mid) {
-        if (modules[mid]) memberLinks.push({ a: hub, b: byNode['unit:' + mid], type: 'member' });
+        if (modules[mid]) memberLinks.push({ a: hub, b: byNode['unit:' + mid], type: 'member', bend: 0 });
       });
     });
 
     links.forEach(function (l) {
       var a = byNode['unit:' + l.from], b = byNode['unit:' + l.to];
-      if (a && b) crossLinks.push({ a: a, b: b, data: l, type: l.type });
+      if (a && b) crossLinks.push({ a: a, b: b, data: l, type: l.type, bend: 0 });
     });
 
     stats.nodes = nodes.length;
     stats.edges = crossLinks.length;
 
-    // 预热力导向，开屏即舒展稳定
-    alpha = 0.85;
-    for (var step = 0; step < 200; step++) tick(true);
-    alpha = 0.02;
+    optimizeLayout(false);
     fit(false, true);
   }
 
+  /* —— 交互局部松弛（仅在拖动/解除固定节点时平滑回弹到最少交点锚点并避让碰撞） —— */
   function tick(force) {
     if (!force && alpha <= 0.015) return;
-    var a = alpha, i, j, n, o, dx, dy, d2, d, f;
+    var a = alpha, i, j, n, o, dx, dy, d2, d;
     for (i = 0; i < nodes.length; i++) { nodes[i].fx = 0; nodes[i].fy = 0; }
 
-    // 1. 节点间斥力 + 碰撞分离（预留标签呼吸空间）
     for (i = 0; i < nodes.length; i++) {
       n = nodes[i];
       for (j = i + 1; j < nodes.length; j++) {
         o = nodes[j];
         dx = o.x - n.x; dy = o.y - n.y;
-        d2 = dx * dx + dy * dy + 60;
+        var minDist = n.r + o.r + (n.kind === 'chapter' || o.kind === 'chapter' ? 42 : 40);
+        if (dx > minDist || dx < -minDist || dy > minDist || dy < -minDist) continue;
+        d2 = dx * dx + dy * dy + 1;
         d = Math.sqrt(d2);
-        var sameCh = (n.ci === o.ci);
-        var rep = (n.kind === 'chapter' || o.kind === 'chapter') ? 46000 : (sameCh ? 22000 : 18000);
-        f = rep / d2;
-        n.fx -= dx / d * f; n.fy -= dy / d * f;
-        o.fx += dx / d * f; o.fy += dy / d * f;
-        var minDist = n.r + o.r + (n.kind === 'chapter' || o.kind === 'chapter' ? 46 : 44);
         if (d < minDist) {
-          var push = (minDist - d) * 0.24;
+          var push = (minDist - d) * 0.28;
           n.fx -= dx / d * push; n.fy -= dy / d * push;
           o.fx += dx / d * push; o.fy += dy / d * push;
         }
       }
     }
 
-    // 2. 弹簧力
-    function spring(edge, len, kk) {
-      dx = edge.b.x - edge.a.x; dy = edge.b.y - edge.a.y;
-      d = Math.sqrt(dx * dx + dy * dy) || 1;
-      f = (d - len) * kk;
-      edge.a.fx += dx / d * f; edge.a.fy += dy / d * f;
-      edge.b.fx -= dx / d * f; edge.b.fy -= dy / d * f;
-    }
-    memberLinks.forEach(function (e) { spring(e, e.b.prefDist || 145, 0.026); });
-    crossLinks.forEach(function (e) { spring(e, 320, 0.0018); });
-
-    // 3. 章节行星归位到宽椭圆 + 单元微弱外扩偏置
-    chapters.forEach(function (ch, ci) {
-      var hub = byNode['chapter:' + ch.slug]; if (!hub) return;
-      var anc = hubAnchor(ci);
-      hub.fx += (anc.x - hub.x) * 0.14;
-      hub.fy += (anc.y - hub.y) * 0.14;
-    });
-    nodes.forEach(function (nn) {
-      if (nn.kind === 'unit') {
-        var hub = byNode['chapter:' + chapters[nn.ci].slug];
-        if (hub) {
-          var tx = hub.x + Math.cos(nn.prefAng) * nn.prefDist;
-          var ty = hub.y + Math.sin(nn.prefAng) * nn.prefDist;
-          nn.fx += (tx - nn.x) * 0.008;
-          nn.fy += (ty - nn.y) * 0.008;
-        }
-      }
-      if (nn.fixed) { nn.vx = nn.vy = 0; return; }
-      nn.vx = (nn.vx + nn.fx * a) * 0.80;
-      nn.vy = (nn.vy + nn.fy * a) * 0.80;
+    for (i = 0; i < nodes.length; i++) {
+      var nn = nodes[i];
+      if (nn.fixed) { nn.vx = nn.vy = 0; continue; }
+      nn.fx += (nn.ax - nn.x) * 0.10;
+      nn.fy += (nn.ay - nn.y) * 0.10;
+      nn.vx = (nn.vx + nn.fx * a) * 0.78;
+      nn.vy = (nn.vy + nn.fy * a) * 0.78;
       nn.x += clamp(nn.vx, -16, 16);
       nn.y += clamp(nn.vy, -16, 16);
-    });
+    }
 
-    if (!force) alpha *= 0.985;
+    if (!force) {
+      alpha *= 0.94;
+      if (alpha <= 0.015) {
+        alpha = 0;
+        optimizeBends();
+      }
+    }
     needsDraw = true;
   }
 
@@ -400,9 +898,12 @@
   /* —— 几何与绘制 —— */
   function bezier(e) {
     var ax = e.a.x, ay = e.a.y, bx = e.b.x, by = e.b.y;
+    if (e.type === 'member' || !e.bend || Math.abs(e.bend) < 0.5) {
+      return { x0: ax, y0: ay, cx: (ax + bx) * 0.5, cy: (ay + by) * 0.5, x1: bx, y1: by };
+    }
     var dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 1;
-    var bend = Math.min(52, d * 0.14) * ((e.a.id < e.b.id) ? 1 : -1);
-    return { x0: ax, y0: ay, cx: (ax + bx) / 2 - dy / d * bend, cy: (ay + by) / 2 + dx / d * bend, x1: bx, y1: by };
+    var bend = e.bend;
+    return { x0: ax, y0: ay, cx: (ax + bx) * 0.5 - dy / d * bend, cy: (ay + by) * 0.5 + dx / d * bend, x1: bx, y1: by };
   }
   function bezPoint(b, t) {
     var u = 1 - t;
@@ -881,6 +1382,8 @@
         } else if (panel.classList.contains('open')) {
           go('#/');
         }
+      } else if (drag.node) {
+        optimizeBends();
       }
       drag = null;
     }
@@ -1445,6 +1948,7 @@
         if (state.link && !filterTypes[state.link.type]) {
           filterTypes[state.link.type] = true;
           syncLegendUI();
+          optimizeBends();
         }
         renderLink(state.link);
         var eObj = crossLinks.find(function (e) { return e.data.id === r.id; });
@@ -1521,7 +2025,7 @@
       var ty = ltypes[t];
       var b = btn('', '', function () {
         filterTypes[t] = !filterTypes[t];
-        syncLegendUI(); needsDraw = true;
+        syncLegendUI(); optimizeBends();
       });
       b.dataset.type = t;
       var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1546,15 +2050,12 @@
     $('btnAllLinks').addEventListener('click', function () {
       var allOn = Object.keys(ltypes).every(function (t) { return filterTypes[t]; });
       Object.keys(ltypes).forEach(function (t) { filterTypes[t] = allOn ? (t !== 'tool') : true; });
-      syncLegendUI(); needsDraw = true;
+      syncLegendUI(); optimizeBends();
     });
 
     $('btnFit').addEventListener('click', function () { fit(false, false); });
     $('btnRelayout').addEventListener('click', function () {
-      nodes.forEach(function (n) { n.fixed = false; n.vx = n.vy = 0; });
-      alpha = 0.8;
-      for (var k = 0; k < 120; k++) tick(true);
-      alpha = 0.08;
+      optimizeLayout(true);
       fit(false, false);
     });
     $('btnList').addEventListener('click', function () { renderList(!state.list); });

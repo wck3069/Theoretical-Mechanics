@@ -685,8 +685,8 @@ window.TMART = (function () {
     };
   }
   function ringCamera() {
-    var scale = Math.min(W, H) * 0.20 / sph.r;
-    return { scale: scale, cx: W * 0.5, cy: H * 0.52, axisLen: ring.R * 1.55 };
+    var scale = Math.min(W, H) * 0.23 / sph.r;
+    return { scale: scale, cx: W >= 700 ? W * 0.37 : W * 0.5, cy: H * 0.52, axisLen: ring.R * 1.48 };
   }
   function projectRing(p, geo) {
     var x = p.x, y = p.y, z = p.z || 0;
@@ -705,50 +705,189 @@ window.TMART = (function () {
     syncView();
     var geo = ringCamera();
     var phi = ring.Om * ring.t;
+    var ratio = ring.Om / Omc();
+    var eq = equilibrium();
 
-    // Ring in 3D.
-    ctx.strokeStyle = 'rgba(127,224,255,.58)'; ctx.lineWidth = 1.6;
+    // Radial atmospheric depth behind 3D hoop
+    var bg = ctx.createRadialGradient(geo.cx, geo.cy, 20, geo.cx, geo.cy, Math.max(W, H) * 0.55);
+    bg.addColorStop(0, 'rgba(38,64,122,0.20)');
+    bg.addColorStop(1, 'rgba(3,5,12,0)');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    // Translucent equatorial reference ring & subtle sphere horizon
+    ctx.save();
+    ctx.strokeStyle = 'rgba(127,224,255,0.12)'; ctx.lineWidth = 1;
     ctx.beginPath();
-    for (var i = 0; i <= 120; i++) {
-      var u = i / 120 * TAU;
-      var q = projectRing(ringPoint(u, phi), geo);
-      if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+    for (var ei = 0; ei <= 96; ei++) {
+      var a = ei / 96 * TAU;
+      var q = projectRing({ x: ring.R * Math.cos(a), y: 0, z: ring.R * Math.sin(a) }, geo);
+      if (ei === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
     }
     ctx.stroke();
 
-    // Trail in world coordinates.
-    ctx.strokeStyle = 'rgba(255,210,122,.35)'; ctx.lineWidth = 1;
+    // Vertical rotation axle shaft + spin arrow Ω
+    var axTop = projectRing({ x: 0, y: geo.axisLen, z: 0 }, geo);
+    var axBot = projectRing({ x: 0, y: -geo.axisLen * 0.92, z: 0 }, geo);
+    ctx.strokeStyle = 'rgba(160,196,255,0.28)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(axBot.x, axBot.y); ctx.lineTo(axTop.x, axTop.y); ctx.stroke();
+    ctx.strokeStyle = 'rgba(205,228,255,0.78)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(axBot.x, axBot.y); ctx.lineTo(axTop.x, axTop.y); ctx.stroke();
+
+    // Spin arc around upper shaft
+    var spinR = ring.R * 0.28;
+    ctx.strokeStyle = '#7ff0cf'; ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ring.trail.forEach(function (p, i) {
-      var q = projectRing({ x: p.x, y: p.y, z: p.z || 0 }, geo);
-      if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
-    });
+    for (var si = 0; si <= 28; si++) {
+      var sa = phi + si / 28 * Math.PI * 1.45;
+      var sq = projectRing({ x: spinR * Math.cos(sa), y: geo.axisLen * 0.86, z: spinR * Math.sin(sa) }, geo);
+      if (si === 0) ctx.moveTo(sq.x, sq.y); else ctx.lineTo(sq.x, sq.y);
+    }
     ctx.stroke();
+    ctx.fillStyle = '#7ff0cf'; ctx.font = '600 11px ui-monospace,monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Ω = ' + ring.Om.toFixed(2) + ' rad/s', axTop.x + 12, axTop.y + 6);
 
-    // Equilibrium marks.
-    var eq = equilibrium();
-    var marks = [0, Math.PI];
-    if (eq !== null) marks.push(eq);
-    marks.forEach(function (th, idx) {
-      var q = projectRing(beadPoint(th, phi), geo);
-      ctx.beginPath(); ctx.arc(q.x, q.y, 4.5, 0, TAU);
-      ctx.strokeStyle = idx === 2 ? '#ffd27a' : 'rgba(200,214,255,.55)';
-      ctx.lineWidth = 1.4; ctx.stroke();
+    // Depth-shaded 3D rotating hoop (segment-by-segment depth shading)
+    var N = 120;
+    ctx.lineCap = 'round';
+    for (var i = 0; i < N; i++) {
+      var u0 = i / N * TAU, u1 = (i + 1) / N * TAU;
+      var q0 = projectRing(ringPoint(u0, phi), geo);
+      var q1 = projectRing(ringPoint(u1, phi), geo);
+      var zm = (q0.z + q1.z) * 0.5;
+      var front = clamp(0.5 + zm / (2 * ring.R), 0, 1);
+      ctx.strokeStyle = 'rgba(' + Math.round(90 + 75 * front) + ',' + Math.round(170 + 68 * front) + ',255,' + (0.28 + 0.68 * front).toFixed(3) + ')';
+      ctx.lineWidth = 1.8 + 2.6 * front;
+      ctx.beginPath(); ctx.moveTo(q0.x, q0.y); ctx.lineTo(q1.x, q1.y); ctx.stroke();
+    }
+
+    // Faded 3D helical bead trail
+    for (var ti = 1; ti < ring.trail.length; ti++) {
+      var tp0 = ring.trail[ti - 1], tp1 = ring.trail[ti];
+      var tq0 = projectRing({ x: tp0.x, y: tp0.y, z: tp0.z || 0 }, geo);
+      var tq1 = projectRing({ x: tp1.x, y: tp1.y, z: tp1.z || 0 }, geo);
+      var f = ti / ring.trail.length;
+      ctx.strokeStyle = 'rgba(255,210,122,' + (f * f * 0.68).toFixed(3) + ')';
+      ctx.lineWidth = 0.8 + f * 2.2;
+      ctx.beginPath(); ctx.moveTo(tq0.x, tq0.y); ctx.lineTo(tq1.x, tq1.y); ctx.stroke();
+    }
+
+    // Equilibrium markers: θ=0 (green if stable else red), θ=π (red), ±θ_eq (gold stable wells)
+    var eqList = [
+      { th: 0, col: ratio < 1 ? '#7ff0cf' : '#ff8a8a', lbl: ratio < 1 ? '0 (稳定)' : '0 (不稳定)' },
+      { th: Math.PI, col: 'rgba(255,138,138,0.65)', lbl: 'π' }
+    ];
+    if (eq !== null) {
+      eqList.push({ th: eq, col: '#ffd27a', lbl: '+θ_eq' });
+      eqList.push({ th: -eq, col: '#ffd27a', lbl: '−θ_eq' });
+    }
+    eqList.forEach(function (em) {
+      var q = projectRing(beadPoint(em.th, phi), geo);
+      ctx.strokeStyle = em.col; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(q.x, q.y, 5.5, 0, TAU); ctx.stroke();
+      ctx.fillStyle = em.col; ctx.font = '600 9.5px ui-monospace,monospace'; ctx.textAlign = 'left';
+      ctx.fillText(em.lbl, q.x + 8, q.y + 3);
     });
 
-    // Bead.
-    var b = projectRing(beadPoint(ring.th, phi), geo);
-    ctx.fillStyle = '#ffd27a';
-    ctx.beginPath(); ctx.arc(b.x, b.y, 10, 0, TAU); ctx.fill();
-    ctx.fillStyle = 'rgba(5,7,15,.85)';
-    ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, TAU); ctx.fill();
+    // Bead & 3D force hints (gravity downward, centrifugal outward)
+    var bp3 = beadPoint(ring.th, phi);
+    var b = projectRing(bp3, geo);
+    var gTip = projectRing({ x: bp3.x, y: bp3.y - ring.R * 0.36, z: bp3.z }, geo);
+    ctx.strokeStyle = 'rgba(255,138,138,0.85)'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(gTip.x, gTip.y); ctx.stroke();
+    var cMag = clamp(ring.Om * ring.Om * Math.sin(ring.th) / G, -1.6, 1.6) * ring.R * 0.34;
+    if (Math.abs(cMag) > 0.04) {
+      var cTip = projectRing({ x: bp3.x + cMag * Math.cos(phi), y: bp3.y, z: bp3.z + cMag * Math.sin(phi) }, geo);
+      ctx.strokeStyle = 'rgba(127,224,255,0.9)'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(cTip.x, cTip.y); ctx.stroke();
+    }
 
-    // View-only transform: the physical spherical state is untouched.
-    ctx.fillStyle = 'rgba(150,165,210,.8)'; ctx.font = '11px ui-monospace,monospace';
+    // 3D glowing metallic bead
+    var halo = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, 28);
+    halo.addColorStop(0, 'rgba(255,210,122,0.58)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(b.x, b.y, 28, 0, TAU); ctx.fill();
+    var bg2 = ctx.createRadialGradient(b.x - 3.5, b.y - 4, 1.5, b.x, b.y, 11);
+    bg2.addColorStop(0, '#fff9e6'); bg2.addColorStop(0.45, '#ffd27a'); bg2.addColorStop(1, '#8c5510');
+    ctx.fillStyle = bg2; ctx.beginPath(); ctx.arc(b.x, b.y, 11, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,248,220,0.8)'; ctx.lineWidth = 1.1; ctx.stroke();
+
+    // Right-side Live Effective Potential Veff(θ) pitchfork bifurcation inset
+    if (W >= 700) {
+      var pw = Math.min(256, W * 0.32), ph = 186;
+      var px0 = W - pw - 22, py0 = Math.max(88, H * 0.24);
+      ctx.fillStyle = 'rgba(7,12,26,0.82)';
+      ctx.strokeStyle = 'rgba(127,224,255,0.26)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(px0, py0, pw, ph, 12); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#e8eeff'; ctx.font = '600 11px ui-monospace,monospace'; ctx.textAlign = 'left';
+      ctx.fillText('有效势 V_eff(θ) · 分岔图', px0 + 12, py0 + 20);
+      ctx.fillStyle = ratio >= 1 ? '#ffd27a' : '#7ff0cf';
+      ctx.font = '10px ui-monospace,monospace'; ctx.textAlign = 'right';
+      ctx.fillText(ratio >= 1 ? 'Ω > Ω_c 双势阱' : 'Ω < Ω_c 单势阱', px0 + pw - 12, py0 + 20);
+
+      var gx0 = px0 + 18, gx1 = px0 + pw - 16, gy0 = py0 + 34, gy1 = py0 + ph - 26;
+      var Veff = function (th) {
+        return -0.5 * ring.R * ring.R * ring.Om * ring.Om * Math.sin(th) * Math.sin(th) - G * ring.R * Math.cos(th);
+      };
+      var vMin = Infinity, vMax = -Infinity;
+      for (var k = 0; k <= 80; k++) {
+        var thv = -Math.PI + 2 * Math.PI * k / 80;
+        var vv = Veff(thv);
+        if (vv < vMin) vMin = vv;
+        if (vv > vMax) vMax = vv;
+      }
+      var vSpan = Math.max(1e-3, vMax - vMin);
+      var mapX = function (th) { return gx0 + ((th + Math.PI) / TAU) * (gx1 - gx0); };
+      var mapY = function (v) { return gy1 - ((v - vMin) / vSpan) * (gy1 - gy0); };
+
+      // Plot axes & θ=0 line
+      ctx.strokeStyle = 'rgba(140,170,225,0.22)'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(gx0, gy1); ctx.lineTo(gx1, gy1);
+      ctx.moveTo(mapX(0), gy0); ctx.lineTo(mapX(0), gy1);
+      ctx.stroke();
+
+      // Jacobi energy horizontal line
+      var ej = ringJacobi();
+      var ejY = clamp(mapY(ej), gy0, gy1);
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(183,155,255,0.72)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(gx0, ejY); ctx.lineTo(gx1, ejY); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Veff curve with shaded fill
+      ctx.beginPath();
+      for (var k2 = 0; k2 <= 96; k2++) {
+        var thc = -Math.PI + TAU * k2 / 96;
+        var xx = mapX(thc), yy = mapY(Veff(thc));
+        if (k2 === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      }
+      ctx.strokeStyle = '#7fe0ff'; ctx.lineWidth = 2; ctx.stroke();
+
+      // Mark ±θ_eq wells
+      if (eq !== null) {
+        [eq, -eq].forEach(function (te) {
+          ctx.fillStyle = '#ffd27a';
+          ctx.beginPath(); ctx.arc(mapX(te), mapY(Veff(te)), 3.5, 0, TAU); ctx.fill();
+        });
+      }
+      // Current bead position on Veff curve
+      var thWrap = ((ring.th + Math.PI) % TAU + TAU) % TAU - Math.PI;
+      ctx.fillStyle = '#ffd27a';
+      ctx.beginPath(); ctx.arc(mapX(thWrap), mapY(Veff(thWrap)), 5, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
+
+      // Axis ticks
+      ctx.fillStyle = 'rgba(165,190,235,0.75)'; ctx.font = '9.5px ui-monospace,monospace';
+      ctx.textAlign = 'left'; ctx.fillText('-π', gx0, gy1 + 13);
+      ctx.textAlign = 'center'; ctx.fillText('0', mapX(0), gy1 + 13);
+      ctx.textAlign = 'right'; ctx.fillText('+π', gx1, gy1 + 13);
+    }
+
+    ctx.fillStyle = 'rgba(155,176,225,0.78)'; ctx.font = '11px ui-monospace,monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('拖动旋转视角 · 滚轮缩放', geo.cx, H - 42);
+    ctx.fillText('拖动旋转视角 · 滚轮缩放', geo.cx, H - 46);
+    ctx.restore();
 
-    var ratio = ring.Om / Omc();
     setHud([
       ['θ', (ring.th * 180 / Math.PI).toFixed(1) + '°'],
       ['θ̇', ring.om.toFixed(3) + ' rad/s'],
@@ -788,7 +927,6 @@ window.TMART = (function () {
     var scale = Math.min(W, H) * 0.30 / Math.max(0.2, rOrbit);
     var cx = W * 0.5, cy = H * 0.5;
     var centerX = 0, centerY = -R;
-    // 把初始回旋圆心放在画布中心；有重力时圆心随漂移平移
     function sx(x) { return cx + (x - centerX) * scale; }
     function sy(y) { return cy - (y - centerY) * scale; }
     function wrapCoord(v, size) { v = v % size; return v < 0 ? v + size : v; }
@@ -796,24 +934,49 @@ window.TMART = (function () {
       return { x: wrapCoord(sx(x), W), y: wrapCoord(sy(y), H) };
     }
     var ox = sx(0), oy = sy(0);
-    var guideX = cx + (vd * cyc.t - centerX) * scale;
+    var guideX = wrapCoord(cx + (vd * cyc.t - centerX) * scale, W);
 
-    ctx.strokeStyle = 'rgba(140,160,220,.16)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(W, oy); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(ox, 0); ctx.lineTo(ox, H); ctx.stroke();
+    // Uniform magnetic field background lattice (⊗ into page / ⊙ out of page)
+    ctx.save();
+    var bg = ctx.createRadialGradient(cx, cy, 20, cx, cy, Math.max(W, H) * 0.65);
+    bg.addColorStop(0, 'rgba(30,52,102,0.20)'); bg.addColorStop(1, 'rgba(3,5,12,0)');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    var step = 64, bInto = cyc.B >= 0;
+    ctx.strokeStyle = 'rgba(127,224,255,0.13)'; ctx.fillStyle = 'rgba(127,224,255,0.20)'; ctx.lineWidth = 1;
+    for (var fx = step * 0.5; fx < W; fx += step) {
+      for (var fy = step * 0.5; fy < H; fy += step) {
+        ctx.beginPath(); ctx.arc(fx, fy, 5.5, 0, TAU); ctx.stroke();
+        if (bInto) {
+          ctx.beginPath();
+          ctx.moveTo(fx - 3.2, fy - 3.2); ctx.lineTo(fx + 3.2, fy + 3.2);
+          ctx.moveTo(fx + 3.2, fy - 3.2); ctx.lineTo(fx - 3.2, fy + 3.2);
+          ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.arc(fx, fy, 1.8, 0, TAU); ctx.fill();
+        }
+      }
+    }
 
-    // 回旋圆（圆心随重力漂移）
-    ctx.strokeStyle = 'rgba(127,224,255,.35)'; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.arc(guideX, cy, rOrbit * scale, 0, Math.PI * 2); ctx.stroke();
+    // Coordinate axes & guiding-center drift track
+    ctx.strokeStyle = 'rgba(140,168,230,0.18)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(W, oy); ctx.moveTo(ox, 0); ctx.lineTo(ox, H); ctx.stroke();
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = 'rgba(255,210,122,0.30)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+    ctx.setLineDash([]);
 
-    // 漂移中的圆心
-    ctx.strokeStyle = 'rgba(255,210,122,.75)'; ctx.lineWidth = 1.4;
+    // Instantaneous cyclotron orbit & guiding center
+    ctx.strokeStyle = 'rgba(127,224,255,0.42)'; ctx.lineWidth = 1.4;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.arc(guideX, cy, rOrbit * scale, 0, TAU); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(guideX - 7, cy); ctx.lineTo(guideX + 7, cy);
     ctx.moveTo(guideX, cy - 7); ctx.lineTo(guideX, cy + 7);
     ctx.stroke();
 
-    // 轨迹：按年龄逐段衰减；穿越屏幕边界时断开，避免横跨全屏的连线
+    // Fading glowing trail with clean boundary wrap break
     ctx.lineCap = 'round';
     var prev = null;
     cyc.trail.forEach(function (p) {
@@ -823,44 +986,72 @@ window.TMART = (function () {
         if (dx < W * 0.5 && dy < H * 0.5) {
           var age = Math.max(0, cyc.t - p.t);
           var fade = Math.max(0, 1 - age / cyc.trailLife);
-          var alpha = 0.55 * fade * fade;
-          if (alpha > 0.008) {
+          var alpha = 0.78 * fade * fade;
+          if (alpha > 0.01) {
             ctx.strokeStyle = 'rgba(183,155,255,' + alpha.toFixed(3) + ')';
-            ctx.lineWidth = 0.8 + 0.7 * fade;
-            ctx.beginPath();
-            ctx.moveTo(prev.x, prev.y);
-            ctx.lineTo(q.x, q.y);
-            ctx.stroke();
+            ctx.lineWidth = 1.0 + 2.2 * fade;
+            ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(q.x, q.y); ctx.stroke();
           }
         }
       }
       prev = q;
     });
 
-    // 粒子：从一侧出屏后从另一侧进入
+    // Particle + velocity v + Lorentz force F_L = q(v × B) + gravity g
     var pnow = screenPoint(s.x, s.y);
     var px = pnow.x, py = pnow.y;
-    ctx.fillStyle = '#7fe0ff';
-    ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI * 2); ctx.fill();
-
-    // 速度箭头
-    var vx = s.vx * scale * 0.18, vy = -s.vy * scale * 0.18;
-    ctx.strokeStyle = '#7ff0cf'; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + vx, py + vy); ctx.stroke();
-
-    // 重力方向提示（屏幕竖直向下）
+    function vec(x1, y1, x2, y2, col, lbl) {
+      if (Math.hypot(x2 - x1, y2 - y1) < 4) return;
+      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      var a = Math.atan2(y2 - y1, x2 - x1);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 8 * Math.cos(a - 0.38), y2 - 8 * Math.sin(a - 0.38));
+      ctx.lineTo(x2 - 8 * Math.cos(a + 0.38), y2 - 8 * Math.sin(a + 0.38));
+      ctx.closePath(); ctx.fill();
+      if (lbl) {
+        ctx.font = '600 10.5px ui-monospace,monospace'; ctx.textAlign = 'left';
+        ctx.fillText(lbl, x2 + 6, y2 + 3);
+      }
+    }
+    var vScale = Math.min(48, scale * 0.22);
+    vec(px, py, px + s.vx * vScale, py - s.vy * vScale, '#7ff0cf', 'v');
+    var flx = cyc.q * cyc.B * s.vy, fly = -cyc.q * cyc.B * s.vx;
+    var fMag = Math.hypot(flx, fly);
+    if (fMag > 1e-4) {
+      var fLen = clamp(fMag * 24, 18, 56);
+      vec(px, py, px + (flx / fMag) * fLen, py - (fly / fMag) * fLen, '#ffd27a', 'F_L');
+    }
     if (cyc.g > 0.001) {
-      var gLen = 24 + Math.min(cyc.g, 2) * 16;
-      var gy0 = py + 11, gy1 = gy0 + gLen;
-      ctx.strokeStyle = 'rgba(255,180,120,.9)'; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.moveTo(px, gy0); ctx.lineTo(px, gy1); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(px, gy1); ctx.lineTo(px - 4, gy1 - 6); ctx.lineTo(px + 4, gy1 - 6); ctx.closePath();
-      ctx.fillStyle = 'rgba(255,180,120,.9)'; ctx.fill();
-      ctx.fillStyle = 'rgba(255,196,150,.95)'; ctx.font = '10px ui-monospace,monospace';
-      ctx.textAlign = 'left'; ctx.fillText('g', px + 7, gy1 + 3);
+      var gLen = 24 + Math.min(cyc.g, 2) * 18;
+      vec(px, py, px, py + gLen, '#ff9d7a', 'mg');
     }
 
-    // 守恒量
+    // 3D glowing charged particle
+    var pCol = cyc.q > 0 ? '#7fe0ff' : '#ff8a8a';
+    var halo = ctx.createRadialGradient(px, py, 2, px, py, 28);
+    halo.addColorStop(0, pCol + '88'); halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(px, py, 28, 0, TAU); ctx.fill();
+    var pg = ctx.createRadialGradient(px - 3, py - 3, 1, px, py, 10);
+    pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.45, pCol); pg.addColorStop(1, '#10213d');
+    ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(px, py, 10, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#06101f'; ctx.font = '700 11px ui-monospace,monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(cyc.q > 0 ? '+' : '−', px, py + 0.5);
+
+    // Top-right magnetic field legend
+    if (W > 520) {
+      ctx.fillStyle = 'rgba(7,12,26,0.78)';
+      ctx.strokeStyle = 'rgba(127,224,255,0.24)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(W - 216, 22, 194, 48, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#7fe0ff'; ctx.font = '600 11px ui-monospace,monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText('B = ' + cyc.B.toFixed(2) + (bInto ? ' ⊗ (入纸面)' : ' ⊙ (出纸面)'), W - 204, 42);
+      ctx.fillStyle = 'rgba(200,218,255,0.8)'; ctx.font = '10px ui-monospace,monospace';
+      ctx.fillText('漂移速度 v_d = ' + vd.toFixed(3), W - 204, 60);
+    }
+    ctx.restore();
+
     var Qx = s.vx - cyc.q * cyc.B * s.y;
     var QyPlus = s.vy + cyc.q * cyc.B * s.x + cyc.g * cyc.t;
     var pxCanon = s.vx - 0.5 * cyc.q * cyc.B * s.y;

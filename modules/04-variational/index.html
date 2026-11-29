@@ -807,13 +807,116 @@ function pointAtDist(pts,cum,d){
 }
 
 // ==================== 8) 绘制 ====================
+function drawBgGrid() {
+  var g = ctx.createRadialGradient(W * 0.48, H * 0.48, 20, W * 0.48, H * 0.48, Math.max(W, H) * 0.65);
+  g.addColorStop(0, 'rgba(34,54,102,0.16)');
+  g.addColorStop(1, 'rgba(3,5,12,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(127,180,255,0.055)';
+  ctx.lineWidth = 1;
+  var step = 48;
+  ctx.beginPath();
+  for (var x = (W * 0.5) % step; x < W; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+  for (var y = (H * 0.5) % step; y < H; y += step) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+  ctx.stroke();
+}
+
+function drawGlowBall(x, y, r, color) {
+  ctx.save();
+  var halo = ctx.createRadialGradient(x, y, 0, x, y, r * 3.2);
+  halo.addColorStop(0, color);
+  halo.addColorStop(0.35, color + '55');
+  halo.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(x, y, r * 3.2, 0, Math.PI * 2); ctx.fill();
+  var body = ctx.createRadialGradient(x - r * 0.32, y - r * 0.35, r * 0.1, x, y, r);
+  body.addColorStop(0, '#ffffff');
+  body.addColorStop(0.38, color);
+  body.addColorStop(1, '#10182d');
+  ctx.fillStyle = body;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawTaperTrail(pts, color) {
+  if (!pts || pts.length < 2) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (var i = 1; i < pts.length; i++) {
+    var f = i / pts.length;
+    ctx.globalAlpha = f * f * 0.72;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.1 + f * 2.8;
+    ctx.beginPath();
+    ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+    ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawPath(pts){ ctx.beginPath(); for(var i=0;i<pts.length;i++){ if(i===0) ctx.moveTo(pts[i].x,pts[i].y); else ctx.lineTo(pts[i].x,pts[i].y);} ctx.stroke(); }
 
 function drawCycloid(){
+  drawBgGrid();
   var sc = viewScale();
-  var cx = W * 0.5, cy = H * 0.8;
-  ctx.strokeStyle = 'rgba(127,224,255,.35)';
-  ctx.lineWidth = 1.5;
+  var cx = W * 0.5, cy = H * 0.79;
+  var topY = cy - 2 * P.a * sc;
+  var leftX = cx - P.a * Math.PI * sc * 0.5;
+  var rightX = cx + P.a * Math.PI * sc * 0.5;
+  var colors = ['#ffd27a', '#7fe0ff', '#7ff0cf', '#b79bff'];
+
+  // Reference ceiling (y = 2a) and trough baseline (y = 0)
+  ctx.save();
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = 'rgba(127,224,255,0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(leftX - 24, topY); ctx.lineTo(rightX + 24, topY);
+  ctx.moveTo(leftX - 24, cy); ctx.lineTo(rightX + 24, cy);
+  ctx.moveTo(cx, topY - 16); ctx.lineTo(cx, cy + 20);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(148,176,225,0.62)';
+  ctx.font = '10px ui-monospace,monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('y = 2a', rightX + 8, topY + 3);
+  ctx.fillText('y = 0 (最低点)', rightX + 8, cy + 3);
+
+  // Faint rolling generating circle of radius a on the right half for geometric clarity
+  var genR = P.a * sc;
+  var genCx = cx + P.a * Math.PI * 0.25 * sc;
+  var genCy = topY + genR;
+  ctx.strokeStyle = 'rgba(127,224,255,0.13)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.arc(genCx, genCy, genR, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(genCx, genCy, 2.5, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(127,224,255,0.35)'; ctx.fill();
+  ctx.fillStyle = 'rgba(127,224,255,0.42)';
+  ctx.textAlign = 'center';
+  ctx.fillText('生成圆 r = a', genCx, genCy + 4);
+
+  // Symmetrical faint right half of cycloid bowl so the full trough is legible
+  ctx.strokeStyle = 'rgba(127,224,255,0.16)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (var thr = 0; thr <= Math.PI; thr += 0.02) {
+    var ptr = cycloidPoint(thr);
+    var pxr = cx + (P.a * Math.PI / 2 - ptr.x) * sc;
+    var pyr = cy - ptr.h * sc;
+    if (thr === 0) ctx.moveTo(pxr, pyr); else ctx.lineTo(pxr, pyr);
+  }
+  ctx.stroke();
+
+  // Active left cycloid rail with luminous layered stroke
+  var railGrad = ctx.createLinearGradient(leftX, topY, cx, cy);
+  railGrad.addColorStop(0, '#7fe0ff');
+  railGrad.addColorStop(0.55, '#7ff0cf');
+  railGrad.addColorStop(1, '#ffd27a');
   ctx.beginPath();
   for (var th = 0; th <= Math.PI; th += 0.01) {
     var pt = cycloidPoint(th);
@@ -821,84 +924,308 @@ function drawCycloid(){
     var py = cy - pt.h * sc;
     if (th === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
   }
-  ctx.stroke(); ctx.lineWidth = 1;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(127,224,255,0.22)';
+  ctx.lineWidth = 8;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.strokeStyle = railGrad;
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+  ctx.restore();
+
+  // Lowest point target & arrival ripple
+  var allDone = particles.length > 0 && particles.every(function(p){ return p.done; });
+  var pulse = allDone ? (1 + 0.35 * Math.sin(performance.now() * 0.008)) : 1;
+  var tg = ctx.createRadialGradient(cx, cy, 2, cx, cy, 22 * pulse);
+  tg.addColorStop(0, 'rgba(255,210,122,0.55)');
+  tg.addColorStop(1, 'rgba(255,210,122,0)');
+  ctx.fillStyle = tg;
+  ctx.beginPath(); ctx.arc(cx, cy, 22 * pulse, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,210,122,0.85)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#ffd27a';
+  ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, Math.PI * 2); ctx.fill();
+
+  // Release pins, drop lines, trails & spheres
   for (var i = 0; i < particles.length; i++) {
     var p = particles[i];
+    var col = colors[i % colors.length];
+    var th0 = thetaFromS(p.s0);
+    var pt0 = cycloidPoint(th0);
+    var rx0 = cx + (pt0.x - P.a * Math.PI / 2) * sc;
+    var ry0 = cy - pt0.h * sc;
+
+    // Release elevation guide
+    ctx.setLineDash([3, 4]);
+    ctx.strokeStyle = col + '44';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(rx0, ry0); ctx.lineTo(rx0, cy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(rx0, ry0, 4.5, 0, Math.PI * 2); ctx.stroke();
+
     var thp = thetaFromS(p.s);
     var ptp = cycloidPoint(thp);
     var pxp = cx + (ptp.x - P.a * Math.PI / 2) * sc;
     var pyp = cy - ptp.h * sc;
-    var colors = ['#ffd27a','#7fe0ff','#7ff0cf','#b79bff'];
-    drawTrail(p.trail, colors[i % colors.length]);
-    drawSphere(pxp, pyp, 6, colors[i % colors.length]);
-    ctx.fillStyle = '#e8eeff'; ctx.font = '10px ui-monospace,monospace';
-    ctx.fillText('s0=' + p.s0.toFixed(1), pxp + 9, pyp - 9);
-    ctx.fillText('t=' + p.t.toFixed(2), pxp + 9, pyp + 5);
+    drawTaperTrail(p.trail, col);
+    drawGlowBall(pxp, pyp, 7, col);
+
+    // Non-overlapping label near release point
+    ctx.fillStyle = col;
+    ctx.font = '600 10.5px ui-monospace,monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('#' + (i + 1) + ' s₀=' + p.s0.toFixed(1), rx0 - 9, ry0 + 3);
   }
-  ctx.fillStyle = '#ffd27a';
-  ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 2*Math.PI); ctx.fill();
-  ctx.fillStyle = 'rgba(255,210,122,.8)'; ctx.font = '11px ui-monospace,monospace';
-  ctx.fillText('lowest point', cx + 8, cy + 4);
+
+  // Sleek top-right isochrony race card
+  var cardW = 196, cardH = 34 + particles.length * 22 + 24;
+  var cardX = W - cardW - 22, cardY = 24;
+  if (W > 560) {
+    ctx.fillStyle = 'rgba(7,12,26,0.78)';
+    ctx.strokeStyle = 'rgba(127,224,255,0.24)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(cardX, cardY, cardW, cardH, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e8eeff';
+    ctx.font = '600 11px ui-monospace,monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('等时到达进度 (T₀ = π√(a/g))', cardX + 11, cardY + 19);
+    var T0 = cycloidT(1);
+    for (var j = 0; j < particles.length; j++) {
+      var pj = particles[j], cj = colors[j % colors.length];
+      var ry = cardY + 34 + j * 22;
+      var prog = pj.s0 > 1e-6 ? clamp(1 - pj.s / pj.s0, 0, 1) : 1;
+      ctx.fillStyle = cj;
+      ctx.font = '10px ui-monospace,monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('#' + (j + 1), cardX + 11, ry + 8);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fillRect(cardX + 32, ry + 1, 96, 8);
+      ctx.fillStyle = cj;
+      ctx.fillRect(cardX + 32, ry + 1, 96 * prog, 8);
+      ctx.fillStyle = '#dbe6ff';
+      ctx.textAlign = 'right';
+      ctx.fillText(pj.t.toFixed(2) + 's', cardX + cardW - 10, ry + 8);
+    }
+    ctx.fillStyle = 'rgba(255,210,122,0.88)';
+    ctx.textAlign = 'left';
+    ctx.font = '10px ui-monospace,monospace';
+    ctx.fillText('理论值 T₀ = ' + T0.toFixed(3) + ' s' + (allDone ? ' · 同时抵达!' : ''), cardX + 11, cardY + cardH - 9);
+  }
+  ctx.restore();
 }
 
 function drawRefraction(){
+  drawBgGrid();
   var g = refrGeom();
   var Sx=g.Sx,Sy=g.Sy,Tx=g.Tx,Ty=g.Ty,X=g.X,yI=g.yI;
-  ctx.fillStyle = 'rgba(127,224,255,0.04)'; ctx.fillRect(0,0,W,yI);
-  ctx.fillStyle = 'rgba(183,155,255,0.05)'; ctx.fillRect(0,yI,W,H-yI);
-  ctx.strokeStyle = 'rgba(127,224,255,0.5)'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(0,yI); ctx.lineTo(W,yI); ctx.stroke(); ctx.lineWidth = 1;
-  ctx.setLineDash([4,4]); ctx.strokeStyle = 'rgba(232,238,255,0.35)';
-  ctx.beginPath(); ctx.moveTo(X,yI-70); ctx.lineTo(X,yI+70); ctx.stroke(); ctx.setLineDash([]);
-  ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(Sx,Sy); ctx.lineTo(X,yI); ctx.stroke();
-  ctx.strokeStyle = '#7fe0ff'; ctx.beginPath(); ctx.moveTo(X,yI); ctx.lineTo(Tx,Ty); ctx.stroke();
+
+  // Medium 1 (air) & Medium 2 (optical glass) fills
+  var g1 = ctx.createLinearGradient(0, 0, 0, yI);
+  g1.addColorStop(0, 'rgba(18,34,68,0.22)');
+  g1.addColorStop(1, 'rgba(127,224,255,0.08)');
+  ctx.fillStyle = g1; ctx.fillRect(0, 0, W, yI);
+
+  var g2 = ctx.createLinearGradient(0, yI, 0, H);
+  g2.addColorStop(0, 'rgba(116,96,214,0.22)');
+  g2.addColorStop(1, 'rgba(30,22,74,0.34)');
+  ctx.fillStyle = g2; ctx.fillRect(0, yI, W, H - yI);
+
+  // Subtle diagonal refractive glass hatching in medium 2
+  ctx.save();
+  ctx.strokeStyle = 'rgba(183,155,255,0.05)';
   ctx.lineWidth = 1;
-  var d1 = Math.hypot(X-Sx, yI-Sy);
-  var th1 = Math.asin(clamp(Math.abs(X-Sx)/d1,0,1));
-  var d2 = Math.hypot(Tx-X, Ty-yI);
-  var th2 = Math.asin(clamp(Math.abs(Tx-X)/d2,0,1));
-  // arcs
-  ctx.strokeStyle = 'rgba(255,210,122,0.6)'; ctx.beginPath();
-  ctx.arc(X, yI, 26, -Math.PI/2, Math.atan2(Sy-yI, Sx-X), true); ctx.stroke();
-  ctx.strokeStyle = 'rgba(127,224,255,0.6)'; ctx.beginPath();
-  ctx.arc(X, yI, 26, Math.atan2(Ty-yI, Tx-X), Math.PI/2, false); ctx.stroke();
-  ctx.fillStyle = '#e8eeff'; ctx.font = '12px ui-monospace,monospace';
-  ctx.fillText('θ1 = ' + (th1*180/Math.PI).toFixed(1) + '°', X - 78, yI - 14);
-  ctx.fillText('θ2 = ' + (th2*180/Math.PI).toFixed(1) + '°', X + 14, yI + 26);
-  drawTrail(refr.trail, '#ffd27a');
-  var pos = refrPosition(refr.phase);
-  drawSphere(pos.x, pos.y, 7, '#ffd27a');
-  if (Math.abs(pos.y - yI) < 6) {
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = 'rgba(127,224,255,0.35)';
-    ctx.beginPath(); ctx.arc(X, yI, 18, 0, 2*Math.PI); ctx.fill();
-    ctx.restore();
+  ctx.beginPath();
+  for (var hx = -H; hx < W + H; hx += 34) {
+    ctx.moveTo(hx, yI); ctx.lineTo(hx + (H - yI) * 0.45, H);
   }
-  drawSphere(Sx, Sy, 5, '#ffd27a');
-  drawSphere(Tx, Ty, 5, '#7fe0ff');
+  ctx.stroke();
+
+  // Medium labels
+  ctx.fillStyle = 'rgba(127,224,255,0.75)';
+  ctx.font = '600 11px ui-monospace,monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('介质 1 · n₁ = 1.00 (v₁ = c)', 24, yI - 12);
+  ctx.fillStyle = 'rgba(195,172,255,0.85)';
+  ctx.fillText('介质 2 · n₂ = ' + P.n.toFixed(2) + ' (v₂ = c/' + P.n.toFixed(2) + ')', 24, yI + 22);
+
+  // Luminous interface boundary
+  ctx.strokeStyle = 'rgba(127,224,255,0.22)'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(0, yI); ctx.lineTo(W, yI); ctx.stroke();
+  ctx.strokeStyle = 'rgba(155,232,255,0.78)'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(0, yI); ctx.lineTo(W, yI); ctx.stroke();
+
+  // Alternative non-optimal Fermat test paths (dashed)
+  var alts = [X - W * 0.12, X + W * 0.12];
+  ctx.setLineDash([4, 5]);
+  ctx.strokeStyle = 'rgba(232,238,255,0.18)'; ctx.lineWidth = 1.1;
+  for (var ai = 0; ai < alts.length; ai++) {
+    ctx.beginPath(); ctx.moveTo(Sx, Sy); ctx.lineTo(alts[ai], yI); ctx.lineTo(Tx, Ty); ctx.stroke();
+  }
+
+  // Normal line at X
+  ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(232,238,255,0.48)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(X, yI - 95); ctx.lineTo(X, yI + 95); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Wavefront ripples around source S
+  for (var wi = 1; wi <= 4; wi++) {
+    var wr = ((refr.phase * 140 + wi * 38) % 150) + 12;
+    ctx.strokeStyle = 'rgba(255,210,122,' + (0.22 * (1 - wr / 170)).toFixed(3) + ')';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(Sx, Sy, wr, 0, Math.PI * 0.65); ctx.stroke();
+  }
+
+  // Optimal Snell rays with glow
+  ctx.strokeStyle = 'rgba(255,210,122,0.24)'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(Sx, Sy); ctx.lineTo(X, yI); ctx.stroke();
+  ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(Sx, Sy); ctx.lineTo(X, yI); ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(127,224,255,0.24)'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(X, yI); ctx.lineTo(Tx, Ty); ctx.stroke();
+  ctx.strokeStyle = '#7fe0ff'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(X, yI); ctx.lineTo(Tx, Ty); ctx.stroke();
+
+  var d1 = Math.hypot(X - Sx, yI - Sy);
+  var th1 = Math.asin(clamp(Math.abs(X - Sx) / d1, 0, 1));
+  var d2 = Math.hypot(Tx - X, Ty - yI);
+  var th2 = Math.asin(clamp(Math.abs(Tx - X) / d2, 0, 1));
+
+  // Filled angle sectors
+  var angIn = Math.atan2(Sy - yI, Sx - X);
+  var angOut = Math.atan2(Ty - yI, Tx - X);
+  ctx.fillStyle = 'rgba(255,210,122,0.16)';
+  ctx.beginPath(); ctx.moveTo(X, yI); ctx.arc(X, yI, 42, -Math.PI / 2, angIn, true); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,210,122,0.85)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(X, yI, 42, -Math.PI / 2, angIn, true); ctx.stroke();
+
+  ctx.fillStyle = 'rgba(127,224,255,0.16)';
+  ctx.beginPath(); ctx.moveTo(X, yI); ctx.arc(X, yI, 42, angOut, Math.PI / 2, false); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(127,224,255,0.85)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(X, yI, 42, angOut, Math.PI / 2, false); ctx.stroke();
+
+  ctx.fillStyle = '#ffd27a'; ctx.font = '600 12px ui-monospace,monospace'; ctx.textAlign = 'right';
+  ctx.fillText('θ₁ = ' + (th1 * 180 / Math.PI).toFixed(1) + '°', X - 12, yI - 46);
+  ctx.fillStyle = '#7fe0ff'; ctx.textAlign = 'left';
+  ctx.fillText('θ₂ = ' + (th2 * 180 / Math.PI).toFixed(1) + '°', X + 12, yI + 54);
+
+  // Photon pulse & trail
+  drawTaperTrail(refr.trail, '#ffd27a');
+  var pos = refrPosition(refr.phase);
+  drawGlowBall(pos.x, pos.y, 7, pos.y <= yI ? '#ffd27a' : '#7fe0ff');
+  if (Math.abs(pos.y - yI) < 10) {
+    ctx.globalCompositeOperation = 'lighter';
+    var fl = ctx.createRadialGradient(X, yI, 2, X, yI, 28);
+    fl.addColorStop(0, 'rgba(127,224,255,0.75)');
+    fl.addColorStop(1, 'rgba(127,224,255,0)');
+    ctx.fillStyle = fl;
+    ctx.beginPath(); ctx.arc(X, yI, 28, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  drawGlowBall(Sx, Sy, 6, '#ffd27a');
+  drawGlowBall(Tx, Ty, 6, '#7fe0ff');
+  ctx.fillStyle = '#e8eeff'; ctx.font = '600 11px ui-monospace,monospace';
+  ctx.textAlign = 'left'; ctx.fillText('光源 S', Sx + 12, Sy + 4);
+  ctx.textAlign = 'right'; ctx.fillText('目标 T', Tx - 12, Ty + 4);
+
+  // Top-right Snell verification card
+  if (W > 560) {
+    var cw = 196, ch = 66, cx0 = W - cw - 22, cy0 = 24;
+    ctx.fillStyle = 'rgba(7,12,26,0.78)';
+    ctx.strokeStyle = 'rgba(127,224,255,0.24)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(cx0, cy0, cw, ch, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e8eeff'; ctx.font = '600 11px ui-monospace,monospace'; ctx.textAlign = 'left';
+    ctx.fillText('斯涅耳定律验证', cx0 + 11, cy0 + 19);
+    ctx.fillStyle = '#ffd27a'; ctx.font = '10.5px ui-monospace,monospace';
+    ctx.fillText('n₁ sinθ₁ = ' + (Math.sin(th1)).toFixed(4), cx0 + 11, cy0 + 38);
+    ctx.fillStyle = '#7fe0ff';
+    ctx.fillText('n₂ sinθ₂ = ' + (P.n * Math.sin(th2)).toFixed(4), cx0 + 11, cy0 + 55);
+  }
+  ctx.restore();
 }
 
 function drawShortest(){
+  drawBgGrid();
   var A = shortA(), B = shortB();
   var sPts = shortStraightPts();
   var cPts = shortCurvePts();
   var sCum = cumLen(sPts);
   var cCum = cumLen(cPts);
-  ctx.strokeStyle = 'rgba(232,238,255,0.35)'; ctx.lineWidth = 2;
+
+  ctx.save();
+  // Elevation guide lines at A and B
+  ctx.setLineDash([4, 5]);
+  ctx.strokeStyle = 'rgba(127,224,255,0.16)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, A.y);
+  ctx.moveTo(A.x, A.y); ctx.lineTo(A.x, B.y);
+  ctx.moveTo(A.x, B.y); ctx.lineTo(B.x, B.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Straight path (shortest distance)
+  ctx.strokeStyle = 'rgba(200,218,255,0.18)'; ctx.lineWidth = 6;
   drawPath(sPts);
-  ctx.strokeStyle = '#b79bff'; ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(220,232,255,0.72)'; ctx.lineWidth = 2;
+  drawPath(sPts);
+
+  // Brachistochrone path (shortest time) with luminous glow
+  var cGrad = ctx.createLinearGradient(A.x, A.y, B.x, B.y);
+  cGrad.addColorStop(0, '#ffd27a');
+  cGrad.addColorStop(0.5, '#b79bff');
+  cGrad.addColorStop(1, '#7fe0ff');
+  ctx.strokeStyle = 'rgba(183,155,255,0.26)'; ctx.lineWidth = 9;
+  ctx.lineCap = 'round';
   drawPath(cPts);
-  ctx.lineWidth = 1;
-  drawSphere(A.x, A.y, 6, '#ffd27a');
-  drawSphere(B.x, B.y, 6, '#7fe0ff');
-  drawTrail(shortState.straight.trail, 'rgba(232,238,255,0.5)');
-  drawTrail(shortState.curve.trail, '#b79bff');
+  ctx.strokeStyle = cGrad; ctx.lineWidth = 3;
+  drawPath(cPts);
+
+  // Endpoints
+  drawGlowBall(A.x, A.y, 6, '#ffd27a');
+  drawGlowBall(B.x, B.y, 6, '#7fe0ff');
+  ctx.fillStyle = '#ffd27a'; ctx.font = '600 11px ui-monospace,monospace';
+  ctx.textAlign = 'left'; ctx.fillText('起点 A', A.x + 11, A.y + 4);
+  ctx.fillStyle = '#7fe0ff';
+  ctx.textAlign = 'right'; ctx.fillText('终点 B', B.x - 11, B.y + 4);
+
+  // Track labels
+  var midS = sPts[Math.floor(sPts.length * 0.48)];
+  var midC = cPts[Math.floor(cPts.length * 0.52)];
+  ctx.fillStyle = 'rgba(220,232,255,0.78)'; ctx.textAlign = 'left';
+  ctx.fillText('直线路径（距离最短）', midS.x + 12, midS.y - 10);
+  ctx.fillStyle = '#c8b2ff'; ctx.textAlign = 'right';
+  ctx.fillText('摆线 / 最速降线（时间最短）', midC.x - 12, midC.y + 18);
+
+  // Trails & racers
+  drawTaperTrail(shortState.straight.trail, '#dce8ff');
+  drawTaperTrail(shortState.curve.trail, '#b79bff');
   var sp = pointAtDist(sPts, sCum, shortState.straight.d);
   var cp = pointAtDist(cPts, cCum, shortState.curve.d);
-  drawSphere(sp.x, sp.y, 8, '#e8eeff');
-  drawSphere(cp.x, cp.y, 8, '#b79bff');
-  ctx.fillStyle = '#e8eeff'; ctx.font = '12px ui-monospace,monospace';
+  drawGlowBall(sp.x, sp.y, 8, '#e8eeff');
+  drawGlowBall(cp.x, cp.y, 8.5, '#b79bff');
+
+  // Race comparison card
+  if (W > 560) {
+    var tsRef = pathTime(sPts, sCum), tcRef = pathTime(cPts, cCum);
+    var gain = tsRef > 0 ? ((1 - tcRef / tsRef) * 100) : 0;
+    var cw = 204, ch = 82, cx0 = W - cw - 22, cy0 = 24;
+    ctx.fillStyle = 'rgba(7,12,26,0.78)';
+    ctx.strokeStyle = 'rgba(183,155,255,0.28)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(cx0, cy0, cw, ch, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e8eeff'; ctx.font = '600 11px ui-monospace,monospace'; ctx.textAlign = 'left';
+    ctx.fillText('最速降线竞速对比', cx0 + 11, cy0 + 19);
+    ctx.fillStyle = '#b79bff'; ctx.font = '10.5px ui-monospace,monospace';
+    ctx.fillText('摆线耗时: ' + shortState.curve.t.toFixed(2) + ' s', cx0 + 11, cy0 + 39);
+    ctx.fillStyle = '#dce8ff';
+    ctx.fillText('直线耗时: ' + shortState.straight.t.toFixed(2) + ' s', cx0 + 11, cy0 + 56);
+    ctx.fillStyle = '#7ff0cf';
+    ctx.fillText('理论省时 ≈ ' + gain.toFixed(1) + '%', cx0 + 11, cy0 + 73);
+  }
+  ctx.restore();
 }
 
 function draw() {

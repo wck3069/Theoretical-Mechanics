@@ -86,29 +86,148 @@ function shell(c,w,h,seed){
  function draw(t){
   const P=phys(),w=cv.clientWidth,h=cv.clientHeight;shell(ctx,w,h,323);
   if(trail.length&&trail.w!==w){trail=[]}trail.w=w;
-  const cx=w*0.5,cy=h*0.52,L=Math.min(w,h)*0.42,R=Math.min(w,h)*0.09;
+  const cx=w*0.47,cy=h*0.56,L=Math.min(w*0.42,h*0.44),R=Math.min(w,h)*0.085;
   const x0=cx-L*Math.cos(P.a),y0=cy-L*Math.sin(P.a),x1=cx+L*Math.cos(P.a),y1=cy+L*Math.sin(P.a);
-  ctx.save();ctx.shadowColor='rgba(127,224,255,.45)';ctx.shadowBlur=10;ctx.strokeStyle='rgba(170,205,255,.72)';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.restore();
-  ctx.strokeStyle='rgba(170,205,255,.48)';ctx.lineWidth=1;for(let i=0;i<7;i++){const x=x0+i/6*(x1-x0),y=y0+i/6*(y1-y0);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+18);ctx.stroke()}
-  const px=x0+(s*20+40)*Math.cos(P.a)+R*Math.sin(P.a),py=y0+(s*20+40)*Math.sin(P.a)-R*Math.cos(P.a);
-  ctx.save();ctx.translate(px,py);ctx.rotate(-P.a);
-  const g=ctx.createRadialGradient(-R*.3,-R*.3,1,0,0,R);g.addColorStop(0,'#d8e9ff');g.addColorStop(1,'#4a6aa0');ctx.fillStyle=g;
-  ctx.beginPath();ctx.arc(0,0,R,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle=P.ok?'#7fe0ff':'#ff9c8a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,R,0,Math.PI*2);ctx.stroke();
-  ctx.rotate(ang);ctx.strokeStyle='rgba(5,9,20,.6)';ctx.lineWidth=3;
-  for(let sp=0;sp<3;sp++){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(R*.85*Math.cos(sp*2.094),R*.85*Math.sin(sp*2.094));ctx.stroke()}
-  ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(R*.85,0,3.4,0,Math.PI*2);ctx.fill();ctx.restore();
-  const rmx=px+R*.85*Math.cos(ang-P.a),rmy=py+R*.85*Math.sin(ang-P.a);
-  if(playing){trail.push([rmx,rmy]);if(trail.length>360)trail.shift()}
-  if(trail.length>2){ctx.strokeStyle='rgba(255,210,122,.5)';ctx.lineWidth=1.2;ctx.beginPath();trail.forEach((q,i)=>{i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.stroke()}
-  function vec(dx,dy,col,lab){ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+dx,py+dy);ctx.stroke();ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(px+dx,py+dy);ctx.lineTo(px+dx-dy*0.08-dx*0.08,py+dy+dx*0.08-dy*0.08);ctx.lineTo(px+dx+dy*0.08-dx*0.08,py+dy-dx*0.08+dy*0.08);ctx.closePath();ctx.fill();ctx.textAlign='left';ctx.fillText(lab,px+dx+4,py+dy-2)}
-  const Fs=R*.85,Nc=Math.cos(P.a),ff=P.ok?P.kk/(1+P.kk)*Math.sin(P.a):Number(mu.value)*Math.cos(P.a);
-  vec(0,Fs,'rgba(220,230,255,.8)','mg');
-  vec(Fs*Nc*Math.sin(P.a),-Fs*Nc*Math.cos(P.a),'rgba(140,255,190,.8)','N');
-  vec(-Fs*ff*Math.cos(P.a),-Fs*ff*Math.sin(P.a),'rgba(255,170,120,.9)','f'+(P.ok?'(静)':'(=μN)'));
+  const floorY=Math.min(h-68,y1+10);
+
+  // Shaded inclined plane wedge + hatched horizontal ground
+  ctx.save();
+  const wg=ctx.createLinearGradient(x0,y0,x1,floorY);
+  wg.addColorStop(0,'rgba(44,72,132,0.52)');wg.addColorStop(1,'rgba(14,22,46,0.82)');
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.lineTo(x1,floorY);ctx.lineTo(x0,floorY);ctx.closePath();
+  ctx.fillStyle=wg;ctx.fill();
+  ctx.strokeStyle='rgba(127,185,255,0.28)';ctx.lineWidth=1.2;ctx.stroke();
+
+  // Horizontal base floor & architectural hatch
+  ctx.strokeStyle='rgba(140,185,245,0.48)';ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.moveTo(Math.max(24,x0-36),floorY);ctx.lineTo(Math.min(w-24,x1+54),floorY);ctx.stroke();
+  ctx.strokeStyle='rgba(127,180,255,0.16)';ctx.lineWidth=1;
+  for(let hx=Math.max(28,x0-30);hx<=Math.min(w-28,x1+50);hx+=14){
+    ctx.beginPath();ctx.moveTo(hx,floorY);ctx.lineTo(hx-8,floorY+10);ctx.stroke();
+  }
+
+  // Luminous slope rail + distance tick marks
+  ctx.strokeStyle='rgba(127,224,255,0.22)';ctx.lineWidth=7;
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+  ctx.strokeStyle='#9be6ff';ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+  ctx.strokeStyle='rgba(180,220,255,0.45)';ctx.lineWidth=1.1;
+  for(let i=1;i<10;i++){
+    const tx=x0+i/10*(x1-x0),ty=y0+i/10*(y1-y0);
+    ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx-Math.sin(P.a)*7,ty+Math.cos(P.a)*7);ctx.stroke();
+  }
+  // Angle α arc at lower right of ramp
+  ctx.strokeStyle='rgba(255,210,122,0.8)';ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.arc(x1,y1,40,Math.PI,Math.PI+P.a,false);ctx.stroke();
+  ctx.fillStyle='#ffd27a';ctx.font='600 11px ui-monospace,monospace';ctx.textAlign='right';
+  ctx.fillText('α = '+alpha.value+'°',x1-46,y1-6);
+
+  // Rolling body coordinates & contact point P
+  const along=Math.min(2*L-R-16,s*26+R+22);
+  const cpx=x0+along*Math.cos(P.a),cpy=y0+along*Math.sin(P.a);
+  const px=cpx+R*Math.sin(P.a),py=cpy-R*Math.cos(P.a);
+
+  // Tapered cycloid trail of rim marker
+  const rmx=px+R*0.84*Math.cos(ang+P.a),rmy=py+R*0.84*Math.sin(ang+P.a);
+  if(playing){trail.push([rmx,rmy]);if(trail.length>320)trail.shift()}
+  if(trail.length>2){
+    ctx.lineCap='round';
+    for(let ti=1;ti<trail.length;ti++){
+      const f=ti/trail.length;
+      ctx.strokeStyle=P.ok?'rgba(255,210,122,'+(f*0.72).toFixed(3)+')':'rgba(255,138,138,'+(f*0.72).toFixed(3)+')';
+      ctx.lineWidth=1+f*2;
+      ctx.beginPath();ctx.moveTo(trail[ti-1][0],trail[ti-1][1]);ctx.lineTo(trail[ti][0],trail[ti][1]);ctx.stroke();
+    }
+  }
+
+  // Rigid-body cross section adapts visually to k = I/(mR²)
+  ctx.save();ctx.translate(px,py);ctx.rotate(P.a);
+  const bodyCol=P.ok?'#7fe0ff':'#ff8a8a';
+  if(P.kk<0.05){
+    // Frictionless sliding block
+    const bg=ctx.createLinearGradient(-R,-R,R,R);bg.addColorStop(0,'#9eeeff');bg.addColorStop(1,'#3a6fa8');
+    ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(-R*0.92,-R*0.75,R*1.84,R*1.75,6);ctx.fill();
+    ctx.strokeStyle=bodyCol;ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#06101f';ctx.font='700 11px ui-monospace,monospace';ctx.textAlign='center';ctx.fillText('k≈0 滑块',0,4);
+  }else if(P.kk>=0.85){
+    // Thin hollow hoop (k ≈ 1)
+    ctx.strokeStyle='#6d94cc';ctx.lineWidth=R*0.26;
+    ctx.beginPath();ctx.arc(0,0,R*0.86,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle=bodyCol;ctx.lineWidth=2.2;
+    ctx.beginPath();ctx.arc(0,0,R,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle='rgba(180,220,255,0.45)';ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.arc(0,0,R*0.73,0,Math.PI*2);ctx.stroke();
+    ctx.rotate(ang);
+    ctx.strokeStyle='rgba(220,236,255,0.45)';ctx.lineWidth=1.6;
+    for(let sp=0;sp<4;sp++){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(R*0.73*Math.cos(sp*Math.PI/2),R*0.73*Math.sin(sp*Math.PI/2));ctx.stroke()}
+    ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(R*0.84,0,4.5,0,Math.PI*2);ctx.fill();
+  }else{
+    // Solid cylinder or sphere (0.05 <= k < 0.85)
+    const cg=ctx.createRadialGradient(-R*0.3,-R*0.3,2,0,0,R);
+    cg.addColorStop(0,'#e8f4ff');cg.addColorStop(0.55,'#5e87c4');cg.addColorStop(1,'#1e335c');
+    ctx.fillStyle=cg;ctx.beginPath();ctx.arc(0,0,R,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=bodyCol;ctx.lineWidth=2.4;ctx.stroke();
+    ctx.rotate(ang);
+    ctx.strokeStyle='rgba(10,18,38,0.58)';ctx.lineWidth=2.6;
+    for(let sp=0;sp<3;sp++){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(R*0.84*Math.cos(sp*2.094),R*0.84*Math.sin(sp*2.094));ctx.stroke()}
+    if(P.kk<0.45){
+      ctx.fillStyle='rgba(255,210,122,0.35)';ctx.beginPath();ctx.arc(0,0,R*0.42,0,Math.PI*2);ctx.fill();
+    }
+    ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(R*0.84,0,4.5,0,Math.PI*2);ctx.fill();
+  }
+  ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(0,0,3.5,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+
+  // Contact point highlight
+  ctx.fillStyle=P.ok?'#7ff0cf':'#ff8a8a';
+  ctx.beginPath();ctx.arc(cpx,cpy,4.5,0,Math.PI*2);ctx.fill();
+
+  // Force vectors: mg from COM, N & f from contact point!
+  function vecFrom(ox,oy,dx,dy,col,lab){
+    if(Math.hypot(dx,dy)<4)return;
+    ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2.1;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox+dx,oy+dy);ctx.stroke();
+    const a2=Math.atan2(dy,dx);
+    ctx.beginPath();ctx.moveTo(ox+dx,oy+dy);
+    ctx.lineTo(ox+dx-8.5*Math.cos(a2-0.38),oy+dy-8.5*Math.sin(a2-0.38));
+    ctx.lineTo(ox+dx-8.5*Math.cos(a2+0.38),oy+dy-8.5*Math.sin(a2+0.38));
+    ctx.closePath();ctx.fill();
+    ctx.font='600 11px ui-monospace,monospace';ctx.textAlign='left';ctx.fillText(lab,ox+dx+6,oy+dy+3);
+  }
+  const Fs=R*1.25,Nc=Math.cos(P.a),ff=P.ok?P.kk/(1+P.kk)*Math.sin(P.a):Number(mu.value)*Math.cos(P.a);
+  vecFrom(px,py,0,Fs,'#dce8ff','mg');
+  vecFrom(cpx,cpy,Fs*Nc*Math.sin(P.a),-Fs*Nc*Math.cos(P.a),'#7ff0cf','N');
+  vecFrom(cpx,cpy,-Fs*ff*Math.cos(P.a),-Fs*ff*Math.sin(P.a),P.ok?'#ffd27a':'#ff8a8a','f'+(P.ok?'(静)':'(=μN)'));
+
+  // Top-right Friction Margin & Energy Partition Card
+  if(w>580){
+    const cw=226,ch=126,rx=w-cw-22,ry=Math.max(24,h*0.04);
+    ctx.fillStyle='rgba(7,12,26,0.82)';ctx.strokeStyle=P.ok?'rgba(127,224,255,0.28)':'rgba(255,138,138,0.45)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.roundRect(rx,ry,cw,ch,12);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#e8eeff';ctx.font='600 11px ui-monospace,monospace';ctx.textAlign='left';
+    ctx.fillText('纯滚动摩擦判据 (μ vs μ_min)',rx+12,ry+21);
+    const barW=cw-24,muVal=Number(mu.value),muMax=1.0;
+    ctx.fillStyle='rgba(255,255,255,0.08)';ctx.fillRect(rx+12,ry+32,barW,10);
+    ctx.fillStyle=P.ok?'#7ff0cf':'#ff8a8a';ctx.fillRect(rx+12,ry+32,barW*Math.min(1,muVal/muMax),10);
+    const needX=rx+12+barW*Math.min(1,P.need/muMax);
+    ctx.strokeStyle='#ffd27a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(needX,ry+28);ctx.lineTo(needX,ry+46);ctx.stroke();
+    ctx.fillStyle='#ffd27a';ctx.font='10px ui-monospace,monospace';
+    ctx.fillText('μ='+muVal.toFixed(2)+'  阈值 μ_min='+P.need.toFixed(2),rx+12,ry+61);
+    // Kinetic energy split (pure rolling: trans 1/(1+k), rot k/(1+k))
+    const rotShare=P.kk/(1+P.kk);
+    ctx.fillStyle='rgba(195,215,250,0.85)';ctx.fillText('动能分配（平动 vs 转动）',rx+12,ry+84);
+    ctx.fillStyle='rgba(255,255,255,0.08)';ctx.fillRect(rx+12,ry+92,barW,9);
+    ctx.fillStyle='#7fe0ff';ctx.fillRect(rx+12,ry+92,barW*(1-rotShare),9);
+    ctx.fillStyle='#b79bff';ctx.fillRect(rx+12+barW*(1-rotShare),ry+92,barW*rotShare,9);
+    ctx.fillStyle='rgba(175,198,242,0.82)';ctx.font='9.5px ui-monospace,monospace';
+    ctx.fillText('平动 '+((1-rotShare)*100).toFixed(0)+'% · 转动 '+(rotShare*100).toFixed(0)+'%',rx+12,ry+115);
+  }
+
   const Rm=R/20,vP=P.ok?0:(v-omega*Rm);
-  ctx.fillStyle=P.ok?'#8d9cc4':'#ff9c8a';ctx.textAlign='left';ctx.font='12px ui-monospace,monospace';
-  ctx.fillText(P.ok?'接触点静止：v_P = v−ωR = 0':'滑移 v_P = v−ωR = '+vP.toFixed(2)+' m/s，β = μg·cosα/(kR) = '+(9.81*Number(mu.value)*Math.cos(P.a)/(Math.max(P.kk,.01)*Rm)).toFixed(2)+' rad/s²',w*.04,h*.93);
+  ctx.fillStyle=P.ok?'#7ff0cf':'#ff9c8a';ctx.textAlign='left';ctx.font='600 11.5px ui-monospace,monospace';
+  ctx.fillText(P.ok?'● 接触点瞬时静止：v_P = v − ωR = 0（纯滚动）':'▲ 接触点打滑：v_P = v − ωR = '+vP.toFixed(2)+' m/s  β = '+(9.81*Number(mu.value)*Math.cos(P.a)/(Math.max(P.kk,.01)*Rm)).toFixed(2)+' rad/s²',24,h-50);
+  ctx.restore();
+
   document.getElementById('acc').textContent=P.acc.toFixed(2);document.getElementById('need').textContent=P.need.toFixed(2);
   const st=document.getElementById('state');st.textContent=P.kk<0.01?'无摩擦平动（不滚）':(P.ok?'纯滚动':'滑动+转动');st.className=P.ok?'':'warn';
   document.getElementById('av').textContent=alpha.value+'°';document.getElementById('kv').textContent=Number(k.value).toFixed(2);document.getElementById('muv').textContent=Number(mu.value).toFixed(2);
