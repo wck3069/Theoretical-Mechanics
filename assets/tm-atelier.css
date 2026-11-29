@@ -398,6 +398,31 @@ body[data-tm-mx] .wrap {
     flex-wrap: wrap !important;
   }
 }
+/* 无右侧面板的页面（如 16-doppler）：导航贴右下，避免悬浮在半空 */
+@media (min-width: 821px) {
+  body:not(:has(> .wrap aside.panel)) .tm-orbit-nav {
+    right: 12px !important;
+  }
+}
+/* 821–1020px：右栏贴边时收窄导航并允许换行，避免与面板/画布互相遮挡 */
+@media (min-width: 821px) and (max-width: 1020px) {
+  body:has(> .wrap aside.panel) .tm-orbit-nav {
+    max-width: calc(100vw - 344px - 24px) !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    row-gap: 4px !important;
+    font-size: 10.5px !important;
+    padding: 4px 6px !important;
+  }
+  body:has(> .wrap aside.panel) .tm-orbit-nav a,
+  body:has(> .wrap aside.panel) .tm-orbit-nav button {
+    padding: 4px 8px !important;
+    font-size: 10.5px !important;
+  }
+  body[data-tm-mx] .wrap {
+    padding-bottom: 96px !important;
+  }
+}
 
 /* M31–M40 新模块顶部导航与操作按钮统一升级 */
 .modnav {
