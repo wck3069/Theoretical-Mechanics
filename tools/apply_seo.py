@@ -58,11 +58,11 @@ def pages() -> list[Path]:
 
 
 def title_of(text: str, path: Path) -> str:
+    """提取 <title> 原文（保留实体），转义/反转义只由 block() 统一处理一次。"""
     m = TITLE_RE.search(text)
     if not m:
         return path.stem
-    title = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", m.group(1))).strip()
-    return html.unescape(title)
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", m.group(1))).strip()
 
 
 def description(path: Path, title: str) -> str:
@@ -87,7 +87,7 @@ def block(path: Path, text: str) -> str:
     rel = path.relative_to(ROOT).as_posix()
     url = BASE + ("/" if rel == "index.html" else "/" + rel)
     title = html.unescape(title_of(text, path))
-    desc = html.unescape(description(path, title))
+    desc = description(path, title)
     og_type = "article" if (rel.startswith("modules/") or "/manuscripts/" in rel) else "website"
     vals = {
         "title": html.escape(title, quote=True),
