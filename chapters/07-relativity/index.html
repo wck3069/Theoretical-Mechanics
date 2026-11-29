@@ -52,6 +52,7 @@ h1 .num{display:block;font-family:ui-serif,"Songti SC",STSong,SimSun,Georgia,"Ti
 .ms{font-family:ui-monospace,monospace;font-size:11px;font-weight:600;letter-spacing:.2em;color:var(--accent,#7fe0ff)}
 .card h2{font-size:19px;font-weight:700;color:#eef3ff;margin:10px 0 8px;line-height:1.4;letter-spacing:.01em}
 .card p{color:#aebadd;font-size:13.5px;line-height:1.7;margin:0 0 14px}
+.card p mjx-container,.card h2 mjx-container{color:#e8eeff;vertical-align:middle}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .tags span{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:2px 7px;border-radius:999px}
 .mode-list{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px}
@@ -121,7 +122,7 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 <article class="card" style="--accent:#8fe8a0">
   <div class="ms">M40</div>
   <h2>固定靶阈能与对撞机</h2>
-  <p>M40 用四动量不变量 s 对比固定靶与对撞机产生同质量新粒子所需束流能量。</p>
+  <p>M40 用四动量不变量 $s$ 对比固定靶与对撞机产生同质量新粒子所需束流能量。</p>
   <div class="tags"><span>阈能</span><span>对撞机</span><span>四动量</span></div>
   <div class="actions"><a class="enter" href="../../modules/40-threshold-collider/index.html">进入模拟</a><a class="pdf" href="../../modules/40-threshold-collider/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M40">知识网络</a></div>
 </article>
@@ -129,7 +130,7 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 <article class="card" style="--accent:#8fe8a0">
   <div class="ms">M34</div>
   <h2>康普顿散射运动学</h2>
-  <p>M34 由四动量守恒计算 Δλ=λ_C(1−cosθ) 与反冲能量，并用波形间距显示散射前后波长。</p>
+  <p>M34 由四动量守恒计算 $\Delta\lambda = \lambda_C(1-\cos\theta)$ 与反冲能量，并用波形间距显示散射前后波长。</p>
   <div class="tags"><span>康普顿散射</span><span>四动量</span><span>波长增量</span></div>
   <div class="actions"><a class="enter" href="../../modules/34-compton-scattering/index.html">进入模拟</a><a class="pdf" href="../../modules/34-compton-scattering/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M34">知识网络</a></div>
 </article>
@@ -151,7 +152,7 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 <article class="card" style="--accent:#ff7a9e">
   <div class="ms">M25</div>
   <h2>相对论多普勒与车头灯效应</h2>
-  <p>以速度 β 穿行静止星场：观测频率随方向蓝移/红移，光行差令星光向前汇聚，呈现车头灯效应。</p>
+  <p>以速度 $\beta$ 穿行静止星场：观测频率随方向蓝移/红移，光行差令星光向前汇聚，呈现车头灯效应。</p>
   <div class="tags"><span>多普勒效应</span><span>光行差</span><span>车头灯效应</span><span>星场</span></div>
   <div class="actions"><a class="enter" href="../../modules/16-doppler-beaming/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../neural/index.html#/u/M25">知识网络</a></div>
 </article>
@@ -165,7 +166,7 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 <article class="card" style="--accent:#9fe6e6">
   <div class="ms">M30</div>
   <h2>双曲运动与恒固有加速度</h2>
-  <p>恒固有加速度世界线 x²−t²=1/a²：快度线性、速度渐近光速、固有时积累、光子追逐与 Rindler 视界。</p>
+  <p>恒固有加速度世界线 $x^2 - t^2 = 1/a^2$：快度线性、速度渐近光速、固有时积累、光子追逐与 Rindler 视界。</p>
   <div class="tags"><span>双曲运动</span><span>固有加速度</span><span>快度</span><span>Rindler视界</span></div>
   <div class="actions"><a class="enter" href="../../modules/23-hyperbolic-motion/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../neural/index.html#/u/M30">知识网络</a></div>
 </article>
@@ -218,18 +219,18 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
   }, true);
 })();
     </script>
-    <section class="grid" aria-label="本章结构"><article class="card"><h2>事件与时钟同步</h2><p>事件由该地点一只静止且已同步的钟标记；爱因斯坦同步以光的往返时刻定义远处钟的读数，t 不是观察者收到光信号的时刻。</p></article>
-<article class="card"><h2>两个基本原理</h2><p>物理定律在所有惯性系中形式相同；真空光速为 c 且与光源运动无关。伽利略变换下光速不变不能成立，绝对时间必须放弃。</p></article>
-<article class="card"><h2>洛伦兹变换</h2><p>x′=γ(x−vt)、t′=γ(t−vx/c²)，横向坐标不变；由时空均匀性与光速不变线性导出，低速下恢复伽利略变换。</p></article>
-<article class="card"><h2>同时性的相对性</h2><p>Δt′=γ(Δt−vΔx/c²)：一系中同时而不同地的两事件在另一系中有先后；比较的是扣除光传播延迟后的事件时间。</p></article>
-<article class="card"><h2>时间膨胀与固有时</h2><p>动钟 Δt=γΔτ；固有时属于一条类时世界线，变速粒子的固有时沿路径积分 dτ=dt√(1−u²/c²)。</p></article>
-<article class="card"><h2>长度收缩</h2><p>在测量系同时记录两端点得 L=L₀/γ；只发生在相对运动方向，照片中的表观形状还包含光行差效应。</p></article>
-<article class="card"><h2>时空间隔与光锥</h2><p>Δs²=c²Δt²−Δx²−Δy²−Δz² 为不变量；类时、类光、类空决定两事件能否因果连接，因果次序在所有惯性系一致。</p></article>
+    <section class="grid" aria-label="本章结构"><article class="card"><h2>事件与时钟同步</h2><p>事件由该地点一只静止且已同步的钟标记；爱因斯坦同步以光的往返时刻定义远处钟的读数，$t$ 不是观察者收到光信号的时刻。</p></article>
+<article class="card"><h2>两个基本原理</h2><p>物理定律在所有惯性系中形式相同；真空光速为 $c$ 且与光源运动无关。伽利略变换下光速不变不能成立，绝对时间必须放弃。</p></article>
+<article class="card"><h2>洛伦兹变换</h2><p>$x' = \gamma(x - vt)$、$t' = \gamma(t - vx/c^2)$，横向坐标不变；由时空均匀性与光速不变线性导出，低速下恢复伽利略变换。</p></article>
+<article class="card"><h2>同时性的相对性</h2><p>$\Delta t' = \gamma(\Delta t - v\Delta x/c^2)$：一系中同时而不同地的两事件在另一系中有先后；比较的是扣除光传播延迟后的事件时间。</p></article>
+<article class="card"><h2>时间膨胀与固有时</h2><p>动钟 $\Delta t = \gamma\Delta\tau$；固有时属于一条类时世界线，变速粒子的固有时沿路径积分 $d\tau = dt\sqrt{1 - u^2/c^2}$。</p></article>
+<article class="card"><h2>长度收缩</h2><p>在测量系同时记录两端点得 $L = L_0/\gamma$；只发生在相对运动方向，照片中的表观形状还包含光行差效应。</p></article>
+<article class="card"><h2>时空间隔与光锥</h2><p>$\Delta s^2 = c^2\Delta t^2 - \Delta x^2 - \Delta y^2 - \Delta z^2$ 为不变量；类时、类光、类空决定两事件能否因果连接，因果次序在所有惯性系一致。</p></article>
 <article class="card"><h2>双生子问题</h2><p>沿两条世界线比较固有时：往返飞船没有覆盖全程的共动惯性系，年龄差来自路径几何，不能归因于某一瞬间的加速度。</p></article>
-<article class="card"><h2>速度合成</h2><p>u′=(u−v)/(1−vu/c²)：两个亚光速速度合成仍小于 c，同向光速保持为 c；低速下分母趋于 1，恢复经典相加。</p></article>
-<article class="card"><h2>多普勒效应</h2><p>ω′/ω=√((1−β)/(1+β))：远离红移、靠近蓝移；一般方向 ω′=γω(1−βcosα)，与声波的多普勒机制不同。</p></article>
-<article class="card"><h2>四动量与质能关系</h2><p>P=(E/c, p)，U·U=c²；质量壳关系 E²=p²c²+m²c⁴，静止能 E₀=mc²，低速展开恢复牛顿动能，m 始终指不变质量。</p></article>
-<article class="card"><h2>碰撞与阈能</h2><p>碰撞前后总四动量守恒；系统不变质量 M²c⁴=E²−c²P² 不等于静质量之和，固定靶阈能 E=(M_f²−m_a²−m_b²)c²/(2m_b)。</p></article>
+<article class="card"><h2>速度合成</h2><p>$u' = \frac{u - v}{1 - vu/c^2}$：两个亚光速速度合成仍小于 $c$，同向光速保持为 $c$；低速下分母趋于 $1$，恢复经典相加。</p></article>
+<article class="card"><h2>多普勒效应</h2><p>$\frac{\omega'}{\omega} = \sqrt{\frac{1-\beta}{1+\beta}}$：远离红移、靠近蓝移；一般方向 $\omega' = \gamma\omega(1 - \beta\cos\alpha)$，与声波的多普勒机制不同。</p></article>
+<article class="card"><h2>四动量与质能关系</h2><p>$P = (E/c,\,\mathbf{p})$，$U\cdot U = c^2$；质量壳关系 $E^2 = p^2 c^2 + m^2 c^4$，静止能 $E_0 = mc^2$，低速展开恢复牛顿动能，$m$ 始终指不变质量。</p></article>
+<article class="card"><h2>碰撞与阈能</h2><p>碰撞前后总四动量守恒；系统不变质量 $M^2 c^4 = E^2 - c^2 P^2$ 不等于静质量之和，固定靶阈能 $E = \frac{(M_f^2 - m_a^2 - m_b^2)c^2}{2m_b}$。</p></article>
 </section>
     <p class="note">每章模拟可独立打开：网页推导与交互实验。星图为七章总览，模块页保留 M0–M26 编号；书稿条目用 S7。</p>
   </main>
@@ -241,6 +242,8 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 </div>
   <script src="../../assets/tm-i18n-data.js"></script>
   <script src="../../assets/tm-i18n.js"></script>
+  <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']],tags:'none'},svg:{fontCache:'local'}};</script>
+  <script defer src="../../assets/mathjax/tex-svg.js"></script>
   <script defer src="../../assets/cosmos/tm-cosmos.js"></script>
   <script defer src="../../assets/pdf-viewer.js"></script>
 

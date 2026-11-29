@@ -1,7 +1,8 @@
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap");
+
 /* ============================================================================
  * TM-ATELIER — 全站统一「深空天文台 · 液态星辉玻璃」美术升级层
- * 覆盖：7 章节页 / 33 交互模块 / 书稿与推导阅读器 / 目录页
- * 100% 离线，零外链，尊重 prefers-reduced-motion
+ * 覆盖：7 章节页 / 交互模块 / 书稿与推导阅读器 / 目录页
  * ============================================================================ */
 
 :root {
@@ -18,6 +19,9 @@
   --at-text: #eaf0ff;
   --at-text2: #b4c3e4;
   --at-muted: #7b8db5;
+  --ui-font-sans: "Plus Jakarta Sans", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  --ui-font-display: "Outfit", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  --ui-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 /* —— 1. 全局星辉滚动条与选区 —— */
@@ -25,6 +29,7 @@ html {
   color-scheme: dark;
   scrollbar-color: rgba(148, 188, 255, 0.28) rgba(4, 7, 18, 0.5);
   scrollbar-width: thin;
+  font-family: var(--ui-font-sans);
 }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: rgba(4, 7, 18, 0.55); }
@@ -43,8 +48,24 @@ html {
   color: #ffffff;
 }
 body {
+  font-family: var(--ui-font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+}
+h1, h2, h3, h4, .brand h1, header.top h1 {
+  font-family: var(--ui-font-display);
+}
+button, input, select, textarea, option {
+  font-family: var(--ui-font-sans);
+}
+code, pre, .eq, .val, .hud b, .selftest {
+  font-family: var(--ui-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+html[lang^="en"] h1, html[lang^="en"] h2, html[lang^="en"] h3 {
+  letter-spacing: -0.018em;
 }
 
 /* —— 2. 移除违和的扁平剪纸黄月牙，改为柔和深空天体辉光 —— */
@@ -362,7 +383,7 @@ body:has(.tm-orbit-nav) #tm-ai-root .tmai-launcher{ display: none !important; }
   corner-shape: round !important;
   padding: 5px 8px !important;
   box-shadow: var(--at-spec), 0 12px 34px rgba(2, 5, 16, 0.58) !important;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-family: var(--ui-font-mono) !important;
   font-size: 11.5px !important;
 }
 .tm-orbit-nav a, .tm-orbit-nav button {

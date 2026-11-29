@@ -132,7 +132,6 @@ if(/[?&]selftest=1/.test(location.search)){try{runSelfTest()}catch(e){var pp=$('
 var last=performance.now();function frame(now){var dt=Math.min(.05,(now-last)/1000);last=now;if(state.playing)state.time+=dt;draw();requestAnimationFrame(frame)}updateReadouts();requestAnimationFrame(frame);
 })();</script><script src="../../assets/tm-i18n-data.js"></script>
 <script src="../../assets/tm-i18n.js"></script>
-<script src="../../assets/tm-offline-kb.js"></script>
 <script defer src="../../assets/tm-ai-panel.js"></script>
 <script defer src="../../assets/tm-seq.js"></script>
 </body></html>

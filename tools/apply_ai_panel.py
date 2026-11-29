@@ -25,12 +25,11 @@ END = "<!-- TM-AI:END -->"
 def read_fragment():
     frag = FRAGMENT_PATH.read_text(encoding="utf-8")
     if KB_PLACEHOLDER in frag:
-        if KB_PATH.exists():
-            kb = KB_PATH.read_text(encoding="utf-8")
-            frag = frag.replace(KB_PLACEHOLDER,
-                                '<script id="tm-offline-kb">\n' + kb + '\n</script>', 1)
-        else:
-            frag = frag.replace(KB_PLACEHOLDER, '<!-- offline KB missing -->', 1)
+        frag = frag.replace(
+            KB_PLACEHOLDER,
+            '<!-- TM-OFFLINE-KB: lazy-loaded on demand from assets/tm-offline-kb.js -->',
+            1,
+        )
     return frag
 
 

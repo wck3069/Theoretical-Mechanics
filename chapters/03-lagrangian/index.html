@@ -52,6 +52,7 @@ h1 .num{display:block;font-family:ui-serif,"Songti SC",STSong,SimSun,Georgia,"Ti
 .ms{font-family:ui-monospace,monospace;font-size:11px;font-weight:600;letter-spacing:.2em;color:var(--accent,#7fe0ff)}
 .card h2{font-size:19px;font-weight:700;color:#eef3ff;margin:10px 0 8px;line-height:1.4;letter-spacing:.01em}
 .card p{color:#aebadd;font-size:13.5px;line-height:1.7;margin:0 0 14px}
+.card p mjx-container,.card h2 mjx-container{color:#e8eeff;vertical-align:middle}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .tags span{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:2px 7px;border-radius:999px}
 .mode-list{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px}
@@ -127,7 +128,7 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 <article class="card" style="--accent:#7fe0ff">
   <div class="ms">M12</div>
   <h2>有转动惯量的 Atwood 机</h2>
-  <p>M10 以 m2 向下位移为广义坐标，得到等效质量 m1+m2+I/R² 与张力差 T2−T1=Ia/R²。</p>
+  <p>M10 以 $m_2$ 向下位移为广义坐标，得到等效质量 $m_1 + m_2 + I/R^2$ 与张力差 $T_2 - T_1 = Ia/R^2$。</p>
   <div class="tags"><span>Atwood</span><span>转动惯量</span><span>张力差</span><span>拉格朗日</span></div>
   <div class="actions"><a class="enter" href="../../modules/09-atwood-pulley/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../modules/09-atwood-pulley/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M12">知识网络</a></div>
 </article>
@@ -140,15 +141,15 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 </article>
 <article class="card" style="--accent:#7fe0ff">
    <div class="ms">M44</div>
-   <h2>驱动旋转杆滑块：E_L 与机械能收支</h2>
-   <p>M44 区分法向约束力零虚功与电机真实功率，用雅可比能量 E_L 核对驱动系统的机械能收支。</p>
+   <h2>驱动旋转杆滑块：$E_L$ 与机械能收支</h2>
+   <p>M44 区分法向约束力零虚功与电机真实功率，用雅可比能量 $E_L$ 核对驱动系统的机械能收支。</p>
    <div class="tags"><span>雅可比能量</span><span>约束力</span><span>电机功</span><span>机械能</span></div>
    <div class="actions"><a class="enter" href="../../modules/44-driven-rod-energy-budget/index.html">进入模拟</a><a class="pdf" href="../../modules/44-driven-rod-energy-budget/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M44">知识网络</a></div>
 </article>
 <article class="card" style="--accent:#6fb7ff">
    <div class="ms">M49</div>
    <h2>拉格朗日乘子与单边约束松弛：单摆飞跃与抛体切换</h2>
-   <p>M49 以张力 T=−λ 的张紧阈值区分单摆振荡、圆周与松弛飞行，展示再张紧冲击和动能损失。</p>
+   <p>M49 以张力 $T = -\lambda$ 的张紧阈值区分单摆振荡、圆周与松弛飞行，展示再张紧冲击和动能损失。</p>
    <div class="tags"><span>单边约束</span><span>拉格朗日乘子</span><span>张力</span><span>约束松弛</span></div>
    <div class="actions"><a class="enter" href="../../modules/49-pendulum-slack-constraint/index.html">进入模拟</a><a class="pdf" href="../../modules/49-pendulum-slack-constraint/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M49">知识网络</a></div>
 </article>
@@ -211,6 +212,8 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 </div>
   <script src="../../assets/tm-i18n-data.js"></script>
   <script src="../../assets/tm-i18n.js"></script>
+  <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']],tags:'none'},svg:{fontCache:'local'}};</script>
+  <script defer src="../../assets/mathjax/tex-svg.js"></script>
   <script defer src="../../assets/cosmos/tm-cosmos.js"></script>
   <script defer src="../../assets/pdf-viewer.js"></script>
 

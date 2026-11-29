@@ -124,7 +124,6 @@ var panel=document.getElementById('selftestPanel');panel.hidden=false;panel.text
 if(/[?&]selftest=1/.test(location.search)){try{runSelfTest()}catch(e){var pp=document.getElementById('selftestPanel');if(pp){pp.hidden=false;pp.textContent='selftest 异常 : '+(e&&e.message)}window.__selftest={passed:0,failed:1,details:String(e&&e.message)}}}
 })();</script><script src="../../assets/tm-i18n-data.js"></script>
 <script src="../../assets/tm-i18n.js"></script>
-<script src="../../assets/tm-offline-kb.js"></script>
 <script defer src="../../assets/tm-ai-panel.js"></script>
 <script defer src="../../assets/tm-seq.js"></script>
 </body></html>

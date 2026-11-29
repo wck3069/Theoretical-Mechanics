@@ -619,7 +619,7 @@
   }
   function drawPillLabel(x, y, text, size, alphaVal, bold, accent, forcePlace, rNode) {
     var s = String(text).length > 16 ? String(text).slice(0, 15) + '…' : String(text);
-    ctx.font = (bold ? '600 ' : '500 ') + size + 'px "Noto Sans CJK SC",system-ui,sans-serif';
+    ctx.font = (bold ? '600 ' : '500 ') + size + 'px "Plus Jakarta Sans","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif';
     var w = ctx.measureText(s).width;
     var padX = bold ? 7 : 5, padY = bold ? 3 : 2;
     var bw = w + padX * 2, bh = size + padY * 2;

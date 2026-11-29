@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>旋转熟鸡蛋与质心抬升 · 推导与出处</title>
+<link rel="stylesheet" href="../../assets/cosmos/tm-cosmos.css">
+<style>
+  body{
+    max-width:780px; margin:0 auto; padding:36px 24px 56px;
+    background:#070b16; color:#dce6ff; line-height:1.85;
+    font-family:var(--ui-font-sans, "Plus Jakarta Sans", ui-sans-serif, system-ui, "Noto Sans CJK SC", sans-serif);
+  }
+  h1{
+    font-size:24px; margin:0 0 18px;
+    font-family:var(--ui-font-display, "Outfit", sans-serif);
+    color:#f0d3a6;
+  }
+  h2{
+    font-size:18px; margin:34px 0 12px;
+    font-family:var(--ui-font-display, "Outfit", sans-serif);
+    color:#8fd0e8; border-bottom:1px solid rgba(143,208,232,.22); padding-bottom:6px;
+  }
+  .eq{
+    border:1px solid rgba(216,180,138,.24); border-radius:11px;
+    padding:14px 18px; background:rgba(10,16,32,.72);
+    margin:14px 0; overflow-x:auto;
+  }
+  a{color:#8fd0e8; text-decoration:none}
+  a:hover{text-decoration:underline}
+  .nav{margin-top:26px; display:flex; gap:18px; flex-wrap:wrap}
+</style>
+</head>
+<body>
+<h1>M51 · 旋转熟鸡蛋与质心抬升 · 推导与出处</h1>
+<div class="eq">
+$$\rho(\phi) = b\sin\phi\,(1 + \epsilon\cos\phi), \quad z(\phi) = -a\cos\phi, \qquad z_G(c) = h(c), \qquad \vec{r}_C = -h'(c)\,\vec{e}_3 - \bigl(h(c) - c\,h'(c)\bigr)\vec{k}$$
+</div>
+<p>真实的熟鸡蛋并非前后对称的标准椭球体，而是钝端浑圆、尖端收敛的<b>凸卵形体</b>（$\epsilon &gt; 0$），其质心自然略偏向钝端（$z_{\mathrm{cm}} &lt; 0$），从而钝端直立高度 $h_+ = a + z_{\mathrm{cm}}$ 与尖端直立高度 $h_- = a - z_{\mathrm{cm}}$ 并不相等。</p>
+
+<h2>支撑函数与刚体动力学</h2>
+<div class="eq">
+$$\mathbf{I}\dot{\vec{\omega}} + \vec{\omega}\times(\mathbf{I}\vec{\omega}) = \vec{r}_C \times \bigl(N\vec{k} + \vec{F}_f\bigr), \qquad \vec{F}_f = -\mu N \frac{\vec{v}_C}{\sqrt{v_C^2 + v_0^2}}, \qquad J = -\vec{L}\cdot\vec{r}_C \approx \mathrm{const}$$
+</div>
+<p>以较大水平扭转角速度 $\Omega_0\vec{k}$ 在粗糙桌面拨转时，触地点 $C$ 的滑动干摩擦 $\vec{F}_f$ 产生驱动倾角 $\theta$ 演化的陀螺力矩，持续耗散机械能并使质心由静卧最低点 $h_{\min}$ 向上抬升。关于支撑矢量的 Jellett 不变量 $J = -\vec{L}\cdot\vec{r}_C$ 在慢滑渐近下近似守恒；跨过对应极点的阈值 $J_c = h_0\sqrt{4I_1 Mg(h_0 - R_0)}$ 后鸡蛋即可稳定立起。本模块结合第 5 章刚体空间转动方程与 Moffatt–Shimomura (2002) 卵形立蛋模型实现。</p>
+
+<div class="nav">
+  <a href="./index.html">← 返回旋转熟鸡蛋交互模拟</a>
+  <a href="../../chapters/05-rigid-body/index.html">第 5 章 刚体力学 →</a>
+  <a href="../../index.html">返回星图首页</a>
+</div>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], tags: 'none' },
+  svg: { fontCache: 'local' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+</body>
+</html>

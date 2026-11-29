@@ -3,9 +3,9 @@
   --bg:#05060f;--panel:rgba(10,14,30,.72);--line:rgba(150,170,255,.16);
   --text:#eef1ff;--text2:#b9c2e4;--muted:#8089b0;--cyan:#6fe3ff;--violet:#b79bff;
   --amber:#ffd27a;--teal:#7ff0cf;--pink:#ff9fc4;
-  --serif:"Noto Serif CJK SC","Songti SC","Source Han Serif SC",Georgia,serif;
-  --sans:ui-sans-serif,system-ui,"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
-  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --serif:"Outfit","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  --sans:"Plus Jakarta Sans","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --header-h:52px;--side-w:250px;--content-w:780px;
 }
 *{box-sizing:border-box}

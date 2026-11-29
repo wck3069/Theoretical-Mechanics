@@ -42,8 +42,9 @@
   --tm-bad: #ff8a8a;
 
   /* —— 字体 —— */
-  --tm-font-ui: ui-sans-serif, system-ui, "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --tm-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --tm-font-ui: "Plus Jakarta Sans", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --tm-font-display: "Outfit", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --tm-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* —— 几何 —— */
   --tm-radius: 16px;

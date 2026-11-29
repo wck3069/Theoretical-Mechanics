@@ -52,6 +52,7 @@ h1 .num{display:block;font-family:ui-serif,"Songti SC",STSong,SimSun,Georgia,"Ti
 .ms{font-family:ui-monospace,monospace;font-size:11px;font-weight:600;letter-spacing:.2em;color:var(--accent,#7fe0ff)}
 .card h2{font-size:19px;font-weight:700;color:#eef3ff;margin:10px 0 8px;line-height:1.4;letter-spacing:.01em}
 .card p{color:#aebadd;font-size:13.5px;line-height:1.7;margin:0 0 14px}
+.card p mjx-container,.card h2 mjx-container{color:#e8eeff;vertical-align:middle}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .tags span{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:2px 7px;border-radius:999px}
 .mode-list{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px}
@@ -135,28 +136,28 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 <article class="card" style="--accent:#e6c98c">
    <div class="ms">M42</div>
    <h2>作用量二阶变分与共轭点</h2>
-   <p>M42 扫描 τ=ωT/π，观察作用量二阶变分由正定变为负定、Jacobi 共轭点与 Morse 指数。</p>
+   <p>M42 扫描 $\tau = \omega T/\pi$，观察作用量二阶变分由正定变为负定、Jacobi 共轭点与 Morse 指数。</p>
    <div class="tags"><span>二阶变分</span><span>共轭点</span><span>Jacobi方程</span><span>Morse指数</span></div>
    <div class="actions"><a class="enter" href="../../modules/42-second-variation-conjugate/index.html">进入模拟</a><a class="pdf" href="../../modules/42-second-variation-conjugate/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M42">知识网络</a></div>
 </article>
 <article class="card" style="--accent:#ffd27a">
   <div class="ms">M37</div>
   <h2>悬链线与最小势能</h2>
-  <p>M37 由下垂量求悬链线参数 a，比较绳形、绳长与最低点张力。</p>
+  <p>M37 由下垂量求悬链线参数 $a$，比较绳形、绳长与最低点张力。</p>
   <div class="tags"><span>悬链线</span><span>最小势能</span><span>双曲余弦</span></div>
   <div class="actions"><a class="enter" href="../../modules/37-catenary-min-energy/index.html">进入模拟</a><a class="pdf" href="../../modules/37-catenary-min-energy/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M37">知识网络</a></div>
 </article>
 <article class="card" style="--accent:#ff9fc4">
   <div class="ms">M8</div>
   <h2>等时摆与摆线</h2>
-  <p>摆线的等时性：任意起点同时到达，周期 T=π√(a/g) 与振幅无关。</p>
+  <p>摆线的等时性：任意起点同时到达，周期 $T = \pi\sqrt{a/g}$ 与振幅无关。</p>
   <div class="tags"><span>变分</span><span>摆线</span><span>等时性</span><span>时间泛函</span></div>
   <div class="actions"><a class="enter" href="../../modules/04-variational/index.html?mode=cycloid">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../modules/04-variational/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M8">知识网络</a></div>
 </article>
 <article class="card" style="--accent:#ff9fc4">
   <div class="ms">M9</div>
   <h2>折射定律</h2>
-  <p>费马原理与时间泛函的驻值条件给出 Snell 定律 n₁sinθ₁=n₂sinθ₂。</p>
+  <p>费马原理与时间泛函的驻值条件给出 Snell 定律 $n_1\sin\theta_1 = n_2\sin\theta_2$。</p>
   <div class="tags"><span>变分</span><span>费马原理</span><span>折射</span><span>Snell</span></div>
   <div class="actions"><a class="enter" href="../../modules/04-variational/index.html?mode=refraction">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../modules/04-variational/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M9">知识网络</a></div>
 </article>
@@ -226,6 +227,8 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 </div>
   <script src="../../assets/tm-i18n-data.js"></script>
   <script src="../../assets/tm-i18n.js"></script>
+  <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']],tags:'none'},svg:{fontCache:'local'}};</script>
+  <script defer src="../../assets/mathjax/tex-svg.js"></script>
   <script defer src="../../assets/cosmos/tm-cosmos.js"></script>
   <script defer src="../../assets/pdf-viewer.js"></script>
 

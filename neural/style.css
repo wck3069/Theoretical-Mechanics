@@ -1,16 +1,21 @@
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap");
+
 /* neural/style.css — 深空星云 + 行星星座知识网络 */
 :root{
   --void:#030610; --panel:rgba(8,13,28,.88); --glass:rgba(10,16,34,.68);
   --line:rgba(146,182,255,.15); --line-2:rgba(176,206,255,.32);
   --text:#eaf0ff; --text-2:#a9b9dd; --muted:#7384ad; --accent:#7fe0ff; --solar:#ffd27a;
-  --radius:14px; --font-ui:ui-sans-serif,system-ui,"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
-  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --radius:14px;
+  --font-ui:"Plus Jakarta Sans","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  --font-display:"Outfit","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --ease:cubic-bezier(.22,.68,.28,1); --panel-w:min(460px,92vw);
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{
   color:var(--text);font-family:var(--font-ui);overflow:hidden;color-scheme:dark;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
   background:
     radial-gradient(1200px 760px at 14% 8%, rgba(28,66,130,.24), transparent 62%),
     radial-gradient(960px 680px at 86% 22%, rgba(56,42,126,.18), transparent 58%),
@@ -42,7 +47,7 @@ canvas#net.hovering{cursor:pointer}
 .home{color:var(--text-2);text-decoration:none;font-size:14px;padding:6px 9px;border-radius:8px;white-space:nowrap;transition:background .15s,color .15s}
 .home:hover,.home:focus-visible{color:var(--text);background:rgba(255,255,255,.08)}
 .brand{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
-.brand b{font-size:16px;letter-spacing:.05em;background:linear-gradient(90deg,#f2f6ff,#9fe6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand b{font-family:var(--font-display);font-size:16px;letter-spacing:.04em;background:linear-gradient(90deg,#f2f6ff,#9fe6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .brand span{font-size:12px;color:var(--muted)}
 .search{position:relative;flex:1;min-width:140px;max-width:500px;margin:0 auto}
 .search input{

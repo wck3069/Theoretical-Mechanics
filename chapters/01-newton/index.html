@@ -52,6 +52,7 @@ h1 .num{display:block;font-family:ui-serif,"Songti SC",STSong,SimSun,Georgia,"Ti
 .ms{font-family:ui-monospace,monospace;font-size:11px;font-weight:600;letter-spacing:.2em;color:var(--accent,#7fe0ff)}
 .card h2{font-size:19px;font-weight:700;color:#eef3ff;margin:10px 0 8px;line-height:1.4;letter-spacing:.01em}
 .card p{color:#aebadd;font-size:13.5px;line-height:1.7;margin:0 0 14px}
+.card p mjx-container,.card h2 mjx-container{color:#e8eeff;vertical-align:middle}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .tags span{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:2px 7px;border-radius:999px}
 .mode-list{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px}
@@ -121,7 +122,7 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 <article class="card" style="--accent:#b79bff">
   <div class="ms">M36</div>
   <h2>位力定理与幂次势</h2>
-  <p>M36 对幂次中心势做数值积分，实时比较 2⟨T⟩ 与 n⟨V⟩，验证位力定理。</p>
+  <p>M36 对幂次中心势做数值积分，实时比较 $2\langle T\rangle$ 与 $n\langle V\rangle$，验证位力定理。</p>
   <div class="tags"><span>位力定理</span><span>幂次势</span><span>时间平均</span></div>
   <div class="actions"><a class="enter" href="../../modules/36-virial-power-law/index.html">进入模拟</a><a class="pdf" href="../../modules/36-virial-power-law/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M36">知识网络</a></div>
 </article>
@@ -129,28 +130,28 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 <article class="card" style="--accent:#ffb56b">
   <div class="ms">M31</div>
   <h2>火箭方程与质量流</h2>
-  <p>M31 把喷气动量通量计入开放系统，得到 Δv=vₑ ln(m₀/m)，并可视化质量比与推进剂占比。</p>
+  <p>M31 把喷气动量通量计入开放系统，得到 $\Delta v = v_e \ln(m_0/m)$，并可视化质量比与推进剂占比。</p>
   <div class="tags"><span>火箭方程</span><span>质量流</span><span>动量通量</span></div>
   <div class="actions"><a class="enter" href="../../modules/31-rocket-massflow/index.html">进入模拟</a><a class="pdf" href="../../modules/31-rocket-massflow/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M31">知识网络</a></div>
 </article>
 <article class="card" style="--accent:#7fe0ff">
   <div class="ms">M32</div>
   <h2>二连杆雅可比与奇异位形</h2>
-  <p>M32 用二连杆机械臂演示 δx=Jδθ；det J=l₁l₂ sinθ₂ 为零时末端失去一个方向的可控速度。</p>
+  <p>M32 用二连杆机械臂演示 $\delta\mathbf{x} = J\,\delta\boldsymbol{\theta}$；$\det J = l_1 l_2 \sin\theta_2$ 为零时末端失去一个方向的可控速度。</p>
   <div class="tags"><span>雅可比</span><span>奇异位形</span><span>机械臂</span></div>
   <div class="actions"><a class="enter" href="../../modules/32-two-link-jacobian/index.html">进入模拟</a><a class="pdf" href="../../modules/32-two-link-jacobian/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M32">知识网络</a></div>
 </article>
 <article class="card" style="--accent:#ffd27a">
   <div class="ms">M0</div>
   <h2>比奈方程</h2>
-  <p>M0 中心力轨道方程 u&#x27;&#x27;+u=-F(1/u)/(m h<sup>2</sup> u<sup>2</sup>)，用于判别圆锥曲线、近日点进动与轨道闭合。</p>
+  <p>M0 中心力轨道方程 $u'' + u = -\frac{F(1/u)}{m h^2 u^2}$，用于判别圆锥曲线、近日点进动与轨道闭合。</p>
   <div class="tags"><span>中心力</span><span>比奈方程</span><span>圆锥曲线</span><span>进动</span></div>
   <div class="actions"><a class="enter" href="../../modules/00-binet/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../modules/00-binet/binet.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M0">知识网络</a></div>
 </article>
 <article class="card" style="--accent:#7fe0ff">
   <div class="ms">M1</div>
   <h2>有效势与轨道稳定性</h2>
-  <p>M1 把角动量并入势能得到 V<sub>eff</sub>，用曲线读出转折点、圆轨道稳定性与小振动频率；附伯特兰定理。</p>
+  <p>M1 把角动量并入势能得到 $V_{\mathrm{eff}}$，用曲线读出转折点、圆轨道稳定性与小振动频率；附伯特兰定理。</p>
   <div class="tags"><span>有效势</span><span>RK4</span><span>Bertrand</span><span>进动</span></div>
   <div class="actions"><a class="enter" href="../../modules/01-effective-potential/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../modules/01-effective-potential/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M1">知识网络</a></div>
 </article>
@@ -185,14 +186,14 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 <article class="card" style="--accent:#ffd76e">
   <div class="ms">M6</div>
   <h2>傅科摆与玫瑰线</h2>
-  <p>在转动参考系中积分傅科摆方程：科里奥利项令摆动平面缓慢进动，进动周期 T=2π/(ω|sinλ|)；摆尖在地面画出玫瑰轨迹，纬度滑杆从赤道（不旋转）到极点（一个恒星日一圈）。</p>
+  <p>在转动参考系中积分傅科摆方程：科里奥利项令摆动平面缓慢进动，进动周期 $T = \frac{2\pi}{\omega|\sin\lambda|}$；摆尖在地面画出玫瑰轨迹，纬度滑杆从赤道（不旋转）到极点（一个恒星日一圈）。</p>
   <div class="tags"><span>傅科摆</span><span>科里奥利力</span><span>转动参考系</span><span>进动</span></div>
   <div class="actions"><a class="enter" href="../../modules/14-foucault-rose/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../chapters/01-newton/manuscripts/book.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M6">知识网络</a></div>
 </article>
 <article class="card" style="--accent:#c678dd">
   <div class="ms">M7</div>
   <h2>拉格朗日点</h2>
-  <p>旋转参考系下的圆限制性三体问题：有效势的五个平稳点 L1–L5，零速度曲线随能量开合，演示小天体绕 L4/L5 的蝌蚪形与马蹄形轨道，支持日–地、日–木星、地–月质量比。</p>
+  <p>旋转参考系下的圆限制性三体问题：有效势的五个平稳点 $L_1$–$L_5$，零速度曲线随能量开合，演示小天体绕 $L_4/L_5$ 的蝌蚪形与马蹄形轨道，支持日–地、日–木星、地–月质量比。</p>
   <div class="tags"><span>拉格朗日点</span><span>限制性三体</span><span>有效势</span><span>蝌蚪轨道</span></div>
   <div class="actions"><a class="enter" href="../../modules/15-lagrange-points/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../chapters/01-newton/manuscripts/book.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M7">知识网络</a></div>
 </article>
@@ -255,6 +256,8 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 </div>
   <script src="../../assets/tm-i18n-data.js"></script>
   <script src="../../assets/tm-i18n.js"></script>
+  <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']],tags:'none'},svg:{fontCache:'local'}};</script>
+  <script defer src="../../assets/mathjax/tex-svg.js"></script>
   <script defer src="../../assets/cosmos/tm-cosmos.js"></script>
   <script defer src="../../assets/pdf-viewer.js"></script>
 

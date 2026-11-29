@@ -1,3 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap");
+
 /* ============================================================
    ui-liquid.css · 共享液态玻璃层（卡片与按钮）
    深空海军蓝 / 青 / 琥珀 现有色板之上的统一材质：
@@ -540,19 +542,18 @@ body .app-row:hover{ background: transparent; }
 }
 
 /* ------------------------------------------------------------
-   J. Apple 官网式字体：优先 SF Pro，非 Apple 设备退回本机 Inter；
-      中文优先 PingFang SC / Noto Sans CJK；不加载外部字体。
+   J. 中英双语精排字体体系：
+      拉丁标题 Outfit · 拉丁正文 Plus Jakarta Sans · 数据/代码 JetBrains Mono
+      中文无缝回落 PingFang SC / Hiragino Sans GB / Noto Sans CJK SC / Microsoft YaHei
    ------------------------------------------------------------ */
 :root{
-  --ui-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
-    "Inter", "Helvetica Neue", "Segoe UI", "PingFang SC", "Hiragino Sans GB",
-    "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
-  --ui-font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
-    "Inter Display", "Inter", "Helvetica Neue", "Segoe UI", "PingFang SC",
-    "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
-  --ui-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas,
+  --ui-font-sans: "Plus Jakarta Sans", "PingFang SC", "Hiragino Sans GB",
+    "Noto Sans CJK SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  --ui-font-display: "Outfit", "PingFang SC", "Hiragino Sans GB",
+    "Noto Sans CJK SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  --ui-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas,
     "Liberation Mono", monospace;
-  /* 同步现有页面变量，避免旧样式继续引用衬线字体 */
+  /* 同步现有页面变量，全站中英字体一致 */
   --serif: var(--ui-font-display);
   --sans: var(--ui-font-sans);
   --mono: var(--ui-font-mono);
@@ -568,6 +569,8 @@ body{
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  font-kerning: normal;
+  font-optical-sizing: auto;
   font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
 }
 h1, h2, h3, h4, h5, h6,
@@ -581,15 +584,42 @@ button, input, select, textarea, option{
   font-family: var(--ui-font-sans);
 }
 code, pre, kbd, samp,
-.ms, .cat-ms, .detail-ms, .ch-no, .ms-secno, .ms-pn, .tmai-ms,
-.ms-page > h2, .path-ms, .tmai-math{
+.ms, .cat-ms, .detail-ms, .ch-no, .ms-secno, .ms-pn, .tmai-ms, .tmai-cite,
+.ms-page > h2, .path-ms, .eyebrow, .ms-eyebrow, .brand-sub,
+.mode-list-label, .mode-list a b, .eq, .val, .row .val, .hud b{
   font-family: var(--ui-font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
-/* 章节大号编号也使用 SF Pro Display / Inter Display，去掉衬线数字 */
+/* 章节大号编号使用 Outfit 几何展示数字 */
 .num, h1 .num{
   font-family: var(--ui-font-display);
+  font-variant-numeric: lining-nums;
   letter-spacing: .04em;
+}
+
+/* 英文界面精细字距与行距微调 */
+html[lang^="en"] body{
+  line-height: 1.65;
+  letter-spacing: -0.005em;
+}
+html[lang^="en"] .hero h1,
+html[lang^="en"] body[data-cosmos="page"] .hero h1,
+html[lang^="en"] .ms-hero h1{
+  letter-spacing: -0.022em;
+}
+html[lang^="en"] .hero h1 .title-sub{
+  letter-spacing: 0.06em;
+  font-weight: 500;
+}
+html[lang^="en"] .card h2,
+html[lang^="en"] .detail h3,
+html[lang^="en"] .ch-title,
+html[lang^="en"] .ms-body h3{
+  letter-spacing: -0.015em;
+}
+html[lang^="en"] body.ms-reader .ms-body{
+  line-height: 1.74 !important;
 }
 
 /* ------------------------------------------------------------
@@ -2030,7 +2060,7 @@ body[data-tm-mx] input[type="range"] {
   corner-shape: round !important;
   padding: 5px 8px !important;
   box-shadow: var(--at-spec), 0 12px 34px rgba(2, 5, 16, 0.58) !important;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-family: var(--ui-font-mono) !important;
   font-size: 11.5px !important;
 }
 .tm-orbit-nav a, .tm-orbit-nav button {

@@ -47,6 +47,8 @@
     { slug: '33-rolling-cylinder', mx: 'M33', chap: 'chapter-05-rigid-body', title: '圆柱沿斜面纯滚动' },
      { slug: '39-physical-pendulum-period', mx: 'M39', chap: 'chapter-05-rigid-body', title: '复摆周期与最短摆长' },
      { slug: '50-rotation-gimbal-quaternion', mx: 'M50', chap: 'chapter-05-rigid-body', title: '有限转动不可交换、万向节死锁与四元数双覆盖' },
+     { slug: '51-spinning-egg', mx: 'M51', chap: 'chapter-05-rigid-body', title: '旋转熟鸡蛋与质心抬升' },
+     { slug: '52-earth-vacuum-rotation', mx: 'M52', chap: 'chapter-05-rigid-body', title: '地球真空自转与自由进动' },
     /* 第 6 章：哈密顿力学 */
     { slug: '11-rotation-and-field', mx: 'M20', chap: 'chapter-06-hamiltonian', title: '旋转圆环上的珠子', param: 'scene', value: 'ring' },
     { slug: '11-rotation-and-field', mx: 'M21', chap: 'chapter-06-hamiltonian', title: '磁场中的带电粒子', param: 'scene', value: 'cyclotron' },

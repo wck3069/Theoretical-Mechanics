@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>地球真空自转与自由进动 · 推导与出处</title>
+<link rel="stylesheet" href="../../assets/cosmos/tm-cosmos.css">
+<style>
+  body{
+    max-width:780px; margin:0 auto; padding:36px 24px 56px;
+    background:#070b16; color:#dce6ff; line-height:1.85;
+    font-family:var(--ui-font-sans, "Plus Jakarta Sans", ui-sans-serif, system-ui, "Noto Sans CJK SC", sans-serif);
+  }
+  h1{
+    font-size:24px; margin:0 0 18px;
+    font-family:var(--ui-font-display, "Outfit", sans-serif);
+    color:#7fe0ff;
+  }
+  h2{
+    font-size:18px; margin:34px 0 12px;
+    font-family:var(--ui-font-display, "Outfit", sans-serif);
+    color:#ffd27a; border-bottom:1px solid rgba(255,210,122,.22); padding-bottom:6px;
+  }
+  .eq{
+    border:1px solid rgba(127,224,255,.24); border-radius:11px;
+    padding:14px 18px; background:rgba(10,16,32,.72);
+    margin:14px 0; overflow-x:auto;
+  }
+  a{color:#7fe0ff; text-decoration:none}
+  a:hover{text-decoration:underline}
+  .nav{margin-top:26px; display:flex; gap:18px; flex-wrap:wrap}
+</style>
+</head>
+<body>
+<h1>M52 · 地球真空自转与自由进动 · 推导与出处</h1>
+<div class="eq">
+$$\vec{\tau}_{\mathrm{ext}} = 0 \implies \frac{\mathrm{d}\vec{L}}{\mathrm{d}t} = 0, \qquad T = \frac{1}{2}\Bigl(I_1(\omega_1^2+\omega_2^2)+I_3\omega_3^2\Bigr) = \mathrm{const}$$
+</div>
+<p>将地球理想化为处于真空中的无外力矩扁椭球刚体（$I_1 = I_2 &lt; I_3$），其力学扁率 $f_I = (I_3 - I_1)/I_1 \approx 1/305.4$。在完全对准自转轴（$\alpha_0 = 0$）时，$\vec{e}_3 \parallel \vec{\omega} \parallel \vec{L}$，没有任何耗散或进动，地球保持恒定角速度永久自转。</p>
+
+<h2>欧拉周期、钱德勒摆动与空间进动</h2>
+<div class="eq">
+$$I_1\dot{\omega}_1 + (I_3-I_1)\omega_3\omega_2 = 0, \qquad I_1\dot{\omega}_2 - (I_3-I_1)\omega_3\omega_1 = 0, \qquad \Omega_E = \frac{I_3 - I_1}{I_1}\omega_3$$
+</div>
+<p>当瞬时自转轴 $\vec{\omega}$ 与地理对称轴 $\vec{e}_3$ 之间存在微小夹角 $\alpha_0$ 时，体坐标系中的横向角速度 $(\omega_1, \omega_2)$ 以角频率 $\Omega_E = f_I\omega_3$ 逆时针绕北极缓慢旋转，刚体地球对应的<b>欧拉自由进动周期</b>为 $T_E = I_1/(I_3 - I_1) \approx 305.4$ 个恒星日；若计及地幔弹性与海洋形变，等效扁率减小，实测极移周期拉长为约 $433$ 天的<b>钱德勒摆动（Chandler wobble）</b>。</p>
+
+<div class="eq">
+$$\vec{\omega} = \frac{1}{I_1}\vec{L} - \Omega_E \vec{e}_3, \qquad \Omega_{\mathrm{space}} = \frac{|\vec{L}|}{I_1} \approx (1 + f_I)\omega_3, \qquad \tan\theta_L = \frac{I_1}{I_3}\tan\theta_\omega &lt; \tan\theta_\omega$$
+</div>
+<p>在惯性真空空间中，$\vec{L}$ 严格指向固定方向，且因 $I_3 &gt; I_1$ 而始终位于 $\vec{e}_3$ 与 $\vec{\omega}$ 之间：宽的<b>本体锥</b>（绕 $\vec{e}_3$）外切包裹窄的<b>空间锥</b>（绕 $\vec{L}$）沿 $\vec{\omega}$ 无滑滚动，地理北极 $\vec{e}_3$ 每 $0.9967$ 个恒星日便绕 $\vec{L}$ 进动一圈。本模块与第 5 章自由对称刚体规则进动（习题 5.1）直接对应。</p>
+
+<div class="nav">
+  <a href="./index.html">← 返回地球真空自转交互模拟</a>
+  <a href="../../chapters/05-rigid-body/index.html">第 5 章 刚体力学 →</a>
+  <a href="../../index.html">返回星图首页</a>
+</div>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], tags: 'none' },
+  svg: { fontCache: 'local' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+</body>
+</html>

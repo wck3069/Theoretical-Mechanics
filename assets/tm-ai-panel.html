@@ -1,7 +1,7 @@
 <style id="tm-ai-style">
 #tm-ai-root{
   position:fixed; inset:0; z-index:60; pointer-events:none;
-  font-family:ui-sans-serif,system-ui,"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
+  font-family:var(--ui-font-sans,"Plus Jakarta Sans","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",sans-serif);
   --tmai-void:#03050c; --tmai-panel:rgba(9,14,30,.74); --tmai-line:rgba(146,182,255,.14);
   --tmai-text:#e8eeff; --tmai-text2:#a9b8dc; --tmai-muted:#6d7ca4;
   --tmai-solar:#ffd27a; --tmai-cyan:#7fe0ff; --tmai-violet:#b79bff;
@@ -122,7 +122,7 @@
 #tm-ai-root .tmai-msg-content ul{margin:4px 0 8px; padding-left:18px}
 #tm-ai-root .tmai-msg-content li{margin:2px 0}
 #tm-ai-root .tmai-msg-content code{
-  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px;
+  font-family:var(--ui-font-mono,"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace); font-size:12.5px;
   background:rgba(146,182,255,.10); padding:1px 5px; border-radius:4px; color:var(--tmai-cyan);
 }
 #tm-ai-root .tmai-math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math",Cambria,Georgia,serif; color:var(--tmai-text); font-size:1.02em; line-height:1.55; white-space:normal}
@@ -147,7 +147,7 @@
 #tm-ai-root .tmai-cite{
   display:inline-block; padding:0 .4em; margin:0 .15em; border-radius:4px;
   background:rgba(255,210,122,.12); color:var(--tmai-solar); font-size:11px;
-  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-family:var(--ui-font-mono,"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);
 }
 #tm-ai-root .tmai-msg-label{
   margin-top:4px; font-size:11px; color:var(--tmai-muted); align-self:flex-start;
@@ -244,6 +244,9 @@
   if (!root) return;
   var API_BASE = (location.protocol === 'file:') ? 'http://127.0.0.1:8765' : '';
   var KB = window.TM_OFFLINE_KB || null;
+  var kbPromise = null;
+  var kbLoading = false;
+  var kbFailed = false;
   var healthOk = false;
 
   var launcher = document.getElementById('tmai-launcher');
@@ -427,6 +430,50 @@
     return String(text == null ? '' : text).split(/\n{2,}/).map(formatBlock).join('');
   }
 
+  function resolveOfflineKbUrl() {
+    if (window.TM_OFFLINE_KB_URL) return window.TM_OFFLINE_KB_URL;
+    return 'assets/tm-offline-kb.js';
+  }
+
+  function ensureOfflineKb() {
+    if (KB) return Promise.resolve(KB);
+    if (window.TM_OFFLINE_KB) {
+      KB = window.TM_OFFLINE_KB;
+      return Promise.resolve(KB);
+    }
+    if (kbPromise) return kbPromise;
+    kbLoading = true;
+    kbFailed = false;
+    if (statusState === 'offline') setStatus('offline');
+    kbPromise = new Promise(function (resolve) {
+      var existing = document.getElementById('tm-offline-kb-script');
+      if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+      var s = document.createElement('script');
+      s.id = 'tm-offline-kb-script';
+      s.async = true;
+      s.src = resolveOfflineKbUrl();
+      s.onload = function () {
+        kbLoading = false;
+        KB = window.TM_OFFLINE_KB || null;
+        if (!KB) {
+          kbFailed = true;
+          kbPromise = null;
+        }
+        if (statusState === 'offline') setStatus('offline');
+        resolve(KB);
+      };
+      s.onerror = function () {
+        kbLoading = false;
+        kbFailed = true;
+        kbPromise = null;
+        if (statusState === 'offline') setStatus('offline');
+        resolve(null);
+      };
+      (document.head || document.documentElement).appendChild(s);
+    });
+    return kbPromise;
+  }
+
   function setStatus(state, model) {
     statusState = state;
     if (model) modelName = model;
@@ -436,7 +483,12 @@
     if (statusText) {
       if (state === 'checking') statusText.textContent = '检查中…';
       else if (state === 'online') statusText.textContent = 'AI 助教在线 · ' + (modelName || 'model');
-      else if (state === 'offline') statusText.textContent = '离线 · 本地检索模式';
+      else if (state === 'offline') {
+        if (KB || window.TM_OFFLINE_KB) statusText.textContent = '离线 · 本地检索模式';
+        else if (kbLoading) statusText.textContent = '离线 · 加载本地知识库…';
+        else if (kbFailed) statusText.textContent = '离线 · 知识库加载失败';
+        else statusText.textContent = '离线 · 本地检索模式';
+      }
       else if (state === 'error') statusText.textContent = '连接错误';
     }
   }
@@ -546,6 +598,7 @@
   }
 
   function localAnswer(question) {
+    if (!KB && window.TM_OFFLINE_KB) KB = window.TM_OFFLINE_KB;
     var q = normText(question);
     var GREET = {你好:1, 您好:1, 哈喽:1, 嗨:1, hi:1, hello:1, hey:1, 在吗:1, 在不在:1, 老师好:1, 同学好:1};
     if (GREET[q]) {
@@ -695,6 +748,7 @@
     isOpen = true;
     panel.hidden = false;
     launcher.setAttribute('aria-expanded', 'true');
+    if (!KB) ensureOfflineKb();
     if (!healthOk) {
       setStatus('checking');
       fetch(API_BASE + '/api/health').then(function (res) {
@@ -751,10 +805,12 @@
       appendMessage({ role: 'assistant', content: answer, sources: sources, label: lab });
       conversation.push({ role: 'assistant', content: answer });
     }).catch(function () {
-      removeTyping();
-      var la = localAnswer(text);
-      appendMessage({ role: 'assistant', content: la.answer, sources: la.sources, label: la.label || '离线检索' });
-      conversation.push({ role: 'assistant', content: la.answer });
+      return ensureOfflineKb().then(function () {
+        removeTyping();
+        var la = localAnswer(text);
+        appendMessage({ role: 'assistant', content: la.answer, sources: la.sources, label: la.label || '离线检索' });
+        conversation.push({ role: 'assistant', content: la.answer });
+      });
     }).then(function () {
       inFlight = false;
       sendBtn.disabled = false;
@@ -836,6 +892,7 @@
   };
   window.TM_AI.renderMath = formatInline;
   window.TM_AI.localAnswer = localAnswer;
+  window.TM_AI.loadOfflineKb = ensureOfflineKb;
 
   document.addEventListener('tm:open-ai', function (e) {
     var opts = e && e.detail ? e.detail : null;

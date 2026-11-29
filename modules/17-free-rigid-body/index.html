@@ -549,9 +549,10 @@ window.TMART = (function () {
       <span>T <b id="hudT">–</b></span>
       <span>|q| <b id="hudQ">–</b></span>
       <span>t <b id="hudTime">–</b></span>
+      <span>拍面 <b id="hudFace">–</b></span>
       <span>状态 <b id="hudState">–</b></span>
     </div>
-    <div id="notice" class="notice">中间轴定理：当 I₁ &lt; I₂ &lt; I₃ 时，绕中间主轴 e₂ 的纯转动不稳定——任意微小扰动按 e^{λt} 增长，刚体周期性翻转（网球拍 / Dzhanibekov 效应）；绕最大与最小主轴的转动稳定。</div>
+    <div id="notice" class="notice">中间轴定理：当 $I_1 &lt; I_2 &lt; I_3$ 时，绕中间主轴 $\mathbf e_2$（拍面横轴）的纯转动不稳定——任意微小扰动按 $e^{\lambda t}$ 增长，球拍会在翻转中自发扭转 180°，金色正面与绯红背面周期性交替（网球拍 / Dzhanibekov 效应）。</div>
     <div id="selftestPanel" class="selftest" hidden></div>
   </div>
   <aside class="panel">
@@ -570,12 +571,17 @@ window.TMART = (function () {
       <button id="btnP2">稳定主轴</button>
       <button id="btnP3">对称刚体</button>
     </div>
+    <div class="sub">3D 刚体外观</div>
+    <div class="btns" style="margin-top:6px">
+      <button id="btnModelRacket" class="active">真实网球拍</button>
+      <button id="btnModelBox">惯量方盒</button>
+    </div>
     <div class="sub">中心主转动惯量（无量纲）</div>
-    <div class="group"><div class="row"><label for="pI1">I₁（最小 / e₁）</label><span class="val" id="vI1">1.00</span></div>
+    <div class="group"><div class="row"><label for="pI1">I₁（最小 / e₁ 沿拍柄）</label><span class="val" id="vI1">1.00</span></div>
       <input type="range" id="pI1" min="0.4" max="3" step="0.05" value="1"></div>
-    <div class="group"><div class="row"><label for="pI2">I₂（中间 / e₂）</label><span class="val" id="vI2">2.00</span></div>
+    <div class="group"><div class="row"><label for="pI2">I₂（中间 / e₂ 沿拍宽）</label><span class="val" id="vI2">2.00</span></div>
       <input type="range" id="pI2" min="0.4" max="3" step="0.05" value="2"></div>
-    <div class="group"><div class="row"><label for="pI3">I₃（最大 / e₃）</label><span class="val" id="vI3">3.00</span></div>
+    <div class="group"><div class="row"><label for="pI3">I₃（最大 / e₃ 垂拍面）</label><span class="val" id="vI3">3.00</span></div>
       <input type="range" id="pI3" min="0.4" max="3" step="0.05" value="3"></div>
     <div class="sub">初始本体角速度 ω(0)</div>
     <div class="group"><div class="row"><label for="pW1">ω₁</label><span class="val" id="vW1">0.15</span></div>
@@ -593,7 +599,7 @@ window.TMART = (function () {
     </div>
     <a class="doc" href="../../chapters/05-rigid-body/index.html">← 返回第 5 章门户</a>
     <a class="doc" href="../../chapters/05-rigid-body/manuscripts/book.html">阅读本章书稿</a>
-    <span class="tag"><span>单位约定：</span>无量纲演示单位；RK4 固定子步长 h = 0.001，每步四元数归一化。盒体棱长为惯量比的示意（aᵢ² ∝ Iⱼ+Iₖ−Iᵢ），仅用于可视化，物理演化始终使用滑块的 I₁/I₂/I₃。</span>
+    <span class="tag"><span>单位约定：</span>无量纲演示单位；RK4 固定子步长 h = 0.001，每步四元数归一化。真实网球拍按主轴对齐（e₁ 沿拍柄、e₂ 沿拍宽、e₃ 垂直拍面，正反面分别以金色与绯红涂装标记翻转），物理演化始终严格使用滑块的 I₁/I₂/I₃。</span>
   </aside>
 </div>
 
@@ -607,7 +613,8 @@ window.TMART = (function () {
   var P = { I1: DEF.I1, I2: DEF.I2, I3: DEF.I3, W1: DEF.W1, W2: DEF.W2, W3: DEF.W3, spd: DEF.spd };
   var st = { w: [DEF.W1, DEF.W2, DEF.W3], q: [1, 0, 0, 0], t: 0 };
   var trail = [], B = [1, 0.7, 0.4];
-  var cam = { yaw: 0.7, pitch: 0.38 };
+  var modelMode = 'racket';
+  var cam = { yaw: 0.62, pitch: 0.34 };
   var running = false, raf = 0, REDUCE = false;
   try { REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var H = 0.001;
@@ -650,46 +657,408 @@ window.TMART = (function () {
     return [a / m, b / m, c / m];
   }
 
-  /* ---------- 舞台渲染（手工 3D 投影） ---------- */
+  /* ---------- 真实 3D 网球拍网格建模（主轴对齐：e₁ 沿拍柄→拍头，e₂ 沿拍宽，e₃ 垂直拍面） ---------- */
+  function vnorm(a) {
+    var l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) || 1;
+    return [a[0] / l, a[1] / l, a[2] / l];
+  }
+  function vcross(a, b) {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+  function vdot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+
+  var MAT = {
+    carbon:   { c: [34, 42, 60],   spec: 0.44, shin: 30, fres: 0.24 },
+    bumper:   { c: [19, 23, 33],   spec: 0.56, shin: 48, fres: 0.18 },
+    trimA:    { c: [242, 194, 86], spec: 0.72, shin: 52, fres: 0.22 }, // 正面 (+e₃) 冠军金涂装
+    trimB:    { c: [236, 86, 122], spec: 0.68, shin: 50, fres: 0.22 }, // 背面 (−e₃) 绯红涂装
+    grip:     { c: [232, 228, 218],spec: 0.14, shin: 12, fres: 0.08 }, // 巡回赛白手胶
+    gripSeam: { c: [176, 171, 160],spec: 0.08, shin: 10, fres: 0.05 }, // 手胶螺旋压缝
+    collar:   { c: [24, 30, 44],   spec: 0.52, shin: 42, fres: 0.18 }, // 封口胶带
+    buttcap:  { c: [22, 27, 40],   spec: 0.54, shin: 44, fres: 0.20 }, // 底部喇叭盖
+    dampener: { c: [212, 240, 56], spec: 0.26, shin: 16, fres: 0.12 }  // 荧光网球黄避震器
+  };
+
+  function buildRacketMesh() {
+    var verts = [], quads = [], strings = [], stencilA = [], stencilB = [];
+    function addV(p) { verts.push(p); return verts.length - 1; }
+    function addQuad(a, b, c, d, mat, centerHint) {
+      var va = verts[a], vb = verts[b], vc = verts[c], vd = verts[d];
+      var e1 = [vb[0] - va[0], vb[1] - va[1], vb[2] - va[2]];
+      var e2 = [vc[0] - va[0], vc[1] - va[1], vc[2] - va[2]];
+      var n = vcross(e1, e2);
+      if (centerHint) {
+        var mid = [
+          (va[0] + vb[0] + vc[0] + vd[0]) * 0.25 - centerHint[0],
+          (va[1] + vb[1] + vc[1] + vd[1]) * 0.25 - centerHint[1],
+          (va[2] + vb[2] + vc[2] + vd[2]) * 0.25 - centerHint[2]
+        ];
+        if (vdot(n, mid) < 0) {
+          var t1 = a; a = b; b = t1;
+          var t2 = c; c = d; d = t2;
+        }
+      }
+      quads.push([a, b, c, d, mat]);
+    }
+    function addTubeRings(rings, centers, closedLoop, matFn) {
+      var nr = rings.length, ns = rings[0].length;
+      var lim = closedLoop ? nr : nr - 1;
+      for (var i = 0; i < lim; i++) {
+        var i2 = (i + 1) % nr;
+        var r1 = rings[i], r2 = rings[i2];
+        var ch = [
+          (centers[i][0] + centers[i2][0]) * 0.5,
+          (centers[i][1] + centers[i2][1]) * 0.5,
+          (centers[i][2] + centers[i2][2]) * 0.5
+        ];
+        for (var j = 0; j < ns; j++) {
+          var j2 = (j + 1) % ns;
+          addQuad(r1[j], r2[j], r2[j2], r1[j2], matFn(i, j), ch);
+        }
+      }
+    }
+
+    /* 1. 椭圆碳纤维拍框（48 环 × 8 边气动截面，质心位于 x=0 喉桥附近） */
+    var cxH = 0.54, rxH = 0.56, ryH = 0.415, NHOOP = 48;
+    var hoopRings = [], hoopCenters = [];
+    for (var i = 0; i < NHOOP; i++) {
+      var th = (i / NHOOP) * Math.PI * 2;
+      var ct = Math.cos(th), stH = Math.sin(th);
+      var px = cxH + rxH * ct, py = ryH * stH;
+      var rad = vnorm([ryH * ct, rxH * stH, 0]);
+      /* 拍喉处框体略加宽加厚，拍顶护线管微凸 */
+      var throatBoost = ct < -0.35 ? (-ct - 0.35) * 0.012 : 0;
+      var rw = 0.027 + throatBoost;
+      var zw = 0.036 + throatBoost * 1.1;
+      var bumpOut = (Math.abs(th < Math.PI ? th : th - Math.PI * 2) < 1.02) ? 0.006 : 0;
+      var prof = [
+        [ rw + bumpOut,  0.44 * zw],
+        [ 0.46 * rw,     zw],
+        [-0.46 * rw,     zw],
+        [-rw,            0.44 * zw],
+        [-rw,           -0.44 * zw],
+        [-0.46 * rw,    -zw],
+        [ 0.46 * rw,    -zw],
+        [ rw + bumpOut, -0.44 * zw]
+      ];
+      var ring = [];
+      for (var j = 0; j < 8; j++) {
+        ring.push(addV([px + rad[0] * prof[j][0], py + rad[1] * prof[j][0], prof[j][1]]));
+      }
+      hoopRings.push(ring);
+      hoopCenters.push([px, py, 0]);
+    }
+    addTubeRings(hoopRings, hoopCenters, true, function (i, j) {
+      var th = ((i + 0.5) / NHOOP) * Math.PI * 2;
+      var aTip = Math.abs(th > Math.PI ? th - Math.PI * 2 : th);
+      if (j === 7) return aTip < 1.02 ? 'bumper' : 'carbon';
+      if (j === 3) return 'bumper';
+      if (j === 1) return aTip > 0.52 ? 'trimA' : 'carbon';
+      if (j === 5) return aTip > 0.52 ? 'trimB' : 'carbon';
+      if (j === 0 && aTip > 0.95 && aTip < 2.25) return 'trimA';
+      if (j === 6 && aTip > 0.95 && aTip < 2.25) return 'trimB';
+      return 'carbon';
+    });
+
+    /* 2. 双叉 V 型拍喉（左右两条碳纤维曲线管，中间镂空三角窗） */
+    for (var side = -1; side <= 1; side += 2) {
+      var armRings = [], armCenters = [], NARM = 11;
+      var p0 = [-0.35, side * 0.028, 0];
+      var p1 = [-0.14, side * 0.145, 0];
+      var p2 = [ 0.11, side * 0.275, 0];
+      for (var k = 0; k <= NARM; k++) {
+        var u = k / NARM, om = 1 - u;
+        var pos = [
+          om * om * p0[0] + 2 * om * u * p1[0] + u * u * p2[0],
+          om * om * p0[1] + 2 * om * u * p1[1] + u * u * p2[1],
+          0
+        ];
+        var tan = vnorm([
+          2 * om * (p1[0] - p0[0]) + 2 * u * (p2[0] - p1[0]),
+          2 * om * (p1[1] - p0[1]) + 2 * u * (p2[1] - p1[1]),
+          0
+        ]);
+        var nrm = [-tan[1] * side, tan[0] * side, 0];
+        var aw = 0.024 + 0.005 * u;
+        var az = 0.036 + 0.004 * (1 - u);
+        var aprof = [
+          [ aw,  0.46 * az],
+          [ 0.40 * aw,  az],
+          [-0.45 * aw,  az],
+          [-aw,  0.46 * az],
+          [-aw, -0.46 * az],
+          [-0.45 * aw, -az],
+          [ 0.40 * aw, -az],
+          [ aw, -0.46 * az]
+        ];
+        var aring = [];
+        for (var aj = 0; aj < 8; aj++) {
+          aring.push(addV([pos[0] + nrm[0] * aprof[aj][0], pos[1] + nrm[1] * aprof[aj][0], aprof[aj][1]]));
+        }
+        armRings.push(aring);
+        armCenters.push(pos);
+      }
+      addTubeRings(armRings, armCenters, false, function (i, j) {
+        if (j === 1) return 'trimA';
+        if (j === 5) return 'trimB';
+        return 'carbon';
+      });
+    }
+
+    /* 3. 拍颈锥体 + 封口环 + 八角形缠绕手胶握柄 + 喇叭底盖 */
+    var shaftSpecs = [
+      { x: -0.32, ry: 0.056, rz: 0.039, kind: 'carbon' },
+      { x: -0.37, ry: 0.053, rz: 0.042, kind: 'carbon' },
+      { x: -0.43, ry: 0.051, rz: 0.044, kind: 'collar' },
+      { x: -0.45, ry: 0.054, rz: 0.047, kind: 'trimA' },
+      { x: -0.49, ry: 0.054, rz: 0.047, kind: 'collar' }
+    ];
+    var NGRIP = 13, gStart = -0.49, gEnd = -1.07;
+    for (var gi = 1; gi <= NGRIP; gi++) {
+      var gx = gStart + (gEnd - gStart) * (gi / NGRIP);
+      shaftSpecs.push({ x: gx, ry: 0.052, rz: 0.045, kind: 'grip', gi: gi });
+    }
+    shaftSpecs.push({ x: -1.105, ry: 0.062, rz: 0.054, kind: 'buttcap' });
+    shaftSpecs.push({ x: -1.145, ry: 0.068, rz: 0.059, kind: 'buttcap' });
+
+    var shaftRings = [], shaftCenters = [];
+    for (var si = 0; si < shaftSpecs.length; si++) {
+      var sp = shaftSpecs[si], sring = [];
+      for (var sj = 0; sj < 8; sj++) {
+        var ang = (sj + 0.5) * Math.PI / 4;
+        sring.push(addV([sp.x, Math.cos(ang) * sp.ry, Math.sin(ang) * sp.rz]));
+      }
+      shaftRings.push(sring);
+      shaftCenters.push([sp.x, 0, 0]);
+    }
+    addTubeRings(shaftRings, shaftCenters, false, function (i, j) {
+      var k = shaftSpecs[i + 1].kind;
+      if (k === 'grip') {
+        var ph = ((shaftSpecs[i + 1].gi * 0.62) + j / 8) % 1;
+        return ph < 0.16 ? 'gripSeam' : 'grip';
+      }
+      if (k === 'carbon' && (j === 1 || j === 2)) return 'trimA';
+      if (k === 'carbon' && (j === 5 || j === 6)) return 'trimB';
+      return k;
+    });
+    /* 底部八角形封盖 + 金属徽章 */
+    var capRing = shaftRings[shaftRings.length - 1];
+    var capCenter = addV([-1.148, 0, 0]);
+    for (var cj = 0; cj < 8; cj++) {
+      var cj2 = (cj + 1) % 8;
+      addQuad(capRing[cj], capRing[cj2], capCenter, capCenter, cj % 2 === 0 ? 'buttcap' : 'trimA', [-1.05, 0, 0]);
+    }
+
+    /* 4. 荧光黄避震器（嵌在拍喉上方两根中竖线之间） */
+    var dx0 = 0.095, drx = 0.032, dry = 0.044, drz = 0.022;
+    var dampF = [], dampB = [];
+    for (var dj = 0; dj < 8; dj++) {
+      var da = (dj + 0.5) * Math.PI / 4;
+      dampF.push(addV([dx0 + Math.cos(da) * drx, Math.sin(da) * dry,  drz]));
+      dampB.push(addV([dx0 + Math.cos(da) * drx, Math.sin(da) * dry, -drz]));
+    }
+    var dCF = addV([dx0, 0,  drz + 0.004]), dCB = addV([dx0, 0, -drz - 0.004]);
+    for (var dk = 0; dk < 8; dk++) {
+      var dk2 = (dk + 1) % 8;
+      addQuad(dampF[dk], dampB[dk], dampB[dk2], dampF[dk2], 'dampener', [dx0, 0, 0]);
+      addQuad(dampF[dk], dampF[dk2], dCF, dCF, 'dampener', [dx0, 0, 0]);
+      addQuad(dampB[dk2], dampB[dk], dCB, dCB, 'dampener', [dx0, 0, 0]);
+    }
+
+    /* 5. 16×19 真实编织球拍网线（内椭圆内分段深度排序） */
+    var rxIn = rxH - 0.028, ryIn = ryH - 0.028;
+    var NMAIN = 16, NCROSS = 19;
+    for (var mi = 0; mi < NMAIN; mi++) {
+      var my = -0.335 + 0.67 * (mi / (NMAIN - 1));
+      var ratioM = my / ryIn;
+      if (Math.abs(ratioM) >= 0.99) continue;
+      var mdx = rxIn * Math.sqrt(1 - ratioM * ratioM);
+      var x0m = cxH - mdx, x1m = cxH + mdx, segsM = 4;
+      for (var sm = 0; sm < segsM; sm++) {
+        var xa = x0m + (x1m - x0m) * (sm / segsM);
+        var xb = x0m + (x1m - x0m) * ((sm + 1) / segsM);
+        strings.push([[xa, my, 0], [xb, my, 0]]);
+      }
+    }
+    for (var ci = 0; ci < NCROSS; ci++) {
+      var mx = (cxH - 0.455) + 0.91 * (ci / (NCROSS - 1));
+      var ratioC = (mx - cxH) / rxIn;
+      if (Math.abs(ratioC) >= 0.99) continue;
+      var mdy = ryIn * Math.sqrt(1 - ratioC * ratioC);
+      var segsC = 3;
+      for (var sc2 = 0; sc2 < segsC; sc2++) {
+        var ya = -mdy + 2 * mdy * (sc2 / segsC);
+        var yb = -mdy + 2 * mdy * ((sc2 + 1) / segsC);
+        strings.push([[mx, ya, 0], [mx, yb, 0]]);
+      }
+    }
+
+    /* 6. 球线喷绘标志（正面金色双翼 W / 背面绯红菱形双杠，翻转 180° 一眼可辨） */
+    var logoA = [
+      [[0.74, -0.20, 0.003], [0.40, -0.10, 0.003]],
+      [[0.40, -0.10, 0.003], [0.64,  0.00, 0.003]],
+      [[0.64,  0.00, 0.003], [0.40,  0.10, 0.003]],
+      [[0.40,  0.10, 0.003], [0.74,  0.20, 0.003]]
+    ];
+    var logoB = [
+      [[0.74,  0.00, -0.003], [0.56, -0.18, -0.003]],
+      [[0.56, -0.18, -0.003], [0.38,  0.00, -0.003]],
+      [[0.38,  0.00, -0.003], [0.56,  0.18, -0.003]],
+      [[0.56,  0.18, -0.003], [0.74,  0.00, -0.003]],
+      [[0.65, -0.09, -0.003], [0.47,  0.09, -0.003]]
+    ];
+    for (var la = 0; la < logoA.length; la++) stencilA.push(logoA[la]);
+    for (var lb = 0; lb < logoB.length; lb++) stencilB.push(logoB[lb]);
+
+    return {
+      verts: verts, quads: quads, strings: strings,
+      stencilA: stencilA, stencilB: stencilB,
+      tip: [cxH + rxH + 0.032, 0, 0]
+    };
+  }
+  var RACKET = buildRacketMesh();
+
+  /* ---------- 舞台渲染（真透视 3D + Blinn-Phong 光照着色） ---------- */
+  var CAM_D = 5.4;
+  var LIGHT1 = vnorm([-0.46, 0.68, 0.56]);
+  var LIGHT2 = vnorm([0.66, -0.34, 0.67]);
+  var HALF1  = vnorm([LIGHT1[0], LIGHT1[1], LIGHT1[2] + 1]);
+
   function resize() {
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.round(cv.clientWidth * dpr);
     cv.height = Math.round(cv.clientHeight * dpr);
     if (!running) draw();
   }
-  function proj(cx, cy, sc, p) {
+  function camSpace(p) {
     var r = ART.project(p[0], p[1], p[2], cam.yaw, cam.pitch);
-    return [cx + r.x * sc, cy - r.y * sc, r.z];
+    return [r.x, r.y, r.z];
+  }
+  function projCam(cx, cy, sc, r) {
+    var persp = CAM_D / Math.max(1.2, CAM_D - r[2]);
+    return [cx + r[0] * sc * persp, cy - r[1] * sc * persp, r[2], persp];
+  }
+  function proj(cx, cy, sc, p) {
+    return projCam(cx, cy, sc, camSpace(p));
+  }
+  function shadeMat(matName, n) {
+    var m = MAT[matName] || MAT.carbon;
+    var amb = 0.28 + 0.08 * n[1];
+    var d1 = Math.max(0, vdot(n, LIGHT1));
+    var d2 = Math.max(0, vdot(n, LIGHT2));
+    var spec = Math.pow(Math.max(0, vdot(n, HALF1)), m.shin) * m.spec;
+    var fres = Math.pow(Math.max(0, 1 - Math.abs(n[2])), 2.6) * m.fres;
+    var r = clamp(Math.round(m.c[0] * (amb + 0.88 * d1 + 0.16 * d2) + 255 * spec + 135 * fres), 0, 255);
+    var g = clamp(Math.round(m.c[1] * (amb + 0.86 * d1 + 0.28 * d2) + 248 * spec + 205 * fres), 0, 255);
+    var b = clamp(Math.round(m.c[2] * (amb + 0.82 * d1 + 0.42 * d2) + 232 * spec + 255 * fres), 0, 255);
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
   }
   function line3(a, b, col, wdt) {
     ctx.strokeStyle = col; ctx.lineWidth = wdt;
     ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
   }
-  function arrow(cx, cy, sc, vSpace, col, label) {
+  function arrow(cx, cy, sc, vSpace, col, label, dpr) {
     var o = proj(cx, cy, sc, [0, 0, 0]), t = proj(cx, cy, sc, vSpace);
-    line3(o, t, col, 2.4);
+    var dx = t[0] - o[0], dy = t[1] - o[1], len = Math.hypot(dx, dy) || 1;
+    var ux = dx / len, uy = dy / len;
+    var head = 11 * dpr, hw = 4.6 * dpr;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = col; ctx.lineWidth = 2.4 * dpr;
+    ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(t[0] - ux * head * 0.72, t[1] - uy * head * 0.72); ctx.stroke();
     ctx.fillStyle = col;
-    ctx.beginPath(); ctx.arc(t[0], t[1], 4.5, 0, 6.2832); ctx.fill();
-    ctx.font = '12px ui-monospace,monospace';
-    ctx.fillText(label, t[0] + 7, t[1] - 5);
+    ctx.beginPath();
+    ctx.moveTo(t[0], t[1]);
+    ctx.lineTo(t[0] - ux * head - uy * hw, t[1] - uy * head + ux * hw);
+    ctx.lineTo(t[0] - ux * head + uy * hw, t[1] - uy * head - ux * hw);
+    ctx.closePath();
+    ctx.fill();
+    ctx.font = '600 ' + (12.5 * dpr) + 'px "JetBrains Mono",ui-monospace,monospace';
+    ctx.fillText(label, t[0] + 8 * dpr, t[1] - 5 * dpr);
+    ctx.restore();
   }
-  function draw() {
-    var W = cv.width, Hh = cv.height, cx = W / 2, cy = Hh / 2;
-    var sc = Math.min(W, Hh) * 0.24;
-    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, Hh) * 0.7);
-    g.addColorStop(0, 'rgba(10,16,34,.55)'); g.addColorStop(1, 'rgba(3,5,12,.15)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
-    var q = st.q;
-    /* 轨迹（e₁ 端点，空间曲线） */
-    if (trail.length > 1) {
-      for (var i = 1; i < trail.length; i++) {
-        var A = proj(cx, cy, sc, trail[i - 1]), Bp = proj(cx, cy, sc, trail[i]);
-        ctx.strokeStyle = 'rgba(126,200,255,' + (0.05 + 0.5 * i / trail.length).toFixed(3) + ')';
-        ctx.lineWidth = 1.1;
-        ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(Bp[0], Bp[1]); ctx.stroke();
+
+  function drawRacket(cx, cy, sc, q, dpr) {
+    var nV = RACKET.verts.length;
+    var camV = new Array(nV), scrV = new Array(nV);
+    for (var i = 0; i < nV; i++) {
+      var rv = rotV(q, RACKET.verts[i]);
+      var cvp = camSpace(rv);
+      camV[i] = cvp;
+      scrV[i] = projCam(cx, cy, sc, cvp);
+    }
+    var items = [];
+    /* 1. 实体网格面片（背面剔除 + Blinn-Phong 光照） */
+    var quads = RACKET.quads;
+    for (var qi = 0; qi < quads.length; qi++) {
+      var qd = quads[qi];
+      var a = camV[qd[0]], b = camV[qd[1]], c = camV[qd[2]], d = camV[qd[3]];
+      var e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      var e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      var n = vnorm(vcross(e1, e2));
+      if (n[2] < -0.10) continue;
+      var zAvg = (a[2] + b[2] + c[2] + d[2]) * 0.25;
+      items.push({
+        t: 0, z: zAvg,
+        p0: scrV[qd[0]], p1: scrV[qd[1]], p2: scrV[qd[2]], p3: scrV[qd[3]],
+        col: shadeMat(qd[4], n)
+      });
+    }
+    /* 2. 16×19 球线与正反面喷绘标志（与框体同队按深度排序，保证拍框前后遮挡精确） */
+    var e3Cam = camSpace(rotV(q, [0, 0, 1]));
+    var frontFacing = e3Cam[2] >= 0;
+    var strBright = 0.56 + 0.44 * Math.abs(e3Cam[2]);
+    var strRGB = Math.round(234 * strBright);
+    var strCol = 'rgba(' + strRGB + ',' + Math.round(236 * strBright) + ',' + Math.round(244 * strBright) + ',0.78)';
+    var strs = RACKET.strings;
+    for (var si = 0; si < strs.length; si++) {
+      var sa = camSpace(rotV(q, strs[si][0])), sb = camSpace(rotV(q, strs[si][1]));
+      items.push({
+        t: 1, z: (sa[2] + sb[2]) * 0.5,
+        p0: projCam(cx, cy, sc, sa), p1: projCam(cx, cy, sc, sb),
+        col: strCol, lw: 0.95 * dpr
+      });
+    }
+    var stencil = frontFacing ? RACKET.stencilA : RACKET.stencilB;
+    var stCol = frontFacing ? 'rgba(248,205,98,0.92)' : 'rgba(255,96,132,0.92)';
+    for (var li = 0; li < stencil.length; li++) {
+      var la = camSpace(rotV(q, stencil[li][0])), lb = camSpace(rotV(q, stencil[li][1]));
+      items.push({
+        t: 1, z: (la[2] + lb[2]) * 0.5 + 0.004,
+        p0: projCam(cx, cy, sc, la), p1: projCam(cx, cy, sc, lb),
+        col: stCol, lw: 3.1 * dpr
+      });
+    }
+    /* 深度排序（远→近） */
+    items.sort(function (u, v) { return u.z - v.z; });
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    for (var k = 0; k < items.length; k++) {
+      var it = items[k];
+      if (it.t === 0) {
+        ctx.beginPath();
+        ctx.moveTo(it.p0[0], it.p0[1]);
+        ctx.lineTo(it.p1[0], it.p1[1]);
+        ctx.lineTo(it.p2[0], it.p2[1]);
+        ctx.lineTo(it.p3[0], it.p3[1]);
+        ctx.closePath();
+        ctx.fillStyle = it.col;
+        ctx.fill();
+        ctx.strokeStyle = it.col;
+        ctx.lineWidth = 0.75;
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = it.col;
+        ctx.lineWidth = it.lw;
+        ctx.beginPath();
+        ctx.moveTo(it.p0[0], it.p0[1]);
+        ctx.lineTo(it.p1[0], it.p1[1]);
+        ctx.stroke();
       }
     }
-    /* 盒体（8 顶点 6 面，画家算法） */
+  }
+
+  function drawBox(cx, cy, sc, q) {
     var vt = [], sp = [];
     for (var k = 0; k < 8; k++) {
       vt.push([k & 1 ? B[0] : -B[0], k & 2 ? B[1] : -B[1], k & 4 ? B[2] : -B[2]]);
@@ -708,36 +1077,75 @@ window.TMART = (function () {
       ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
       for (var pj = 1; pj < 4; pj++) ctx.lineTo(pts[pj][0], pts[pj][1]);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(96,140,220,.20)'; ctx.fill();
-      ctx.strokeStyle = 'rgba(150,190,255,.5)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = fi === 1 ? 'rgba(242,194,86,.26)' : (fi === 0 ? 'rgba(236,86,122,.24)' : 'rgba(96,140,220,.20)');
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(150,190,255,.55)'; ctx.lineWidth = 1.2; ctx.stroke();
     }
-    /* 本体坐标轴 */
+  }
+
+  function draw() {
+    var W = cv.width, Hh = cv.height, cx = W / 2, cy = Hh / 2;
+    var dpr = cv.width / Math.max(1, cv.clientWidth);
+    var sc = Math.min(W, Hh) * (modelMode === 'racket' ? 0.255 : 0.24);
+    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, Hh) * 0.72);
+    g.addColorStop(0, 'rgba(14,22,46,.58)'); g.addColorStop(1, 'rgba(3,5,12,.14)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
+    var q = st.q;
+
+    /* 轨迹（拍头端点 / e₁ 端点空间曲线） */
+    if (trail.length > 1) {
+      ctx.lineCap = 'round';
+      for (var i = 1; i < trail.length; i++) {
+        var A = proj(cx, cy, sc, trail[i - 1]), Bp = proj(cx, cy, sc, trail[i]);
+        var frac = i / trail.length;
+        ctx.strokeStyle = 'rgba(126,216,255,' + (0.04 + 0.56 * frac * frac).toFixed(3) + ')';
+        ctx.lineWidth = (0.8 + 1.1 * frac) * dpr;
+        ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(Bp[0], Bp[1]); ctx.stroke();
+      }
+    }
+
+    /* 真实 3D 网球拍 或 惯量方盒 */
+    if (modelMode === 'racket') drawRacket(cx, cy, sc, q, dpr);
+    else drawBox(cx, cy, sc, q);
+
+    /* 本体主轴 e₁ / e₂ / e₃ */
     var axC = ['#ff7a9e', '#b79bff', '#7ec8ff'], axL = ['e₁', 'e₂', 'e₃'];
+    var axLen = modelMode === 'racket' ? [1.46, 0.92, 0.78] : [1.45, 1.45, 1.45];
     for (var ax = 0; ax < 3; ax++) {
-      var ev = [ax === 0 ? 1.45 : 0, ax === 1 ? 1.45 : 0, ax === 2 ? 1.45 : 0];
-      var o0 = proj(cx, cy, sc, [0, 0, 0]), e1 = proj(cx, cy, sc, rotV(q, ev));
-      line3(o0, e1, axC[ax], 1.5);
-      ctx.fillStyle = axC[ax]; ctx.font = '11.5px ui-monospace,monospace';
-      ctx.fillText(axL[ax], e1[0] + 5, e1[1] - 4);
+      var ev = [ax === 0 ? axLen[0] : 0, ax === 1 ? axLen[1] : 0, ax === 2 ? axLen[2] : 0];
+      var o0 = proj(cx, cy, sc, [0, 0, 0]), e1p = proj(cx, cy, sc, rotV(q, ev));
+      ctx.save();
+      ctx.setLineDash([4 * dpr, 3 * dpr]);
+      line3(o0, e1p, axC[ax], 1.4 * dpr);
+      ctx.restore();
+      ctx.fillStyle = axC[ax];
+      ctx.font = '600 ' + (11.5 * dpr) + 'px "JetBrains Mono",ui-monospace,monospace';
+      ctx.fillText(axL[ax], e1p[0] + 6 * dpr, e1p[1] - 4 * dpr);
     }
+
     /* ω（金）与 J（绿）：均为空间矢量 */
     var I = [P.I1, P.I2, P.I3];
     var ws = rotV(q, st.w), wn = Math.sqrt(ws[0] * ws[0] + ws[1] * ws[1] + ws[2] * ws[2]) || 1e-9;
-    var Jl = clamp(0.5 * wn, 0.45, 1.55);
-    arrow(cx, cy, sc, [ws[0] / wn * Jl, ws[1] / wn * Jl, ws[2] / wn * Jl], '#ffd27a', 'ω');
+    var Jl = clamp(0.5 * wn, 0.55, 1.50);
+    arrow(cx, cy, sc, [ws[0] / wn * Jl, ws[1] / wn * Jl, ws[2] / wn * Jl], '#ffd27a', 'ω', dpr);
     var Jb = [I[0] * st.w[0], I[1] * st.w[1], I[2] * st.w[2]];
     var Js = rotV(q, Jb), Jn = Math.sqrt(Js[0] * Js[0] + Js[1] * Js[1] + Js[2] * Js[2]) || 1e-9;
-    var Jl2 = clamp(0.42 * Jn, 0.5, 1.65);
-    arrow(cx, cy, sc, [Js[0] / Jn * Jl2, Js[1] / Jn * Jl2, Js[2] / Jn * Jl2], '#7ee787', 'J');
+    var Jl2 = clamp(0.42 * Jn, 0.62, 1.62);
+    arrow(cx, cy, sc, [Js[0] / Jn * Jl2, Js[1] / Jn * Jl2, Js[2] / Jn * Jl2], '#7ee787', 'J', dpr);
+
     /* 图例（按 canvas 的 DPR 缩放，避免 Retina 上过小） */
-    var dpr = cv.width / Math.max(1, cv.clientWidth);
     var mobile = window.matchMedia('(max-width:820px)').matches;
-    ctx.font = (13 * dpr) + 'px ui-monospace,monospace';
-    var lx = 26 * dpr, ly = Hh - (mobile ? 240 : 180) * dpr, lgap = 19 * dpr;
+    ctx.font = (12.5 * dpr) + 'px "Plus Jakarta Sans","PingFang SC","Noto Sans CJK SC",sans-serif';
+    var lx = 26 * dpr, ly = Hh - (mobile ? 256 : 196) * dpr, lgap = 19 * dpr;
     ctx.fillStyle = '#ffd27a'; ctx.fillText('── ω（本体角速度 · 空间视图）', lx, ly);
     ctx.fillStyle = '#7ee787'; ctx.fillText('── J（空间恒定，永不翻转）', lx, ly + lgap);
-    ctx.fillStyle = '#7ec8ff'; ctx.fillText('── 本体轴 e₁ 端点轨迹', lx, ly + 2 * lgap);
-    ctx.fillStyle = '#6d7ba3'; ctx.fillText('拖动画布旋转视角', lx, ly + 3 * lgap);
+    ctx.fillStyle = '#7ec8ff'; ctx.fillText('── 拍头端点（e₁）空间轨迹', lx, ly + 2 * lgap);
+    ctx.fillStyle = '#f2c256';
+    var fTxt = '■ 正面 (+e₃) 冠军金';
+    ctx.fillText(fTxt, lx, ly + 3 * lgap);
+    ctx.fillStyle = '#ff6888';
+    ctx.fillText('  ■ 背面 (−e₃) 绯红', lx + ctx.measureText(fTxt).width, ly + 3 * lgap);
+    ctx.fillStyle = '#7d8cb8'; ctx.fillText('拖动画布旋转 3D 视角', lx, ly + 4 * lgap);
   }
   /* ---------- HUD 与状态判定 ---------- */
   function hud() {
@@ -752,6 +1160,15 @@ window.TMART = (function () {
     $('hudT').textContent = T.toFixed(3);
     $('hudQ').textContent = qn.toFixed(6);
     $('hudTime').textContent = st.t.toFixed(2);
+    var e3c = camSpace(rotV(st.q, [0, 0, 1]));
+    var faceEl = $('hudFace');
+    if (e3c[2] >= 0) {
+      faceEl.textContent = '正面 · 金';
+      faceEl.style.color = '#f2c256';
+    } else {
+      faceEl.textContent = '背面 · 红';
+      faceEl.style.color = '#ff6888';
+    }
     var dom = 0, ax = [Math.abs(w[0]), Math.abs(w[1]), Math.abs(w[2])];
     if (ax[1] > ax[dom]) dom = 1;
     if (ax[2] > ax[dom]) dom = 2;
@@ -803,6 +1220,15 @@ window.TMART = (function () {
   $('btnP1').addEventListener('click', function () { preset({ I1: 1, I2: 2, I3: 3, W1: 0.15, W2: 2.4, W3: 0.05 }, this); });
   $('btnP2').addEventListener('click', function () { preset({ I1: 1, I2: 2, I3: 3, W1: 0.10, W2: 0.05, W3: 2.60 }, this); });
   $('btnP3').addEventListener('click', function () { preset({ I1: 2, I2: 2, I3: 1.2, W1: 1.00, W2: 0.00, W3: 1.50 }, this); });
+  function setModelMode(m) {
+    modelMode = m;
+    $('btnModelRacket').classList.toggle('active', m === 'racket');
+    $('btnModelBox').classList.toggle('active', m === 'box');
+    trail = [];
+    draw(); hud();
+  }
+  $('btnModelRacket').addEventListener('click', function () { setModelMode('racket'); });
+  $('btnModelBox').addEventListener('click', function () { setModelMode('box'); });
   $('btnReset').addEventListener('click', function () {
     P.I1 = DEF.I1; P.I2 = DEF.I2; P.I3 = DEF.I3;
     P.W1 = DEF.W1; P.W2 = DEF.W2; P.W3 = DEF.W3; P.spd = DEF.spd;
@@ -824,7 +1250,8 @@ window.TMART = (function () {
     var y = stateToY();
     for (var i = 0; i < steps; i++) y = rk4(I, y, H);
     yToState(y); st.t += steps * H;
-    trail.push(rotV(st.q, [B[0], 0, 0]));
+    var tipPt = modelMode === 'racket' ? RACKET.tip : [B[0], 0, 0];
+    trail.push(rotV(st.q, tipPt));
     if (trail.length > 900) trail.shift();
     draw(); hud();
     raf = requestAnimationFrame(loop);
@@ -1099,7 +1526,6 @@ window.TMART = (function () {
 <!-- TM-THEME-BODY:END -->
   <script src="../../assets/tm-i18n-data.js"></script>
   <script src="../../assets/tm-i18n.js"></script>
-  <script src="../../assets/tm-offline-kb.js"></script>
   <script defer src="../../assets/tm-ai-panel.js"></script>
   <script defer src="../../assets/pdf-viewer.js"></script>
   <script defer src="../../assets/tm-seq.js"></script>

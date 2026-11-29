@@ -52,6 +52,7 @@ h1 .num{display:block;font-family:ui-serif,"Songti SC",STSong,SimSun,Georgia,"Ti
 .ms{font-family:ui-monospace,monospace;font-size:11px;font-weight:600;letter-spacing:.2em;color:var(--accent,#7fe0ff)}
 .card h2{font-size:19px;font-weight:700;color:#eef3ff;margin:10px 0 8px;line-height:1.4;letter-spacing:.01em}
 .card p{color:#aebadd;font-size:13.5px;line-height:1.7;margin:0 0 14px}
+.card p mjx-container,.card h2 mjx-container{color:#e8eeff;vertical-align:middle}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .tags span{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:2px 7px;border-radius:999px}
 .mode-list{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px}
@@ -121,7 +122,7 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 <article class="card" style="--accent:#d8b48a">
   <div class="ms">M50</div>
   <h2>有限转动不可交换、万向节死锁与四元数双覆盖</h2>
-  <p>M50 对比有限转动次序、万向节死锁与四元数双覆盖，显示 2π 变号及 4π 复原。</p>
+  <p>M50 对比有限转动次序、万向节死锁与四元数双覆盖，显示 $2\pi$ 变号及 $4\pi$ 复原。</p>
   <div class="tags"><span>有限转动</span><span>万向节死锁</span><span>四元数</span><span>双覆盖</span></div>
   <div class="actions"><a class="enter" href="../../modules/50-rotation-gimbal-quaternion/index.html">进入模拟</a><a class="pdf" href="../../modules/50-rotation-gimbal-quaternion/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M50">知识网络</a></div>
 </article>
@@ -137,7 +138,7 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 <article class="card" style="--accent:#b79bff">
   <div class="ms">M33</div>
   <h2>圆柱沿斜面纯滚动</h2>
-  <p>M33 调节惯量系数 k=I/(mR²) 与摩擦系数，比较纯滚动和滑动，读出加速度与所需最小 μ。</p>
+  <p>M33 调节惯量系数 $k = I/(mR^2)$ 与摩擦系数，比较纯滚动和滑动，读出加速度与所需最小 $\mu$。</p>
   <div class="tags"><span>纯滚动</span><span>静摩擦</span><span>惯量</span></div>
   <div class="actions"><a class="enter" href="../../modules/33-rolling-cylinder/index.html">进入模拟</a><a class="pdf" href="../../modules/33-rolling-cylinder/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M33">知识网络</a></div>
 </article>
@@ -152,7 +153,7 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 <article class="card" style="--accent:#e6c98c">
   <div class="ms">M19</div>
   <h2>自由刚体与网球拍效应</h2>
-  <p>调主惯量与初始角速度，积分无力矩欧拉方程；观察中间轴不稳定、姿态翻转，并监控 J 与 T 的守恒。</p>
+  <p>调主惯量与初始角速度，积分无力矩欧拉方程；观察中间轴不稳定、姿态翻转，并监控 $J$ 与 $T$ 的守恒。</p>
   <div class="tags"><span>欧拉方程</span><span>自由刚体</span><span>网球拍定理</span><span>角动量</span></div>
   <div class="actions"><a class="enter" href="../../modules/17-free-rigid-body/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../neural/index.html#/u/M19">知识网络</a></div>
 </article>
@@ -162,6 +163,22 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
   <p>守恒动量约化出倾角有效势：稳恒进动慢支/快支、球面玫瑰线章动、睡眠陀螺稳定性阈值与力矩自由极限。</p>
   <div class="tags"><span>进动</span><span>章动</span><span>睡眠陀螺</span><span>有效势</span></div>
   <div class="actions"><a class="enter" href="../../modules/21-heavy-top/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../neural/index.html#/u/M28">知识网络</a></div>
+</article>
+
+<article class="card" style="--accent:#f0d3a6">
+  <div class="ms">M51</div>
+  <h2>旋转熟鸡蛋与质心抬升</h2>
+  <p>M51 对钝端浑圆、尖端收敛的非对称卵形熟鸡蛋积分无奇异点四元数 Newton–Euler 方程，演示质心偏钝端、干摩擦抬头与 Jellett 判据。</p>
+  <div class="tags"><span>旋转鸡蛋</span><span>干摩擦</span><span>质心抬升</span><span>Jellett不变量</span></div>
+  <div class="actions"><a class="enter" href="../../modules/51-spinning-egg/index.html">进入模拟</a><a class="pdf" href="../../modules/51-spinning-egg/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M51">知识网络</a></div>
+</article>
+
+<article class="card" style="--accent:#7fe0ff">
+  <div class="ms">M52</div>
+  <h2>地球真空自转与自由进动</h2>
+  <p>M52 在真空无外力矩环境中积分扁椭球地球的欧拉方程，演示纯真空稳恒自转、$305.4$ 天欧拉极移、$433$ 天钱德勒摆动与 Poinsot 滚动锥。</p>
+  <div class="tags"><span>地球自转</span><span>自由进动</span><span>欧拉周期</span><span>钱德勒摆动</span></div>
+  <div class="actions"><a class="enter" href="../../modules/52-earth-vacuum-rotation/index.html">进入模拟</a><a class="pdf" href="../../modules/52-earth-vacuum-rotation/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M52">知识网络</a></div>
 </article>
 </section>
     <script>
@@ -212,7 +229,7 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
   }, true);
 })();
     </script>
-    <p class="note">每章模拟可独立打开：网页推导与交互实验。星图为七章总览，模块页保留 M0–M50 编号；书稿条目用 S7。</p>
+    <p class="note">每章模拟可独立打开：网页推导与交互实验。星图为七章总览，模块页保留 M0–M52 编号；书稿条目用 S7。</p>
   </main>
   <footer class="footer">
   <a href="../../index.html">✦ 返回星图</a>
@@ -222,6 +239,8 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 </div>
   <script src="../../assets/tm-i18n-data.js"></script>
   <script src="../../assets/tm-i18n.js"></script>
+  <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']],tags:'none'},svg:{fontCache:'local'}};</script>
+  <script defer src="../../assets/mathjax/tex-svg.js"></script>
   <script defer src="../../assets/cosmos/tm-cosmos.js"></script>
   <script defer src="../../assets/pdf-viewer.js"></script>
 

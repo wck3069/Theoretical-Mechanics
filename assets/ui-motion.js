@@ -25,7 +25,11 @@
 
   /* ---------- 1. 滚动揭示 ---------- */
   function initReveal() {
-    var els = Array.prototype.slice.call(document.querySelectorAll(REVEAL_SEL));
+    var els = Array.prototype.slice.call(document.querySelectorAll(REVEAL_SEL)).filter(function (el) {
+      if (el.classList.contains('detail') || el.classList.contains('tmai-panel')) return false;
+      if (el.closest && el.closest('.catalog')) return false;
+      return true;
+    });
     if (!els.length) return;
     if (REDUCE || !('IntersectionObserver' in window)) return; // CSS 已保证可见
     els.forEach(function (el) {

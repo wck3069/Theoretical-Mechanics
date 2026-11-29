@@ -55,6 +55,7 @@ h1 .num{display:block;font-family:ui-serif,"Songti SC",STSong,SimSun,Georgia,"Ti
 .ms{font-family:ui-monospace,monospace;font-size:11px;font-weight:600;letter-spacing:.2em;color:var(--accent,#7fe0ff)}
 .card h2{font-size:19px;font-weight:700;color:#eef3ff;margin:10px 0 8px;line-height:1.4;letter-spacing:.01em}
 .card p{color:#aebadd;font-size:13.5px;line-height:1.7;margin:0 0 14px}
+.card p mjx-container,.card h2 mjx-container{color:#e8eeff;vertical-align:middle}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .tags span{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:2px 7px;border-radius:999px}
 .mode-list{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px}
@@ -124,7 +125,7 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 <article class="card" style="--accent:#7fe0ff">
   <div class="ms">M38</div>
   <h2>三原子链简正模</h2>
-  <p>M38 动画展示三原子链的三种简正振型，并读出各模态频率随 K、m 的变化。</p>
+  <p>M38 动画展示三原子链的三种简正振型，并读出各模态频率随 $K$、$m$ 的变化。</p>
   <div class="tags"><span>简正模</span><span>本征频率</span><span>相位</span></div>
   <div class="actions"><a class="enter" href="../../modules/38-three-atom-modes/index.html">进入模拟</a><a class="pdf" href="../../modules/38-three-atom-modes/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M38">知识网络</a></div>
 </article>
@@ -132,7 +133,7 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 <article class="card" style="--accent:#ff9fc4">
   <div class="ms">M35</div>
   <h2>周期链色散与群速度</h2>
-  <p>M35 演示离散链的 ω(k)=2√(K/m)|sin(ka/2)|，观察长波声速与布里渊区边界的驻波。</p>
+  <p>M35 演示离散链的 $\omega(k) = 2\sqrt{K/m}\,|\sin(ka/2)|$，观察长波声速与布里渊区边界的驻波。</p>
   <div class="tags"><span>色散关系</span><span>群速度</span><span>波包</span></div>
   <div class="actions"><a class="enter" href="../../modules/35-lattice-dispersion/index.html">进入模拟</a><a class="pdf" href="../../modules/35-lattice-dispersion/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M35">知识网络</a></div>
 </article>
@@ -174,7 +175,7 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 <article class="card" style="--accent:#ff9e64">
   <div class="ms">M27</div>
   <h2>受迫振动与共振</h2>
-  <p>驱动阻尼振子：瞬态退场与稳态响应、幅频/相频曲线、功率共振与 Q 值、半功率带宽、两频叠加拍频。</p>
+  <p>驱动阻尼振子：瞬态退场与稳态响应、幅频/相频曲线、功率共振与 $Q$ 值、半功率带宽、两频叠加拍频。</p>
   <div class="tags"><span>受迫振动</span><span>共振</span><span>品质因数</span><span>拍频</span></div>
   <div class="actions"><a class="enter" href="../../modules/20-forced-resonance/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../neural/index.html#/u/M27">知识网络</a></div>
 </article>
@@ -237,6 +238,8 @@ body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
 </div>
   <script src="../../assets/tm-i18n-data.js"></script>
   <script src="../../assets/tm-i18n.js"></script>
+  <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']],tags:'none'},svg:{fontCache:'local'}};</script>
+  <script defer src="../../assets/mathjax/tex-svg.js"></script>
   <script defer src="../../assets/cosmos/tm-cosmos.js"></script>
   <script defer src="../../assets/pdf-viewer.js"></script>
 
