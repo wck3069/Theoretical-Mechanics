@@ -1,22 +1,22 @@
 # 理论力学交互讲义 · 交接记录
 
-日期：2026-11-27（文档于 2026-11-27 按仓库与机器实况重写）
+日期：2026-11-28（M41–M44 集成）
 项目：`/home/wck/Theoretical-Mechanics`  
 标题：**理论力学：从质点到哈密顿**  
-仓库：`https://github.com/wck3069/Theoretical-Mechanics`（`main` 与 `origin/main` 同步，工作区干净）
+仓库：`https://github.com/wck3069/Theoretical-Mechanics`（本次改动未提交、未推送）
 
-> 本文件取代 2026-11-23 版本。更早的重构背景见 `HANDOFF-NEURAL.md`（11-10）与
+> 本文件取代 2026-11-27 版本。更早的重构背景见 `HANDOFF-NEURAL.md`（11-10）与
 > `MORNING-REVIEW.md`（11-11）；11-23 各轮的原始证据在 `qa/global/*-2026-11-23.md`。
 
 ## 1. 当前状态（一句话）
 
-**七章（牛顿 → 相对论）+ 41 个交互单元（M0–M40）+ 狭义相对论章节导读单元 S7**，
-由 33 个模块目录承载（部分目录用 `?mode=` / `?scene=` 承载多个单元）。
-首页星图 7 行星 → 章节页 / 知识网络（`neural/`）→ 模块；AI 助教（RAG）知识库 42 单元 / 438 chunks。
+**七章（牛顿 → 相对论）+ 51 个交互单元（M0–M50）+ 狭义相对论章节导读单元 S7**，
+由 43 个模块目录承载（部分目录用 `?mode=` / `?scene=` 承载多个单元）。
+首页星图 7 行星 → 章节页 / 知识网络（`neural/`）→ 模块；AI 助教（RAG）知识库 52 单元 / 478 chunks。
 
 > [!NOTE]
-> 首页 hero、`HOMEPAGE.md`、`catalog.html` 与注册表已统一为 **42 个知识与交互单元**（含 S7）。
-> 跨章知识关联共 **68 条**。如需调整计数，请同步修改上述四处及 `data/chapters.json`。
+> 首页 hero、`HOMEPAGE.md`、`catalog.html` 与注册表已统一为 **52 个知识与交互单元**（含 S7）。
+> 跨章知识关联共 **82 条**。SEO 计数由 `tools/apply_seo.py` 从 JSON 注册表动态生成；手工文案需同步更新。
 
 ## 2. 最近提交
 
@@ -36,21 +36,21 @@ a177fa5 2026-11-23 fix(home): star-map portal iframe race and bfcache freeze
 64f7ae8 2026-11-06 feat(tools): add static preview server and dist rebuild watcher
 ```
 
-共 **>125** 次提交（新增 M31–M40 相关提交）。`1edce75` 一次性收下 11-07 至 11-23 的大量未提交重构（403 文件，+65,925 / −8,052）。
-`gh-pages` 最后发布：需重新执行 `bash tools/publish_pages.sh` 以包含 M31–M40。
+共 **>125** 次提交（M31–M40 已提交；M41–M44 本次集成尚未提交）。`1edce75` 一次性收下 11-07 至 11-23 的大量未提交重构（403 文件，+65,925 / −8,052）。
+`gh-pages` 最后发布：需重新执行 `bash tools/publish_pages.sh` 以包含 M31–M44。
 
 ## 3. 七章与单元映射
 
-数据源：`data/chapters.json`（章 → 单元）、`data/modules.json`（单元注册表，**42 条**）。
+数据源：`data/chapters.json`（章 → 单元）、`data/modules.json`（单元注册表，**52 条**）。
 
 | 章 | 名称 | 行星纹理 | 单元 |
 |---|---|---|---|
 | C1 | 牛顿力学 `chapters/01-newton` | 水星 | M0–M7, M31, M32, M36 |
-| C2 | 变分法 `chapters/02-variational` | 金星 | M8–M10, M37 |
-| C3 | 拉格朗日力学 `chapters/03-lagrangian` | 地球 | M11–M12 |
+| C2 | 变分法 `chapters/02-variational` | 金星 | M8–M10, M37, M42 |
+| C3 | 拉格朗日力学 `chapters/03-lagrangian` | 地球 | M11–M12, M41, M44 |
 | C4 | 小振动 `chapters/04-oscillations` | 火星 | M13–M17, M27, M35, M38 |
 | C5 | 刚体力学 `chapters/05-rigid-body` | 木星 | M18, M19, M28, M33, M39 |
-| C6 | 哈密顿力学 `chapters/06-hamiltonian` | 土星 | M20–M23, M29 |
+| C6 | 哈密顿力学 `chapters/06-hamiltonian` | 土星 | M20–M23, M29, M43 |
 | C7 | 狭义相对论 `chapters/07-relativity` | 天王星 | S7, M24–M26, M30, M34, M40 |
 
 ### 3.1 单元 ↔ 目录
@@ -91,11 +91,15 @@ a177fa5 2026-11-23 fix(home): star-map portal iframe race and bfcache freeze
 | **M38** | **三原子链简正模** | `38-three-atom-modes` |
 | **M39** | **复摆周期与最短摆长** | `39-physical-pendulum-period` |
 | **M40** | **固定靶阈能与对撞机** | `40-threshold-collider` |
+| **M41** | **非完整滚动圆盘：达朗贝尔 vs 变分约束** | `41-nonholonomic-rolling-disk` |
+| **M42** | **作用量二阶变分与共轭点** | `42-second-variation-conjugate` |
+| **M43** | **作用–角变量与单摆分离曲线** | `43-action-angle-separatrix` |
+| **M44** | **驱动旋转杆滑块：E_L 与机械能收支** | `44-driven-rod-energy-budget` |
 | S7 | 狭义相对论（章节导读） | `chapters/07-relativity` |
 
 > [!IMPORTANT]
 > **目录号 ≠ 单元号**。AI 引用、知识库、章节卡一律以 `data/modules.json` 的 `milestone` 为准。
-> 新增模块 M31–M40 已创建对应目录（如 `31-rocket-massflow`）。
+> 新增模块 M31–M44 已创建对应目录（如 `41-nonholonomic-rolling-disk`）。
 
 ### 3.2 旧章节路径
 
@@ -110,7 +114,7 @@ a177fa5 2026-11-23 fix(home): star-map portal iframe race and bfcache freeze
 公式用本地 `assets/mathjax/tex-svg.js`（离线）。
 旧版 `hw1.html` / `intro.html` / `chapter2.html` / `variational.html` 已不存在。
 
-## 4. 11-23 四轮工作摘要 & 11-27 新增模块
+## 4. 11-23 四轮工作摘要 & 11-27/11-28 新增模块
 
 ### 4.1 KB 恢复（`qa/global/kb-recovery-2026-11-23.md`）
 
@@ -147,6 +151,17 @@ a177fa5 2026-11-23 fix(home): star-map portal iframe race and bfcache freeze
   - `data/links.json`：跨章关联增至 **68 条**。
   - `data/knowledge.json`：知识库更新至 **42 单元 / 438 chunks**。
 - **前端同步**：首页 hero、`HOMEPAGE.md`、`catalog.html` 计数已统一为 42。
+
+### 4.6 M41–M44 新增（2026-11-28）
+
+- **新增模块**：M41 (非完整滚动圆盘), M42 (二阶变分与共轭点), M43 (作用–角变量与分离曲线), M44 (驱动杆能量收支)。
+- **数据更新**：
+  - `data/modules.json`：新增 4 条记录，总数 46。
+  - `data/chapters.json`：M42 → C2，M41/M44 → C3，M43 → C6。
+  - `data/links.json`：新增 L69–L74，关联总数 74。
+  - `data/knowledge.json`：知识库更新至 **52 单元 / 478 chunks**。
+- **前端同步**：章节卡、`assets/tm-seq.js`、首页星图数据与计数已更新；SEO 由 `apply_seo.py` 动态读取注册表。
+- **修复**：M43 的 ST4b 改用绝对误差检查，避免期望值为零时 `relLine` 除到 `1e-12`；单项自测 10/10 通过。
 
 ## 5. 首页 / 星图要点
 
