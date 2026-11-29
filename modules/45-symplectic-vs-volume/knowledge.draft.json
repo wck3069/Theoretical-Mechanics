@@ -1,0 +1,37 @@
+{
+  "M45": {
+    "title": "4D 保体积非辛反例与含时正则变换",
+    "slug": "45-symplectic-vs-volume",
+    "summary": "对比四维相空间中的辛挤压与保体积非辛映射，展示两个共轭投影的面积交换、行列式和辛残差；再用含时第二类生成函数把 Caldirola–Kanai 阻尼振子化为自治哈密顿系统，并验证闭合椭圆与解析阻尼轨道。",
+    "chunks": [
+      {
+        "id": "M45-000",
+        "module": "M45",
+        "section": "模块概览",
+        "text": "本模块含两个模式。Mode A 在四维相空间比较辛挤压 M_symp=diag(s,1/s,1/s,s) 与保体积非辛映射 M_fake=diag(s,s,1/s,1/s)，并排显示 (q1,p1)、(q2,p2) 投影、面积比、行列式和辛残差。Mode B 用含时生成函数 F2=exp(lambda*t)*q*P 将 Caldirola–Kanai 阻尼振子化为自治 K(Q,P)。",
+        "chars": 193
+      },
+      {
+        "id": "M45-001",
+        "module": "M45",
+        "section": "体积保持与辛条件",
+        "text": "令 J=diag(J2,J2)，J2=[[0,1],[-1,0]]。两个映射的行列式均为1，但 M_fake^T J M_fake=diag(s^2 J2,s^-2 J2)，故 Frobenius 残差为 sqrt(2*(s^2-1)^2+2*(s^-2-1)^2)。它在两投影的面积比为 s^2 与 s^-2；M_symp 的两个面积比都为1。",
+        "chars": 173
+      },
+      {
+        "id": "M45-002",
+        "module": "M45",
+        "section": "含时生成函数与自治新哈密顿量",
+        "text": "由 F2 得 p=e^(lambda*t)P、Q=e^(lambda*t)q，且 K=H+partial_t F2=P^2/(2m)+m*w0^2*Q^2/2+lambda*Q*P。正则方程为 Qdot=P/m+lambda*Q、Pdot=-m*w0^2*Q-lambda*P。w0>lambda 时 K 正定，等能线为闭合椭圆。",
+        "chars": 165
+      },
+      {
+        "id": "M45-003",
+        "module": "M45",
+        "section": "解析轨道与数值自测",
+        "text": "初值 q(0)=1、qdot(0)=0 时，Omega=sqrt(w0^2-lambda^2)，Q(t)=cos(Omega*t)+(lambda/Omega)sin(Omega*t)，q(t)=e^(-lambda*t)Q(t)。模块以 h=1e-3 的 RK4 积分，自测要求 K 漂移小于1e-8、q 的解析误差小于1e-7，并核对四维矩阵、面积比和零期望残差。",
+        "chars": 184
+      }
+    ]
+  }
+}
