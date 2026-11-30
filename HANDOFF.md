@@ -217,6 +217,8 @@ a177fa5 2026-11-23 fix(home): star-map portal iframe race and bfcache freeze
 显存紧张或视觉场景，也可作对照模型。安装：`strata install -- --family qwen36 --model UD-Q4_K_XL --source modelscope --no-start --yes`
 （HuggingFace 直连不通，走 ModelScope）；启动脚本 `run-qwen36-ud-q4_k_xl.sh`，run config
 `~/.local/share/strata/install/strata-qwen36-ud-q4_k_xl.json`。
+**基准完成后（2026-11-30）已删除该模型**（models 23G + packs 9.5M + run config/启动脚本，共腾出约 23GB；
+`strata models list` 现只剩 `iq3_s`），需要时按上面的命令重装。
 
 证据（本机，未入库）：`~/bench-results/2026-11-30-standard-rtx-5090-d-v2-3d98e674/`（iq3_s）与
 `...-c83b584b/`（qwen36），各含 `results.json` + `README.md`。`strata bench compare` 要求两次运行 model_id 相同，
