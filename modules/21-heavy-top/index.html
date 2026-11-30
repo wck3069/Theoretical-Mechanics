@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>重陀螺的进动与章动 · 稳恒进动、有效势与睡眠陀螺</title>
+<meta name="description" content="重对称陀螺交互实验：RK4 积分倾角有效势方程，演示稳恒进动的慢支与快支、章动、竖直睡眠陀螺的稳定性阈值，以及力矩自由极限下进动速率与角动量几何的一致性。">
+<link rel="stylesheet" href="../../assets/cosmos/tm-cosmos.css">
+<style>
+  :root{
+    --accent:#d8b48a; --accent2:#f0d3a6; --ice:#8fd0e8;
+    --good:#7ee3a0; --bad:#ff8a8a;
+    --line:rgba(216,180,138,.22);
+    --glass:linear-gradient(160deg,rgba(36,30,22,.68),rgba(6,10,22,.86));
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; color:#e8eeff; overflow:hidden;
+    font-family:var(--ui-font-sans, "Plus Jakarta Sans", ui-sans-serif, system-ui, "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif);
+  }
+  .app{display:flex; height:100vh; width:100vw; position:relative; z-index:1}
+  .stage{position:relative; flex:1; min-width:0}
+  canvas#cv{display:block; width:100%; height:100%; touch-action:none; cursor:grab}
+  canvas#cv.grabbing{cursor:grabbing}
+  canvas#cv.pot-mode{cursor:default}
+
+  .brand{
+    position:absolute; top:20px; left:24px; pointer-events:none;
+    max-width:min(620px, calc(100% - 44px)); z-index:4;
+  }
+  .brand h1{
+    margin:0; font-size:20px; letter-spacing:.02em; font-weight:700;
+    font-family:var(--ui-font-display, "Outfit", var(--ui-font-sans, sans-serif));
+    background:linear-gradient(90deg,#e4c49a 0%,#f6deb4 52%,#8fd0e8 100%);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  @supports not (background-clip:text){.brand h1{color:#e4c49a; background:none; -webkit-text-fill-color:initial}}
+  .brand p{margin:5px 0 0; font-size:12.5px; color:#a9b8dc}
+  .brand p .mid{color:var(--accent2); font-weight:600}
+  .intro{
+    margin:6px 0 0; font-size:12px; color:#96a6cc; line-height:1.62;
+    max-width:96%; text-shadow:0 1px 10px rgba(4,8,20,.85);
+  }
+  .brand mjx-container{color:#dce8ff; font-size:96%; vertical-align:middle}
+
+  .hud{
+    position:absolute; left:24px; bottom:20px; font-size:12px; color:#8b99ba;
+    display:flex; gap:12px 16px; flex-wrap:wrap; pointer-events:none;
+    max-width:calc(100% - 48px); z-index:4;
+    padding:8px 13px; border-radius:11px;
+    background:rgba(7,11,24,.72); border:1px solid rgba(216,180,138,.18);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    box-shadow:0 6px 20px rgba(0,0,0,.32);
+  }
+  .hud span{display:inline-flex; align-items:baseline; gap:6px}
+  .hud i{font-style:normal; color:#9fb2dc; font-size:11.5px}
+  .hud b{
+    color:var(--accent2); font-weight:600; font-variant-numeric:tabular-nums;
+    font-family:var(--ui-font-mono, "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace);
+  }
+  .hud b.ok{color:var(--good)} .hud b.no{color:var(--bad)}
+
+  .notice{
+    position:absolute; right:20px; bottom:72px; max-width:min(420px, 46%); padding:9px 13px;
+    font-size:12px; line-height:1.62; color:var(--accent2); z-index:4;
+    border:1px solid rgba(216,180,138,.36); border-left:3px solid var(--accent);
+    border-radius:10px; background:rgba(8,12,24,.78);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    box-shadow:0 6px 20px rgba(0,0,0,.32);
+  }
+  .notice.bad{color:#ffd7e2; border-color:rgba(255,138,138,.52); border-left-color:var(--bad)}
+
+  .panel{
+    width:366px; flex:none; padding:18px 18px 18px; overflow-y:auto;
+    background:var(--glass); border-left:1px solid rgba(216,180,138,.30);
+    backdrop-filter:blur(14px) saturate(1.22); -webkit-backdrop-filter:blur(14px) saturate(1.22);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+  }
+  .panel::-webkit-scrollbar{width:7px}
+  .panel::-webkit-scrollbar-thumb{background:rgba(216,180,138,.38); border-radius:4px}
+
+  .eq{
+    font-size:12.5px; line-height:1.75;
+    padding:12px 13px; border:1px solid var(--line); border-radius:11px;
+    background:rgba(6,10,22,.78); color:#dce7ff; margin-bottom:14px;
+    overflow-x:auto;
+  }
+  .eq-title{
+    color:var(--accent2); font-weight:600; font-size:12px; letter-spacing:.02em;
+    margin-bottom:6px; padding-bottom:5px; border-bottom:1px solid rgba(216,180,138,.16);
+  }
+  .eq-line{margin:5px 0; color:#d8e4ff}
+  .eq-line.eq-key{
+    margin-top:7px; padding-top:6px; border-top:1px dashed rgba(216,180,138,.18);
+  }
+  .eq .num{color:var(--accent2); font-weight:600; margin-right:4px}
+  .eq mjx-container{font-size:95% !important; color:#edf3ff; vertical-align:middle}
+  .eq mjx-container svg{max-width:100%; height:auto}
+
+  .sub{
+    margin:14px 0 8px; font-size:11.5px; letter-spacing:.08em; text-transform:uppercase;
+    color:#cfb792; border-bottom:1px solid var(--line); padding-bottom:4px; font-weight:600;
+  }
+  .btns{display:grid; grid-template-columns:1fr 1fr 1fr; gap:7px; margin-top:8px}
+  .btns.four{grid-template-columns:1fr 1fr 1fr 1fr}
+  .btns.two{grid-template-columns:1fr 1fr}
+  button{
+    font:inherit; font-size:12px; padding:8px 6px; border-radius:9px; cursor:pointer;
+    color:#efe4c8; background:rgba(216,180,138,.09); border:1px solid rgba(216,180,138,.32);
+    transition:transform .14s, background .14s, box-shadow .14s, border-color .14s;
+  }
+  button:hover{
+    background:rgba(216,180,138,.20); border-color:rgba(216,180,138,.55);
+    transform:translateY(-1px); box-shadow:0 4px 14px rgba(216,180,138,.14);
+  }
+  button.active{
+    background:rgba(216,180,138,.28); border-color:rgba(240,211,166,.72);
+    color:#fff2ce; font-weight:600; box-shadow:0 0 12px rgba(216,180,138,.22);
+  }
+  button.primary{
+    background:linear-gradient(180deg,rgba(236,200,145,.30),rgba(196,150,86,.22));
+    border-color:rgba(240,211,166,.58); color:#fff1cc; font-weight:600;
+  }
+  button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+  .toggles{
+    display:grid; grid-template-columns:1fr 1fr 1fr; gap:7px; margin-top:8px;
+  }
+  .toggles button{font-size:11.5px; padding:6px 5px}
+
+  .group{margin-bottom:12px}
+  .row{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px; gap:8px}
+  .row label{font-size:12.5px; color:#c8d3ee}
+  .row label mjx-container{font-size:96% !important; vertical-align:middle}
+  .row .val{
+    font-family:var(--ui-font-mono, "JetBrains Mono", ui-monospace, monospace);
+    font-size:12.5px; color:var(--accent2); font-variant-numeric:tabular-nums; font-weight:600;
+  }
+  input[type=range]{
+    width:100%; -webkit-appearance:none; appearance:none; height:4px;
+    border-radius:2px; background:linear-gradient(90deg,#d8b48a,#4b3821); outline:none;
+    box-shadow:0 0 8px rgba(216,180,138,.14);
+  }
+  input[type=range]:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:15px; height:15px; border-radius:50%;
+    background:#f0d3a6; border:2px solid #241a0e;
+    box-shadow:0 0 12px rgba(216,180,138,.68); cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:13px; height:13px; border-radius:50%;
+    background:#f0d3a6; border:2px solid #241a0e;
+    box-shadow:0 0 12px rgba(216,180,138,.6); cursor:pointer;
+  }
+  .hint{font-size:11.5px; color:#7e8ba8; margin-top:5px; line-height:1.55}
+  .hint mjx-container,.tag mjx-container{font-size:94% !important; vertical-align:middle}
+  .tag{display:block; margin-top:14px; font-size:11.5px; color:#7c88a6; line-height:1.68}
+  .tag span{color:var(--accent2); font-weight:600}
+  .doc{
+    display:block; margin:14px 0 8px; padding:10px 12px; border-radius:9px;
+    border:1px solid rgba(143,208,232,.26); background:rgba(10,16,32,.62);
+    color:#bfefff; text-decoration:none; font-size:12.5px; transition:border-color .15s, background .15s;
+  }
+  .doc:hover{border-color:#8fd0e8; background:rgba(143,208,232,.12)}
+
+  .selftest{
+    position:absolute; top:14px; right:14px; max-width:72%; max-height:70vh;
+    overflow-y:auto; white-space:pre-wrap; z-index:999; padding:10px 14px;
+    font-family:var(--ui-font-mono, ui-monospace, monospace); font-size:11.5px; line-height:1.65;
+    border-radius:10px; background:rgba(9,14,30,.92); border:1px solid rgba(216,180,138,.45); color:#efe4c8;
+  }
+  .selftest.fail{border-color:rgba(255,138,138,.7); color:#ffd7e2}
+
+  @media (max-width:860px){
+    .brand{top:14px; left:14px; max-width:calc(100% - 28px)}
+    .brand .intro{display:none}
+    .app{flex-direction:column}
+    .panel{width:100%; height:44vh; border-left:none; border-top:1px solid var(--line)}
+    .stage{height:56vh}
+    .hud{left:12px; bottom:12px; gap:8px 12px; font-size:11px; max-width:calc(100% - 24px); padding:6px 9px}
+    .notice{right:12px; max-width:calc(100% - 24px); bottom:74px; font-size:11px}
+  }
+  @media (prefers-reduced-motion: reduce){ button{transition:none} }
+</style>
+<script id="tm-art">
+window.TMART = (function () {
+  'use strict';
+  var TAU = Math.PI * 2, cache = {};
+  function hexA(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  function shade(hex, f) {
+    var n = parseInt(hex.slice(1), 16);
+    var r = Math.max(0, Math.min(255, Math.round(((n >> 16) & 255) * f)));
+    var g = Math.max(0, Math.min(255, Math.round(((n >> 8) & 255) * f)));
+    var b = Math.max(0, Math.min(255, Math.round((n & 255) * f)));
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+  function sphereSprite(r, color) {
+    var k = 's|' + r + '|' + color;
+    if (cache[k]) return cache[k];
+    var pad = Math.max(3, r * 0.5), size = (r + pad) * 2;
+    var c = document.createElement('canvas');
+    c.width = Math.ceil(size * 2); c.height = Math.ceil(size * 2);
+    var g = c.getContext('2d'); g.scale(2, 2);
+    var cx = size / 2, cy = size / 2;
+    var rg = g.createRadialGradient(cx - r * 0.38, cy - r * 0.42, r * 0.06, cx, cy, r * 1.02);
+    rg.addColorStop(0, '#ffffff');
+    rg.addColorStop(0.16, shade(color, 1.65));
+    rg.addColorStop(0.52, color);
+    rg.addColorStop(1, shade(color, 0.32));
+    g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.18)';
+    g.lineWidth = Math.max(0.7, r * 0.055);
+    g.beginPath(); g.arc(cx, cy, r * 0.96, 0, TAU); g.stroke();
+    cache[k] = { c: c, size: size, r: r };
+    return cache[k];
+  }
+  function glowSprite(r, color) {
+    var k = 'g|' + r + '|' + color;
+    if (cache[k]) return cache[k];
+    var size = Math.max(8, r * 2);
+    var c = document.createElement('canvas');
+    c.width = Math.ceil(size); c.height = Math.ceil(size);
+    var g = c.getContext('2d');
+    var rg = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    rg.addColorStop(0, hexA(color, 0.75));
+    rg.addColorStop(0.28, hexA(color, 0.32));
+    rg.addColorStop(1, hexA(color, 0));
+    g.fillStyle = rg; g.fillRect(0, 0, size, size);
+    cache[k] = { c: c, size: size };
+    return cache[k];
+  }
+  function sphere(ctx, x, y, r, color, opt) {
+    opt = opt || {};
+    if (opt.glow) {
+      var gr = glowSprite(r * (opt.glowR || 3), color);
+      ctx.globalAlpha = opt.glowAlpha == null ? 0.55 : opt.glowAlpha;
+      ctx.drawImage(gr.c, x - gr.size / 2, y - gr.size / 2, gr.size, gr.size);
+      ctx.globalAlpha = 1;
+    }
+    var s = sphereSprite(r, color);
+    ctx.drawImage(s.c, x - s.size / 2, y - s.size / 2, s.size, s.size);
+  }
+  function project(x, y, z, yaw, pitch) {
+    var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    var x1 = x * cy - z * sy;
+    var z1 = x * sy + z * cy;
+    var y1 = y * cp - z1 * sp;
+    var z2 = y * sp + z1 * cp;
+    return { x: x1, y: y1, z: z2 };
+  }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  return { sphere: sphere, glow: glowSprite, project: project, hexA: hexA,
+           shade: shade, clamp: clamp, TAU: TAU };
+})();
+</script>
+<!-- TM-SEO:START -->
+<meta name="description" content="重陀螺的进动与章动 · 稳恒进动、有效势与睡眠陀螺：可拖拽交互演示、公式推导与数值自测。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#05060f">
+<link rel="canonical" href="https://wck3069.github.io/Theoretical-Mechanics/modules/21-heavy-top/index.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="理论力学：从质点到哈密顿">
+<meta property="og:title" content="重陀螺的进动与章动 · 稳恒进动、有效势与睡眠陀螺">
+<meta property="og:description" content="重陀螺的进动与章动 · 稳恒进动、有效势与睡眠陀螺：可拖拽交互演示、公式推导与数值自测。">
+<meta property="og:url" content="https://wck3069.github.io/Theoretical-Mechanics/modules/21-heavy-top/index.html">
+<meta property="og:image" content="https://wck3069.github.io/Theoretical-Mechanics/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="理论力学：从质点到哈密顿">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="重陀螺的进动与章动 · 稳恒进动、有效势与睡眠陀螺">
+<meta name="twitter:description" content="重陀螺的进动与章动 · 稳恒进动、有效势与睡眠陀螺：可拖拽交互演示、公式推导与数值自测。">
+<meta name="twitter:image" content="https://wck3069.github.io/Theoretical-Mechanics/assets/og-cover.png">
+<!-- TM-SEO:END -->
+</head>
+<body data-cosmos="page" data-cosmos-accent="#d8b48a">
+<div class="app">
+  <div class="stage">
+    <canvas id="cv"></canvas>
+    <noscript><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffd7d7;font-size:14px">需要启用 JavaScript 才能显示实验画面</div></noscript>
+    <div class="brand">
+      <h1>重陀螺的进动与章动</h1>
+      <p><span class="mid">模块 21</span> · 第 5 章 刚体力学 · 重对称陀螺 · 有效势 $V_{\mathrm{eff}}(\theta)$</p>
+      <p class="intro">支点在下方、质心高 $l$ 的对称陀螺：循环动量 $p_\varphi = L_z$（竖直角动量）与 $p_\psi = I_3\omega_3$（轴向角动量）将三维姿态约化成倾角 $\theta$ 的一维有效势问题。轴尖在单位球面上绘出<b>进动 + 章动</b>玫瑰线；拖动画布旋转视角、滚轮缩放、双击复位，切到「有效势」看转折点与极小，切到「睡眠陀螺」扫过稳定阈值 $\omega_{3c}=\sqrt{4I_1 Mgl}/I_3$。</p>
+    </div>
+    <div class="hud" id="hudBox"></div>
+    <div id="notice" class="notice"></div>
+    <div id="selftestPanel" class="selftest" hidden></div>
+  </div>
+
+  <aside class="panel">
+    <div class="eq" id="eqTop">
+      <div class="eq-title">欧拉角（$\theta$ 章动 / $\varphi$ 进动 / $\psi$ 自转）</div>
+      <div class="eq-line">$p_\psi = I_3(\dot\psi + \dot\varphi\cos\theta) = I_3\omega_3 = L_3$</div>
+      <div class="eq-line">$p_\varphi = I_1\dot\varphi\sin^2\theta + p_\psi\cos\theta = L_z$</div>
+      <div class="eq-line">$\tfrac{1}{2}I_1\dot\theta^2 + V_{\mathrm{eff}}(\theta) = E - \dfrac{p_\psi^2}{2I_3}$</div>
+      <div class="eq-line">$V_{\mathrm{eff}}(\theta) = \dfrac{(p_\varphi - p_\psi\cos\theta)^2}{2I_1\sin^2\theta} + Mgl\cos\theta$</div>
+      <div class="eq-line eq-key"><span class="num">稳恒进动</span> $I_1\Omega^2\cos\theta_0 - I_3\omega_3\Omega + Mgl = 0$</div>
+    </div>
+    <div class="eq" id="eqPot" hidden>
+      <div class="eq-title">一维约化（Routh 固定 $p_\varphi,\,p_\psi$）</div>
+      <div class="eq-line">$I_1\ddot\theta = -V_{\mathrm{eff}}'(\theta)$，转折点 $V_{\mathrm{eff}}(\theta) = E'$</div>
+      <div class="eq-line"><span class="num">极小 $\theta^*$（稳恒支）</span> $V_{\mathrm{eff}}'(\theta^*) = 0$，极大点不稳定</div>
+      <div class="eq-line eq-key"><span class="num">章动频率</span> $\omega_n = \sqrt{\dfrac{V_{\mathrm{eff}}''(\theta^*)}{I_1}} = \sqrt{\left(\dfrac{h}{I_1}-2\Omega\cos\theta_0\right)^2 + \Omega^2\sin^2\theta_0}$</div>
+    </div>
+    <div class="eq" id="eqSleep" hidden>
+      <div class="eq-title">$\theta=0$ 奇异 $\to$ 线性化偏移 $(u,v)$</div>
+      <div class="eq-line">$I_1\ddot u + h\dot v - Mgl\,u = 0,\quad I_1\ddot v - h\dot u - Mgl\,v = 0$</div>
+      <div class="eq-line">$\sigma_\pm = \dfrac{i\!\left(h \pm \sqrt{h^2 - 4I_1 Mgl}\right)}{2I_1},\quad h = I_3\omega_3$</div>
+      <div class="eq-line eq-key"><span class="num">稳定判据</span> $\omega_3^2 > \dfrac{4I_1 Mgl}{I_3^2}$（失稳时 $\operatorname{Re}\sigma>0$ 指数增长；临界重根扰动 $\propto t$）</div>
+    </div>
+
+    <div class="sub">场景</div>
+    <div class="btns">
+      <button id="scTop" class="active" aria-label="切换到陀螺 3D 场景">陀螺 3D</button>
+      <button id="scPot" aria-label="切换到有效势场景">有效势</button>
+      <button id="scSleep" aria-label="切换到睡眠陀螺场景">睡眠陀螺</button>
+    </div>
+
+    <div class="sub">预设</div>
+    <div class="btns four">
+      <button id="psSlow" aria-label="预设：慢进动">慢进动</button>
+      <button id="psFast" aria-label="预设：快支进动">快支进动</button>
+      <button id="psStrong" aria-label="预设：强章动">强章动</button>
+      <button id="psSleep" aria-label="预设：睡眠临界">睡眠临界</button>
+    </div>
+
+    <div class="sub">显示选项</div>
+    <div class="toggles">
+      <button id="tgReal" class="active" aria-label="切换真实实体或简图模式">实体陀螺</button>
+      <button id="tgSphere" class="active" aria-label="显示或隐藏单位参考球面">参考球面</button>
+      <button id="tgVec" class="active" aria-label="显示或隐藏角动量与作用力矢量">力学矢量</button>
+    </div>
+
+    <div class="sub">参数（无量纲：$I_1=1$）</div>
+    <div class="group"><div class="row"><label for="pW3">自转角速度 $\omega_3$（rad/s）</label><span class="val" id="vW3">12.00</span></div>
+      <input type="range" id="pW3" min="0" max="20" step="0.05" value="12" aria-label="自转角速度 omega3，单位 rad/s"></div>
+    <div class="group"><div class="row"><label for="pTh">初始倾角 $\theta_0$（°）</label><span class="val" id="vTh">45</span></div>
+      <input type="range" id="pTh" min="5" max="80" step="1" value="45" aria-label="初始倾角 theta0，单位度"></div>
+    <div class="group"><div class="row"><label for="pR">惯量比 $I_3/I_1$</label><span class="val" id="vR">0.60</span></div>
+      <input type="range" id="pR" min="0.2" max="2" step="0.01" value="0.6" aria-label="转动惯量比 I3 比 I1"></div>
+    <div class="group"><div class="row"><label for="pMgl">重力矩 $Mgl$</label><span class="val" id="vMgl">0.50</span></div>
+      <input type="range" id="pMgl" min="0.1" max="2" step="0.01" value="0.5" aria-label="重力矩参数 Mgl"></div>
+    <div class="group" id="gRel"><div class="row"><label for="pRel">释放偏移 $\delta\theta$（°）</label><span class="val" id="vRel">0.0</span></div>
+      <input type="range" id="pRel" min="-10" max="10" step="0.5" value="0" aria-label="初始释放偏移 delta theta，单位度">
+      <div class="hint">$0$ = 由静止释放（$\dot\varphi_0=0$，摆线章动最大）；稳恒预设下 $\delta\theta\neq 0$ 给稳恒解叠加小章动。</div></div>
+
+    <div class="group"><div class="row"><label for="pSpd">演示速度</label><span class="val" id="vSpd">1.0×</span></div>
+      <input type="range" id="pSpd" min="0.1" max="3" step="0.1" value="1" aria-label="动画演示速度倍率"></div>
+
+    <div class="btns two">
+      <button id="btnPause" class="primary" aria-label="暂停或继续动画">暂停</button>
+      <button id="btnReset" aria-label="复位到当前参数初始条件">复位</button>
+    </div>
+
+    <a class="doc" href="./note.html">📄 阅读推导与出处 →</a>
+    <span class="tag"><span>数值方法：</span>定步长 RK4（$h=0.002$，按倍率折算子步数）积分 Routh 约化方程 $I_1\ddot\theta=-V_{\mathrm{eff}}'(\theta)$，$\varphi,\psi$ 由守恒动量重构。<br>
+    <span>单位制：</span>无量纲演示单位（$I_1=1$；实数量纲示例见 README）。<br>
+    <span>已知限制：</span>仅对称陀螺 $I_1=I_2$；欧拉角在 $\sin\theta\to 0$ 处奇异——程序以恒等式改写 $p_\varphi=p_\psi$ 情形、其余按 $|\sin\theta|\ge 10^{-3}$ 截断并在提示框预警；不含摩擦与章动阻尼；$\theta$ 超出 $[0,\pi]$ 的姿态以 $|\theta|$ 读数。</span>
+  </aside>
+</div>
+<script defer src="../../assets/cosmos/tm-cosmos.js"></script>
+<script>
+/* 重陀螺的进动与章动（模块 21 / M28）
+ * Routh 约化：1/I1 * th'' = -V'(th)，V=(pp-hh c)^2/(2 I1 s^2)+mgl c
+ * phi'=(pp-hh c)/(I1 s^2)，psi'=hh/I3-phi' c；pp=L_z，hh=L3=I3 w3。
+ * RK4 定步长。sin(th)->0：dp=0 用恒等式改写，其余截断并提示。 */
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  var TAU = Math.PI * 2, RAD = Math.PI / 180;
+  function cl(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  var cv = $('cv'), ctx = cv.getContext('2d'), ART = window.TMART;
+  var SELFTEST = /[?&]selftest=1(?:&|$)/.test(location.search);
+  var q = new URLSearchParams(location.search);
+  var DEF = { scene: 'top', steady: 'none', w3: 12, th0: 45, r: 0.6, mgl: 0.5, rel: 0, spd: 1 };
+  var LIM = { w3: [0, 20], th0: [5, 80], r: [0.2, 2], mgl: [0.1, 2], rel: [-10, 10], spd: [0.1, 3] };
+  function num(v, lo, hi, fb) { v = parseFloat(v); return isFinite(v) ? cl(v, lo, hi) : fb; }
+  var PRESETS = {
+    slow:   { scene: 'top',   steady: 'slow', w3: 12,   th0: 45, r: 0.6, mgl: 0.5, rel: 0 },
+    fast:   { scene: 'top',   steady: 'fast', w3: 9,    th0: 50, r: 0.6, mgl: 0.5, rel: 0 },
+    strong: { scene: 'top',   steady: 'none', w3: 3.5,  th0: 65, r: 0.6, mgl: 1.2, rel: 0 },
+    sleep:  { scene: 'sleep', steady: 'none', w3: 2.36, th0: 8,  r: 0.6, mgl: 0.5, rel: 0 }
+  };
+  var P = {}, kk;
+  for (kk in DEF) P[kk] = DEF[kk];
+  function applyPreset(n) { var pr = PRESETS[n]; if (!pr) return false; for (var a in pr) P[a] = pr[a]; return true; }
+  if (q.has('preset')) applyPreset(q.get('preset'));
+  if (['top', 'pot', 'sleep'].indexOf(q.get('scene')) >= 0) P.scene = q.get('scene');
+  if (['none', 'slow', 'fast'].indexOf(q.get('steady')) >= 0) P.steady = q.get('steady');
+  for (kk in LIM) if (q.has(kk)) P[kk] = num(q.get(kk), LIM[kk][0], LIM[kk][1], DEF[kk]);
+
+  var VIEW = { realistic: true, sphere: true, vectors: true };
+  var running = true;
+
+  /* ── 核心物理：Routh 有效势与 RK4 积分 ── */
+  function veff(I1, pp, hh, mgl, th) {
+    var c = Math.cos(th), s = Math.sin(th), s2 = s * s, N = pp - hh * c;
+    if (Math.abs(pp - hh) < 1e-10) return hh * hh * (1 - c) / (2 * I1 * (1 + c)) + mgl * c;
+    if (s2 < 1e-12) s2 = 1e-12;
+    return N * N / (2 * I1 * s2) + mgl * c;
+  }
+  function vD(I1, pp, hh, mgl, th) {
+    var c = Math.cos(th), s = Math.sin(th), s2 = s * s, N = pp - hh * c;
+    if (Math.abs(pp - hh) < 1e-10) return hh * hh * s / (I1 * (1 + c) * (1 + c)) - mgl * s;
+    if (s2 < 1e-12) s2 = 1e-12;
+    return N * (hh * s2 - N * c) / (I1 * s2 * s) - mgl * s;
+  }
+  function pD(I1, pp, hh, th) {
+    var c = Math.cos(th), s = Math.sin(th), s2 = s * s;
+    if (Math.abs(pp - hh) < 1e-10) return hh / (I1 * (1 + c));
+    if (s2 < 1e-12) s2 = 1e-12;
+    return (pp - hh * c) / (I1 * s2);
+  }
+  function acc(I1, pp, hh, mgl, th) { return -vD(I1, pp, hh, mgl, th) / I1; }
+  function rk1(I1, pp, hh, mgl, th, w, H) {
+    var h2 = H / 2;
+    var a1 = w, b1 = acc(I1, pp, hh, mgl, th);
+    var a2 = w + b1 * h2, b2 = acc(I1, pp, hh, mgl, th + a1 * h2);
+    var a3 = w + b2 * h2, b3 = acc(I1, pp, hh, mgl, th + a2 * h2);
+    var a4 = w + b3 * H, b4 = acc(I1, pp, hh, mgl, th + a3 * H);
+    return [th + H / 6 * (a1 + 2 * a2 + 2 * a3 + a4), w + H / 6 * (b1 + 2 * b2 + 2 * b3 + b4)];
+  }
+  function roots2(I1, mgl, hh, c) {
+    if (Math.abs(c) < 1e-9) { if (Math.abs(hh) < 1e-12) return null; var O = mgl / hh; return { slow: O, fast: O }; }
+    var D = hh * hh - 4 * I1 * mgl * c;
+    if (D < 0) return null;
+    var sq = Math.sqrt(D), so = (hh - sq) / (2 * I1 * c), fa = (hh + sq) / (2 * I1 * c);
+    if (so > fa) { var t = so; so = fa; fa = t; }
+    return { slow: so, fast: fa };
+  }
+  function bisect(fn, lo, hi, it) {
+    var flo = fn(lo);
+    for (var i = 0; i < it; i++) {
+      var mid = (lo + hi) / 2, fm = fn(mid);
+      if (fm === 0) return mid;
+      if ((flo < 0) !== (fm < 0)) hi = mid; else { lo = mid; flo = fm; }
+    }
+    return (lo + hi) / 2;
+  }
+
+  var S = { th: 0.7854, w: 0, t: 0, ph: 0, ps: 0 };
+  var K = { pp: 0, hh: 0, I1: 1, I3: 0.6, mgl: 0.5, E: 0, sing: false, roots: null, Omeas: 0 };
+  var TR = { rose: [], floor: [], spiral: [] };
+  var M = { tmin: 0, tmax: 0, per: -1, asc: -1, dE: 0, dLz: 0, dL3: 0, mx: 0, steps: 0, wn: -1 };
+
+  function setup() {
+    var I1 = 1, I3 = P.r, mgl = P.mgl, hh = I3 * P.w3;
+    var th0 = P.th0 * RAD, c0 = Math.cos(th0), s0 = Math.sin(th0), pd0 = 0;
+    K.roots = P.steady === 'none' ? null : roots2(I1, mgl, hh, c0);
+    if (K.roots) pd0 = P.steady === 'slow' ? K.roots.slow : K.roots.fast;
+    K.I1 = I1; K.I3 = I3; K.mgl = mgl; K.hh = hh;
+    K.pp = I1 * pd0 * s0 * s0 + hh * c0;
+    S.th = cl(th0 + P.rel * RAD, 0.01, 3.10); S.w = 0; S.t = 0; S.ph = 0; S.ps = 0;
+    K.sing = false;
+    K.E = 0.5 * I1 * S.w * S.w + veff(I1, K.pp, hh, mgl, S.th) + hh * hh / (2 * I3);
+    TR.rose = []; TR.floor = []; TR.spiral = [];
+    var u0 = [Math.sin(S.th) * Math.sin(S.ph), Math.cos(S.th), -Math.sin(S.th) * Math.cos(S.ph)];
+    TR.rose.push(u0);
+    if (P.scene === 'sleep') TR.spiral.push(u0);
+    M = { tmin: S.th, tmax: S.th, per: -1, asc: -1, dE: 0, dLz: 0, dL3: 0, mx: Math.abs(S.th), steps: 0, wn: -1 };
+    K.Omeas = 0;
+    updNotice();
+  }
+
+  function frameSim() {
+    var T = P.spd / 60, n = Math.max(1, Math.round(T / 0.002)), h = T / n, i;
+    var prevSing = K.sing;
+    for (i = 0; i < n; i++) {
+      var wPrev = S.w, r = rk1(K.I1, K.pp, K.hh, K.mgl, S.th, S.w, h);
+      S.th = r[0]; S.w = r[1]; S.t += h; M.steps++;
+      var s = Math.sin(S.th), c = Math.cos(S.th);
+      if (Math.abs(s) < 1e-3 && Math.abs(K.pp - K.hh) > 1e-9) K.sing = true;
+      var pd = pD(K.I1, K.pp, K.hh, S.th), ps = K.hh / K.I3 - pd * c;
+      S.ph += pd * h; S.ps += ps * h;
+      if (S.t > 0.6) K.Omeas = S.ph / S.t;
+      if (wPrev < 0 && S.w >= 0 && S.t > 0.6) {
+        if (M.asc >= 0) { M.per = S.t - M.asc; M.wn = TAU / M.per; }
+        M.asc = S.t;
+      }
+      if (S.th < M.tmin) M.tmin = S.th;
+      if (S.th > M.tmax) M.tmax = S.th;
+      if (Math.abs(S.th) > M.mx) M.mx = Math.abs(S.th);
+      var E = 0.5 * K.I1 * S.w * S.w + veff(K.I1, K.pp, K.hh, K.mgl, S.th) + K.hh * K.hh / (2 * K.I3);
+      var d = Math.abs(E - K.E) / (Math.abs(K.E) + 1); if (d > M.dE) M.dE = d;
+      var lz = K.I1 * pd * s * s + K.hh * c;
+      d = Math.abs(lz - K.pp) / (Math.abs(K.pp) + 1e-9); if (d > M.dLz) M.dLz = d;
+      var l3 = K.I3 * (ps + pd * c);
+      d = Math.abs(l3 - K.hh) / (Math.abs(K.hh) + 1e-9); if (d > M.dL3) M.dL3 = d;
+    }
+    if (K.sing && !prevSing) updNotice();
+    var u = [Math.sin(S.th) * Math.sin(S.ph), Math.cos(S.th), -Math.sin(S.th) * Math.cos(S.ph)];
+    TR.rose.push(u); if (TR.rose.length > 1800) TR.rose.shift();
+    if (u[1] <= -0.34) {
+      var tt = 0.84 / (-u[1]);
+      if (tt <= 1.25) {
+        TR.floor.push([u[0] * tt, u[1] * tt, u[2] * tt]);
+        if (TR.floor.length > 900) TR.floor.shift();
+      }
+    }
+    if (P.scene === 'sleep') { TR.spiral.push(u); if (TR.spiral.length > 2400) TR.spiral.shift(); }
+  }
+
+  /* ── HUD 与提示 ── */
+  var hudScene = null;
+  function buildHud() {
+    var labels = P.scene === 'pot'
+      ? ['E′ 能量', 'θ 允许区', 'θ* 稳恒点', 'ω_n 理论', 'ω_n 实测', 'ΔE/E', 't (s)']
+      : P.scene === 'sleep'
+      ? ['ω₃ (rad/s)', 'ω₃c 阈值', 'ω₃/ω₃c', 'θ_max 达到', '章动周期 T_n', 'ΔE/E', 't (s)']
+      : ['Ω̄ 进动实测', 'θ 范围 [°]', '章动 T_n (s)', 'ω_n = 2π/T_n', 'ΔE/E', 'ΔLz / ΔL3', 't (s)'];
+    var box = $('hudBox'), html = '';
+    for (var i = 0; i < labels.length; i++) html += '<span><i>' + labels[i] + '</i><b id="hv' + i + '">–</b></span>';
+    box.innerHTML = html;
+    hudScene = P.scene;
+  }
+  function f2(v) { return (v === undefined || isNaN(v)) ? '–' : v.toFixed(2); }
+  function updHud() {
+    var w3c = Math.sqrt(4 * K.I1 * K.mgl) / K.I3, i;
+    var vals, cls = {};
+    if (P.scene === 'pot') {
+      var Ep = K.E - K.hh * K.hh / (2 * K.I3);
+      var ts = thStar();
+      vals = [f2(Ep), (M.tmin / RAD).toFixed(1) + '° – ' + (M.tmax / RAD).toFixed(1) + '°',
+        ts === null ? '无（大章动）' : (ts / RAD).toFixed(1) + '°',
+        f2(wnTheory()), M.wn > 0 ? f2(M.wn) : '–',
+        (M.dE * 100).toExponential(1) + '%', f2(S.t)];
+    } else if (P.scene === 'sleep') {
+      vals = [f2(K.hh / K.I3), f2(w3c), (P.w3 / w3c).toFixed(3),
+        (M.mx / RAD).toFixed(2) + '°', M.per > 0 ? f2(M.per) : '–',
+        (M.dE * 100).toExponential(1) + '%', f2(S.t)];
+      cls[2] = P.w3 >= w3c ? 'ok' : 'no';
+    } else {
+      vals = [f2(K.Omeas), (M.tmin / RAD).toFixed(1) + '° – ' + (M.tmax / RAD).toFixed(1) + '°',
+        M.per > 0 ? f2(M.per) : '–', M.wn > 0 ? f2(M.wn) : '–',
+        (M.dE * 100).toExponential(1) + '%',
+        (M.dLz * 100).toExponential(1) + '% / ' + (M.dL3 * 100).toExponential(1) + '%', f2(S.t)];
+      if (K.roots) {
+        var O = P.steady === 'slow' ? K.roots.slow : K.roots.fast;
+        vals[3] = f2(M.wn > 0 ? M.wn : wnTheory()) + ' | Ω₀=' + f2(O);
+      }
+    }
+    for (i = 0; i < vals.length; i++) {
+      var el = $('hv' + i);
+      if (el) { el.textContent = vals[i]; el.className = cls[i] || ''; }
+    }
+  }
+  function thStar() {
+    var prev = vD(K.I1, K.pp, K.hh, K.mgl, 0.02), th = 0.02;
+    for (th = 0.02; th < 1.55; th += 0.002) {
+      var v = vD(K.I1, K.pp, K.hh, K.mgl, th);
+      if (prev < 0 && v >= 0) return bisect(function (x) { return vD(K.I1, K.pp, K.hh, K.mgl, x); }, th - 0.002, th, 60);
+      prev = v;
+    }
+    return null;
+  }
+  function wnTheory() {
+    var t0 = thStar(); if (t0 === null) return NaN;
+    var d2 = (vD(K.I1, K.pp, K.hh, K.mgl, t0 + 1e-4) - vD(K.I1, K.pp, K.hh, K.mgl, t0 - 1e-4)) / 2e-4;
+    return d2 > 0 ? Math.sqrt(d2 / K.I1) : NaN;
+  }
+  function updNotice() {
+    var box = $('notice'), w3c = Math.sqrt(4 * K.I1 * K.mgl) / K.I3, msg = '', bad = false;
+    if (P.scene === 'sleep') {
+      if (P.w3 >= w3c) msg = '睡眠判据 ω₃/ω₃c = ' + (P.w3 / w3c).toFixed(2) + ' ≥ 1：竖直位置线性稳定，小倾角做有界进动-摆动。';
+      else { msg = '睡眠判据 ω₃/ω₃c = ' + (P.w3 / w3c).toFixed(2) + ' < 1：ω₃² < 4I₁Mgl/I₃²，竖直位置失稳——倾角按 σ₊ 指数增长直至大角度章动。'; bad = true; }
+    } else if (P.scene === 'pot') {
+      msg = '允许区 = V_eff ≤ E′ 的区间；V′=0 的极小点 θ* 对应稳恒进动，竖直橙线表示瞬时倾角动能 T_θ = E′ − V_eff(θ)。';
+    } else {
+      if (K.sing) { msg = '接近 sinθ→0：欧拉角奇异，程序已按 |sinθ|≥10⁻³ 截断，读数不可信。'; bad = true; }
+      else if (P.steady !== 'none' && !K.roots) { msg = '判别式 h² < 4I₁Mgl·cosθ₀：不存在稳恒进动解，陀螺必然下落-抬升（大章动）。'; bad = true; }
+      else if (P.steady === 'slow') msg = '慢支 Ω ≈ Mgl/(I₃ω₃)：常规重力进动支，可调大 δθ 叠加小章动并观察玫瑰线。';
+      else if (P.steady === 'fast') msg = '快支 Ω ≈ I₃ω₃/(I₁cosθ₀)：惯量主导的高速进动支，对扰动极为敏感。';
+      else msg = '由静止释放（φ̇₀ = 0）：轴尖滑落后形成经典摆线章动；拖动画布旋转视角，双击复位。';
+    }
+    box.textContent = msg; box.className = 'notice' + (bad ? ' bad' : '');
+    box.style.display = msg ? 'block' : 'none';
+  }
+
+  /* ── 真实 3D 实体重陀螺网格生成器（车削精密黄铜飞轮 + 淬火钢尖 + 蓝宝石漆面自转扇区） ── */
+  var topMeshCache = { key: null, mesh: null };
+  var pedMeshCache = null;
+
+  function buildLatheMesh(profile, segs, matFn) {
+    // profile: [{s, r, sharp?}], s along +e3 axis, r >= 0 radial distance
+    var verts = [], quads = [], rings = [];
+    var i, j, k;
+    for (i = 0; i < profile.length; i++) {
+      var p = profile[i];
+      if (p.r < 1e-6) {
+        var idxPole = verts.length;
+        verts.push([0, 0, p.s]);
+        rings.push({ pole: true, idx: idxPole, s: p.s, r: 0 });
+      } else {
+        var ringIdx = [];
+        for (j = 0; j < segs; j++) {
+          var a = j * TAU / segs;
+          ringIdx.push(verts.length);
+          verts.push([p.r * Math.cos(a), p.r * Math.sin(a), p.s]);
+        }
+        rings.push({ pole: false, idx: ringIdx, s: p.s, r: p.r });
+      }
+    }
+    function addQuad(a, b, c, d, mat, refPt) {
+      // Ensure outward winding relative to body axis / reference point
+      var va = verts[a], vb = verts[b], vc = verts[c], vd = verts[d];
+      var e1x = vb[0] - va[0], e1y = vb[1] - va[1], e1z = vb[2] - va[2];
+      var e2x = vc[0] - va[0], e2y = vc[1] - va[1], e2z = vc[2] - va[2];
+      var nx = e1y * e2z - e1z * e2y;
+      var ny = e1z * e2x - e1x * e2z;
+      var nz = e1x * e2y - e1y * e2x;
+      var nl = Math.hypot(nx, ny, nz);
+      if (nl < 1e-9) return;
+      var mx = (va[0] + vb[0] + vc[0] + vd[0]) * 0.25 - refPt[0];
+      var my = (va[1] + vb[1] + vc[1] + vd[1]) * 0.25 - refPt[1];
+      var mz = (va[2] + vb[2] + vc[2] + vd[2]) * 0.25 - refPt[2];
+      if (nx * mx + ny * my + nz * mz < 0) {
+        // Flip winding safely for both regular and degenerate (c===d) quads
+        var t1 = a; a = b; b = t1;
+        var t2 = c; c = d; d = t2;
+      }
+      quads.push({ i0: a, i1: b, i2: c, i3: d, m: mat });
+    }
+    for (i = 0; i < rings.length - 1; i++) {
+      var r0 = rings[i], r1 = rings[i + 1];
+      if (r0.pole && r1.pole) continue;
+      var sMid = (r0.s + r1.s) * 0.5;
+      var refS = (r1.s === r0.s) ? (r0.s + (r1.r > r0.r ? 0.08 : -0.08)) : sMid;
+      // For horizontal flats (same s), point normal along +/- s correctly
+      var refPt = [0, 0, refS];
+      if (r0.pole) {
+        // Fan from bottom/top pole r0 to ring r1
+        refPt = [0, 0, r1.s + (r1.s > r0.s ? 0.06 : -0.06)];
+        for (j = 0; j < segs; j++) {
+          k = (j + 1) % segs;
+          addQuad(r1.idx[j], r1.idx[k], r0.idx, r0.idx, matFn(i, j, segs), refPt);
+        }
+      } else if (r1.pole) {
+        refPt = [0, 0, r0.s + (r0.s > r1.s ? 0.06 : -0.06)];
+        for (j = 0; j < segs; j++) {
+          k = (j + 1) % segs;
+          addQuad(r0.idx[j], r0.idx[k], r1.idx, r1.idx, matFn(i, j, segs), refPt);
+        }
+      } else {
+        // Regular quad strip
+        var ds = r1.s - r0.s, dr = r1.r - r0.r;
+        // Outward normal for lathe profile moving increasing s is (dr_perp) = (+ds radially, -dr axially)
+        // Wait: if s increases bottom->top, moving outward radially (dr>0, ds=0) faces -s (downward)!
+        // Moving inward radially (dr<0, ds=0) faces +s (upward)!
+        // We compute explicit outward reference point along (-ds radially? no, +ds radially & -dr axially)!
+        for (j = 0; j < segs; j++) {
+          k = (j + 1) % segs;
+          var a0 = r0.idx[j], a1 = r0.idx[k], b1 = r1.idx[k], b0 = r1.idx[j];
+          var ang = (j + 0.5) * TAU / segs;
+          var ca = Math.cos(ang), sa = Math.sin(ang);
+          var rm = (r0.r + r1.r) * 0.5;
+          // Expected outward normal direction in (r, s): (ds, -dr)
+          var nr = ds, ns = -dr;
+          var nl = Math.hypot(nr, ns) || 1;
+          nr /= nl; ns /= nl;
+          var ref = [(rm - nr * 0.25) * ca, (rm - nr * 0.25) * sa, sMid - ns * 0.25];
+          addQuad(a0, a1, b1, b0, matFn(i, j, segs), ref);
+        }
+      }
+    }
+    return { verts: verts, quads: quads };
+  }
+
+  function getTopMesh(rRatio) {
+    var key = Math.round(rRatio * 50);
+    if (topMeshCache.key === key && topMeshCache.mesh) return topMeshCache.mesh;
+    // Adapt flywheel radius & thickness smoothly to I3/I1 in [0.2, 2.0]
+    var t = cl((rRatio - 0.2) / 1.8, 0, 1);
+    var R = 0.23 + 0.16 * t;        // outer rim radius: 0.23 (slender) -> 0.39 (wide disc)
+    var H = 0.088 - 0.032 * t;      // half-thickness of rim
+    var sc = 0.54;                  // flywheel center height along symmetry axis
+    var sBot = sc - H, sTop = sc + H;
+    var rDish = R * 0.72, rHub = 0.085;
+    var segs = 32;
+
+    var profile = [
+      { s: 0.000, r: 0.000 },       // 0: hardened steel pivot tip
+      { s: 0.055, r: 0.017 },       // 1: sharp cone tip
+      { s: 0.135, r: 0.032 },       // 2: needle shoulder
+      { s: 0.160, r: 0.048 },       // 3: lower steel collar flare
+      { s: 0.205, r: 0.048 },       // 4: collar top
+      { s: 0.220, r: 0.028 },       // 5: lower spindle waist
+      { s: sBot - 0.055, r: 0.034 },// 6: lower spindle neck
+      { s: sBot - 0.018, r: rHub }, // 7: lower hub bevel
+      { s: sBot + 0.014, r: rHub }, // 8: lower dish inner
+      { s: sBot + 0.022, r: rDish },// 9: lower dish outer
+      { s: sBot,         r: R * 0.90 }, // 10: bottom rim lip
+      { s: sBot + 0.016, r: R },        // 11: bottom rim chamfer
+      { s: sc - H * 0.22, r: R },       // 12: mid-rim groove lower
+      { s: sc + H * 0.22, r: R },       // 13: mid-rim groove upper
+      { s: sTop - 0.016, r: R },        // 14: top rim chamfer
+      { s: sTop,         r: R * 0.90 }, // 15: top rim lip
+      { s: sTop - 0.022, r: rDish },    // 16: top dish outer (recessed!)
+      { s: sTop - 0.014, r: rHub },     // 17: top dish inner
+      { s: sTop + 0.022, r: rHub * 0.95 }, // 18: upper hub crown
+      { s: sTop + 0.052, r: 0.034 },    // 19: upper spindle neck
+      { s: 0.915, r: 0.022 },           // 20: slender upper shaft
+      { s: 0.945, r: 0.046 },           // 21: finial neck flare
+      { s: 0.985, r: 0.052 },           // 22: finial knob equator
+      { s: 1.018, r: 0.034 },           // 23: finial cap bevel
+      { s: 1.032, r: 0.000 }            // 24: finial apex
+    ];
+
+    // Material codes:
+    // 'steel': brushed cool steel
+    // 'steelDark': dark gunmetal collar
+    // 'brass': warm satin brass
+    // 'brassBright': polished champagne gold chamfer
+    // 'brassKnurl': darker bronze flute on rim (shows rapid spin!)
+    // 'enamelBlue': deep observatory navy inlay sector (high contrast spin marker!)
+    // 'enamelRed': crimson-copper 0/180 deg index wedge (unmistakable spin & nutation phase!)
+    // 'finial': glowing amber-gold finial tip
+    function matFn(band, j, N) {
+      if (band <= 1) return 'steel';
+      if (band <= 4) return (band === 3) ? 'steelDark' : 'steel';
+      if (band <= 6) return 'steel';
+      if (band === 7 || band === 8) return 'brass';
+      if (band === 9) return (j % 4 < 2) ? 'enamelBlue' : 'brass';
+      if (band === 10 || band === 14) return 'brassBright';
+      if (band === 11 || band === 13) return (j % 2 === 0) ? 'brass' : 'brassKnurl';
+      if (band === 12) {
+        // Center rim band with clear crimson index marks + alternating flutes
+        if (j === 0 || j === 1 || j === N / 2 || j === N / 2 + 1) return 'enamelRed';
+        return (j % 4 < 2) ? 'brassBright' : 'brassKnurl';
+      }
+      if (band === 15) return 'brassBright';
+      if (band === 16) {
+        // Top dish face: bold 8-sector clockwork enamel pattern so spin ψ is razor-clear!
+        if (j === 0 || j === 1) return 'enamelRed';
+        if (j === N / 2 || j === N / 2 + 1) return 'enamelRed';
+        return (Math.floor(j / 4) % 2 === 0) ? 'brassBright' : 'enamelBlue';
+      }
+      if (band === 17 || band === 18) return 'brass';
+      if (band <= 20) return 'steel';
+      return 'finial';
+    }
+
+    var mesh = buildLatheMesh(profile, segs, matFn);
+    topMeshCache = { key: key, mesh: mesh };
+    return mesh;
+  }
+
+  function getPedestalMesh() {
+    if (pedMeshCache) return pedMeshCache;
+    // Recessed laboratory obsidian & brass pedestal base sitting at s <= 0 (pivot at s=0)
+    var profile = [
+      { s: -0.115, r: 0.000 },
+      { s: -0.115, r: 0.440 },
+      { s: -0.092, r: 0.440 },
+      { s: -0.056, r: 0.395 },
+      { s: -0.028, r: 0.345 },
+      { s: -0.016, r: 0.140 },
+      { s: -0.004, r: 0.088 },
+      { s: -0.014, r: 0.048 },
+      { s: -0.004, r: 0.000 }
+    ];
+    pedMeshCache = buildLatheMesh(profile, 32, function (band, j) {
+      if (band === 1) return 'pedRim';
+      if (band === 2) return (j % 4 === 0) ? 'brassKnurl' : 'pedSlate';
+      if (band === 3 || band === 4) return 'pedSlate';
+      if (band === 5) return 'brassBright';
+      return 'pedCup';
+    });
+    return pedMeshCache;
+  }
+
+  var MATS = {
+    steel:       { base: [182, 198, 222], amb: 0.24, dif: 0.62, spc: 0.72, sh: 34, rim: [170, 210, 255] },
+    steelDark:   { base: [92,  106, 132], amb: 0.24, dif: 0.58, spc: 0.55, sh: 26, rim: [140, 180, 230] },
+    brass:       { base: [216, 174, 108], amb: 0.24, dif: 0.66, spc: 0.78, sh: 30, rim: [255, 228, 172] },
+    brassBright: { base: [244, 208, 146], amb: 0.26, dif: 0.68, spc: 0.92, sh: 42, rim: [255, 240, 196] },
+    brassKnurl:  { base: [154, 114, 62],  amb: 0.22, dif: 0.62, spc: 0.45, sh: 18, rim: [228, 186, 120] },
+    enamelBlue:  { base: [34,  66,  112], amb: 0.26, dif: 0.60, spc: 0.68, sh: 36, rim: [130, 195, 245] },
+    enamelRed:   { base: [214, 92,  76],  amb: 0.26, dif: 0.64, spc: 0.70, sh: 32, rim: [255, 168, 145] },
+    finial:      { base: [248, 214, 148], amb: 0.30, dif: 0.66, spc: 0.96, sh: 48, rim: [255, 245, 210] },
+    pedRim:      { base: [164, 132, 84],  amb: 0.22, dif: 0.58, spc: 0.55, sh: 24, rim: [224, 188, 132] },
+    pedSlate:    { base: [26,  34,  54],  amb: 0.26, dif: 0.56, spc: 0.40, sh: 22, rim: [110, 150, 210] },
+    pedCup:      { base: [56,  44,  28],  amb: 0.22, dif: 0.52, spc: 0.65, sh: 30, rim: [216, 180, 138] }
+  };
+
+  /* ── 视口、相机与交互 ── */
+  var dpr = 1, cvW = 0, cvH = 0;
+  var CAM_DEF = { yaw: 0.62, pitch: 0.34, zoom: 1.0 };
+  var cam = { yaw: CAM_DEF.yaw, pitch: CAM_DEF.pitch, zoom: CAM_DEF.zoom };
+  var CAM_D = 5.6;
+
+  function resize() {
+    var r = cv.getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.max(60, Math.round(r.width * dpr));
+    cv.height = Math.max(60, Math.round(r.height * dpr));
+    cvW = cv.width; cvH = cv.height;
+  }
+  window.addEventListener('resize', resize);
+
+  (function () {
+    var down = false, px = 0, py = 0;
+    cv.addEventListener('pointerdown', function (e) {
+      if (P.scene === 'pot') return;
+      down = true; px = e.clientX; py = e.clientY; cv.classList.add('grabbing');
+    });
+    window.addEventListener('pointerup', function () { down = false; cv.classList.remove('grabbing'); });
+    cv.addEventListener('pointermove', function (e) {
+      if (!down) return;
+      cam.yaw += (e.clientX - px) * 0.008;
+      cam.pitch = cl(cam.pitch + (e.clientY - py) * 0.006, -1.15, 1.45);
+      px = e.clientX; py = e.clientY;
+    });
+    cv.addEventListener('wheel', function (e) {
+      if (P.scene === 'pot') return;
+      e.preventDefault();
+      cam.zoom = cl(cam.zoom * (e.deltaY < 0 ? 1.08 : 0.92), 0.55, 2.2);
+    }, { passive: false });
+    cv.addEventListener('dblclick', function () {
+      if (P.scene === 'pot') return;
+      cam.yaw = CAM_DEF.yaw; cam.pitch = CAM_DEF.pitch; cam.zoom = CAM_DEF.zoom;
+    });
+  })();
+
+  function draw() {
+    ctx.clearRect(0, 0, cvW, cvH);
+    if (P.scene === 'pot') drawPot();
+    else drawTop3();
+    updHud();
+  }
+
+  /* ── 3D 场景渲染（实体重陀螺 + 精密底座 + 参考球面 + 物理矢量 + 睡眠偏离极坐标仪） ── */
+  function drawTop3() {
+    var W = cvW, H = cvH;
+    var sc = Math.min(W, H) * 0.37 * cam.zoom;
+    // Shift slightly downward to comfortably clear .brand title & intro
+    var cx = W * 0.50, cy = H * 0.58;
+    var i, an, la, q;
+
+    // Perspective projection centered at pivot = world (0, 0, 0)
+    function projCam(p) {
+      var v = ART.project(p[0], p[1], p[2], cam.yaw, cam.pitch);
+      var k = CAM_D / Math.max(0.8, CAM_D - v.z);
+      return [cx + v.x * sc * k, cy - v.y * sc * k, v.z, k, v.x, v.y];
+    }
+    function ln(a, b, col, wd) {
+      ctx.strokeStyle = col; ctx.lineWidth = wd * dpr;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+    function drawArrow3(p0, p1, col, wd, label) {
+      var a = projCam(p0), b = projCam(p1);
+      var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+      if (L < 3 * dpr) return;
+      var ux = dx / L, uy = dy / L;
+      var head = Math.min(11 * dpr, L * 0.36);
+      ctx.strokeStyle = col; ctx.lineWidth = wd * dpr; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0] - ux * head * 0.7, b[1] - uy * head * 0.7); ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(b[0], b[1]);
+      ctx.lineTo(b[0] - ux * head - uy * head * 0.44, b[1] - uy * head + ux * head * 0.44);
+      ctx.lineTo(b[0] - ux * head + uy * head * 0.44, b[1] - uy * head - ux * head * 0.44);
+      ctx.closePath(); ctx.fill();
+      if (label) {
+        ctx.fillStyle = col;
+        ctx.font = '600 ' + (12 * dpr) + 'px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText(label, b[0] + ux * 6 * dpr - 4 * dpr, b[1] + uy * 6 * dpr + 4 * dpr);
+      }
+    }
+
+    // 1. Subtle laboratory calibration grid on floor plane y = -0.115 (under pedestal)
+    var fy = -0.115;
+    for (i = -3; i <= 3; i++) {
+      var g = i * 0.35;
+      ln(projCam([g, fy, -1.05]), projCam([g, fy, 1.05]), 'rgba(216,180,138,.055)', 1);
+      ln(projCam([-1.05, fy, g]), projCam([1.05, fy, g]), 'rgba(216,180,138,.055)', 1);
+    }
+
+    // 2. Back-hemisphere reference sphere lines (when enabled)
+    var pr = projCam([0, 0, 0]);
+    if (VIEW.sphere) {
+      // Soft atmospheric sphere glow
+      var sg = ctx.createRadialGradient(pr[0] - sc * 0.25, pr[1] - sc * 0.28, sc * 0.08, pr[0], pr[1], sc * 1.02);
+      sg.addColorStop(0, 'rgba(143,208,232,.045)');
+      sg.addColorStop(0.72, 'rgba(216,180,138,.015)');
+      sg.addColorStop(1, 'rgba(143,208,232,.07)');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(pr[0], pr[1], sc * 1.01, 0, TAU); ctx.fill();
+
+      // Silhouette rim
+      ctx.strokeStyle = 'rgba(216,180,138,.20)'; ctx.lineWidth = 1.15 * dpr;
+      ctx.beginPath(); ctx.arc(pr[0], pr[1], sc * 1.01, 0, TAU); ctx.stroke();
+
+      // Parallels (latitude rings)
+      for (la = -60; la <= 60; la += 30) {
+        ctx.strokeStyle = la === 0 ? 'rgba(216,180,138,.16)' : 'rgba(143,208,232,.085)';
+        ctx.lineWidth = (la === 0 ? 1.1 : 0.9) * dpr;
+        ctx.beginPath();
+        var yy = Math.sin(la * RAD), rr = Math.cos(la * RAD);
+        for (an = 0; an <= 360; an += 10) {
+          q = projCam([rr * Math.cos(an * RAD), yy, rr * Math.sin(an * RAD)]);
+          if (an === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+        }
+        ctx.stroke();
+      }
+      // Meridians
+      for (an = 0; an < 180; an += 45) {
+        ctx.strokeStyle = 'rgba(143,208,232,.075)'; ctx.lineWidth = 0.9 * dpr; ctx.beginPath();
+        for (la = -84; la <= 84; la += 6) {
+          var yy2 = Math.sin(la * RAD), rr2 = Math.cos(la * RAD);
+          q = projCam([rr2 * Math.cos(an * RAD), yy2, rr2 * Math.sin(an * RAD)]);
+          if (la === -84) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+        }
+        ctx.stroke();
+      }
+    }
+
+    // 3. Dashed vertical lab z-axis (y in world coords)
+    ctx.save();
+    ctx.setLineDash([4 * dpr, 4 * dpr]);
+    ln(projCam([0, -0.12, 0]), projCam([0, 1.24, 0]), 'rgba(143,208,232,.36)', 1.15);
+    ctx.restore();
+    var zTop = projCam([0, 1.28, 0]);
+    ctx.fillStyle = 'rgba(143,208,232,.78)';
+    ctx.font = '600 ' + (11.5 * dpr) + 'px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText('z', zTop[0] - 3 * dpr, zTop[1]);
+
+    // 4. Body-frame orthonormal triad (e1, e2, e3) from exact Euler angles (φ, θ, ψ)
+    var st = Math.sin(S.th), ct = Math.cos(S.th);
+    var sp = Math.sin(S.ph), cp = Math.cos(S.ph);
+    var e3 = [st * sp, ct, -st * cp];
+    var nn = [cp, 0, sp];                           // nodal line
+    var mm = [ct * sp, -st, -ct * cp];              // meridian perpendicular (n × m = e3)
+    var cps = Math.cos(S.ps), sps = Math.sin(S.ps);
+    var e1 = [cps * nn[0] - sps * mm[0], cps * nn[1] - sps * mm[1], cps * nn[2] - sps * mm[2]];
+    var e2 = [sps * nn[0] + cps * mm[0], sps * nn[1] + cps * mm[1], sps * nn[2] + cps * mm[2]];
+
+    // Floor shadow drop-trace if top dips below equator
+    if (TR.floor.length > 1) {
+      ctx.lineWidth = 1.5 * dpr; ctx.strokeStyle = 'rgba(143,208,232,.48)'; ctx.beginPath();
+      for (i = 1; i < TR.floor.length; i++) {
+        q = projCam([TR.floor[i][0], fy, TR.floor[i][2]]);
+        if (i === 1) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+      }
+      ctx.stroke();
+    }
+
+    // 5. Render shaded 3D meshes (Pedestal + Realistic Lathe Heavy Top) OR Schematic mode
+    // Light directions in camera space (warm key upper-left-front + cool fill right-back)
+    var L1 = [-0.46, 0.72, 0.52], l1n = Math.hypot(L1[0], L1[1], L1[2]);
+    L1[0] /= l1n; L1[1] /= l1n; L1[2] /= l1n;
+    var L2 = [0.64, 0.25, -0.72], l2n = Math.hypot(L2[0], L2[1], L2[2]);
+    L2[0] /= l2n; L2[1] /= l2n; L2[2] /= l2n;
+    var H1 = [L1[0], L1[1], L1[2] + 1], h1n = Math.hypot(H1[0], H1[1], H1[2]);
+    H1[0] /= h1n; H1[1] /= h1n; H1[2] /= h1n;
+
+    function shadeFace(mat, nx, ny, nz) {
+      var m = MATS[mat] || MATS.brass;
+      var ndl1 = Math.max(0, nx * L1[0] + ny * L1[1] + nz * L1[2]);
+      var ndl2 = Math.max(0, nx * L2[0] + ny * L2[1] + nz * L2[2]);
+      var ndh = Math.max(0, nx * H1[0] + ny * H1[1] + nz * H1[2]);
+      var spec = Math.pow(ndh, m.sh) * m.spc;
+      var fres = Math.pow(1 - cl(nz, 0, 1), 2.8) * 0.28;
+      var lit = m.amb + m.dif * (ndl1 * 0.88 + ndl2 * 0.28);
+      var r = cl(Math.round(m.base[0] * lit + 255 * spec + m.rim[0] * fres), 0, 255);
+      var g = cl(Math.round(m.base[1] * lit + 244 * spec + m.rim[1] * fres), 0, 255);
+      var b = cl(Math.round(m.base[2] * lit + 220 * spec + m.rim[2] * fres), 0, 255);
+      return 'rgb(' + r + ',' + g + ',' + b + ')';
+    }
+
+    function collectMeshQuads(mesh, xform, out) {
+      var vs = mesh.verts, qs = mesh.quads, tv = new Array(vs.length);
+      var vi, qi;
+      for (vi = 0; vi < vs.length; vi++) {
+        var wp = xform(vs[vi]);
+        tv[vi] = projCam(wp);
+      }
+      for (qi = 0; qi < qs.length; qi++) {
+        var f = qs[qi];
+        var p0 = tv[f.i0], p1 = tv[f.i1], p2 = tv[f.i2], p3 = tv[f.i3];
+        // Compute camera-space normal using camera coords (p[4], p[5], p[2])
+        var ax = p1[4] - p0[4], ay = p1[5] - p0[5], az = p1[2] - p0[2];
+        var bx = p2[4] - p0[4], by = p2[5] - p0[5], bz = p2[2] - p0[2];
+        var nx = ay * bz - az * by;
+        var ny = az * bx - ax * bz;
+        var nz = ax * by - ay * bx;
+        var nl = Math.hypot(nx, ny, nz);
+        if (nl < 1e-9) continue;
+        nx /= nl; ny /= nl; nz /= nl;
+        // Perspective-aware backface check: view vector from face center to camera (0, 0, CAM_D)
+        var fx = (p0[4] + p1[4] + p2[4] + p3[4]) * 0.25;
+        var fy2 = (p0[5] + p1[5] + p2[5] + p3[5]) * 0.25;
+        var fz = (p0[2] + p1[2] + p2[2] + p3[2]) * 0.25;
+        var vd = nx * (-fx) + ny * (-fy2) + nz * (CAM_D - fz);
+        if (vd <= 0) continue;
+        out.push({
+          z: fz,
+          p0: p0, p1: p1, p2: p2, p3: p3,
+          deg: f.i2 === f.i3,
+          col: shadeFace(f.m, nx, ny, nz)
+        });
+      }
+    }
+
+    // Back portion of nutation rosette trail (behind the top: z < 0)
+    var rose = TR.rose;
+    function drawRosetteLayer(frontHalf) {
+      if (rose.length < 2) return;
+      var total = rose.length;
+      ctx.lineCap = 'round';
+      for (i = 1; i < total; i++) {
+        var u0 = rose[i - 1], u1 = rose[i];
+        var a = projCam([u0[0] * 1.01, u0[1] * 1.01, u0[2] * 1.01]);
+        var b = projCam([u1[0] * 1.01, u1[1] * 1.01, u1[2] * 1.01]);
+        var zm = (a[2] + b[2]) * 0.5;
+        if (frontHalf ? (zm < 0) : (zm >= 0)) continue;
+        var age = i / total; // 0 = oldest, 1 = newest
+        var recent = Math.max(0, (i - (total - 320)) / 320);
+        var depthFade = frontHalf ? 1.0 : 0.42;
+        var alpha = (0.10 + 0.22 * age + 0.58 * recent * recent) * depthFade;
+        ctx.strokeStyle = recent > 0.25
+          ? 'rgba(248,220,168,' + alpha.toFixed(3) + ')'
+          : 'rgba(216,180,138,' + alpha.toFixed(3) + ')';
+        ctx.lineWidth = (1.1 + 1.45 * recent) * dpr;
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      }
+    }
+
+    drawRosetteLayer(false);
+
+    var tipWorld = [e3[0] * 1.01, e3[1] * 1.01, e3[2] * 1.01];
+    var comWorld = [e3[0] * 0.54, e3[1] * 0.54, e3[2] * 0.54];
+
+    if (VIEW.realistic) {
+      var drawList = [];
+      // Pedestal (fixed in world frame: right-handed det=+1 rotation mapping local +s -> world +y)
+      collectMeshQuads(getPedestalMesh(), function (v) { return [v[0], v[2], -v[1]]; }, drawList);
+      // Spinning heavy top (oriented by e1, e2, e3)
+      collectMeshQuads(getTopMesh(P.r), function (v) {
+        return [
+          v[0] * e1[0] + v[1] * e2[0] + v[2] * e3[0],
+          v[0] * e1[1] + v[1] * e2[1] + v[2] * e3[1],
+          v[0] * e1[2] + v[1] * e2[2] + v[2] * e3[2]
+        ];
+      }, drawList);
+
+      drawList.sort(function (a, b) { return a.z - b.z; });
+      for (i = 0; i < drawList.length; i++) {
+        var d = drawList[i];
+        ctx.fillStyle = d.col;
+        ctx.strokeStyle = d.col;
+        ctx.lineWidth = 0.65 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(d.p0[0], d.p0[1]);
+        ctx.lineTo(d.p1[0], d.p1[1]);
+        ctx.lineTo(d.p2[0], d.p2[1]);
+        if (!d.deg) ctx.lineTo(d.p3[0], d.p3[1]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Subtle engraved brass compass ring on top of pedestal
+      ctx.strokeStyle = 'rgba(240,211,166,.32)'; ctx.lineWidth = 1.0 * dpr;
+      ctx.beginPath();
+      for (an = 0; an <= 360; an += 10) {
+        q = projCam([0.31 * Math.cos(an * RAD), -0.025, 0.31 * Math.sin(an * RAD)]);
+        if (an === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+      }
+      ctx.stroke();
+
+      // Subtle finial tip glow marking exact touchpoint on unit sphere
+      var tipScr = projCam(tipWorld);
+      ART.sphere(ctx, tipScr[0], tipScr[1], 4.6 * dpr, '#f8dfa8', { glow: true, glowR: 3.4, glowAlpha: 0.58 });
+    } else {
+      // Classic clean physics schematic mode
+      var tipScr2 = projCam(tipWorld), comScr2 = projCam(comWorld);
+      ln(pr, tipScr2, 'rgba(240,211,166,.92)', 2.4);
+      var dr = 0.28 + 0.08 * cl((P.r - 0.2) / 1.8, 0, 1);
+      ctx.strokeStyle = 'rgba(216,180,138,.86)'; ctx.lineWidth = 1.8 * dpr; ctx.beginPath();
+      for (an = 0; an <= 360; an += 10) {
+        var ca = an * RAD;
+        q = projCam([
+          comWorld[0] + dr * (Math.cos(ca) * e1[0] + Math.sin(ca) * e2[0]),
+          comWorld[1] + dr * (Math.cos(ca) * e1[1] + Math.sin(ca) * e2[1]),
+          comWorld[2] + dr * (Math.cos(ca) * e1[2] + Math.sin(ca) * e2[2])
+        ]);
+        if (an === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+      }
+      ctx.stroke();
+      for (i = 0; i < 6; i++) {
+        var sa = i * TAU / 6;
+        q = projCam([
+          comWorld[0] + dr * (Math.cos(sa) * e1[0] + Math.sin(sa) * e2[0]),
+          comWorld[1] + dr * (Math.cos(sa) * e1[1] + Math.sin(sa) * e2[1]),
+          comWorld[2] + dr * (Math.cos(sa) * e1[2] + Math.sin(sa) * e2[2])
+        ]);
+        ln(comScr2, q, i === 0 ? 'rgba(214,92,76,.88)' : 'rgba(216,180,138,.45)', i === 0 ? 1.8 : 1.2);
+      }
+      ART.sphere(ctx, comScr2[0], comScr2[1], 8.5 * dpr, '#8a6a3f', {});
+      ART.sphere(ctx, tipScr2[0], tipScr2[1], 6.5 * dpr, '#f0d3a6', { glow: true, glowAlpha: 0.52 });
+      ART.sphere(ctx, pr[0], pr[1], 5 * dpr, '#d8b48a', {});
+    }
+
+    // Front portion of nutation rosette trail (in front of the top)
+    drawRosetteLayer(true);
+
+    // 6. Real 3D Physics Vectors (Angular Momentum L, Vertical L_z, Gravity Mg)
+    if (VIEW.vectors) {
+      var pdNow = pD(K.I1, K.pp, K.hh, S.th);
+      var Ln = -K.I1 * S.w;
+      var Lm = -K.I1 * pdNow * st;
+      var L3 = K.hh;
+      var Lvec = [
+        Ln * nn[0] + Lm * mm[0] + L3 * e3[0],
+        Ln * nn[1] + Lm * mm[1] + L3 * e3[1],
+        Ln * nn[2] + Lm * mm[2] + L3 * e3[2]
+      ];
+      var Lmag = Math.hypot(Lvec[0], Lvec[1], Lvec[2]);
+      if (Lmag > 1e-4) {
+        // Normalize L smoothly to readable length ~0.88..1.18
+        var Lscale = cl(0.62 + 0.10 * Math.log(1 + Lmag), 0.65, 1.16) / Lmag;
+        var Ltip = [Lvec[0] * Lscale, Lvec[1] * Lscale, Lvec[2] * Lscale];
+        drawArrow3([0, 0, 0], Ltip, '#7ee3a0', 2.2, 'L');
+        // Dashed projection from L tip onto vertical z-axis showing conserved L_z = p_φ
+        var LzPt = [0, Ltip[1], 0];
+        ctx.save();
+        ctx.setLineDash([3 * dpr, 3 * dpr]);
+        ln(projCam(Ltip), projCam(LzPt), 'rgba(126,227,160,.42)', 1.1);
+        ctx.restore();
+      }
+      // Gravity vector Mg at center of mass
+      var gLen = 0.24 + 0.14 * cl(P.mgl / 2, 0, 1);
+      drawArrow3(comWorld, [comWorld[0], comWorld[1] - gLen, comWorld[2]], 'rgba(255,152,130,.85)', 1.8, 'Mg');
+    }
+
+    // 7. Sleeping-top Magnified Polar Deviation Scope (upper-right inset)
+    if (P.scene === 'sleep') {
+      drawSleepInset(W, H);
+    }
+
+    // Subtle bottom-right interaction caption (above notice / clear of HUD)
+    ctx.fillStyle = 'rgba(166,182,216,.72)';
+    ctx.font = (11.5 * dpr) + 'px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+    var cap = P.scene === 'sleep'
+      ? '睡眠陀螺 3D + 右上极坐标放大镜（有界进动 vs 失稳发散）'
+      : '玫瑰线：进动 φ + 章动 θ 合成（轴尖在单位球面 · 拖拽旋转 / 滚轮缩放 / 双击复位）';
+    ctx.fillText(cap, 24 * dpr, H - 64 * dpr);
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.lineTo(x + w - r, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r);
+    c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r);
+    c.quadraticCurveTo(x, y, x + r, y);
+    c.closePath();
+  }
+
+  function drawSleepInset(W, H) {
+    var boxR = Math.min(92 * dpr, Math.min(W, H) * 0.16);
+    if (boxR < 42 * dpr) return;
+    var pad = 20 * dpr;
+    var panelW = boxR * 2 + 28 * dpr;
+    var panelH = boxR * 2 + 64 * dpr;
+    var x0 = W - panelW - pad;
+    var y0 = pad;
+    var cx = x0 + panelW * 0.5;
+    var cy = y0 + 28 * dpr + boxR;
+
+    // Glass card backdrop
+    ctx.save();
+    ctx.fillStyle = 'rgba(7,11,24,.78)';
+    ctx.strokeStyle = 'rgba(143,208,232,.30)';
+    ctx.lineWidth = 1.1 * dpr;
+    roundRect(ctx, x0, y0, panelW, panelH, 12 * dpr);
+    ctx.fill(); ctx.stroke();
+
+    // Header
+    ctx.fillStyle = '#dce7ff';
+    ctx.font = '600 ' + (11 * dpr) + 'px "Plus Jakarta Sans", ui-sans-serif, system-ui, "Noto Sans CJK SC", sans-serif';
+    ctx.fillText('极轴偏移俯视 (u, v)', x0 + 12 * dpr, y0 + 18 * dpr);
+
+    // Adaptive angular range: 15 deg when sleeping tightly, expands cleanly when unstable
+    var maxDeg = Math.max(15, Math.min(90, Math.ceil((M.mx / RAD) / 10) * 10 + 5));
+    var maxSin = Math.sin(maxDeg * RAD);
+    ctx.fillStyle = '#8fd0e8';
+    ctx.font = (10 * dpr) + 'px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('量程 ' + maxDeg + '°', x0 + panelW - 12 * dpr, y0 + 18 * dpr);
+    ctx.textAlign = 'left';
+
+    // Concentric degree circles + crosshair
+    var rings = maxDeg <= 20 ? [5, 10, 15] : (maxDeg <= 45 ? [10, 20, 30, 40] : [20, 40, 60, 80]);
+    for (var ri = 0; ri < rings.length; ri++) {
+      if (rings[ri] > maxDeg) continue;
+      var rr = boxR * Math.sin(rings[ri] * RAD) / maxSin;
+      ctx.strokeStyle = 'rgba(143,208,232,.14)';
+      ctx.lineWidth = 1 * dpr;
+      ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.stroke();
+      ctx.fillStyle = 'rgba(143,208,232,.48)';
+      ctx.font = (9 * dpr) + 'px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(rings[ri] + '°', cx + rr - 14 * dpr, cy - 3 * dpr);
+    }
+    ctx.strokeStyle = 'rgba(216,180,138,.16)';
+    ctx.beginPath();
+    ctx.moveTo(cx - boxR, cy); ctx.lineTo(cx + boxR, cy);
+    ctx.moveTo(cx, cy - boxR); ctx.lineTo(cx, cy + boxR);
+    ctx.stroke();
+
+    // Clip spiral inside circle
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, boxR, 0, TAU); ctx.clip();
+    var sp = TR.spiral;
+    if (sp.length > 1) {
+      for (var i = 1; i < sp.length; i++) {
+        var a0 = sp[i - 1], a1 = sp[i];
+        var age = i / sp.length;
+        ctx.strokeStyle = 'rgba(143,208,232,' + (0.14 + 0.78 * age * age).toFixed(3) + ')';
+        ctx.lineWidth = (1.0 + 1.0 * age) * dpr;
+        ctx.beginPath();
+        ctx.moveTo(cx + (a0[0] / maxSin) * boxR, cy + (a0[2] / maxSin) * boxR);
+        ctx.lineTo(cx + (a1[0] / maxSin) * boxR, cy + (a1[2] / maxSin) * boxR);
+        ctx.stroke();
+      }
+      var last = sp[sp.length - 1];
+      ART.sphere(ctx, cx + (last[0] / maxSin) * boxR, cy + (last[2] / maxSin) * boxR, 4 * dpr, '#f0d3a6', { glow: true, glowAlpha: 0.6 });
+    }
+    ctx.restore();
+
+    // Stability gauge bar at bottom of inset (ω₃ / ω₃c vs threshold 1.0)
+    var w3c = Math.sqrt(4 * K.I1 * K.mgl) / K.I3;
+    var ratio = P.w3 / w3c;
+    var barX = x0 + 12 * dpr, barY = y0 + panelH - 18 * dpr, barW = panelW - 24 * dpr, barH = 6 * dpr;
+    ctx.fillStyle = 'rgba(255,255,255,.08)';
+    roundRect(ctx, barX, barY, barW, barH, 3 * dpr); ctx.fill();
+    var fillFrac = cl(ratio / 2.0, 0, 1);
+    ctx.fillStyle = ratio >= 1 ? '#7ee3a0' : '#ff8a8a';
+    roundRect(ctx, barX, barY, barW * fillFrac, barH, 3 * dpr); ctx.fill();
+    // Threshold tick at ratio = 1.0 (50% of bar)
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5 * dpr;
+    ctx.beginPath(); ctx.moveTo(barX + barW * 0.5, barY - 3 * dpr); ctx.lineTo(barX + barW * 0.5, barY + barH + 3 * dpr); ctx.stroke();
+
+    ctx.fillStyle = ratio >= 1 ? '#7ee3a0' : '#ff8a8a';
+    ctx.font = '600 ' + (10 * dpr) + 'px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText('ω₃/ω₃c = ' + ratio.toFixed(2) + (ratio >= 1 ? ' 稳定' : ' 失稳'), barX, barY - 5 * dpr);
+    ctx.restore();
+  }
+
+  /* ── 有效势曲线视图（智能势阱聚焦缩放 + 清晰坐标刻度 + 动能柱 + 零重叠布局） ── */
+  function drawPot() {
+    var W = cvW, H = cvH;
+    var brandEl = document.querySelector('.brand');
+    var brandH = brandEl ? brandEl.getBoundingClientRect().height : 96;
+    var topPad = Math.max(134 * dpr, (brandH + 42) * dpr);
+    var botPad = Math.max(108 * dpr, H * 0.16);
+    var leftPad = 68 * dpr, rightPad = 34 * dpr;
+    var plotW = Math.max(120 * dpr, W - leftPad - rightPad);
+    var plotH = Math.max(120 * dpr, H - topPad - botPad);
+
+    var lo = 2 * RAD, hi = 88 * RAD, N = 320, i, th;
+    var Ep = K.E - K.hh * K.hh / (2 * K.I3);
+    var vs = new Array(N + 1), mn = 1e18, mxFin = -1e18;
+    for (i = 0; i <= N; i++) {
+      th = lo + (hi - lo) * i / N;
+      var v = veff(K.I1, K.pp, K.hh, K.mgl, th);
+      vs[i] = v;
+      if (v < mn) mn = v;
+      if (i > 20 && i < N - 10 && v > mxFin) mxFin = v;
+    }
+
+    // Smart Y-axis scaling focused around the potential well (never squashed by θ→0 pole!)
+    var wellDepth = Math.max(0.18, Ep - mn);
+    var baseSpan = Math.max(wellDepth * 2.5, Math.abs(K.mgl) * 1.4, 0.8);
+    var ymin = Math.min(mn, Ep) - baseSpan * 0.22;
+    var ymax = Math.max(Ep + baseSpan * 0.78, mn + baseSpan * 1.35);
+    // If curve is gentle everywhere (e.g. pp≈hh), don't cut off modest maxima
+    if (mxFin < ymax * 1.35 && mxFin > ymax) ymax = mxFin * 1.08;
+
+    function X(t) { return leftPad + plotW * (t - lo) / (hi - lo); }
+    function Y(v) { return topPad + plotH * (1 - (v - ymin) / (ymax - ymin)); }
+
+    // Plot card frame
+    ctx.fillStyle = 'rgba(7,11,24,.52)';
+    ctx.strokeStyle = 'rgba(216,180,138,.20)';
+    ctx.lineWidth = 1.1 * dpr;
+    roundRect(ctx, leftPad, topPad, plotW, plotH, 10 * dpr);
+    ctx.fill(); ctx.stroke();
+
+    // Nice tick interval for Y axis
+    var rawStep = (ymax - ymin) / 6;
+    var pow10 = Math.pow(10, Math.floor(Math.log(rawStep) / Math.LN10));
+    var normS = rawStep / pow10;
+    var yStep = (normS < 1.5 ? 1 : (normS < 3.5 ? 2 : (normS < 7.5 ? 5 : 10))) * pow10;
+    var yStart = Math.ceil(ymin / yStep) * yStep;
+
+    ctx.font = (10.5 * dpr) + 'px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+    for (var gv = yStart; gv <= ymax + 1e-9; gv += yStep) {
+      var yy = Y(gv);
+      if (yy < topPad + 4 * dpr || yy > topPad + plotH - 4 * dpr) continue;
+      ctx.strokeStyle = Math.abs(gv) < 1e-9 ? 'rgba(216,180,138,.24)' : 'rgba(143,208,232,.09)';
+      ctx.lineWidth = 1 * dpr;
+      ctx.beginPath(); ctx.moveTo(leftPad, yy); ctx.lineTo(leftPad + plotW, yy); ctx.stroke();
+      ctx.fillStyle = 'rgba(159,178,220,.82)';
+      ctx.textAlign = 'right';
+      ctx.fillText(Math.abs(gv) < 1e-9 ? '0' : gv.toFixed(yStep < 1 ? 1 : 0), leftPad - 8 * dpr, yy + 3.5 * dpr);
+    }
+    ctx.textAlign = 'left';
+
+    // X-axis degree ticks & grid
+    for (var deg = 10; deg <= 80; deg += 10) {
+      var xx = X(deg * RAD);
+      ctx.strokeStyle = 'rgba(216,180,138,.10)'; ctx.lineWidth = 1 * dpr;
+      ctx.beginPath(); ctx.moveTo(xx, topPad); ctx.lineTo(xx, topPad + plotH); ctx.stroke();
+      ctx.fillStyle = 'rgba(159,178,220,.82)';
+      ctx.textAlign = 'center';
+      ctx.fillText(deg + '°', xx, topPad + plotH + 16 * dpr);
+    }
+    ctx.textAlign = 'left';
+
+    // Axis titles
+    ctx.fillStyle = 'rgba(240,211,166,.88)';
+    ctx.font = '600 ' + (11.5 * dpr) + 'px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText('V_eff(θ)', leftPad, topPad - 10 * dpr);
+    ctx.fillStyle = 'rgba(159,178,220,.85)';
+    ctx.textAlign = 'right';
+    ctx.fillText('倾角 θ (°)', leftPad + plotW, topPad + plotH + 34 * dpr);
+    ctx.textAlign = 'left';
+
+    // Clip interior curves strictly to plot box
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(leftPad + 1, topPad + 1, plotW - 2, plotH - 2);
+    ctx.clip();
+
+    // Shaded allowed region between V_eff(θ) and E′ where V_eff ≤ E′
+    var yEp = Y(Ep);
+    var gradAllow = ctx.createLinearGradient(0, yEp, 0, Y(mn));
+    gradAllow.addColorStop(0, 'rgba(143,208,232,.24)');
+    gradAllow.addColorStop(1, 'rgba(143,208,232,.04)');
+    ctx.fillStyle = gradAllow;
+    ctx.beginPath();
+    var inAllowed = false, startX = 0;
+    for (i = 0; i <= N; i++) {
+      var xi = X(lo + (hi - lo) * i / N);
+      var vi = vs[i];
+      if (vi <= Ep) {
+        if (!inAllowed) {
+          inAllowed = true;
+          startX = xi;
+          ctx.moveTo(xi, yEp);
+        }
+        ctx.lineTo(xi, Y(vi));
+      } else if (inAllowed) {
+        ctx.lineTo(xi, yEp);
+        ctx.closePath();
+        inAllowed = false;
+      }
+    }
+    if (inAllowed) {
+      ctx.lineTo(X(hi), yEp);
+      ctx.closePath();
+    }
+    ctx.fill();
+
+    // Effective potential curve V_eff(θ)
+    ctx.strokeStyle = '#f0d3a6'; ctx.lineWidth = 2.4 * dpr; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    var started = false;
+    for (i = 0; i <= N; i++) {
+      var xc = X(lo + (hi - lo) * i / N);
+      var yc = cl(Y(vs[i]), topPad - 40 * dpr, topPad + plotH + 40 * dpr);
+      if (!started) { ctx.moveTo(xc, yc); started = true; } else ctx.lineTo(xc, yc);
+    }
+    ctx.stroke();
+
+    // Energy line E′
+    ctx.setLineDash([7 * dpr, 5 * dpr]);
+    ctx.strokeStyle = '#8fd0e8'; ctx.lineWidth = 1.6 * dpr;
+    ctx.beginPath(); ctx.moveTo(leftPad, yEp); ctx.lineTo(leftPad + plotW, yEp); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Equilibrium minimum θ*
+    var t0 = thStar();
+    if (t0 !== null && t0 >= lo && t0 <= hi) {
+      var xStar = X(t0), yStar = Y(veff(K.I1, K.pp, K.hh, K.mgl, t0));
+      ctx.setLineDash([4 * dpr, 4 * dpr]);
+      ctx.strokeStyle = 'rgba(216,180,138,.55)'; ctx.lineWidth = 1.4 * dpr;
+      ctx.beginPath(); ctx.moveTo(xStar, topPad); ctx.lineTo(xStar, topPad + plotH); ctx.stroke();
+      ctx.setLineDash([]);
+      // Diamond marker at minimum
+      ctx.fillStyle = '#f0d3a6';
+      ctx.beginPath();
+      ctx.moveTo(xStar, yStar - 5.5 * dpr);
+      ctx.lineTo(xStar + 5.5 * dpr, yStar);
+      ctx.lineTo(xStar, yStar + 5.5 * dpr);
+      ctx.lineTo(xStar - 5.5 * dpr, yStar);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f0d3a6';
+      ctx.font = '600 ' + (11 * dpr) + 'px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+      var lblX = xStar + 8 * dpr;
+      if (lblX > leftPad + plotW - 140 * dpr) lblX = xStar - 132 * dpr;
+      ctx.fillText('θ* = ' + (t0 / RAD).toFixed(1) + '°（稳恒极小）', lblX, topPad + 18 * dpr);
+    }
+
+    // Turning points where V_eff(θ) = E′
+    var tpts = [], prev = vs[0] - Ep;
+    for (i = 1; i <= N; i++) {
+      var cur = vs[i] - Ep;
+      if ((prev < 0) !== (cur < 0)) {
+        var a = lo + (hi - lo) * (i - 1) / N, b = lo + (hi - lo) * i / N;
+        tpts.push(bisect(function (x) { return veff(K.I1, K.pp, K.hh, K.mgl, x) - Ep; }, a, b, 50));
+      }
+      prev = cur;
+    }
+    for (i = 0; i < tpts.length; i++) {
+      var tx = X(tpts[i]), ty = yEp;
+      ctx.fillStyle = '#07101f';
+      ctx.strokeStyle = '#7ee3a0'; ctx.lineWidth = 2.2 * dpr;
+      ctx.beginPath(); ctx.arc(tx, ty, 5 * dpr, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#7ee3a0';
+      ctx.font = '600 ' + (11 * dpr) + 'px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+      var tag = 'θ' + (i === 0 ? '₁' : '₂') + '=' + (tpts[i] / RAD).toFixed(1) + '°';
+      var offX = (i === 0 && tpts.length > 1) ? -58 * dpr : 8 * dpr;
+      ctx.fillText(tag, cl(tx + offX, leftPad + 6 * dpr, leftPad + plotW - 64 * dpr), ty - 10 * dpr);
+    }
+
+    // Live oscillating state bead + kinetic energy bar T_θ = E′ - V_eff(θ)
+    var xNow = X(cl(S.th, lo, hi));
+    var yNow = Y(veff(K.I1, K.pp, K.hh, K.mgl, S.th));
+    ctx.strokeStyle = 'rgba(255,168,118,.82)'; ctx.lineWidth = 2.6 * dpr;
+    ctx.beginPath(); ctx.moveTo(xNow, yNow); ctx.lineTo(xNow, yEp); ctx.stroke();
+    ART.sphere(ctx, xNow, yNow, 6.2 * dpr, '#ffaa77', { glow: true, glowAlpha: 0.65 });
+
+    // Inline E′ label cleanly positioned inside plot
+    ctx.fillStyle = '#8fd0e8';
+    ctx.font = '600 ' + (11 * dpr) + 'px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText('E′ = ' + Ep.toFixed(2), leftPad + 10 * dpr, cl(yEp - 8 * dpr, topPad + 16 * dpr, topPad + plotH - 8 * dpr));
+
+    ctx.restore();
+
+    // Compact Legend bar above right side of plot
+    ctx.font = (11 * dpr) + 'px "Plus Jakarta Sans", ui-sans-serif, system-ui, "Noto Sans CJK SC", sans-serif';
+    var leg = [
+      ['#f0d3a6', '有效势 V_eff'],
+      ['#8fd0e8', '约化能 E′'],
+      ['#7ee3a0', '转折点 θ₁,θ₂'],
+      ['#ffaa77', '瞬时态 / T_θ']
+    ];
+    var lx = leftPad + plotW;
+    for (i = leg.length - 1; i >= 0; i--) {
+      var tw = ctx.measureText(leg[i][1]).width;
+      lx -= (tw + 20 * dpr);
+      if (lx < leftPad + 86 * dpr) break;
+      ctx.fillStyle = leg[i][0];
+      ctx.fillRect(lx, topPad - 16 * dpr, 9 * dpr, 3 * dpr);
+      ctx.fillStyle = 'rgba(205,218,244,.88)';
+      ctx.fillText(leg[i][1], lx + 12 * dpr, topPad - 11 * dpr);
+    }
+  }
+
+  /* ── MathJax 安全重排（确保隐藏面板切出后公式完美渲染） ── */
+  function ensureMathTypeset(el) {
+    if (!el || !window.MathJax || typeof window.MathJax.typesetPromise !== 'function') return;
+    if (el.querySelector('mjx-container')) return;
+    window.MathJax.typesetPromise([el]).catch(function () {});
+  }
+
+  /* ── UI 同步与事件绑定 ── */
+  var lastPreset = null;
+  function syncUI() {
+    var SL = [['pW3', 'vW3', 'w3', 2], ['pTh', 'vTh', 'th0', 0], ['pR', 'vR', 'r', 2],
+              ['pMgl', 'vMgl', 'mgl', 2], ['pRel', 'vRel', 'rel', 1], ['pSpd', 'vSpd', 'spd', 1]];
+    for (var i = 0; i < SL.length; i++) {
+      var e = $(SL[i][0]); e.value = String(P[SL[i][2]]);
+      $(SL[i][1]).textContent = P[SL[i][2]].toFixed(SL[i][3]) + (SL[i][2] === 'spd' ? '×' : '');
+    }
+    $('scTop').className = P.scene === 'top' ? 'active' : '';
+    $('scPot').className = P.scene === 'pot' ? 'active' : '';
+    $('scSleep').className = P.scene === 'sleep' ? 'active' : '';
+
+    $('eqTop').hidden = P.scene !== 'top';
+    $('eqPot').hidden = P.scene !== 'pot';
+    $('eqSleep').hidden = P.scene !== 'sleep';
+
+    var eqEl = P.scene === 'pot' ? $('eqPot') : (P.scene === 'sleep' ? $('eqSleep') : $('eqTop'));
+    ensureMathTypeset(eqEl);
+
+    $('psSlow').className = lastPreset === 'slow' ? 'active' : '';
+    $('psFast').className = lastPreset === 'fast' ? 'active' : '';
+    $('psStrong').className = lastPreset === 'strong' ? 'active' : '';
+    $('psSleep').className = lastPreset === 'sleep' ? 'active' : '';
+
+    $('tgReal').className = VIEW.realistic ? 'active' : '';
+    $('tgReal').textContent = VIEW.realistic ? '实体陀螺' : '简图线框';
+    $('tgSphere').className = VIEW.sphere ? 'active' : '';
+    $('tgVec').className = VIEW.vectors ? 'active' : '';
+
+    cv.classList.toggle('pot-mode', P.scene === 'pot');
+    if (hudScene !== P.scene) buildHud();
+  }
+
+  (function bind() {
+    var pairs = [['pW3', 'w3'], ['pTh', 'th0'], ['pR', 'r'], ['pMgl', 'mgl'], ['pRel', 'rel'], ['pSpd', 'spd']];
+    for (var i = 0; i < pairs.length; i++) (function (id, key) {
+      $(id).addEventListener('input', function () {
+        P[key] = num(this.value, LIM[key][0], LIM[key][1], DEF[key]);
+        lastPreset = null; syncUI();
+        if (key === 'spd') return;
+        setup();
+      });
+    })(pairs[i][0], pairs[i][1]);
+
+    $('scTop').addEventListener('click', function () { P.scene = 'top'; lastPreset = null; syncUI(); setup(); });
+    $('scPot').addEventListener('click', function () { P.scene = 'pot'; lastPreset = null; syncUI(); setup(); });
+    $('scSleep').addEventListener('click', function () {
+      P.scene = 'sleep'; lastPreset = null;
+      if (P.th0 > 15) { P.th0 = 8; P.steady = 'none'; P.rel = 0; }
+      syncUI(); setup();
+    });
+
+    var ps = [['psSlow', 'slow'], ['psFast', 'fast'], ['psStrong', 'strong'], ['psSleep', 'sleep']];
+    for (var j = 0; j < ps.length; j++) (function (id, name) {
+      $(id).addEventListener('click', function () { applyPreset(name); lastPreset = name; syncUI(); setup(); });
+    })(ps[j][0], ps[j][1]);
+
+    $('tgReal').addEventListener('click', function () { VIEW.realistic = !VIEW.realistic; syncUI(); });
+    $('tgSphere').addEventListener('click', function () { VIEW.sphere = !VIEW.sphere; syncUI(); });
+    $('tgVec').addEventListener('click', function () { VIEW.vectors = !VIEW.vectors; syncUI(); });
+
+    $('btnPause').addEventListener('click', function () {
+      running = !running;
+      this.textContent = running ? '暂停' : '继续';
+    });
+    $('btnReset').addEventListener('click', function () { setup(); });
+    window.addEventListener('keydown', function (e) {
+      if (e.code === 'Space' && !/INPUT|BUTTON|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) {
+        e.preventDefault();
+        running = !running;
+        $('btnPause').textContent = running ? '暂停' : '继续';
+      }
+    });
+    window.__setRun = function (v) {
+      running = !!v;
+      var btn = $('btnPause');
+      if (btn) btn.textContent = running ? '暂停' : '继续';
+    };
+  })();
+
+  function tick() {
+    if (running && P.scene !== 'idle') frameSim();
+    draw();
+    window.requestAnimationFrame(tick);
+  }
+
+  /* ── 内置 7 项物理数值自测 (?selftest=1) ── */
+  function runSelftest() {
+    var panel = $('selftestPanel'); panel.hidden = false;
+    var out = [], pass = 0, fail = 0;
+    function chk(name, ok, exp, act) {
+      out.push((ok ? 'PASS ' : 'FAIL ') + name + ' : expected=' + exp + ' actual=' + act);
+      if (ok) pass++; else fail++;
+    }
+    function sim1D(I1, pp, hh, mgl, th0, w0, H, T, cb) {
+      var th = th0, w = w0, t = 0, n = Math.round(T / H), i;
+      for (i = 0; i < n; i++) {
+        var r = rk1(I1, pp, hh, mgl, th, w, H);
+        if (cb) cb(th, w, t, r[0], r[1], H);
+        th = r[0]; w = r[1]; t += H;
+      }
+    }
+    (function () {
+      var th = 60 * RAD, c = Math.cos(th), h = 6, mgl = 0.5;
+      var R = roots2(1, mgl, h, c), sf = 2 * mgl / (h + Math.sqrt(h * h - 4 * mgl * c));
+      function qd(O) { return O * O * c - h * O + mgl; }
+      var ok = !!R && Math.abs(qd(R.slow)) < 1e-9 && Math.abs(qd(R.fast)) < 1e-9 && Math.abs(sf - R.slow) < 1e-12;
+      chk('ST1 steady-roots', ok, 'quad resid<1e-9', R ? ('r1=' + Math.abs(qd(R.slow)).toExponential(2) + ' r2=' + Math.abs(qd(R.fast)).toExponential(2) + ' dform=' + Math.abs(sf - R.slow).toExponential(2)) : 'null');
+    })();
+    (function () {
+      var h = 12, mgl = 0.5, R = roots2(1, mgl, h, Math.cos(45 * RAD)), ap = mgl / h;
+      var rel = Math.abs(R.slow - ap) / ap;
+      chk('ST1b slow-limit', rel < 0.02, 'relerr<2%', 'slow=' + R.slow.toFixed(6) + ' approx=' + ap.toFixed(6) + ' rel=' + rel.toFixed(4));
+    })();
+    (function () {
+      var pp = 1.2, hh = 2, mgl = 0.3, prev = vD(1, pp, hh, mgl, 2 * RAD), t = null;
+      for (var x = 2 * RAD; x <= 86 * RAD && t === null; x += 0.002) {
+        var v = vD(1, pp, hh, mgl, x);
+        if (prev < 0 && v >= 0) t = bisect(function (y) { return vD(1, pp, hh, mgl, y); }, x - 0.002, x, 60);
+        prev = v;
+      }
+      var res = t === null ? NaN : Math.abs(vD(1, pp, hh, mgl, t));
+      chk('ST2 veff-minimum', t !== null && res < 1e-6, "V'(th*)<1e-6", t === null ? 'no root' : ('theta*=' + (t / RAD).toFixed(3) + 'deg resid=' + res.toExponential(2)));
+    })();
+    (function () {
+      var I3 = 0.6, mgl = 0.5, w3c = Math.sqrt(4 * mgl) / I3, th0 = 0.5 * RAD;
+      function maxth(w3) { var hh = I3 * w3, mx = 0; sim1D(1, hh, hh, mgl, th0, 0, 5e-4, 30, function (th) { if (Math.abs(th) > mx) mx = Math.abs(th); }); return mx; }
+      var mxU = maxth(0.9 * w3c), mxB = maxth(1.1 * w3c);
+      chk('ST3 sleeping-threshold', mxU > 10 * RAD && mxB < 2 * RAD, 'grow>10deg & bound<2deg', 'wc=' + w3c.toFixed(4) + ' mxU=' + (mxU / RAD).toFixed(2) + 'deg mxB=' + (mxB / RAD).toFixed(3) + 'deg');
+    })();
+    (function () {
+      var I3 = 0.6, mgl = 0.5, hh = 7.2, c0 = Math.cos(45 * RAD), pp = hh * c0;
+      var E0 = 0.5 * 0 * 0 + veff(1, pp, hh, mgl, 45 * RAD) + hh * hh / (2 * I3), dE = 0, dz = 0;
+      sim1D(1, pp, hh, mgl, 45 * RAD, 0, 5e-4, 5, function (th, w) {
+        var E = 0.5 * w * w + veff(1, pp, hh, mgl, th) + hh * hh / (2 * I3);
+        var d = Math.abs(E - E0) / (Math.abs(E0) + 1); if (d > dE) dE = d;
+        var pd = pD(1, pp, hh, th), lz = pd * Math.sin(th) * Math.sin(th) + hh * Math.cos(th);
+        d = Math.abs(lz - pp) / (Math.abs(pp) + 1e-9); if (d > dz) dz = d;
+      });
+      chk('ST4 conservation', dE < 1e-8 && dz < 1e-10, 'relErr<1e-8 @1e4 steps', 'dE=' + dE.toExponential(2) + ' dLz=' + dz.toExponential(2));
+    })();
+    (function () {
+      var I3 = 0.6, mgl = 0.5, hh = 5.4, th0 = 50 * RAD, c0 = Math.cos(th0), s0 = Math.sin(th0);
+      var R = roots2(1, mgl, hh, c0), Om = R.slow, pp = Om * s0 * s0 + hh * c0;
+      var wnf = Math.sqrt((hh - 2 * Om * c0) * (hh - 2 * Om * c0) + Om * Om * s0 * s0);
+      var asc = -1, per = -1, pw = 0;
+      sim1D(1, pp, hh, mgl, th0 + 0.5 * RAD, 0, 1e-3, 20, function (th, w, t) {
+        if (pw < 0 && w >= 0) { if (asc >= 0 && per < 0) per = t - asc; asc = t; }
+        pw = w;
+      });
+      var rel = per > 0 ? Math.abs(TAU / per / wnf - 1) : NaN;
+      chk('ST5 nutation-freq', per > 0 && rel < 0.02, 'T_meas vs 2pi/wnf', 'per=' + per.toFixed(4) + ' Ttheory=' + (TAU / wnf).toFixed(4) + ' rel=' + (per > 0 ? rel.toFixed(4) : 'NaN'));
+    })();
+    (function () {
+      var I3 = 0.6, mgl = 1e-6, hh = 4.8, th0 = 30 * RAD, c0 = Math.cos(th0), pp = hh / c0;
+      var ph = 0, pdPrev = pD(1, pp, hh, th0), dth = 0;
+      sim1D(1, pp, hh, mgl, th0, 0, 1e-3, 10, function (th, w, t, thn, wn, H) {
+        var pd = pD(1, pp, hh, th); ph += 0.5 * (pdPrev + pd) * H; pdPrev = pd;
+        var d = Math.abs(th - th0); if (d > dth) dth = d;
+      });
+      var rel = Math.abs(ph / 10 / pp - 1);
+      chk('ST6 torquefree-omega', rel < 0.02 && dth < 0.02, 'Omega vs Lz/I1 rel<2%', 'Om=' + (ph / 10).toFixed(4) + ' ref=' + pp.toFixed(4) + ' rel=' + rel.toExponential(2) + ' dth=' + dth.toFixed(5));
+    })();
+    var line = 'SELFTEST ' + pass + '/' + (pass + fail) + (fail ? ' FAIL' : ' PASS');
+    out.push(line);
+    panel.textContent = out.join('\n');
+    panel.className = 'selftest' + (fail ? ' fail' : '');
+    window.__selftest = { passed: pass, failed: fail, details: out };
+  }
+
+  buildHud(); syncUI(); resize(); setup();
+  if (SELFTEST) { window.__setRun(false); runSelftest(); }
+  else { window.requestAnimationFrame(tick); }
+})();
+</script>
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['$', '$'], ['\\(', '\\)']],
+    displayMath: [['$$', '$$'], ['\\[', '\\]']],
+    tags: 'none'
+  },
+  svg: { fontCache: 'local' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+</body>
+</html>

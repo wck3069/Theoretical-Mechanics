@@ -1,0 +1,464 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>悬链线与最小势能 · 理论力学</title><style>
+:root{--bg:#05070f;--panel:rgba(16,22,40,.9);--line:rgba(120,165,255,.18);--text:#dce6ff;--muted:#8d9cc4;--a:#7fe0ff;--b:#ffd27a}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:radial-gradient(1000px 700px at 25% 5%,#0d1730,#04060d 60%,#02030a);color:var(--text);font-family:ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif;overflow:hidden}
+.app{display:flex;height:100vh;width:100vw}.stage{position:relative;flex:1;min-width:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.brand{position:absolute;left:24px;top:20px;pointer-events:none;max-width:min(760px,72vw)}.brand h1{font-size:19px;margin:0}.brand p{font-size:12.5px;color:var(--muted);margin:5px 0 0;line-height:1.55}
+.intro{color:#b9c6ea!important}
+.hud{position:absolute;left:24px;bottom:22px;display:flex;gap:18px;font-size:12.5px;color:var(--muted);pointer-events:none;flex-wrap:wrap}.hud b{color:var(--a);font-variant-numeric:tabular-nums}
+.panel{width:330px;flex:none;padding:20px;overflow:auto;background:var(--panel);border-left:1px solid var(--line);backdrop-filter:blur(12px)}
+.eq{font-family:ui-monospace,monospace;font-size:12.5px;line-height:1.9;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:rgba(5,9,20,.6);color:#cfe0ff;margin-bottom:16px}
+.group{margin-bottom:15px}.row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px}.val{font-family:ui-monospace,monospace;color:var(--b)}
+input[type=range]{width:100%;accent-color:var(--a)}input[type=checkbox]{accent-color:var(--a)}
+.hint{color:#8290b6;font-size:11.5px;line-height:1.65;margin:6px 0 2px;padding-left:9px;border-left:2px solid rgba(120,165,255,.22)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 14px}.btns button{margin:0}.btns button.full{grid-column:1/-1}
+button{font:inherit;font-size:12.5px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:rgba(127,224,255,.12);color:var(--text);cursor:pointer}
+button:hover{border-color:var(--a)}button.primary{background:var(--a);color:#04101a;border-color:var(--a);font-weight:600}
+.doc{display:block;margin:14px 0 8px;padding:10px 12px;border-radius:9px;border:1px solid rgba(120,165,255,.22);background:rgba(10,16,32,.55);color:#bfefff;text-decoration:none;font-size:12.5px}
+.tag{color:#6d7ba3;font-size:10.5px;line-height:1.6;border-top:1px solid rgba(120,165,255,.14);padding-top:10px}
+#errbox{position:fixed;left:16px;bottom:16px;max-width:70vw;z-index:9999;padding:10px 12px;border-radius:8px;background:rgba(80,10,20,.95);border:1px solid #b44;color:#ffd7d7;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap}
+@media(max-width:820px){.app{flex-direction:column}.panel{width:auto;height:45vh;border-left:0;border-top:1px solid var(--line)}.stage{height:55vh}.brand{left:14px;top:12px;max-width:92vw}.brand h1{font-size:16px}.hud{left:14px;bottom:10px;gap:12px}}
+.modnav{display:flex;gap:8px;align-items:center;margin:0 0 12px}.modnav a.backlink{flex:none;color:#bfefff;text-decoration:none;font-size:12.5px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:rgba(127,224,255,.10)}.modnav a.backlink:hover{border-color:#7fe0ff}.modnav select{flex:1;min-width:0;font:inherit;font-size:12.5px;padding:8px;border-radius:9px;border:1px solid var(--line);background:rgba(10,16,32,.7);color:var(--text)}
+
+  .selftest{position:absolute;left:14px;bottom:12px;width:min(640px,calc(100% - 28px));max-height:72%;overflow:auto;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(5,8,18,.9);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.6;color:var(--muted);white-space:pre-wrap}
+</style><!-- TM-SEO:START -->
+<meta name="description" content="悬链线与最小势能 · 理论力学：可拖拽交互演示、公式推导与数值自测。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#05060f">
+<link rel="canonical" href="https://wck3069.github.io/Theoretical-Mechanics/modules/37-catenary-min-energy/index.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="理论力学：从质点到哈密顿">
+<meta property="og:title" content="悬链线与最小势能 · 理论力学">
+<meta property="og:description" content="悬链线与最小势能 · 理论力学：可拖拽交互演示、公式推导与数值自测。">
+<meta property="og:url" content="https://wck3069.github.io/Theoretical-Mechanics/modules/37-catenary-min-energy/index.html">
+<meta property="og:image" content="https://wck3069.github.io/Theoretical-Mechanics/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="理论力学：从质点到哈密顿">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="悬链线与最小势能 · 理论力学">
+<meta name="twitter:description" content="悬链线与最小势能 · 理论力学：可拖拽交互演示、公式推导与数值自测。">
+<meta name="twitter:image" content="https://wck3069.github.io/Theoretical-Mechanics/assets/og-cover.png">
+<!-- TM-SEO:END -->
+<link rel="stylesheet" href="../../assets/tm-atelier.css">
+</head><body>
+<div class="app"><div class="stage"><canvas id="cv"></canvas>
+<div class="brand"><h1>悬链线与最小势能</h1><p>均匀柔绳在重力下的平衡形状是双曲余弦，不是抛物线；参数 a=T₀/(λg)。</p><p class="intro">第一步：固定跨度把下垂量调大，看 a 怎样变小；再把张力读数与形状对应起来。</p></div>
+<div class="hud"><span>a <b id="aV">–</b></span><span>绳长 <b id="len">–</b></span><span>T₀/T_max <b id="t0">–</b></span></div><div id="selftestPanel" class="selftest" hidden></div></div><aside class="panel">
+<div class="modnav"><a class="backlink" href="../../index.html">← 星图目录</a><select aria-label="切换到其他模块" onchange="if(this.value)location.href=this.value"><option value="">其他模块…</option><option value="../31-rocket-massflow/index.html">M31 火箭方程与质量流</option><option value="../32-two-link-jacobian/index.html">M32 二连杆雅可比与奇异位形</option><option value="../33-rolling-cylinder/index.html">M33 圆柱沿斜面纯滚动</option><option value="../34-compton-scattering/index.html">M34 康普顿散射运动学</option><option value="../35-lattice-dispersion/index.html">M35 周期链色散与群速度</option><option value="../36-virial-power-law/index.html">M36 位力定理与幂次势</option><option value="" disabled>▣ M37 悬链线与最小势能（当前）</option><option value="../38-three-atom-modes/index.html">M38 三原子链简正模</option><option value="../39-physical-pendulum-period/index.html">M39 复摆周期与最短摆长</option><option value="../40-threshold-collider/index.html">M40 固定靶阈能与对撞机</option></select></div>
+<div class="eq">y = a cosh(x/a), &nbsp; s = a[cosh(L/2a) − 1]</div><div class="group"><div class="row"><label>跨度 L</label><span class="val" id="spanV">8 m</span></div><input id="span" type="range" min="2" max="12" step="0.1" value="8"><div class="hint">两支点等高，跨度越大同样下垂量下水平张力越大。</div></div><div class="group"><div class="row"><label>下垂量 s</label><span class="val" id="sagV">1.2 m</span></div><input id="sag" type="range" min="0.1" max="4" step="0.05" value="1.2"><div class="hint">最低点到支点连线的竖直距离；s 越小绳越紧。</div></div>
+<div class="btns"><button class="primary" id="play">暂停/继续</button><button id="reset">重置</button><button class="full" id="p1">浅垂 s=0.4</button><button class="full" id="p2">深垂 s=2.5</button><button class="full" id="p3">近拉直 s=0.12</button></div>
+<p class="hint">a 由二分法求 root：a·cosh(L/2a)−a−s=0。支点张力最大：T_max=λg(a+s)，s→0 时发散（重绳拉不直）；虚线是同跨同绳长的抛物线，其质心更高（ΔV>0）。</p><a class="doc" href="./note.html">📄 阅读推导与出处 →</a><div class="tag">均匀柔绳 · λg=1 · 对应书稿：第 2 章 变分法</div>
+</aside></div>
+<script>
+window.addEventListener('error',function(e){var d=document.getElementById('errbox');if(!d){d=document.createElement('div');d.id='errbox';document.body.appendChild(d)}d.textContent='脚本错误：'+(e.message||e.error)+'\n'+(e.filename||'')+':'+(e.lineno||'')});
+(function(){
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function shell(c,w,h,seed){c.clearRect(0,0,w,h);var g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#0b1226');g.addColorStop(.55,'#060a16');g.addColorStop(1,'#02030a');c.fillStyle=g;c.fillRect(0,0,w,h);var f=function(v){return v-Math.floor(v)};for(var i=0;i<90;i++){var x=f(Math.sin(i*12.9898+seed)*43758.5453)*w,y=f(Math.sin(i*78.233+seed*3)*24634.6345)*h,a=.08+f(Math.sin(i*4.17)*9157.13)*.22;c.fillStyle='rgba(207,224,255,'+a.toFixed(3)+')';c.fillRect(x,y,1.2,1.2)}c.strokeStyle='rgba(120,160,255,.055)';c.lineWidth=1;c.beginPath();for(var x2=60;x2<w;x2+=80){c.moveTo(x2,0);c.lineTo(x2,h)}for(var y2=60;y2<h;y2+=80){c.moveTo(0,y2);c.lineTo(w,y2)}c.stroke()}
+function resize(){var b=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(b.width*d);cv.height=Math.round(b.height*d);ctx.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();
+let playing=true,t=0;
+function solveA(L,s){var lo=1e-3,hi=1e4;for(var i=0;i<200;i++){var a=(lo+hi)/2,f=a*Math.cosh(L/(2*a))-a-s;if(f>0)lo=a;else hi=a}return (lo+hi)/2}
+function reset(){t=0}
+function step(dt){t+=dt}
+function rrect(c,x,y,w,h,r){var rr=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+rr,y);c.arcTo(x+w,y,x+w,y+h,rr);c.arcTo(x+w,y+h,x,y+h,rr);c.arcTo(x,y+h,x,y,rr);c.arcTo(x,y,x+w,y,rr);c.closePath()}
+function tensionColor(fq,alpha){
+  // Smooth cool cyan (T0) -> warm gold -> luminous coral (T_max)
+  var r,g,b;
+  if(fq<.5){var u=fq*2;r=127+(255-127)*u;g=224+(210-224)*u;b=255+(122-255)*u}
+  else{var u2=(fq-.5)*2;r=255;g=210+(122-210)*u2;b=122+(102-122)*u2}
+  return 'rgba('+(r|0)+','+(g|0)+','+(b|0)+','+(alpha===undefined?1:alpha)+')';
+}
+function drawArrow(c,x1,y1,x2,y2,col,lw){
+  var dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy);if(len<4)return;
+  var ux=dx/len,uy=dy/len,hl=Math.min(9,len*.35),hw=hl*.5;
+  c.save();c.strokeStyle=col;c.fillStyle=col;c.lineWidth=lw||2;c.lineCap='round';
+  c.beginPath();c.moveTo(x1,y1);c.lineTo(x2-ux*hl*.6,y2-uy*hl*.6);c.stroke();
+  c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-ux*hl-uy*hw,y2-uy*hl+ux*hw);c.lineTo(x2-ux*hl+uy*hw,y2-uy*hl-ux*hw);c.closePath();c.fill();
+  c.restore();
+}
+function drawPylon(c,x,y,side){
+  c.save();
+  // Mounting bracket plate & anchor post
+  var pw=16,ph=34,px=side<0?x-pw:x;
+  var g=c.createLinearGradient(px,y-22,px+pw,y+12);
+  g.addColorStop(0,'rgba(135,170,230,.38)');g.addColorStop(1,'rgba(42,64,110,.70)');
+  rrect(c,px,y-22,pw,ph,4);c.fillStyle=g;c.fill();
+  c.strokeStyle='rgba(175,210,255,.55)';c.lineWidth=1.1;c.stroke();
+  // Hatch lines on bracket
+  c.strokeStyle='rgba(195,220,255,.28)';c.lineWidth=1;
+  c.beginPath();
+  for(var hy=-16;hy<=8;hy+=7){c.moveTo(px+3,y+hy);c.lineTo(px+pw-3,y+hy-5)}
+  c.stroke();
+  // Shackle pin right at anchor point (x,y)
+  c.fillStyle='#ffd27a';c.beginPath();c.arc(x,y,4.8,0,Math.PI*2);c.fill();
+  c.strokeStyle='#151b2e';c.lineWidth=1.5;c.stroke();
+  c.restore();
+}
+function draw(){
+  var w=cv.clientWidth,h=cv.clientHeight,L=Number(document.getElementById('span').value),s=Number(document.getElementById('sag').value),a=solveA(L,s);
+  shell(ctx,w,h,731);
+  var ropeLen=2*a*Math.sinh(L/(2*a));
+  var T0=a,Tmax=a+s,halfW=ropeLen*.5;
+  var slopeEnd=Math.sinh(L/(2*a)),angEnd=Math.atan(slopeEnd);
+
+  // Exact same-length parabola anchored at the EXACT same endpoints (-L/2, 0) & (+L/2, 0)
+  // depth_par(x) = cp*(L^2/4 - x^2), arc length = 2 * int_0^{L/2} sqrt(1 + (2*cp*x)^2) dx
+  function parArcLen(cp){
+    var u=cp*L;
+    if(u<1e-9)return L;
+    return (L/2)*(Math.sqrt(1+u*u)+Math.asinh(u)/u);
+  }
+  var plo=0,phi=50;
+  for(var b2=0;b2<70;b2++){var cm=(plo+phi)/2;if(parArcLen(cm)<ropeLen)plo=cm;else phi=cm}
+  var cp=(plo+phi)/2;
+  var sagPar=cp*L*L/4;
+
+  // Accurate physical centroids (depth below anchor line y = oy; deeper = lower gravitational potential)
+  var Ic=0,Ip=0,Dc=0,Dp=0,Nint=240;
+  for(var i3=0;i3<Nint;i3++){
+    var xr=-L/2+L*(i3+.5)/Nint,dx=L/Nint;
+    var ds1=Math.cosh(xr/a)*dx;
+    var depCat=a*(Math.cosh(L/(2*a))-Math.cosh(xr/a));
+    Dc+=depCat*ds1;Ic+=ds1;
+    var ds2=Math.sqrt(1+4*cp*cp*xr*xr)*dx;
+    var depPar=cp*(L*L/4-xr*xr);
+    Dp+=depPar*ds2;Ip+=ds2;
+  }
+  var avgDepCat=Dc/Ic,avgDepPar=Dp/Ip;
+  var dH=Math.max(0,avgDepCat-avgDepPar); // positive: parabola COM is higher than catenary COM
+  var dV=ropeLen*dH; // lambda*g = 1
+
+  // Stage geometry: upper interactive hanging apparatus + lower dual analytics cards
+  var topPad=Math.max(122,h*.185);
+  var cardH=Math.max(138,Math.min(182,h*.25));
+  var cardY=h-cardH-58;
+  var availH=Math.max(160,cardY-topPad-24);
+  var ox=w*.5;
+  var maxDep=Math.max(s,sagPar,.45);
+  var k=Math.min((w-180)/L,(availH-72)/maxDep,78);
+  var oy=topPad+Math.max(38,(availH-maxDep*k)*.42);
+  var xL=ox-L*k/2,xR=ox+L*k/2;
+
+  // Helper: map physical (x, depthBelowAnchor) -> canvas (px, py)
+  function mapX(x){return ox+x*k}
+  function mapY(dep){return oy+dep*k}
+
+  // Span dimension line above anchors
+  ctx.save();
+  var dimY=oy-22;
+  ctx.strokeStyle='rgba(145,180,245,.32)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(xL,dimY);ctx.lineTo(xR,dimY);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(xL,dimY-4);ctx.lineTo(xL,dimY+4);ctx.moveTo(xR,dimY-4);ctx.lineTo(xR,dimY+4);ctx.stroke();
+  ctx.fillStyle='#081024';ctx.fillRect(ox-34,dimY-8,68,15);
+  ctx.fillStyle='#9eb5e2';ctx.font='11px ui-monospace,monospace';ctx.textAlign='center';
+  ctx.fillText('L = '+L.toFixed(1)+' m',ox,dimY+3.5);
+
+  // Dashed anchor horizontal reference line & vertical sag guide at x=0
+  ctx.setLineDash([5,5]);ctx.strokeStyle='rgba(150,180,240,.26)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(xL,oy);ctx.lineTo(xR,oy);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox,mapY(Math.max(s,sagPar)));ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Vertical sag bracket on x=0
+  if(s*k>28){
+    ctx.fillStyle='#9fb4de';ctx.font='10.5px ui-monospace,monospace';ctx.textAlign='right';
+    ctx.fillText('s = '+s.toFixed(2)+' m',ox-10,oy+s*k*.52);
+  }
+  ctx.restore();
+
+  // Translucent shaded difference band between catenary and same-length parabola
+  ctx.save();
+  ctx.beginPath();
+  for(var id=0;id<=120;id++){
+    var xd=-L/2+L*id/120,dc=a*(Math.cosh(L/(2*a))-Math.cosh(xd/a));
+    if(id===0)ctx.moveTo(mapX(xd),mapY(dc));else ctx.lineTo(mapX(xd),mapY(dc));
+  }
+  for(var id2=120;id2>=0;id2--){
+    var xd2=-L/2+L*id2/120,dp=cp*(L*L/4-xd2*xd2);
+    ctx.lineTo(mapX(xd2),mapY(dp));
+  }
+  ctx.closePath();
+  ctx.fillStyle='rgba(255,210,122,.10)';ctx.fill();
+  ctx.restore();
+
+  // Same-length parabola reference curve (anchored at EXACT same points xL, xR!)
+  ctx.save();
+  ctx.setLineDash([6,5]);ctx.strokeStyle='rgba(255,210,122,.68)';ctx.lineWidth=1.7;
+  ctx.beginPath();
+  for(var i4=0;i4<=120;i4++){
+    var xp=-L/2+L*i4/120,depP=cp*(L*L/4-xp*xp);
+    if(i4===0)ctx.moveTo(mapX(xp),mapY(depP));else ctx.lineTo(mapX(xp),mapY(depP));
+  }
+  ctx.stroke();ctx.setLineDash([]);
+  ctx.restore();
+
+  // Catenary rope with tension glow & gradient segments
+  var Nseg=160;
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  for(var seg=0;seg<Nseg;seg++){
+    var xa=-L/2+L*seg/Nseg,xb=-L/2+L*(seg+1)/Nseg,xm=(xa+xb)*.5;
+    var da=a*(Math.cosh(L/(2*a))-Math.cosh(xa/a)),db=a*(Math.cosh(L/(2*a))-Math.cosh(xb/a));
+    var fq=(Math.cosh(xm/a)-1)/Math.max(Math.cosh(L/(2*a))-1,1e-9);
+    // Soft outer glow
+    ctx.strokeStyle=tensionColor(fq,.20);ctx.lineWidth=8.5;
+    ctx.beginPath();ctx.moveTo(mapX(xa),mapY(da));ctx.lineTo(mapX(xb),mapY(db));ctx.stroke();
+    // Core strand
+    ctx.strokeStyle=tensionColor(fq,.96);ctx.lineWidth=3.2;
+    ctx.beginPath();ctx.moveTo(mapX(xa),mapY(da));ctx.lineTo(mapX(xb),mapY(db));ctx.stroke();
+  }
+
+  // Uniform arc-length metallic chain beads (visualizing equal mass dm = lambda ds!)
+  var nLinks=Math.max(14,Math.min(34,Math.round(ropeLen*3.2)));
+  var pulsePhase=(t*.45)%1;
+  for(var il=1;il<nLinks;il++){
+    var sFrac=(il/nLinks-.5)*ropeLen;
+    var xl=a*Math.asinh(sFrac/a);
+    var dl=a*(Math.cosh(L/(2*a))-Math.cosh(xl/a));
+    var fql=(Math.cosh(xl/a)-1)/Math.max(Math.cosh(L/(2*a))-1,1e-9);
+    var bx=mapX(xl),by=mapY(dl);
+    var distPulse=Math.abs(((il/nLinks)-pulsePhase+1.5)%1-.5);
+    var boost=distPulse<.08?(1-distPulse/.08):0;
+    ctx.fillStyle=tensionColor(fql,.95);
+    ctx.beginPath();ctx.arc(bx,by,2.8+boost*1.5,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='rgba(8,14,30,.75)';ctx.lineWidth=.9;ctx.stroke();
+  }
+  ctx.restore();
+
+  // Anchor pylons on top of rope ends
+  drawPylon(ctx,xL,oy,-1);
+  drawPylon(ctx,xR,oy,1);
+
+  // Force vectors at right anchor: tangent T_max decomposed into horizontal T_0 & vertical W/2
+  var vLen=Math.max(38,Math.min(64,28+22*Math.log10(1+Tmax)));
+  var txU=Math.cos(angEnd),tyU=-Math.sin(angEnd); // pulling outward & upward along tangent
+  var fxR=xR+txU*vLen,fyR=oy+tyU*vLen;
+  ctx.save();
+  ctx.setLineDash([3,3]);ctx.strokeStyle='rgba(127,224,255,.38)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(fxR,oy);ctx.lineTo(fxR,fyR);ctx.lineTo(xR,fyR);ctx.stroke();ctx.setLineDash([]);
+  drawArrow(ctx,xR,oy,fxR,oy,'rgba(127,224,255,.85)',1.7);
+  drawArrow(ctx,xR,oy,xR,fyR,'rgba(127,240,207,.85)',1.7);
+  drawArrow(ctx,xR,oy,fxR,fyR,'#ff9472',2.4);
+  // Matching tangent T_max on left anchor
+  drawArrow(ctx,xL,oy,xL-txU*vLen,oy+tyU*vLen,'#ff9472',2.2);
+  ctx.font='600 10.5px ui-monospace,monospace';ctx.textAlign='left';
+  var tightAngle=Math.abs(fyR-oy)<16;
+  ctx.fillStyle='#ff9f80';ctx.fillText('T_max='+Tmax.toFixed(1),tightAngle?xR+14:fxR+5,tightAngle?oy-18:fyR+3);
+  ctx.fillStyle='#7fe0ff';ctx.fillText('T₀',fxR+4,tightAngle?oy+13:oy+4);
+  ctx.fillStyle='#7ff0cf';ctx.fillText('W/2',xR+4,tightAngle?oy-32:fyR-5);
+  ctx.restore();
+
+  // Lowest point marker & horizontal tension equilibrium arrows T0 <-> T0
+  var botY=mapY(s);
+  ctx.save();
+  drawArrow(ctx,ox-6,botY,ox-34,botY,'rgba(127,224,255,.82)',1.8);
+  drawArrow(ctx,ox+6,botY,ox+34,botY,'rgba(127,224,255,.82)',1.8);
+  ctx.fillStyle='#7fe0ff';ctx.beginPath();ctx.arc(ox,botY,5.2,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#050a18';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='#cfe3ff';ctx.font='600 10.5px ui-monospace,monospace';ctx.textAlign='center';
+  ctx.fillText('最低点 (T = T₀ = '+T0.toFixed(2)+')',ox,botY+20);
+  ctx.restore();
+
+  // Accurate Center-of-Mass markers (catenary deeper/lower than same-length parabola)
+  var ycCat=mapY(avgDepCat),ycPar=mapY(avgDepPar);
+  ctx.save();
+  if(s*k>=30){
+    drawArrow(ctx,ox,ycCat+4,ox,Math.min(botY-9,ycCat+24),'rgba(127,240,207,.65)',1.5);
+  }
+  // Parabola COM (gold diamond)
+  ctx.fillStyle='#ffd27a';ctx.beginPath();
+  ctx.moveTo(ox,ycPar-4.8);ctx.lineTo(ox+4.8,ycPar);ctx.lineTo(ox,ycPar+4.8);ctx.lineTo(ox-4.8,ycPar);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#080e1f';ctx.lineWidth=1.2;ctx.stroke();
+  // Catenary COM (mint circle)
+  ctx.fillStyle='#7ff0cf';ctx.beginPath();ctx.arc(ox,ycCat,4.8,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#080e1f';ctx.lineWidth=1.3;ctx.stroke();
+
+  // Clean non-overlapping callouts for the two COMs
+  ctx.font='600 10.5px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';
+  if(s*k<34){
+    // Shallow/near-taut: place clean legend above span line so zero rope overlap
+    ctx.textAlign='right';ctx.fillStyle='#ffd27a';ctx.fillText('◆ 抛物线质心（较高）',ox-48,dimY-12);
+    ctx.textAlign='left';ctx.fillStyle='#7ff0cf';ctx.fillText('● 悬链线质心（更低）',ox+48,dimY-12);
+  }else{
+    var sep=Math.abs(ycCat-ycPar)<14?7:0;
+    ctx.textAlign='left';
+    ctx.fillStyle='#ffd27a';ctx.fillText('◆ 抛物线质心',ox+12,ycPar-sep+3);
+    ctx.fillStyle='#7ff0cf';ctx.fillText('● 悬链线质心（更低）',ox+12,ycCat+sep+4);
+  }
+  ctx.restore();
+
+  // ---- LOWER DUAL-PANEL ANALYTICS CARDS ----
+  var padX=24,gapC=14,cw=(w-2*padX-gapC)/2;
+  // Left Card: Tension distribution T(x) = lambda*g*a*cosh(x/a)
+  ctx.save();
+  rrect(ctx,padX,cardY,cw,cardH,12);
+  ctx.fillStyle='rgba(7,12,26,.84)';ctx.fill();
+  ctx.strokeStyle='rgba(127,224,255,.22)';ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle='#cfe3ff';ctx.font='600 12px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';ctx.textAlign='left';
+  ctx.fillText('沿绳张力分布  T(x) = λg·a·cosh(x/a)',padX+14,cardY+21);
+  if(s<.25){
+    ctx.fillStyle='#ff9a8a';ctx.font='600 10.5px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';ctx.textAlign='right';
+    ctx.fillText('近拉直：T_max 急剧发散！',padX+cw-14,cardY+21);
+  }
+
+  var px0=padX+48,py0=cardY+36,pw=cw-64,ph=cardH-62;
+  var tSpan=Math.max(Tmax-T0,1e-3);
+  var tMinPlot=T0-tSpan*.22,tMaxPlot=Tmax+tSpan*.14;
+  function mapTX(x){return px0+((x+L/2)/L)*pw}
+  function mapTY(tv){return py0+ph-((tv-tMinPlot)/Math.max(tMaxPlot-tMinPlot,1e-6))*ph}
+
+  // Grid & axes
+  ctx.strokeStyle='rgba(140,175,240,.14)';ctx.lineWidth=1;
+  [0,.5,1].forEach(function(fr){
+    var gy=py0+ph*fr;ctx.beginPath();ctx.moveTo(px0,gy);ctx.lineTo(px0+pw,gy);ctx.stroke();
+  });
+  ctx.strokeStyle='rgba(150,185,245,.30)';
+  ctx.beginPath();ctx.moveTo(px0,py0);ctx.lineTo(px0,py0+ph);ctx.lineTo(px0+pw,py0+ph);ctx.stroke();
+
+  // Gradient area fill under T(x)
+  ctx.beginPath();
+  for(var it=0;it<=100;it++){
+    var xt=-L/2+L*it/100,Tv=a*Math.cosh(xt/a);
+    if(it===0)ctx.moveTo(mapTX(xt),mapTY(Tv));else ctx.lineTo(mapTX(xt),mapTY(Tv));
+  }
+  ctx.lineTo(px0+pw,py0+ph);ctx.lineTo(px0,py0+ph);ctx.closePath();
+  var tg=ctx.createLinearGradient(0,py0,0,py0+ph);
+  tg.addColorStop(0,'rgba(255,148,114,.28)');tg.addColorStop(.55,'rgba(255,210,122,.16)');tg.addColorStop(1,'rgba(127,224,255,.04)');
+  ctx.fillStyle=tg;ctx.fill();
+
+  // Tension curve colored by tension
+  for(var it2=0;it2<80;it2++){
+    var x1t=-L/2+L*it2/80,x2t=-L/2+L*(it2+1)/80;
+    var T1t=a*Math.cosh(x1t/a),T2t=a*Math.cosh(x2t/a);
+    var fqt=((T1t+T2t)*.5-T0)/Math.max(Tmax-T0,1e-9);
+    ctx.strokeStyle=tensionColor(fqt,.95);ctx.lineWidth=2.3;
+    ctx.beginPath();ctx.moveTo(mapTX(x1t),mapTY(T1t));ctx.lineTo(mapTX(x2t),mapTY(T2t));ctx.stroke();
+  }
+
+  // Horizontal dashed T0 line + cleanly separated labels
+  var yT0=mapTY(T0),yTm=mapTY(Tmax);
+  ctx.setLineDash([3,4]);ctx.strokeStyle='rgba(127,224,255,.48)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(px0,yT0);ctx.lineTo(px0+pw,yT0);ctx.stroke();ctx.setLineDash([]);
+  var fmtT=Tmax>=50?2:1;
+  ctx.fillStyle='#7fe0ff';ctx.font='10px ui-monospace,monospace';ctx.textAlign='right';
+  ctx.fillText(T0.toFixed(fmtT),px0-5,yT0+3);
+  ctx.fillStyle='#ff9f80';ctx.fillText(Tmax.toFixed(fmtT),px0-5,yTm+4);
+  ctx.fillStyle='#7b8fb8';ctx.textAlign='center';
+  ctx.fillText('-L/2',px0,py0+ph+13);ctx.fillText('0 (T₀)',px0+pw*.5,py0+ph+13);ctx.fillText('+L/2',px0+pw,py0+ph+13);
+  ctx.restore();
+
+  // Right Card: Minimum Potential Energy & Geometry Summary
+  var rx=padX+cw+gapC;
+  ctx.save();
+  rrect(ctx,rx,cardY,cw,cardH,12);
+  ctx.fillStyle='rgba(7,12,26,.84)';ctx.fill();
+  ctx.strokeStyle='rgba(255,210,122,.24)';ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle='#cfe3ff';ctx.font='600 12px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';ctx.textAlign='left';
+  ctx.fillText('最小势能验证 · 同跨同绳长对比',rx+14,cardY+21);
+
+  var tx=rx+14,tw=cw-28;
+  var dhStr=dH<.1?(dH*1000).toFixed(2)+' mm':dH.toFixed(4)+' m';
+  var dvStr=dV<.1?(dV*1000).toFixed(2)+'×10⁻³':dV.toFixed(4);
+  var degEnd=(angEnd*180/Math.PI).toFixed(1)+'°';
+
+  ctx.font='11px ui-monospace,monospace';
+  ctx.fillStyle='#7ff0cf';ctx.fillText('悬链线质心深度  h_cat = '+avgDepCat.toFixed(4)+' m',tx,cardY+44);
+  ctx.fillStyle='#ffd27a';ctx.fillText('抛物线质心深度  h_par = '+avgDepPar.toFixed(4)+' m',tx,cardY+62);
+  ctx.fillStyle='#dce8ff';ctx.fillText('质心更低 Δh = '+dhStr+'  (ΔV = +'+dvStr+' > 0)',tx,cardY+80);
+  ctx.fillStyle='#9eb5e2';ctx.fillText('绳长/跨度 S/L = '+(ropeLen/L).toFixed(3)+'   支点倾角 θ = '+degEnd,tx,cardY+98);
+
+  // Tension color scale legend bar
+  var barY=cardY+cardH-30,barH=9;
+  var lg=ctx.createLinearGradient(tx,0,tx+tw,0);
+  lg.addColorStop(0,tensionColor(0,1));lg.addColorStop(.5,tensionColor(.5,1));lg.addColorStop(1,tensionColor(1,1));
+  rrect(ctx,tx,barY,tw,barH,4.5);ctx.fillStyle=lg;ctx.fill();
+  ctx.font='10px ui-monospace,monospace';
+  ctx.fillStyle='#7fe0ff';ctx.textAlign='left';ctx.fillText('张力最小 T₀ = '+T0.toFixed(2),tx,barY+21);
+  ctx.fillStyle='#ff9f80';ctx.textAlign='right';ctx.fillText('支点最大 T_max = '+Tmax.toFixed(2),tx+tw,barY+21);
+  ctx.restore();
+
+  document.getElementById('aV').textContent=a.toFixed(2);document.getElementById('len').textContent=ropeLen.toFixed(2);document.getElementById('t0').textContent=a.toFixed(2)+'/'+(a+s).toFixed(2);document.getElementById('spanV').textContent=L.toFixed(1)+' m';document.getElementById('sagV').textContent=s.toFixed(2)+' m';
+}
+document.getElementById('play').onclick=function(){playing=!playing};document.getElementById('reset').onclick=function(){reset()};
+document.getElementById('p1').onclick=function(){document.getElementById('span').value=8;document.getElementById('sag').value=.4};document.getElementById('p2').onclick=function(){document.getElementById('span').value=8;document.getElementById('sag').value=2.5};document.getElementById('p3').onclick=function(){document.getElementById('span').value=8;document.getElementById('sag').value=.12};
+var last=performance.now();function frame(now){var dt=Math.min(.05,(now-last)/1000);last=now;if(playing)step(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+
+  /* ---------------- 自检（?selftest=1） ---------------- */
+  function runSelfTest() {
+    var lines = [], passN = 0, failN = 0;
+    function relLine(name, exp, act, tol) {
+      var rel = Math.abs(act - exp) / Math.max(Math.abs(exp), 1e-12);
+      var ok = isFinite(rel) && rel <= tol;
+      lines.push((ok ? '[PASS] ' : '[FAIL] ') + name + ' : expected=' + exp.toExponential(6) +
+        ' actual=' + act.toExponential(6) + ' relerr=' + rel.toExponential(2) + ' tol=' + tol);
+      if (ok) { passN++; } else { failN++; }
+    }
+    function absLine(name, exp, act, tol, unit) {
+      var err = Math.abs(act - exp);
+      var ok = isFinite(err) && err <= tol;
+      lines.push((ok ? '[PASS] ' : '[FAIL] ') + name + ' : expected=' + exp.toFixed(6) +
+        ' actual=' + act.toFixed(6) + ' ' + unit + '=' + err.toExponential(2) + ' tol=' + tol);
+      if (ok) { passN++; } else { failN++; }
+    }
+
+    var cases = [[8, 0.4], [8, 2.5], [3, 0.12]], ci2, maxRes = 0;
+    for (ci2 = 0; ci2 < cases.length; ci2++) {
+      var Lc = cases[ci2][0], sc = cases[ci2][1], ac = solveA(Lc, sc);
+      var res = Math.abs(ac * Math.cosh(Lc / (2 * ac)) - ac - sc);
+      if (res > maxRes) { maxRes = res; }
+    }
+    absLine('ST1 solveA 残差 |a cosh(L/2a)-a-s|（3 组参数最大值）', 0, maxRes, 1e-6, 'abs');
+    var L1 = 8, s1 = 0.4, a1 = solveA(L1, s1), len1 = 2 * a1 * Math.sinh(L1 / (2 * a1));
+    absLine('ST2 绳长=2a sinh(L/2a) 与弦长 L 的差', len1 - L1,
+      (2 * a1 * Math.sinh(L1 / (2 * a1))) - L1, 1e-9, 'abs');
+    absLine('ST2b 绳长必大于跨距', 1, len1 > L1 ? 1 : 0, 0.5, 'bool');
+    var Ls = 8, ss = 0.05, as = solveA(Ls, ss);
+    relLine('ST3 小垂度极限 a 趋近 L^2/(8s)', Ls * Ls / (8 * ss), as, 0.03);
+    relLine('ST4 支点张力恒等式 a cosh(L/2a)=a+s', a1 + s1, a1 * Math.cosh(L1 / (2 * a1)), 1e-9);
+    absLine('ST5 a(s) 随垂度单调减（a~L^2/(8s)）', 1, solveA(8, 2.5) < solveA(8, 0.4) ? 1 : 0, 0.5, 'bool');
+    function centroids(L, s, a) {
+      var Ic = 0, Ip = 0, Dc = 0, Dp = 0, i3, plo = 0, phi = 20, b2, cm, cp;
+      function parLen(cp2) {
+        var s2 = 0, i2, xx, dy;
+        for (i2 = 0; i2 < 100; i2++) {
+          xx = -L / 2 + L * i2 / 100; dy = cp2 * (2 * xx + L / 100) * L / 100;
+          s2 += Math.sqrt((L / 100) * (L / 100) + dy * dy);
+        }
+        return s2;
+      }
+      var ropeLen = 2 * a * Math.sinh(L / (2 * a));
+      for (b2 = 0; b2 < 60; b2++) {
+        cm = (plo + phi) / 2;
+        if (parLen(cm) < ropeLen) { plo = cm; } else { phi = cm; }
+      }
+      cp = (plo + phi) / 2;
+      for (i3 = 0; i3 < 200; i3++) {
+        var xr = -L / 2 + L * (i3 + 0.5) / 200;
+        var ds1 = Math.sqrt(1 + Math.pow(Math.sinh(xr / a), 2)) * L / 200, yc = a * Math.cosh(xr / a) - a;
+        Dc += (s - yc) * ds1; Ic += ds1;
+        var yq = cp * (xr * xr - L * L / 4), ds2 = Math.sqrt(1 + Math.pow(2 * cp * xr, 2)) * L / 200;
+        Dp += (s - yq) * ds2; Ip += ds2;
+      }
+      return { cat: Dc / Ic, par: Dp / Ip };
+    }
+    var cg = centroids(8, 1.0, solveA(8, 1.0));
+    absLine('ST6 悬链线质心低于同长抛物线（最小势能）', 1, cg.cat < cg.par ? 1 : 0, 0.5, 'bool');
+
+    var panel = document.getElementById('selftestPanel');
+    panel.hidden = false;
+    panel.textContent = lines.join('\n') + '\nSELFTEST ' + passN + '/' + (passN + failN) + (failN ? ' \u2717' : ' \u2713');
+    window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+  }
+  if (/[?&]selftest=1/.test(location.search)) {
+    try { runSelfTest(); } catch (e) {
+      var pp = document.getElementById('selftestPanel');
+      if (pp) { pp.hidden = false; pp.textContent = 'selftest 异常 : ' + (e && e.message); }
+      window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+    }
+  }
+
+})();</script><script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body></html>

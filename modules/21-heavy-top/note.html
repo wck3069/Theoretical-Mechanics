@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>重陀螺的进动与章动 · 推导与出处</title>
+<link rel="stylesheet" href="../../assets/cosmos/tm-cosmos.css">
+<style>
+  body{
+    max-width:780px; margin:0 auto; padding:36px 24px 56px;
+    background:#070b16; color:#dce6ff; line-height:1.85;
+    font-family:var(--ui-font-sans, "Plus Jakarta Sans", ui-sans-serif, system-ui, "Noto Sans CJK SC", sans-serif);
+  }
+  h1{
+    font-size:24px; margin:0 0 18px;
+    font-family:var(--ui-font-display, "Outfit", sans-serif);
+    color:#f0d3a6;
+  }
+  .eq{
+    border:1px solid rgba(216,180,138,.24); border-radius:11px;
+    padding:14px 18px; background:rgba(10,16,32,.72);
+    margin:14px 0; overflow-x:auto;
+  }
+  a{color:#8fd0e8; text-decoration:none}
+  a:hover{text-decoration:underline}
+  .nav{margin-top:26px; display:flex; gap:18px; flex-wrap:wrap}
+</style>
+</head>
+<body>
+<h1>重陀螺的进动与章动 · 推导与出处</h1>
+<div class="eq">
+$$I_1\ddot\theta = -V_{\mathrm{eff}}'(\theta), \qquad V_{\mathrm{eff}}(\theta) = \frac{(p_\varphi - p_\psi\cos\theta)^2}{2I_1\sin^2\theta} + Mgl\cos\theta$$
+</div>
+<p>对应手稿 <code>ch05.tex:1497</code>。利用对称重陀螺中 $\varphi$ 与 $\psi$ 为循环坐标，守恒动量 $p_\varphi = L_z$、$p_\psi = I_3\omega_3 = L_3$ 将三维欧拉角运动经 Routh 约化为倾角 $\theta$ 的一维有效势问题，从而直接导出稳恒进动的慢支与快支（$I_1\Omega^2\cos\theta_0 - I_3\omega_3\Omega + Mgl = 0$）、小章动频率 $\omega_n = \sqrt{V_{\mathrm{eff}}''(\theta^*)/I_1}$ 以及竖直睡眠陀螺的稳定阈值 $\omega_{3c} = \sqrt{4I_1 Mgl}/I_3$。</p>
+
+<div class="nav">
+  <a href="./index.html">← 回到重陀螺模拟 (M28)</a>
+  <a href="../51-spinning-egg/index.html">✦ 前往旋转鸡蛋模拟 (M51)</a>
+  <a href="../../chapters/05-rigid-body/index.html">← 回到第 5 章刚体力学</a>
+  <a href="../../chapters/05-rigid-body/manuscripts/book.html">← 回到第 5 章书稿</a>
+</div>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], tags: 'none' },
+  svg: { fontCache: 'local' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+</body>
+</html>

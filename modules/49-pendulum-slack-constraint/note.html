@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>拉格朗日乘子与单边约束松弛：单摆飞跃与抛体切换 · 理论力学</title><style>body{max-width:780px;margin:0 auto;padding:32px 22px;background:#070b16;color:#dce6ff;font-family:ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif;line-height:1.85}h1{font-size:24px;line-height:1.4}h2{font-size:18px;margin-top:28px;color:#bfefff}.eq{border:1px solid rgba(120,165,255,.18);border-radius:10px;padding:14px;background:rgba(10,16,32,.65);font-family:ui-monospace,monospace;line-height:1.9;overflow-x:auto}.hint{color:#8d9cc4;border-left:2px solid rgba(127,224,255,.3);padding-left:12px}a{color:#7fe0ff}strong{color:#ffd27a}</style></head><body><h1>拉格朗日乘子与单边约束松弛：单摆飞跃与抛体切换</h1>
+<p>对应书稿：<strong>C3 拉格朗日力学 例1.17</strong>。本模块取 m=1 kg、l=1 m、g=9.8 m/s²，用 x=r sinθ、y=−r cosθ 定义极坐标，θ=0 为最低点，y 轴向上。绳约束是单边条件 r≤l：它只能限制物体向外运动，不能提供推力。</p>
+<h2>1. 拉格朗日乘子就是绳张力</h2>
+<p class="eq">V=−mgr cosθ<br>L=½m(ṙ²+r²θ̇²)+mgr cosθ<br>L_λ=L+λ(r−l)，λ≤0<br>T=−λ=mlθ̇²+mg cosθ ≥ 0</p>
+<p>张紧时 r=l、ṙ=r̈=0，角度方程为 θ̈=−(g/l)sinθ。若把 λ 写成通常的“约束力乘子”，本处的符号约定使 <strong>T=−λ</strong>；单边约束还要求 T≥0。当张紧解算出 T&lt;0，继续强制 r=l 就等于让绳推物体，因此必须解除主动约束并改令 λ=T=0。</p>
+<h2>2. 三个发射区制</h2>
+<p>最低点发射速度为 v₀=u√(gl)，初始机械能为 E₀=½mglu²−mgl。张紧段的守恒式是</p>
+<p class="eq">E=½ml²θ̇²−mgl cosθ=E₀</p>
+<p><strong>振荡：u≤√2。</strong>转折点满足 cosθ_max=1−u²/2，故 |θ_max|≤π/2，物体始终在下半圆内，且 T&gt;0（临界时在水平点趋于零）。</p>
+<p><strong>完整圆周：u≥√5。</strong>顶点 θ=π 处 T_top=mg(u²−5)≥0，绳在整个圆周中都不需要松弛。u=√5 是恰好以零速度到达顶点的临界情形。</p>
+<p><strong>松弛飞行：√2&lt;u&lt;√5。</strong>张力先降到零，随后张紧解会给出负张力，主动约束必须切换。</p>
+<h2>3. 松弛角与自由抛体</h2>
+<p>在松弛点同时满足 T=0 与能量守恒：</p>
+<p class="eq">lθ̇_s²+g cosθ_s=0<br>½ml²θ̇_s²−mgl cosθ_s=½mglu²−mgl<br>⇒ cosθ_s=(2−u²)/3</p>
+<p>令 τ=t−t_s，松弛后的运动是普通抛体：</p>
+<p class="eq">x=x_s+v_xsτ<br>y=y_s+v_ysτ−½gτ²<br>p_x=mv_x=const<br>E=½m(v_x²+v_y²)+mgy=const</p>
+<p>在首次重新满足 r=l 之前，轨迹位于圆内 r&lt;l。交互图用绿色描绘这段抛物弧，用弯曲的黄色贝塞尔绳表示松弛状态。</p>
+<h2>4. 再张紧冲击</h2>
+<p>把冲击前的速度分解为径向与切向分量 v=v_r e_r+v_t e_θ。绳冲量只改变径向分量，切向速度连续。</p>
+<p class="eq">非弹性：v_r⁺=0，ΔE=−½mv_r²<br>弹性：v_r⁺=−v_r⁻，ΔE=0</p>
+<p>非弹性模式移除的径向动能显示为能量条红色段；弹性模式用反向径向速度保持机械能。冲击后若所需张力仍为负，绳会立即再次松弛，主动集切换继续适用。</p>
+<h2>5. 数值实现与自测</h2>
+<p>张紧段用 10⁻³ s 定步长 RK4 积分 (θ,θ̇)，自由段积分 (x,y,v_x,v_y)。事件分别由 T 的向下过零和 r−l 的向外过零检测，并在步内二分求精。?selftest=1 验证 u=1.85 的松弛角、u=√5+10⁻³ 的正最小张力、u=√2−10⁻³ 的下半圆边界，以及自由抛体段 p_x 与 E 的守恒；零期望残差均使用绝对误差断言。</p>
+<p><a href="./index.html">← 回到交互模拟</a> · <a href="../../index.html">星图</a></p></body></html>

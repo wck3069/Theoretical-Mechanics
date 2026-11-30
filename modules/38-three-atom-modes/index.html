@@ -1,0 +1,364 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三原子链简正模 · 理论力学</title><style>
+:root{--bg:#05070f;--panel:rgba(16,22,40,.9);--line:rgba(120,165,255,.18);--text:#dce6ff;--muted:#8d9cc4;--a:#7fe0ff;--b:#ffd27a}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:radial-gradient(1000px 700px at 25% 5%,#0d1730,#04060d 60%,#02030a);color:var(--text);font-family:ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif;overflow:hidden}
+.app{display:flex;height:100vh;width:100vw}.stage{position:relative;flex:1;min-width:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.brand{position:absolute;left:24px;top:20px;pointer-events:none;max-width:min(760px,72vw)}.brand h1{font-size:19px;margin:0}.brand p{font-size:12.5px;color:var(--muted);margin:5px 0 0;line-height:1.55}
+.intro{color:#b9c6ea!important}
+.hud{position:absolute;left:24px;bottom:22px;display:flex;gap:18px;font-size:12.5px;color:var(--muted);pointer-events:none;flex-wrap:wrap}.hud b{color:var(--a);font-variant-numeric:tabular-nums}
+.panel{width:330px;flex:none;padding:20px;overflow:auto;background:var(--panel);border-left:1px solid var(--line);backdrop-filter:blur(12px)}
+.eq{font-family:ui-monospace,monospace;font-size:12.5px;line-height:1.9;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:rgba(5,9,20,.6);color:#cfe0ff;margin-bottom:16px}
+.group{margin-bottom:15px}.row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px}.val{font-family:ui-monospace,monospace;color:var(--b)}
+input[type=range]{width:100%;accent-color:var(--a)}input[type=checkbox]{accent-color:var(--a)}
+.hint{color:#8290b6;font-size:11.5px;line-height:1.65;margin:6px 0 2px;padding-left:9px;border-left:2px solid rgba(120,165,255,.22)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 14px}.btns button{margin:0}.btns button.full{grid-column:1/-1}
+button{font:inherit;font-size:12.5px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:rgba(127,224,255,.12);color:var(--text);cursor:pointer}
+button:hover{border-color:var(--a)}button.primary{background:var(--a);color:#04101a;border-color:var(--a);font-weight:600}
+.doc{display:block;margin:14px 0 8px;padding:10px 12px;border-radius:9px;border:1px solid rgba(120,165,255,.22);background:rgba(10,16,32,.55);color:#bfefff;text-decoration:none;font-size:12.5px}
+.tag{color:#6d7ba3;font-size:10.5px;line-height:1.6;border-top:1px solid rgba(120,165,255,.14);padding-top:10px}
+#errbox{position:fixed;left:16px;bottom:16px;max-width:70vw;z-index:9999;padding:10px 12px;border-radius:8px;background:rgba(80,10,20,.95);border:1px solid #b44;color:#ffd7d7;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap}
+@media(max-width:820px){.app{flex-direction:column}.panel{width:auto;height:45vh;border-left:0;border-top:1px solid var(--line)}.stage{height:55vh}.brand{left:14px;top:12px;max-width:92vw}.brand h1{font-size:16px}.hud{left:14px;bottom:10px;gap:12px}}
+.modnav{display:flex;gap:8px;align-items:center;margin:0 0 12px}.modnav a.backlink{flex:none;color:#bfefff;text-decoration:none;font-size:12.5px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:rgba(127,224,255,.10)}.modnav a.backlink:hover{border-color:#7fe0ff}.modnav select{flex:1;min-width:0;font:inherit;font-size:12.5px;padding:8px;border-radius:9px;border:1px solid var(--line);background:rgba(10,16,32,.7);color:var(--text)}
+
+  .selftest{position:absolute;left:14px;bottom:12px;width:min(640px,calc(100% - 28px));max-height:72%;overflow:auto;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(5,8,18,.9);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.6;color:var(--muted);white-space:pre-wrap}
+</style><!-- TM-SEO:START -->
+<meta name="description" content="三原子链简正模 · 理论力学：可拖拽交互演示、公式推导与数值自测。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#05060f">
+<link rel="canonical" href="https://wck3069.github.io/Theoretical-Mechanics/modules/38-three-atom-modes/index.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="理论力学：从质点到哈密顿">
+<meta property="og:title" content="三原子链简正模 · 理论力学">
+<meta property="og:description" content="三原子链简正模 · 理论力学：可拖拽交互演示、公式推导与数值自测。">
+<meta property="og:url" content="https://wck3069.github.io/Theoretical-Mechanics/modules/38-three-atom-modes/index.html">
+<meta property="og:image" content="https://wck3069.github.io/Theoretical-Mechanics/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="理论力学：从质点到哈密顿">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="三原子链简正模 · 理论力学">
+<meta name="twitter:description" content="三原子链简正模 · 理论力学：可拖拽交互演示、公式推导与数值自测。">
+<meta name="twitter:image" content="https://wck3069.github.io/Theoretical-Mechanics/assets/og-cover.png">
+<!-- TM-SEO:END -->
+<link rel="stylesheet" href="../../assets/tm-atelier.css">
+</head><body>
+<div class="app"><div class="stage"><canvas id="cv"></canvas>
+<div class="brand"><h1>三原子链简正模</h1><p>有限耦合振子的简正模由质量加权本征问题给出；三原子链有三种独立振型。</p><p class="intro">原子沿弹簧方向纵向振动；切换 p=1→3 看相位与波节；p=4 是单原子激发的多模叠加，看能量来回转移。</p></div>
+<div class="hud"><span>ω₁ <b id="w1">–</b></span><span>ω₂ <b id="w2">–</b></span><span>ω₃ <b id="w3">–</b></span></div><div id="selftestPanel" class="selftest" hidden></div></div><aside class="panel">
+<div class="modnav"><a class="backlink" href="../../index.html">← 星图目录</a><select aria-label="切换到其他模块" onchange="if(this.value)location.href=this.value"><option value="">其他模块…</option><option value="../31-rocket-massflow/index.html">M31 火箭方程与质量流</option><option value="../32-two-link-jacobian/index.html">M32 二连杆雅可比与奇异位形</option><option value="../33-rolling-cylinder/index.html">M33 圆柱沿斜面纯滚动</option><option value="../34-compton-scattering/index.html">M34 康普顿散射运动学</option><option value="../35-lattice-dispersion/index.html">M35 周期链色散与群速度</option><option value="../36-virial-power-law/index.html">M36 位力定理与幂次势</option><option value="../37-catenary-min-energy/index.html">M37 悬链线与最小势能</option><option value="" disabled>▣ M38 三原子链简正模（当前）</option><option value="../39-physical-pendulum-period/index.html">M39 复摆周期与最短摆长</option><option value="../40-threshold-collider/index.html">M40 固定靶阈能与对撞机</option></select></div>
+<div class="eq">ω_p = 2√(K/m) sin(pπ/8), &nbsp; uⱼ ∝ sin(jpπ/4)</div><div class="group"><div class="row"><label>模态 p</label><span class="val" id="modeV">1</span></div><input id="mode" type="range" min="1" max="4" step="1" value="1"><div class="hint">p=1–3 为三个简正模；p=4 为中间原子初位移的多模叠加（拍）。</div></div><div class="group"><div class="row"><label>弹簧刚度 K</label><span class="val" id="KV">1</span></div><input id="K" type="range" min="0.5" max="3" step="0.1" value="1"><div class="hint">频率 ∝ √K；刚度越大恢复力越强。</div></div><div class="group"><div class="row"><label>原子质量 m</label><span class="val" id="mV">1</span></div><input id="m" type="range" min="0.5" max="2" step="0.1" value="1"><div class="hint">频率 ∝ 1/√m；质量越大越难加速。</div></div>
+<div class="btns"><button class="primary" id="play">暂停/继续</button><button id="reset">重置</button><button class="full" id="p1">基频同相 p=1</button><button class="full" id="p2">中点波节 p=2</button><button class="full" id="p3">高频反相 p=3</button><button class="full" id="p4">单原子激发 p=4</button></div>
+<p class="hint">三质量四弹簧、两端固定；原子纵向振动，振幅限 ≤0.25×间距防穿模。弹簧颜线：蓝=拉伸、红=压缩。</p><a class="doc" href="./note.html">📄 阅读推导与出处 →</a><div class="tag">三原子链 · 固定端 · 质量加权正交 · 对应书稿：第 4 章 小振动</div>
+</aside></div>
+<script>
+window.addEventListener('error',function(e){var d=document.getElementById('errbox');if(!d){d=document.createElement('div');d.id='errbox';document.body.appendChild(d)}d.textContent='脚本错误：'+(e.message||e.error)+'\n'+(e.filename||'')+':'+(e.lineno||'')});
+(function(){
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function shell(c,w,h,seed){c.clearRect(0,0,w,h);var g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#0b1226');g.addColorStop(.55,'#060a16');g.addColorStop(1,'#02030a');c.fillStyle=g;c.fillRect(0,0,w,h);var f=function(v){return v-Math.floor(v)};for(var i=0;i<90;i++){var x=f(Math.sin(i*12.9898+seed)*43758.5453)*w,y=f(Math.sin(i*78.233+seed*3)*24634.6345)*h,a=.08+f(Math.sin(i*4.17)*9157.13)*.22;c.fillStyle='rgba(207,224,255,'+a.toFixed(3)+')';c.fillRect(x,y,1.2,1.2)}c.strokeStyle='rgba(120,160,255,.055)';c.lineWidth=1;c.beginPath();for(var x2=60;x2<w;x2+=80){c.moveTo(x2,0);c.lineTo(x2,h)}for(var y2=60;y2<h;y2+=80){c.moveTo(0,y2);c.lineTo(w,y2)}c.stroke()}
+function resize(){var b=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(b.width*d);cv.height=Math.round(b.height*d);ctx.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();
+let playing=true,t=0;
+function reset(){t=0}
+function step(dt){t+=dt}
+function freq(p,K,m){return 2*Math.sqrt(K/m)*Math.sin(p*Math.PI/8)}
+function shapeAt(j,p){return Math.sin(j*p*Math.PI/4)}
+function rrect(c,x,y,w,h,r){var rr=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+rr,y);c.arcTo(x+w,y,x+w,y+h,rr);c.arcTo(x+w,y+h,x,y+h,rr);c.arcTo(x,y+h,x,y,rr);c.arcTo(x,y,x+w,y,rr);c.closePath()}
+function card(c,x,y,w,h,title){
+  c.save();rrect(c,x,y,w,h,12);
+  c.fillStyle='rgba(7,12,26,.80)';c.fill();
+  c.strokeStyle='rgba(127,224,255,.20)';c.lineWidth=1;c.stroke();
+  if(title){c.fillStyle='#a8c4f0';c.font='600 11.5px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';c.textAlign='left';c.fillText(title,x+12,y+19)}
+  c.restore();
+}
+function spring(x1,x2,dl){
+  var n=9,lead=10,span=Math.max(16,(x2-x1)-2*lead);
+  var f=Math.max(-1,Math.min(1,dl/(.20*gapArg)));
+  var amp=Math.max(5.5,Math.min(12.5,9.5-f*2.8));
+  var mag=Math.abs(f);
+  var col=f>=0?('rgba(127,224,255,'+(.48+.50*mag).toFixed(2)+')'):('rgba(255,138,138,'+(.48+.50*mag).toFixed(2)+')');
+  var glow=f>=0?('rgba(127,224,255,'+(.10+.22*mag).toFixed(2)+')'):('rgba(255,138,138,'+(.10+.22*mag).toFixed(2)+')');
+  var sx=x1+lead,ex=x2-lead;
+  ctx.save();
+  ctx.lineJoin='round';ctx.lineCap='round';
+  function trace(){
+    ctx.beginPath();ctx.moveTo(x1,baseArg);ctx.lineTo(sx,baseArg);
+    for(var i=1;i<=n;i++){
+      var t1=(i-.5)/n,xx=sx+span*t1,yy=baseArg+(i%2?-amp:amp);
+      ctx.lineTo(xx,yy);
+    }
+    ctx.lineTo(ex,baseArg);ctx.lineTo(x2,baseArg);
+  }
+  trace();ctx.strokeStyle=glow;ctx.lineWidth=6.5;ctx.stroke();
+  trace();ctx.strokeStyle=col;ctx.lineWidth=2.1+mag*0.9;ctx.stroke();
+  ctx.restore();
+}
+function drawWall(x,y,dir){
+  ctx.save();
+  var ww=14,wh=66,wx=dir<0?x-ww:x;
+  var g=ctx.createLinearGradient(wx,y-wh/2,wx+ww,y+wh/2);
+  g.addColorStop(0,'rgba(120,155,215,.30)');g.addColorStop(1,'rgba(40,60,105,.55)');
+  ctx.fillStyle=g;ctx.fillRect(wx,y-wh/2,ww,wh);
+  ctx.strokeStyle='rgba(160,196,255,.35)';ctx.lineWidth=1;
+  ctx.beginPath();
+  for(var hy=-wh/2+6;hy<wh/2;hy+=9){
+    ctx.moveTo(wx+2,y+hy);ctx.lineTo(wx+ww-2,y+hy-6);
+  }
+  ctx.stroke();
+  ctx.strokeStyle='rgba(205,226,255,.85)';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(x,y-wh/2-2);ctx.lineTo(x,y+wh/2+2);ctx.stroke();
+  ctx.restore();
+}
+var gapArg=60,baseArg=100;
+function draw(){
+  var w=cv.clientWidth,h=cv.clientHeight,p=Number(document.getElementById('mode').value),K=Number(document.getElementById('K').value),m=Number(document.getElementById('m').value);
+  shell(ctx,w,h,833);
+  var ox=w*.5,topPad=Math.max(122,h*.19);
+  var base=Math.max(topPad+76,h*.36);
+  var gap=Math.min((w-120)/4.35,h*.23,165);
+  gapArg=gap;baseArg=base;
+
+  var w1=freq(1,K,m),w2=freq(2,K,m),w3=freq(3,K,m);
+  var A=.24*gap,u=[0,0,0],v=[0,0,0];
+  for(var q=1;q<=3;q++){
+    if(p===4){
+      u[q-1]=.5*shapeAt(q,1)*Math.cos(w1*t)-.5*shapeAt(q,3)*Math.cos(w3*t);
+      v[q-1]=-.5*shapeAt(q,1)*w1*Math.sin(w1*t)+.5*shapeAt(q,3)*w3*Math.sin(w3*t);
+    }else{
+      var wp=freq(p,K,m);
+      u[q-1]=shapeAt(q,p)*Math.cos(wp*t);
+      v[q-1]=-shapeAt(q,p)*wp*Math.sin(wp*t);
+    }
+  }
+  var xs=[ox-2*gap];
+  for(var q2=1;q2<=3;q2++)xs.push(ox+(q2-2)*gap+A*u[q2-1]);
+  xs.push(ox+2*gap);
+
+  // Subtle horizontal chamber band
+  ctx.save();
+  rrect(ctx,ox-2*gap-24,base-52,4*gap+48,104,14);
+  ctx.fillStyle='rgba(8,14,30,.52)';ctx.fill();
+  ctx.strokeStyle='rgba(120,165,255,.14)';ctx.lineWidth=1;ctx.stroke();
+  ctx.restore();
+
+  // Baseline rail & equilibrium markers
+  ctx.save();
+  ctx.setLineDash([4,5]);ctx.strokeStyle='rgba(150,185,245,.20)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(ox-2*gap,base);ctx.lineTo(ox+2*gap,base);ctx.stroke();
+  ctx.setLineDash([]);
+  var atomR=Math.max(13,Math.min(18,gap*.13));
+  for(var eqi=1;eqi<=3;eqi++){
+    var ex0=ox+(eqi-2)*gap;
+    ctx.strokeStyle='rgba(140,175,235,.22)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(ex0,base-30);ctx.lineTo(ex0,base+30);ctx.stroke();
+    ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(ex0,base,atomR,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#6f82ad';ctx.font='10.5px ui-monospace,monospace';ctx.textAlign='center';
+    ctx.fillText('x'+eqi+'⁰',ex0,base+42);
+  }
+  ctx.restore();
+
+  // Rigid anchor walls attached right at xs[0] and xs[4]
+  drawWall(xs[0],base,-1);
+  drawWall(xs[4],base,1);
+
+  // Coiled springs with dynamic strain coloring
+  for(var s3=0;s3<4;s3++){
+    var dl=(xs[s3+1]-xs[s3])-gap;
+    var rLeft=s3===0?0:atomR,rRight=s3===3?0:atomR;
+    spring(xs[s3]+rLeft,xs[s3+1]-rRight,dl);
+  }
+
+  // 3D metallic atoms + displacement arrows
+  for(var q3=1;q3<=3;q3++){
+    var ax=xs[q3],ex1=ox+(q3-2)*gap,du=ax-ex1;
+    var isNode=(p===2&&q3===2);
+    if(Math.abs(du)>3){
+      ctx.save();ctx.strokeStyle='#ffd27a';ctx.lineWidth=1.8;
+      var ay=base-atomR-12;
+      ctx.beginPath();ctx.moveTo(ex1,ay);ctx.lineTo(ax,ay);ctx.stroke();
+      var sgn=du>0?1:-1;
+      ctx.fillStyle='#ffd27a';ctx.beginPath();
+      ctx.moveTo(ax,ay);ctx.lineTo(ax-sgn*6,ay-3.5);ctx.lineTo(ax-sgn*6,ay+3.5);ctx.closePath();ctx.fill();
+      ctx.restore();
+    }
+    ctx.save();
+    var halo=ctx.createRadialGradient(ax,base,atomR*.3,ax,base,atomR*1.85);
+    halo.addColorStop(0,isNode?'rgba(255,210,122,.28)':'rgba(127,224,255,.26)');
+    halo.addColorStop(1,'rgba(127,224,255,0)');
+    ctx.fillStyle=halo;ctx.beginPath();ctx.arc(ax,base,atomR*1.85,0,Math.PI*2);ctx.fill();
+
+    var bg=ctx.createRadialGradient(ax-atomR*.32,base-atomR*.32,2,ax,base,atomR);
+    if(isNode){bg.addColorStop(0,'#fff3cf');bg.addColorStop(.55,'#e0b25c');bg.addColorStop(1,'#6d4c1c')}
+    else{bg.addColorStop(0,'#eef8ff');bg.addColorStop(.52,'#7fcbf2');bg.addColorStop(1,'#244c78')}
+    ctx.fillStyle=bg;ctx.beginPath();ctx.arc(ax,base,atomR,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=isNode?'rgba(255,224,150,.9)':'rgba(180,235,255,.85)';ctx.lineWidth=1.4;ctx.stroke();
+    ctx.fillStyle='#050914';ctx.font='700 12px ui-monospace,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(String(q3),ax,base+0.5);
+    if(isNode){
+      ctx.fillStyle='#ffd27a';ctx.font='600 10.5px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';
+      ctx.fillText('波节 NODE',ax,base-atomR-13);
+    }
+    ctx.restore();
+  }
+
+  // Compact header caption above apparatus
+  ctx.save();
+  var rat={1:'1 : √2 : 1',2:'1 : 0 : −1',3:'1 : −√2 : 1',4:'c₁=0.5, c₂=0, c₃=−0.5'};
+  var capY=base-64;
+  ctx.textAlign='left';ctx.font='600 12px ui-monospace,monospace';ctx.fillStyle='#cfe3ff';
+  ctx.fillText((p===4?'一般运动 = 模 1 + 模 3 叠加（拍频）  ':'模态 p='+p+' · 振幅比 ')+rat[p],ox-2*gap-20,capY);
+  ctx.textAlign='right';ctx.font='11px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';
+  ctx.fillStyle='#7fe0ff';ctx.fillText('● 拉伸',ox+2*gap-42,capY);
+  ctx.fillStyle='#ff8a8a';ctx.fillText('● 压缩',ox+2*gap+18,capY);
+  ctx.restore();
+
+  // Lower dual-panel analytics strip
+  var padX=Math.max(24,ox-2*gap-24);
+  var stripW=Math.min(w-2*padX,4*gap+48);
+  var py=Math.max(base+68,h*.55);
+  var ph=Math.max(120,Math.min(210,h-py-60));
+  if(ph>=112&&stripW>=320){
+    var gapCard=14,cw=(stripW-gapCard)/2;
+    // Left Card: Standing-wave mode profile
+    card(ctx,padX,py,cw,ph,'驻波振型包络  uⱼ(t) = A sin(j·pπ/4)');
+    var gx=padX+28,gy=py+34,gw=cw-44,gh=ph-54,gmid=gy+gh*.5;
+    ctx.save();
+    ctx.strokeStyle='rgba(150,180,240,.22)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(gx,gmid);ctx.lineTo(gx+gw,gmid);ctx.stroke();
+    // Static mode envelope dashed
+    if(p!==4){
+      ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(127,224,255,.28)';ctx.lineWidth=1.2;
+      [1,-1].forEach(function(sgn){
+        ctx.beginPath();
+        for(var k=0;k<=80;k++){
+          var jf=4*k/80,val=sgn*Math.sin(jf*p*Math.PI/4);
+          var px2=gx+gw*k/80,py2=gmid-val*gh*.42;
+          if(k===0)ctx.moveTo(px2,py2);else ctx.lineTo(px2,py2);
+        }
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+    }
+    // Live continuous wave
+    ctx.strokeStyle='#7fe0ff';ctx.lineWidth=2.2;ctx.beginPath();
+    for(var k2=0;k2<=100;k2++){
+      var jf2=4*k2/100,val2=p===4?(.5*Math.sin(jf2*Math.PI/4)*Math.cos(w1*t)-.5*Math.sin(jf2*3*Math.PI/4)*Math.cos(w3*t)):(Math.sin(jf2*p*Math.PI/4)*Math.cos(freq(p,K,m)*t));
+      var px3=gx+gw*k2/100,py3=gmid-val2*gh*.42;
+      if(k2===0)ctx.moveTo(px3,py3);else ctx.lineTo(px3,py3);
+    }
+    ctx.stroke();
+    // Fixed wall dots j=0,4 & atom stems j=1,2,3
+    [0,4].forEach(function(jw){
+      var wx2=gx+gw*jw/4;ctx.fillStyle='#8d9cc4';ctx.beginPath();ctx.arc(wx2,gmid,3.2,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#6f82ad';ctx.font='10px ui-monospace,monospace';ctx.textAlign='center';ctx.fillText('墙',wx2,gy+gh+12);
+    });
+    for(var ja=1;ja<=3;ja++){
+      var ax2=gx+gw*ja/4,ay2=gmid-u[ja-1]*gh*.42;
+      ctx.strokeStyle='rgba(255,210,122,.75)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(ax2,gmid);ctx.lineTo(ax2,ay2);ctx.stroke();
+      ctx.fillStyle=(p===2&&ja===2)?'#ffd27a':'#7ff0cf';
+      ctx.beginPath();ctx.arc(ax2,ay2,5,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#9eb2da';ctx.font='10.5px ui-monospace,monospace';ctx.textAlign='center';
+      ctx.fillText('j='+ja,ax2,gy+gh+12);
+    }
+    ctx.restore();
+
+    // Right Card: Eigenfrequency spectrum & per-atom energy transfer
+    var rx=padX+cw+gapCard;
+    card(ctx,rx,py,cw,ph,p===4?'活跃频谱与能量拍频转移（模 1 + 模 3）':'本征频谱 ω_p 与原子瞬时能量');
+    ctx.save();
+    var sx0=rx+18,sw=cw-36;
+    // Upper half: spectrum bars for w1, w2, w3
+    var specY=py+34,specH=Math.max(36,(ph-66)*.48),wMax=Math.max(w3*1.12,.1);
+    var ws=[w1,w2,w3],act=[p===1||p===4,p===2,p===3||p===4];
+    for(var si=0;si<3;si++){
+      var rowY=specY+si*(specH/3),barW=(ws[si]/wMax)*(sw-92);
+      ctx.fillStyle=act[si]?'#dce8ff':'#6f80a8';ctx.font='11px ui-monospace,monospace';ctx.textAlign='left';
+      ctx.fillText('ω'+(si+1)+'='+ws[si].toFixed(2),sx0,rowY+10);
+      rrect(ctx,sx0+68,rowY+2,sw-92,8,4);ctx.fillStyle='rgba(120,160,255,.10)';ctx.fill();
+      rrect(ctx,sx0+68,rowY+2,Math.max(6,barW),8,4);
+      ctx.fillStyle=act[si]?(si===0?'#7fe0ff':(si===1?'#ffd27a':'#b79bff')):'rgba(140,165,220,.26)';ctx.fill();
+    }
+    // Lower half: per-atom instantaneous energy bars E1, E2, E3 (kinetic + half adjacent springs)
+    var uPad=[0,u[0],u[1],u[2],0],eAtom=[0,0,0],eSum=1e-9;
+    for(var ei=1;ei<=3;ei++){
+      var ke=.5*m*v[ei-1]*v[ei-1];
+      var pe=.25*K*(Math.pow(uPad[ei]-uPad[ei-1],2)+Math.pow(uPad[ei+1]-uPad[ei],2));
+      eAtom[ei-1]=ke+pe;eSum+=eAtom[ei-1];
+    }
+    var enY=specY+specH+12,enH=ph-(enY-py)-16;
+    ctx.fillStyle='#8d9cc4';ctx.font='10.5px ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif';ctx.textAlign='left';
+    ctx.fillText('各原子能量占比（看 p=4 中间原子↔两端能量转移）',sx0,enY+2);
+    var bw3=(sw-24)/3;
+    for(var bi=0;bi<3;bi++){
+      var bx3=sx0+bi*(bw3+12),frac=Math.max(0,Math.min(1,eAtom[bi]/eSum));
+      var by3=enY+12,bh3=Math.max(10,Math.min(16,enH-22));
+      rrect(ctx,bx3,by3,bw3,bh3,5);ctx.fillStyle='rgba(120,160,255,.11)';ctx.fill();
+      rrect(ctx,bx3,by3,Math.max(3,bw3*frac),bh3,5);
+      ctx.fillStyle=bi===1?'#ffd27a':'#7ff0cf';ctx.fill();
+      ctx.fillStyle='#c9dcff';ctx.font='10.5px ui-monospace,monospace';ctx.textAlign='left';
+      ctx.fillText('原子'+(bi+1)+' '+(frac*100).toFixed(0)+'%',bx3,by3+bh3+13);
+    }
+    ctx.restore();
+  }
+
+  document.getElementById('w1').textContent=w1.toFixed(2);document.getElementById('w2').textContent=w2.toFixed(2);document.getElementById('w3').textContent=w3.toFixed(2);document.getElementById('modeV').textContent=p===4?'4（叠加）':String(p);document.getElementById('KV').textContent=K.toFixed(1);document.getElementById('mV').textContent=m.toFixed(1);
+}
+document.getElementById('play').onclick=function(){playing=!playing};document.getElementById('reset').onclick=function(){reset()};
+document.getElementById('p1').onclick=function(){document.getElementById('mode').value=1};document.getElementById('p2').onclick=function(){document.getElementById('mode').value=2};document.getElementById('p3').onclick=function(){document.getElementById('mode').value=3};document.getElementById('p4').onclick=function(){document.getElementById('mode').value=4};
+var last=performance.now();function frame(now){var dt=Math.min(.05,(now-last)/1000);last=now;if(playing)step(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+
+  /* ---------------- 自检（?selftest=1） ---------------- */
+  function runSelfTest() {
+    var lines = [], passN = 0, failN = 0;
+    function relLine(name, exp, act, tol) {
+      var rel = Math.abs(act - exp) / Math.max(Math.abs(exp), 1e-12);
+      var ok = isFinite(rel) && rel <= tol;
+      lines.push((ok ? '[PASS] ' : '[FAIL] ') + name + ' : expected=' + exp.toExponential(6) +
+        ' actual=' + act.toExponential(6) + ' relerr=' + rel.toExponential(2) + ' tol=' + tol);
+      if (ok) { passN++; } else { failN++; }
+    }
+    function absLine(name, exp, act, tol, unit) {
+      var err = Math.abs(act - exp);
+      var ok = isFinite(err) && err <= tol;
+      lines.push((ok ? '[PASS] ' : '[FAIL] ') + name + ' : expected=' + exp.toFixed(6) +
+        ' actual=' + act.toFixed(6) + ' ' + unit + '=' + err.toExponential(2) + ' tol=' + tol);
+      if (ok) { passN++; } else { failN++; }
+    }
+
+    var K1 = 2.5, m1 = 0.7, pp, jj, maxF = 0;
+    for (pp = 1; pp <= 3; pp++) {
+      var eig = Math.sqrt(K1 / m1 * (2 - 2 * Math.cos(pp * Math.PI / 4)));
+      var e1 = Math.abs(freq(pp, K1, m1) - eig) / Math.max(eig, 1e-12);
+      if (e1 > maxF) { maxF = e1; }
+    }
+    absLine('ST1 freq(p)=sqrt(K/m(2-2cos(p*pi/4)))（p=1,2,3 最大偏差）', 0, maxF, 1e-12, 'relerr');
+    var orth = Math.abs(shapeAt(1, 1) * shapeAt(1, 2) + shapeAt(2, 1) * shapeAt(2, 2) + shapeAt(3, 1) * shapeAt(3, 2));
+    absLine('ST2 模态正交 <p=1|p=2>=0', 0, orth, 1e-12, 'abs');
+    var nrm = shapeAt(1, 3) * shapeAt(1, 3) + shapeAt(2, 3) * shapeAt(2, 3) + shapeAt(3, 3) * shapeAt(3, 3);
+    absLine('ST3 模平方和 sum_j sin^2(j*3*pi/4)=2', 2, nrm, 1e-12, 'abs');
+    var endErr = Math.max(Math.abs(shapeAt(0, 1)), Math.abs(shapeAt(0, 2)), Math.abs(shapeAt(0, 3)),
+      Math.abs(shapeAt(4, 1)), Math.abs(shapeAt(4, 2)), Math.abs(shapeAt(4, 3)));
+    absLine('ST4 固定端 j=0 与 j=4 位移为 0', 0, endErr, 1e-12, 'abs');
+    absLine('ST5 p=2 模中间原子处于节点', 0, shapeAt(2, 2), 1e-12, 'abs');
+    var sumW = 0;
+    for (pp = 1; pp <= 3; pp++) { sumW += freq(pp, K1, m1) * freq(pp, K1, m1); }
+    relLine('ST6 频率平方和=迹=6K/m', 6 * K1 / m1, sumW, 1e-12);
+
+    var panel = document.getElementById('selftestPanel');
+    panel.hidden = false;
+    panel.textContent = lines.join('\n') + '\nSELFTEST ' + passN + '/' + (passN + failN) + (failN ? ' \u2717' : ' \u2713');
+    window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+  }
+  if (/[?&]selftest=1/.test(location.search)) {
+    try { runSelfTest(); } catch (e) {
+      var pp = document.getElementById('selftestPanel');
+      if (pp) { pp.hidden = false; pp.textContent = 'selftest 异常 : ' + (e && e.message); }
+      window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+    }
+  }
+
+})();</script><script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body></html>

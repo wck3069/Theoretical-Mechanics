@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>哈密顿–雅可比方程、波前演化与转折点分支 · 理论力学</title><style>body{max-width:760px;margin:0 auto;padding:32px 22px;background:#070b16;color:#dce6ff;font-family:ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif;line-height:1.8}h1{font-size:24px}h2{font-size:18px;margin-top:28px;color:#bfefff}.eq{border:1px solid rgba(120,165,255,.18);border-radius:10px;padding:14px;background:rgba(10,16,32,.65);font-family:ui-monospace,monospace;overflow-x:auto}p{margin:12px 0}a{color:#7fe0ff}.tag{color:#8d9cc4;font-size:12px;border-top:1px solid rgba(120,165,255,.14);padding-top:12px;margin-top:24px}</style></head><body><h1>哈密顿–雅可比方程、波前演化与转折点分支</h1>
+<p class="eq">∂S/∂t + H(q,∂S/∂q,t)=0<br>H=p²/(2m)+½mω²q²=E, m=1<br>A=√(2E/(mω²))=√(2E)/ω</p>
+<p>对自治系统取完全积分 S(q,E,t)=W(q,E)−Et。哈密顿–雅可比方程化为 H(q,W<sub>q</sub>)=E，因此 W<sub>q</sub>=±√(2mE−m²ω²q²)。令 x=q/A，两支特征函数为：</p>
+<p class="eq">W<sub>+</sub>=(E/ω)[asin x+x√(1−x²)]+n·2πE/ω<br>W<sub>−</sub>=−(E/ω)[asin x+x√(1−x²)]+(2n+1)πE/ω</p>
+<h2>转折点处的换支拼接</h2>
+<p>在 q=+A 处，x=1，两支满足 W<sub>+</sub>(A,E,n)=W<sub>−</sub>(A,E,n)。在 q=−A 处，x=−1，应把负支 n 接到下一层正支 n+1：W<sub>−</sub>(−A,E,n)=W<sub>+</sub>(−A,E,n+1)。所以 W 在两个转折点都连续；每绕过完整构型周期，叠层升高 ΔW<sub>cycle</sub>=2πE/ω，而不是把 W 误当成 q 的单值函数。</p>
+<h2>β 为什么不随换支改变</h2>
+<p>固定 q 对 E 求偏导，并利用 ∂x/∂E=−x/(2E)，得到：</p>
+<p class="eq">∂W<sub>+</sub>/∂E=[asin(q/A)+2πn]/ω<br>∂W<sub>−</sub>/∂E=[−asin(q/A)+(2n+1)π]/ω<br>β=∂W<sub>±</sub>/∂E−t=const</p>
+<p>在 +A 处两支的 ∂W/∂E 相等；在 −A 处 W<sub>−</sub>(n) 与 W<sub>+</sub>(n+1) 的导数也相等。因此 β 穿过转折点没有跳变。按连续相位 θ=ω(t+β) 选择偶数是正支、奇数是负支，即可反解 q=A sin[ω(t+β)]，p=√(2E)cos[ω(t+β)]。</p>
+<h2>波前与三屏联动</h2>
+<p>势阱屏绘制 V(q)=½ω²q²、能量线 E 和转向点 ±A。每条波前固定 C=S(q,t)，因而满足 W(q,E)=C+Et；它的位置按同一谐振子相位运动，在 p=0 处方向反转。中屏把 W<sub>+</sub>、W<sub>−</sub> 画成逐周期叠起的闭合分支环，并标出 ΔW。下屏在最近一个周期内计算 β(t)=∂W<sub>±</sub>/∂E−t，垂直线标出 +A、−A 两次换支，曲线始终保持水平。</p>
+<h2>数值自测</h2>
+<p><a href="./index.html?selftest=1">index.html?selftest=1</a> 检查两支 HJ 残差、两个转折点的 W 连续性、含转折点的全周期 β 漂移、一周期作用增量，以及解析 ∂W/∂E 与中心差分的一致性。零期望值均使用绝对误差口径；关键容差分别为 10⁻¹⁰、10⁻⁸ 与 10⁻⁸。</p>
+<p class="tag">对应书稿：C6 哈密顿力学 §6.6.1–6.6.2，重点为 HJ 完全积分、自治分离与转折点分支。<br><a href="./index.html">← 回到交互模拟</a> · <a href="../../index.html">星图</a></p>
+</body></html>

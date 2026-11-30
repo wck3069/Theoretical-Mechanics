@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>地球真空自转与自由进动 · 无外力矩扁椭球、极移与钱德勒摆动</title>
+<meta name="description" content="地球真空自转交互实验：在无外力矩、无大气耗散的真空中积分刚体欧拉方程与单位四元数姿态，对比真空稳恒自转、刚体欧拉周期（305天）、钱德勒摆动（433天）及 Poinsot 空间锥与本体锥滚动。">
+<link rel="stylesheet" href="../../assets/cosmos/tm-cosmos.css">
+<style>
+  :root{
+    --accent:#7fe0ff; --accent2:#ffd27a; --ice:#8fd0e8;
+    --good:#7ee3a0; --bad:#ff8a8a;
+    --line:rgba(127,224,255,.20);
+    --glass:linear-gradient(160deg,rgba(16,28,48,.72),rgba(6,10,22,.88));
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; color:#e8eeff; overflow:hidden;
+    font-family:var(--ui-font-sans, "Plus Jakarta Sans", ui-sans-serif, system-ui, "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif);
+  }
+  .app{display:flex; height:100vh; width:100vw; position:relative; z-index:1}
+  .stage{position:relative; flex:1; min-width:0}
+  canvas#cv{display:block; width:100%; height:100%; touch-action:none; cursor:grab}
+  canvas#cv.grabbing{cursor:grabbing}
+
+  .brand{
+    position:absolute; top:20px; left:24px; pointer-events:none;
+    max-width:min(620px, calc(100% - 44px)); z-index:4;
+  }
+  .brand h1{
+    margin:0; font-size:20px; letter-spacing:.02em; font-weight:700;
+    font-family:var(--ui-font-display, "Outfit", var(--ui-font-sans, sans-serif));
+    background:linear-gradient(90deg,#7fe0ff 0%,#b8ecff 52%,#ffd27a 100%);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  @supports not (background-clip:text){.brand h1{color:#7fe0ff; background:none; -webkit-text-fill-color:initial}}
+  .brand p{margin:5px 0 0; font-size:12.5px; color:#a9b8dc}
+  .brand p .mid{color:var(--accent2); font-weight:600}
+  .intro{
+    margin:6px 0 0; font-size:12px; color:#96a6cc; line-height:1.62;
+    max-width:96%; text-shadow:0 1px 10px rgba(4,8,20,.85);
+  }
+  .brand mjx-container{color:#dce8ff; font-size:96%; vertical-align:middle}
+
+  .hud{
+    position:absolute; left:24px; bottom:20px; font-size:12px; color:#8b99ba;
+    display:flex; gap:12px 16px; flex-wrap:wrap; pointer-events:none;
+    max-width:calc(100% - 48px); z-index:4;
+    padding:8px 13px; border-radius:11px;
+    background:rgba(7,11,24,.74); border:1px solid rgba(127,224,255,.18);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    box-shadow:0 6px 20px rgba(0,0,0,.32);
+  }
+  .hud span{display:inline-flex; align-items:baseline; gap:6px}
+  .hud i{font-style:normal; color:#9fb2dc; font-size:11.5px}
+  .hud b{
+    color:var(--accent2); font-weight:600; font-variant-numeric:tabular-nums;
+    font-family:var(--ui-font-mono, "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace);
+  }
+  .hud b.ok{color:var(--good)} .hud b.cy{color:var(--accent)}
+
+  .notice{
+    position:absolute; right:20px; bottom:74px; max-width:min(440px, 46%); padding:9px 13px;
+    font-size:12px; line-height:1.62; color:#dceaff; z-index:4;
+    border:1px solid rgba(127,224,255,.30); border-radius:10px; background:rgba(8,12,24,.80);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    box-shadow:0 6px 20px rgba(0,0,0,.32);
+  }
+
+  .panel{
+    width:372px; flex:none; padding:18px 18px 18px; overflow-y:auto;
+    background:var(--glass); border-left:1px solid rgba(127,224,255,.26);
+    backdrop-filter:blur(14px) saturate(1.22); -webkit-backdrop-filter:blur(14px) saturate(1.22);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+  }
+  .panel::-webkit-scrollbar{width:7px}
+  .panel::-webkit-scrollbar-thumb{background:rgba(127,224,255,.34); border-radius:4px}
+
+  .eq{
+    font-size:12.5px; line-height:1.75;
+    padding:12px 13px; border:1px solid var(--line); border-radius:11px;
+    background:rgba(6,10,22,.78); color:#dce7ff; margin-bottom:14px;
+    overflow-x:auto;
+  }
+  .eq-title{
+    color:var(--accent2); font-weight:600; font-size:12px; letter-spacing:.02em;
+    margin-bottom:6px; padding-bottom:5px; border-bottom:1px solid rgba(127,224,255,.16);
+  }
+  .eq-line{margin:5px 0; color:#d8e4ff}
+  .eq-line.eq-key{
+    margin-top:7px; padding-top:6px; border-top:1px dashed rgba(127,224,255,.18);
+  }
+  .eq .num{color:var(--accent); font-weight:600; margin-right:4px}
+  .eq mjx-container{font-size:95% !important; color:#edf3ff; vertical-align:middle}
+  .eq mjx-container svg{max-width:100%; height:auto}
+
+  .sub{
+    margin:14px 0 8px; font-size:11.5px; letter-spacing:.08em;
+    color:#9fc9e8; border-bottom:1px solid var(--line); padding-bottom:4px; font-weight:600;
+  }
+  .btns{display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:8px}
+  .btns.two{grid-template-columns:1fr 1fr}
+  button{
+    font:inherit; font-size:12px; padding:8px 6px; border-radius:9px; cursor:pointer;
+    color:#d8ecff; background:rgba(127,224,255,.08); border:1px solid rgba(127,224,255,.28);
+    transition:transform .14s, background .14s, box-shadow .14s, border-color .14s;
+    white-space:nowrap;
+  }
+  button:hover{
+    background:rgba(127,224,255,.18); border-color:rgba(127,224,255,.52);
+    transform:translateY(-1px); box-shadow:0 4px 14px rgba(127,224,255,.14);
+  }
+  button.active{
+    background:rgba(127,224,255,.26); border-color:rgba(127,224,255,.72);
+    color:#f0fbff; font-weight:600; box-shadow:0 0 12px rgba(127,224,255,.22);
+  }
+  button.primary{
+    background:linear-gradient(180deg,rgba(255,210,122,.28),rgba(205,152,66,.20));
+    border-color:rgba(255,210,122,.56); color:#fff2cf; font-weight:600;
+  }
+  button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+  .toggles{
+    display:grid; grid-template-columns:1fr 1fr 1fr; gap:7px; margin-top:8px;
+  }
+  .toggles button{font-size:11.5px; padding:6px 4px}
+
+  .group{margin-bottom:12px}
+  .row{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px; gap:8px}
+  .row label{font-size:12.5px; color:#c8d3ee}
+  .row label mjx-container{font-size:96% !important; vertical-align:middle}
+  .row .val{
+    font-family:var(--ui-font-mono, "JetBrains Mono", ui-monospace, monospace);
+    font-size:12.5px; color:var(--accent2); font-variant-numeric:tabular-nums; font-weight:600;
+  }
+  input[type=range]{
+    width:100%; -webkit-appearance:none; appearance:none; height:4px;
+    border-radius:2px; background:linear-gradient(90deg,#7fe0ff,#1f3554); outline:none;
+    box-shadow:0 0 8px rgba(127,224,255,.14);
+  }
+  input[type=range]:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:15px; height:15px; border-radius:50%;
+    background:#7fe0ff; border:2px solid #091324;
+    box-shadow:0 0 12px rgba(127,224,255,.68); cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:13px; height:13px; border-radius:50%;
+    background:#7fe0ff; border:2px solid #091324;
+    box-shadow:0 0 12px rgba(127,224,255,.6); cursor:pointer;
+  }
+  .hint{font-size:11.5px; color:#7e8ba8; margin-top:5px; line-height:1.55}
+  .hint mjx-container,.tag mjx-container{font-size:94% !important; vertical-align:middle}
+  .tag{display:block; margin-top:14px; font-size:11.5px; color:#7c88a6; line-height:1.68}
+  .tag span{color:var(--accent2); font-weight:600}
+  .doc{
+    display:block; margin:14px 0 8px; padding:10px 12px; border-radius:9px;
+    border:1px solid rgba(143,208,232,.26); background:rgba(10,16,32,.62);
+    color:#bfefff; text-decoration:none; font-size:12.5px; transition:border-color .15s, background .15s;
+  }
+  .doc:hover{border-color:#8fd0e8; background:rgba(143,208,232,.12)}
+
+  .selftest{
+    position:absolute; top:14px; right:14px; max-width:72%; max-height:70vh;
+    overflow-y:auto; white-space:pre-wrap; z-index:999; padding:10px 14px;
+    font-family:var(--ui-font-mono, ui-monospace, monospace); font-size:11.5px; line-height:1.65;
+    border-radius:10px; background:rgba(9,14,30,.92); border:1px solid rgba(127,224,255,.45); color:#e2f2ff;
+  }
+  .selftest.fail{border-color:rgba(255,138,138,.7); color:#ffd7e2}
+
+  @media (max-width:860px){
+    .brand{top:14px; left:14px; max-width:calc(100% - 28px)}
+    .brand .intro{display:none}
+    .app{flex-direction:column}
+    .panel{width:100%; height:44vh; border-left:none; border-top:1px solid var(--line)}
+    .stage{height:56vh}
+    .hud{left:12px; bottom:12px; gap:8px 12px; font-size:11px; max-width:calc(100% - 24px); padding:6px 9px}
+    .notice{right:12px; max-width:calc(100% - 24px); bottom:74px; font-size:11px}
+  }
+  @media (prefers-reduced-motion: reduce){ button{transition:none} }
+</style>
+<script id="tm-art">
+window.TMART = (function () {
+  'use strict';
+  var TAU = Math.PI * 2, cache = {};
+  function hexA(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  function shade(hex, f) {
+    var n = parseInt(hex.slice(1), 16);
+    var r = Math.max(0, Math.min(255, Math.round(((n >> 16) & 255) * f)));
+    var g = Math.max(0, Math.min(255, Math.round(((n >> 8) & 255) * f)));
+    var b = Math.max(0, Math.min(255, Math.round((n & 255) * f)));
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+  function sphereSprite(r, color) {
+    var k = 's|' + r + '|' + color;
+    if (cache[k]) return cache[k];
+    var pad = Math.max(3, r * 0.5), size = (r + pad) * 2;
+    var c = document.createElement('canvas');
+    c.width = Math.ceil(size * 2); c.height = Math.ceil(size * 2);
+    var g = c.getContext('2d'); g.scale(2, 2);
+    var cx = size / 2, cy = size / 2;
+    var rg = g.createRadialGradient(cx - r * 0.38, cy - r * 0.42, r * 0.06, cx, cy, r * 1.02);
+    rg.addColorStop(0, '#ffffff');
+    rg.addColorStop(0.16, shade(color, 1.65));
+    rg.addColorStop(0.52, color);
+    rg.addColorStop(1, shade(color, 0.32));
+    g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.18)';
+    g.lineWidth = Math.max(0.7, r * 0.055);
+    g.beginPath(); g.arc(cx, cy, r * 0.96, 0, TAU); g.stroke();
+    cache[k] = { c: c, size: size, r: r };
+    return cache[k];
+  }
+  function glowSprite(r, color) {
+    var k = 'g|' + r + '|' + color;
+    if (cache[k]) return cache[k];
+    var size = Math.max(8, r * 2);
+    var c = document.createElement('canvas');
+    c.width = Math.ceil(size); c.height = Math.ceil(size);
+    var g = c.getContext('2d');
+    var rg = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    rg.addColorStop(0, hexA(color, 0.75));
+    rg.addColorStop(0.28, hexA(color, 0.32));
+    rg.addColorStop(1, hexA(color, 0));
+    g.fillStyle = rg; g.fillRect(0, 0, size, size);
+    cache[k] = { c: c, size: size };
+    return cache[k];
+  }
+  function sphere(ctx, x, y, r, color, opt) {
+    opt = opt || {};
+    if (opt.glow) {
+      var gr = glowSprite(r * (opt.glowR || 3), color);
+      ctx.globalAlpha = opt.glowAlpha == null ? 0.55 : opt.glowAlpha;
+      ctx.drawImage(gr.c, x - gr.size / 2, y - gr.size / 2, gr.size, gr.size);
+      ctx.globalAlpha = 1;
+    }
+    var s = sphereSprite(r, color);
+    ctx.drawImage(s.c, x - s.size / 2, y - s.size / 2, s.size, s.size);
+  }
+  function project(x, y, z, yaw, pitch) {
+    var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    var x1 = x * cy - z * sy;
+    var z1 = x * sy + z * cy;
+    var y1 = y * cp - z1 * sp;
+    var z2 = y * sp + z1 * cp;
+    return { x: x1, y: y1, z: z2 };
+  }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  return { sphere: sphere, glow: glowSprite, project: project, hexA: hexA,
+           shade: shade, clamp: clamp, TAU: TAU };
+})();
+</script>
+<!-- TM-SEO:START -->
+<meta name="description" content="地球真空自转与自由进动 · 无外力矩扁椭球、极移与钱德勒摆动：可拖拽交互演示、公式推导与数值自测。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#05060f">
+<link rel="canonical" href="https://wck3069.github.io/Theoretical-Mechanics/modules/52-earth-vacuum-rotation/index.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="理论力学：从质点到哈密顿">
+<meta property="og:title" content="地球真空自转与自由进动 · 无外力矩扁椭球、极移与钱德勒摆动">
+<meta property="og:description" content="地球真空自转与自由进动 · 无外力矩扁椭球、极移与钱德勒摆动：可拖拽交互演示、公式推导与数值自测。">
+<meta property="og:url" content="https://wck3069.github.io/Theoretical-Mechanics/modules/52-earth-vacuum-rotation/index.html">
+<meta property="og:image" content="https://wck3069.github.io/Theoretical-Mechanics/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="理论力学：从质点到哈密顿">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="地球真空自转与自由进动 · 无外力矩扁椭球、极移与钱德勒摆动">
+<meta name="twitter:description" content="地球真空自转与自由进动 · 无外力矩扁椭球、极移与钱德勒摆动：可拖拽交互演示、公式推导与数值自测。">
+<meta name="twitter:image" content="https://wck3069.github.io/Theoretical-Mechanics/assets/og-cover.png">
+<!-- TM-SEO:END -->
+</head>
+<body data-cosmos="page" data-cosmos-accent="#7fe0ff" data-tm-mx="M52" data-tm-chap="chapter-05-rigid-body">
+<div class="app">
+  <div class="stage">
+    <canvas id="cv"></canvas>
+    <noscript><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffd7d7;font-size:14px">需要启用 JavaScript 才能显示实验画面</div></noscript>
+    <div class="brand">
+      <h1>地球真空自转与自由进动</h1>
+      <p><span class="mid">模块 52</span> · 第 5 章 刚体力学 · 无外力矩扁椭球 · 欧拉周期与极移</p>
+      <p class="intro">在真空且忽略日月引力矩的自由环境中，地球角动量 $\vec{L}$ 与转动动能 $T$ 严格守恒：若自转轴与地理对称轴重合（$\alpha_0=0$），地球将无衰减地永久稳恒自转；若存在微小倾角 $\alpha_0$，扁椭球地球（$I_3&gt;I_1$）的本体锥将绕空间锥无滑滚动，在体坐标系中产生约 $305.4$ 天的欧拉极移（计及地幔弹性为 $433$ 天钱德勒摆动），而在惯性真空空间中仅需 $0.997$ 恒星日便绕固定 $\vec{L}$ 进动一周；拖动画布旋转视角、滚轮缩放、双击复位。</p>
+    </div>
+    <div class="hud" id="hudBox"></div>
+    <div id="notice" class="notice"></div>
+    <div id="selftestPanel" class="selftest" hidden></div>
+  </div>
+
+  <aside class="panel">
+    <div class="eq" id="eqEarth">
+      <div class="eq-title">真空无力矩扁椭球欧拉方程（$I_1=I_2&lt;I_3$）</div>
+      <div class="eq-line">$\vec{\tau}_{\mathrm{ext}}=0\;\Rightarrow\;\vec{L}=\mathrm{const},\quad T=\tfrac{1}{2}\bigl(I_1(\omega_1^2+\omega_2^2)+I_3\omega_3^2\bigr)=\mathrm{const}$</div>
+      <div class="eq-line">$I_1\dot{\omega}_1+(I_3-I_1)\omega_3\omega_2=0,\qquad I_1\dot{\omega}_2-(I_3-I_1)\omega_3\omega_1=0$</div>
+      <div class="eq-line">$\Omega_E=\dfrac{I_3-I_1}{I_1}\omega_3=f_I\omega_3,\qquad T_E=\dfrac{I_1}{I_3-I_1}\text{ 恒星日}$</div>
+      <div class="eq-line eq-key"><span class="num">空间进动</span> $\Omega_{\mathrm{space}}=\dfrac{|\vec{L}|}{I_1}\approx(1+f_I)\omega_3$；扁椭球中 $\vec{L}$ 始终位于 $\vec{e}_3$ 与 $\vec{\omega}$ 之间</div>
+    </div>
+
+    <div class="sub">物理工况预设</div>
+    <div class="btns">
+      <button id="epPoinsot" class="active" aria-label="预设：Poinsot 空间锥与本体锥几何">Poinsot 滚动锥</button>
+      <button id="epEuler" aria-label="预设：刚体地球 305 天欧拉极移">刚体欧拉 305 天</button>
+      <button id="epChandler" aria-label="预设：弹性地球 433 天钱德勒摆动">钱德勒 433 天</button>
+      <button id="epSteady" aria-label="预设：无偏轴真空稳恒自转">纯真空稳恒自转</button>
+    </div>
+
+    <div class="sub">参考系与显示选项</div>
+    <div class="btns two">
+      <button id="fmInertial" class="active" aria-label="切换到惯性真空参考系视角">惯性真空视角</button>
+      <button id="fmBody" aria-label="切换到随地球自转的体坐标系视角">随地球自转视角</button>
+    </div>
+    <div class="toggles">
+      <button id="tgCones" class="active" aria-label="显示或隐藏空间锥与本体锥">Poinsot 锥</button>
+      <button id="tgGrid" class="active" aria-label="显示或隐藏经纬网与赤道">经纬网</button>
+      <button id="tgVec" class="active" aria-label="显示或隐藏 L、omega、e3 矢量">力学矢量</button>
+    </div>
+
+    <div class="sub">地球扁率与初态参数（$I_1=I_2=1$）</div>
+    <div class="group"><div class="row"><label for="pFlat">力学扁率 $f_I=(I_3-I_1)/I_1$</label><span class="val" id="vFlat">0.2400</span></div>
+      <input type="range" id="pFlat" min="0.0015" max="0.35" step="0.0005" value="0.24" aria-label="力学扁率 fI">
+      <div class="hint">真实刚体地球 $f_I\approx 1/305.4=0.00327$；钱德勒等效 $1/433=0.00231$；调大 $f_I$ 可直观看到扁椭球形变与滚动锥。</div></div>
+
+    <div class="group"><div class="row"><label for="pTilt">自转与对称轴夹角 $\alpha_0$（°）</label><span class="val" id="vTilt">16.0°</span></div>
+      <input type="range" id="pTilt" min="0" max="30" step="0.2" value="16" aria-label="自转轴与地理对称轴初始夹角 alpha0"></div>
+
+    <div class="group"><div class="row"><label for="pSpin">轴向自转倍率 $\omega_3/\omega_{\oplus}$</label><span class="val" id="vSpin">1.00×</span></div>
+      <input type="range" id="pSpin" min="0.5" max="2.5" step="0.05" value="1" aria-label="轴向自转角速度倍率"></div>
+
+    <div class="group"><div class="row"><label for="pSpd">时间流逝（恒星日/秒）</label><span class="val" id="vSpd">0.4×</span></div>
+      <input type="range" id="pSpd" min="0.1" max="40" step="0.1" value="0.4" aria-label="仿真时间流速，单位恒星日每秒"></div>
+
+    <div class="btns two">
+      <button id="btnPause" class="primary" aria-label="暂停或继续动画">暂停</button>
+      <button id="btnReset" aria-label="复位到当前参数初始条件">复位</button>
+    </div>
+
+    <a class="doc" href="./note.html">📄 阅读推导与出处 →</a>
+    <span class="tag"><span>数值方法：</span>采用单位四元数 $q\in S^3$ 与四阶 Runge–Kutta（RK4，步长 $\Delta t=0.002$ 恒星日）联立积分无奇异点欧拉动力学方程与姿态运动学，实时监测 $|\Delta\vec{L}|/L_0$ 与 $|\Delta T|/T_0$。<br>
+    <span>物理对比：</span>地球在真空中的「自由进动」（无外力矩、周期 $305.4$ 天或 $433$ 天极移）与日月引力矩引起的「岁差」（有外力矩、周期 $25772$ 年）本质不同，切勿混淆。</span>
+  </aside>
+</div>
+<script defer src="../../assets/cosmos/tm-cosmos.js"></script>
+<script>
+/* 地球真空自转与自由进动（模块 52 / M52）
+ * 无外力矩轴对称扁椭球 (I1 = I2 = 1, I3 = 1 + fI)
+ * 单位四元数 + RK4 数值积分；支持惯性真空视角与随体北极视角。 */
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  var TAU = Math.PI * 2, RAD = Math.PI / 180;
+  function cl(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function num(v, lo, hi, fb) { v = parseFloat(v); return isFinite(v) ? cl(v, lo, hi) : fb; }
+
+  var cv = $('cv'), ctx = cv.getContext('2d'), ART = window.TMART;
+  var SELFTEST = /[?&]selftest=1(?:&|$)/.test(location.search);
+  var qParam = new URLSearchParams(location.search);
+
+  var PRESETS = {
+    poinsot:  { flat: 0.2400, tilt: 16.0, spin: 1.00, spd: 0.4,  frame: 'inertial' },
+    euler:    { flat: 0.003274, tilt: 2.0, spin: 1.00, spd: 18.0, frame: 'body' },
+    chandler: { flat: 0.002309, tilt: 2.0, spin: 1.00, spd: 22.0, frame: 'body' },
+    steady:   { flat: 0.003274, tilt: 0.0, spin: 1.00, spd: 0.4,  frame: 'inertial' }
+  };
+  var DEF = { flat: 0.2400, tilt: 16.0, spin: 1.00, spd: 0.4, frame: 'inertial', preset: 'poinsot' };
+  var LIM = { flat: [0.0015, 0.35], tilt: [0, 30], spin: [0.5, 2.5], spd: [0.1, 40] };
+
+  var P = {};
+  for (var kk in DEF) P[kk] = DEF[kk];
+  if (qParam.has('preset') && PRESETS[qParam.get('preset')]) {
+    var pr0 = PRESETS[qParam.get('preset')];
+    for (var pk in pr0) P[pk] = pr0[pk];
+    P.preset = qParam.get('preset');
+  }
+  for (kk in LIM) {
+    if (qParam.has(kk)) {
+      P[kk] = num(qParam.get(kk), LIM[kk][0], LIM[kk][1], DEF[kk]);
+      P.preset = null;
+    }
+  }
+
+  var VIEW = { cones: true, grid: true, vectors: true };
+  var running = true;
+
+  var CAM_DEF = { yaw: 0.42, pitch: 0.36, zoom: 1.04 };
+  var cam = { yaw: CAM_DEF.yaw, pitch: CAM_DEF.pitch, zoom: CAM_DEF.zoom };
+  var CAM_D = 5.4, cvW = 800, cvH = 600, dpr = 1;
+
+  // Quaternion & vector helpers (q transforms body -> physics inertial frame: x, y equator, z north)
+  function qMul(a, b) {
+    return [
+      a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+      a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+      a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+      a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]
+    ];
+  }
+  function qNorm(q) {
+    var n = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+    return [q[0] / n, q[1] / n, q[2] / n, q[3] / n];
+  }
+  function qRotVec(q, v) {
+    var qv = qMul(q, [0, v[0], v[1], v[2]]);
+    var qc = [q[0], -q[1], -q[2], -q[3]];
+    var r = qMul(qv, qc);
+    return [r[1], r[2], r[3]];
+  }
+  function qConjRotVec(q, v) {
+    var qc = [q[0], -q[1], -q[2], -q[3]];
+    var qv = qMul(qc, [0, v[0], v[1], v[2]]);
+    var r = qMul(qv, q);
+    return [r[1], r[2], r[3]];
+  }
+
+  // Physics state: st = [qw, qx, qy, qz, w1, w2, w3]
+  // Time t in sidereal days (omega_earth = TAU rad/day)
+  var SIM = {
+    st: [1, 0, 0, 0, 0, 0, TAU],
+    t: 0,
+    I1: 1.0, I2: 1.0, I3: 1.24,
+    L0: [0, 0, 1], L0Mag: 1, T0: 1,
+    dL: 0, dT: 0,
+    thL: 0, thW: 0, thS: 0,
+    TEuler: 1, TSpace: 1,
+    Ls: [0, 0, 1], ws: [0, 0, 1],
+    e1: [1, 0, 0], e2: [0, 1, 0], e3: [0, 0, 1],
+    trailSpaceE3: [], trailSpaceW: [], trailBodyW: [],
+    stepAccum: 0
+  };
+
+  function rhs(st, I1, I2, I3) {
+    var qw = st[0], qx = st[1], qy = st[2], qz = st[3];
+    var w1 = st[4], w2 = st[5], w3 = st[6];
+    // dq/dt = 0.5 * q * (0, w1, w2, w3)
+    var dqw = -0.5 * (qx * w1 + qy * w2 + qz * w3);
+    var dqx =  0.5 * (qw * w1 + qy * w3 - qz * w2);
+    var dqy =  0.5 * (qw * w2 - qx * w3 + qz * w1);
+    var dqz =  0.5 * (qw * w3 + qx * w2 - qy * w1);
+    var dw1 = ((I2 - I3) / I1) * w2 * w3;
+    var dw2 = ((I3 - I1) / I2) * w3 * w1;
+    var dw3 = ((I1 - I2) / I3) * w1 * w2;
+    return [dqw, dqx, dqy, dqz, dw1, dw2, dw3];
+  }
+
+  function rk4Step(st, h, I1, I2, I3) {
+    var k1 = rhs(st, I1, I2, I3), s2 = new Array(7), i;
+    for (i = 0; i < 7; i++) s2[i] = st[i] + 0.5 * h * k1[i];
+    var k2 = rhs(s2, I1, I2, I3), s3 = new Array(7);
+    for (i = 0; i < 7; i++) s3[i] = st[i] + 0.5 * h * k2[i];
+    var k3 = rhs(s3, I1, I2, I3), s4 = new Array(7);
+    for (i = 0; i < 7; i++) s4[i] = st[i] + h * k3[i];
+    var k4 = rhs(s4, I1, I2, I3), out = new Array(7);
+    for (i = 0; i < 7; i++) out[i] = st[i] + (h / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+    var qn = qNorm([out[0], out[1], out[2], out[3]]);
+    out[0] = qn[0]; out[1] = qn[1]; out[2] = qn[2]; out[3] = qn[3];
+    return out;
+  }
+
+  function computeDerived() {
+    var st = SIM.st;
+    var q = [st[0], st[1], st[2], st[3]];
+    var w1 = st[4], w2 = st[5], w3 = st[6];
+    var Lb = [SIM.I1 * w1, SIM.I2 * w2, SIM.I3 * w3];
+    SIM.Ls = qRotVec(q, Lb);
+    SIM.ws = qRotVec(q, [w1, w2, w3]);
+    SIM.e1 = qRotVec(q, [1, 0, 0]);
+    SIM.e2 = qRotVec(q, [0, 1, 0]);
+    SIM.e3 = qRotVec(q, [0, 0, 1]);
+    var Lmag = Math.hypot(SIM.Ls[0], SIM.Ls[1], SIM.Ls[2]) || 1;
+    var Wmag = Math.hypot(w1, w2, w3) || 1;
+    var T = 0.5 * (SIM.I1 * w1 * w1 + SIM.I2 * w2 * w2 + SIM.I3 * w3 * w3);
+    SIM.dL = Math.hypot(SIM.Ls[0] - SIM.L0[0], SIM.Ls[1] - SIM.L0[1], SIM.Ls[2] - SIM.L0[2]) / SIM.L0Mag;
+    SIM.dT = Math.abs(T - SIM.T0) / (SIM.T0 || 1);
+    SIM.thL = Math.acos(cl((SIM.Ls[0] * SIM.e3[0] + SIM.Ls[1] * SIM.e3[1] + SIM.Ls[2] * SIM.e3[2]) / Lmag, -1, 1));
+    SIM.thW = Math.acos(cl(w3 / Wmag, -1, 1));
+    SIM.thS = Math.abs(SIM.thW - SIM.thL);
+  }
+
+  function setup() {
+    SIM.I1 = 1.0;
+    SIM.I2 = 1.0;
+    SIM.I3 = 1.0 + P.flat;
+    var al = P.tilt * RAD;
+    var w3 = TAU * P.spin;
+    var w1 = w3 * Math.tan(al);
+    var w2 = 0;
+
+    // Initial body orientation rotated around x so that L0 aligns cleanly along inertial +Z
+    var Lbx = SIM.I1 * w1, Lbz = SIM.I3 * w3;
+    var Lmag = Math.hypot(Lbx, Lbz) || 1;
+    var thL0 = Math.atan2(Lbx, Lbz);
+    // Rotate body by -thL0 around +y so that e3 leans toward -x while L0 points straight up (+Z in physics)
+    var q0 = [Math.cos(-0.5 * thL0), 0, Math.sin(-0.5 * thL0), 0];
+
+    SIM.st = [q0[0], q0[1], q0[2], q0[3], w1, w2, w3];
+    SIM.t = 0;
+    SIM.stepAccum = 0;
+    SIM.L0 = qRotVec(q0, [Lbx, 0, Lbz]);
+    SIM.L0Mag = Lmag;
+    SIM.T0 = 0.5 * (SIM.I1 * (w1 * w1 + w2 * w2) + SIM.I3 * w3 * w3);
+    SIM.TEuler = (TAU / ((P.flat || 1e-6) * w3));
+    SIM.TSpace = TAU / (Lmag / SIM.I1);
+    SIM.trailSpaceE3 = [];
+    SIM.trailSpaceW = [];
+    SIM.trailBodyW = [];
+    computeDerived();
+    pushTrails();
+    updateNotice();
+    updHud();
+  }
+
+  function pushTrails() {
+    var wMag = Math.hypot(SIM.ws[0], SIM.ws[1], SIM.ws[2]) || 1;
+    var wUnitS = [SIM.ws[0] / wMag, SIM.ws[1] / wMag, SIM.ws[2] / wMag];
+    SIM.trailSpaceE3.push([SIM.e3[0], SIM.e3[1], SIM.e3[2]]);
+    SIM.trailSpaceW.push(wUnitS);
+    if (SIM.trailSpaceE3.length > 260) SIM.trailSpaceE3.shift();
+    if (SIM.trailSpaceW.length > 260) SIM.trailSpaceW.shift();
+
+    var wbMag = Math.hypot(SIM.st[4], SIM.st[5], SIM.st[6]) || 1;
+    var bw = [SIM.st[4] / wbMag, SIM.st[5] / wbMag, SIM.st[6] / wbMag, SIM.t];
+    var last = SIM.trailBodyW[SIM.trailBodyW.length - 1];
+    if (!last || Math.hypot(bw[0] - last[0], bw[1] - last[1]) > 0.002 * Math.max(0.03, Math.sin(SIM.thW)) || SIM.trailBodyW.length < 2) {
+      SIM.trailBodyW.push(bw);
+      if (SIM.trailBodyW.length > 360) SIM.trailBodyW.shift();
+    }
+  }
+
+  function stepDays(days) {
+    var dt = 0.002;
+    var n = Math.max(1, Math.round(days / dt));
+    var subDt = days / n;
+    for (var i = 0; i < n; i++) {
+      SIM.st = rk4Step(SIM.st, subDt, SIM.I1, SIM.I2, SIM.I3);
+      SIM.t += subDt;
+    }
+    computeDerived();
+    pushTrails();
+  }
+
+  function frameSim() {
+    var dtFrame = (1 / 60) * P.spd;
+    var maxSub = Math.min(360, Math.max(1, Math.ceil(dtFrame / 0.002)));
+    var h = dtFrame / maxSub;
+    for (var i = 0; i < maxSub; i++) {
+      SIM.st = rk4Step(SIM.st, h, SIM.I1, SIM.I2, SIM.I3);
+      SIM.t += h;
+    }
+    computeDerived();
+    pushTrails();
+  }
+
+  function updateNotice() {
+    var el = $('notice');
+    if (!el) return;
+    if (P.tilt < 0.05) {
+      el.innerHTML = '<b>纯真空稳恒自转：</b>$\\vec{\\omega}\\parallel\\vec{e}_3\\parallel\\vec{L}$，无外力矩与摩擦损耗，地球永久保持均匀自转，无极移也不衰减。';
+    } else if (P.preset === 'chandler') {
+      el.innerHTML = '<b>钱德勒摆动（$T_C\\approx 433$ 天）：</b>计及地幔弹性与海洋耦合使有效扁率降至 $1/433$；切换至「随地球自转视角」可见极点逆时针缓慢画圆。';
+    } else if (P.preset === 'euler') {
+      el.innerHTML = '<b>刚体欧拉极移（$T_E\\approx 305.4$ 天）：</b>假设地球完全刚硬，极点绕地理北极以 $(I_3-I_1)/I_1$ 的速率逆时针自由进动。';
+    } else {
+      el.innerHTML = '<b>Poinsot 滚动锥：</b>宽本体锥（绕 $\\vec{e}_3$）外切包裹窄空间锥（绕固定 $\\vec{L}$）沿瞬时自转轴 $\\vec{\\omega}$ 无滑滚动；惯性系进动快（~$1$ 天），体坐标极移慢（$1/f_I$ 天）。';
+    }
+    if (window.MathJax && MathJax.typesetPromise) {
+      MathJax.typesetPromise([el]).catch(function () {});
+    }
+  }
+
+  function buildHud() {
+    $('hudBox').innerHTML =
+      '<span><i>t</i><b id="hT">0.00 d</b></span>' +
+      '<span><i>欧拉周期</i><b class="cy" id="hTE">0.0 d</b></span>' +
+      '<span><i>空间进动</i><b id="hTS">1.000 d</b></span>' +
+      '<span><i>θ_L / θ_ω</i><b id="hAng">0.0° / 0.0°</b></span>' +
+      '<span><i>|ΔL|/L₀</i><b class="ok" id="hDL">0.00e+0</b></span>' +
+      '<span><i>|ΔT|/T₀</i><b class="ok" id="hDT">0.00e+0</b></span>';
+  }
+  function updHud() {
+    $('hT').textContent = SIM.t.toFixed(2) + ' d';
+    $('hTE').textContent = SIM.TEuler.toFixed(1) + ' d';
+    $('hTS').textContent = SIM.TSpace.toFixed(4) + ' d';
+    $('hAng').textContent = (SIM.thL / RAD).toFixed(2) + '° / ' + (SIM.thW / RAD).toFixed(2) + '°';
+    $('hDL').textContent = SIM.dL.toExponential(1);
+    $('hDT').textContent = SIM.dT.toExponential(1);
+  }
+
+  function resize() {
+    var box = cv.parentElement.getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cvW = Math.max(320, Math.round(box.width * dpr));
+    cvH = Math.max(320, Math.round(box.height * dpr));
+    cv.width = cvW; cv.height = cvH;
+  }
+  window.addEventListener('resize', resize);
+
+  (function camBind() {
+    var down = false, px = 0, py = 0;
+    cv.addEventListener('pointerdown', function (e) {
+      down = true; px = e.clientX; py = e.clientY;
+      cv.classList.add('grabbing');
+    });
+    window.addEventListener('pointerup', function () { down = false; cv.classList.remove('grabbing'); });
+    cv.addEventListener('pointermove', function (e) {
+      if (!down) return;
+      cam.yaw += (e.clientX - px) * 0.008;
+      cam.pitch = cl(cam.pitch + (e.clientY - py) * 0.006, -1.35, 1.45);
+      px = e.clientX; py = e.clientY;
+    });
+    cv.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      cam.zoom = cl(cam.zoom * (e.deltaY < 0 ? 1.08 : 0.92), 0.55, 2.4);
+    }, { passive: false });
+    cv.addEventListener('dblclick', function () {
+      cam.yaw = CAM_DEF.yaw; cam.pitch = CAM_DEF.pitch; cam.zoom = CAM_DEF.zoom;
+    });
+  })();
+
+  // Earth Texture Loader (2k_earth_daymap.webp sampled onto offscreen canvas for fast UV quad coloring)
+  var earthTex = { ready: false, w: 360, h: 180, data: null };
+  (function loadEarthTexture() {
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var oc = document.createElement('canvas');
+        oc.width = earthTex.w; oc.height = earthTex.h;
+        var og = oc.getContext('2d');
+        og.drawImage(img, 0, 0, earthTex.w, earthTex.h);
+        earthTex.data = og.getImageData(0, 0, earthTex.w, earthTex.h).data;
+        earthTex.ready = true;
+      } catch (err) {}
+    };
+    img.src = '../../assets/textures/2k_earth_daymap.webp';
+  })();
+
+  function sampleEarthRGB(u, v) {
+    // u in [0,1) lon, v in [0,1] from North pole (0) to South pole (1)
+    if (earthTex.ready && earthTex.data) {
+      var x = Math.min(earthTex.w - 1, Math.max(0, Math.floor(u * earthTex.w)));
+      var y = Math.min(earthTex.h - 1, Math.max(0, Math.floor(v * earthTex.h)));
+      var idx = (y * earthTex.w + x) * 4;
+      return [earthTex.data[idx], earthTex.data[idx + 1], earthTex.data[idx + 2]];
+    }
+    // Procedural fallback ocean/continent palette if texture hasn't decoded yet
+    var lon = u * TAU - Math.PI, lat = (0.5 - v) * Math.PI;
+    if (Math.abs(lat) > 1.25) return [218, 232, 245];
+    var land = Math.sin(lon * 2.1 + 0.4) * Math.cos(lat * 2.4) + 0.45 * Math.sin(lon * 4.3 - lat * 1.7);
+    return land > 0.25 ? [66, 132, 88] : [26, 78, 146];
+  }
+
+  var earthMeshCache = { key: null, mesh: null };
+  function getEarthMesh(fI) {
+    var rp = Math.sqrt(Math.max(0.25, (1 - fI) / (1 + fI)));
+    var key = Math.round(rp * 1000);
+    if (earthMeshCache.key === key && earthMeshCache.mesh) return earthMeshCache.mesh;
+    var nLat = 26, nLon = 52;
+    var verts = [], quads = [], r, c;
+    for (r = 0; r <= nLat; r++) {
+      var v = r / nLat;
+      var phi = v * Math.PI;
+      var sp = Math.sin(phi), cp = Math.cos(phi);
+      for (c = 0; c <= nLon; c++) {
+        var u = c / nLon;
+        var lam = (u - 0.5) * TAU;
+        verts.push([sp * Math.cos(lam), sp * Math.sin(lam), rp * cp]);
+      }
+    }
+    for (r = 0; r < nLat; r++) {
+      for (c = 0; c < nLon; c++) {
+        var i0 = r * (nLon + 1) + c;
+        var i1 = (r + 1) * (nLon + 1) + c;
+        var i2 = (r + 1) * (nLon + 1) + c + 1;
+        var i3 = i0 + 1;
+        var uc = (c + 0.5) / nLon, vc = (r + 0.5) / nLat;
+        quads.push({ i0: i0, i1: i1, i2: i2, i3: i3, u: uc, v: vc });
+      }
+    }
+    earthMeshCache = { key: key, mesh: { verts: verts, quads: quads, rp: rp, nLat: nLat, nLon: nLon } };
+    return earthMeshCache.mesh;
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.lineTo(x + w - r, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r);
+    c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r);
+    c.quadraticCurveTo(x, y, x + r, y);
+    c.closePath();
+  }
+
+  function drawPolarInset(W, H) {
+    var boxR = Math.min(86 * dpr, Math.min(W, H) * 0.155);
+    if (boxR < 40 * dpr) return;
+    var pad = 20 * dpr, panelW = boxR * 2 + 30 * dpr, panelH = boxR * 2 + 66 * dpr;
+    var x0 = W - panelW - pad, y0 = pad;
+    var cx = x0 + panelW * 0.5, cy = y0 + 30 * dpr + boxR;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(7,11,24,.80)';
+    ctx.strokeStyle = 'rgba(127,224,255,.28)';
+    ctx.lineWidth = 1.1 * dpr;
+    roundRect(ctx, x0, y0, panelW, panelH, 12 * dpr);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#dce7ff';
+    ctx.font = '600 ' + (11 * dpr) + 'px "Plus Jakarta Sans", ui-sans-serif, system-ui, "Noto Sans CJK SC", sans-serif';
+    ctx.fillText('北极极移俯视 (体坐标 ω₁, ω₂)', x0 + 12 * dpr, y0 + 18 * dpr);
+
+    // Polar rings
+    var rMax = Math.max(0.05, Math.sin(Math.max(4, P.tilt * 1.25) * RAD));
+    ctx.strokeStyle = 'rgba(127,224,255,.18)'; ctx.lineWidth = 1 * dpr;
+    ctx.beginPath(); ctx.arc(cx, cy, boxR * 0.5, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, boxR * 0.92, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = 'rgba(159,178,220,.14)';
+    ctx.beginPath(); ctx.moveTo(cx - boxR * 0.95, cy); ctx.lineTo(cx + boxR * 0.95, cy);
+    ctx.moveTo(cx, cy - boxR * 0.95); ctx.lineTo(cx, cy + boxR * 0.95); ctx.stroke();
+
+    // Expected body-cone circle
+    var sinW = Math.sin(SIM.thW), rW = (sinW / rMax) * boxR * 0.78;
+    var sinL = Math.sin(SIM.thL), rL = (sinL / rMax) * boxR * 0.78;
+    if (rW > 2 * dpr) {
+      ctx.save();
+      ctx.setLineDash([4 * dpr, 4 * dpr]);
+      ctx.strokeStyle = 'rgba(127,224,255,.45)';
+      ctx.beginPath(); ctx.arc(cx, cy, rW, 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Body trail
+    var tr = SIM.trailBodyW;
+    if (tr.length > 1) {
+      ctx.lineCap = 'round';
+      for (var i = 1; i < tr.length; i++) {
+        var age = i / tr.length;
+        ctx.strokeStyle = 'rgba(127,224,255,' + (0.12 + 0.8 * age * age).toFixed(3) + ')';
+        ctx.lineWidth = (1.1 + 1.1 * age) * dpr;
+        ctx.beginPath();
+        ctx.moveTo(cx + (tr[i - 1][0] / rMax) * boxR * 0.78, cy - (tr[i - 1][1] / rMax) * boxR * 0.78);
+        ctx.lineTo(cx + (tr[i][0] / rMax) * boxR * 0.78, cy - (tr[i][1] / rMax) * boxR * 0.78);
+        ctx.stroke();
+      }
+    }
+
+    // Geographic North Pole (e3) at origin
+    ART.sphere(ctx, cx, cy, 4 * dpr, '#ffd27a', { glow: true, glowAlpha: 0.45 });
+
+    // Current omega & L in body frame
+    var wbMag = Math.hypot(SIM.st[4], SIM.st[5], SIM.st[6]) || 1;
+    var wx = cx + (SIM.st[4] / wbMag / rMax) * boxR * 0.78;
+    var wy = cy - (SIM.st[5] / wbMag / rMax) * boxR * 0.78;
+    var Lb = [SIM.I1 * SIM.st[4], SIM.I2 * SIM.st[5], SIM.I3 * SIM.st[6]];
+    var LbMag = Math.hypot(Lb[0], Lb[1], Lb[2]) || 1;
+    var lx = cx + (Lb[0] / LbMag / rMax) * boxR * 0.78;
+    var ly = cy - (Lb[1] / LbMag / rMax) * boxR * 0.78;
+
+    ctx.strokeStyle = 'rgba(255,210,122,.35)'; ctx.lineWidth = 1.2 * dpr;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(wx, wy); ctx.stroke();
+
+    ART.sphere(ctx, lx, ly, 3.8 * dpr, '#7ee3a0', {});
+    ART.sphere(ctx, wx, wy, 4.6 * dpr, '#7fe0ff', { glow: true, glowAlpha: 0.5 });
+
+    var fy = y0 + panelH - 12 * dpr;
+    ctx.font = (9.5 * dpr) + 'px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = '#ffd27a'; ctx.fillText('● e₃', x0 + 12 * dpr, fy);
+    ctx.fillStyle = '#7ee3a0'; ctx.fillText('● L', x0 + 50 * dpr, fy);
+    ctx.fillStyle = '#7fe0ff'; ctx.fillText('● ω', x0 + 84 * dpr, fy);
+    ctx.fillStyle = '#a8c7e8'; ctx.textAlign = 'right';
+    ctx.fillText('T_E=' + SIM.TEuler.toFixed(1) + 'd', x0 + panelW - 12 * dpr, fy);
+    ctx.textAlign = 'left';
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, cvW, cvH);
+    var W = cvW, H = cvH;
+    var sc = Math.min(W, H) * 0.34 * cam.zoom;
+    var cx = W * 0.48, cy = H * 0.53;
+    var i, an, q0;
+
+    // Frame transformation: either inertial physics frame or Earth's body-fixed frame
+    var qCur = [SIM.st[0], SIM.st[1], SIM.st[2], SIM.st[3]];
+    function toViewVec(vPhys) {
+      var vp = P.frame === 'body' ? qConjRotVec(qCur, vPhys) : vPhys;
+      // Physics (x, y, z=north) -> Canvas 3D (x, z_up, -y) with right-handed det=+1
+      return [vp[0], vp[2], -vp[1]];
+    }
+    function projCam(pWorld) {
+      var v = ART.project(pWorld[0], pWorld[1], pWorld[2], cam.yaw, cam.pitch);
+      var k = CAM_D / Math.max(0.8, CAM_D - v.z);
+      return [cx + v.x * sc * k, cy - v.y * sc * k, v.z, k, v.x, v.y];
+    }
+    function ln(a, b, col, wd) {
+      ctx.strokeStyle = col; ctx.lineWidth = wd * dpr;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+    function drawArrow3(p0, p1, col, wd, label) {
+      var a = projCam(p0), b = projCam(p1);
+      var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+      if (L < 3 * dpr) return;
+      var ux = dx / L, uy = dy / L, head = Math.min(11 * dpr, L * 0.36);
+      ctx.strokeStyle = col; ctx.lineWidth = wd * dpr; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0] - ux * head * 0.7, b[1] - uy * head * 0.7); ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(b[0], b[1]);
+      ctx.lineTo(b[0] - ux * head - uy * head * 0.44, b[1] - uy * head + ux * head * 0.44);
+      ctx.lineTo(b[0] - ux * head + uy * head * 0.44, b[1] - uy * head - ux * head * 0.44);
+      ctx.closePath(); ctx.fill();
+      if (label) {
+        ctx.fillStyle = col;
+        ctx.font = '600 ' + (11.5 * dpr) + 'px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText(label, b[0] + ux * 7 * dpr - 4 * dpr, b[1] + uy * 7 * dpr + 4 * dpr);
+      }
+    }
+
+    // 1. Subtle vacuum reference ring (orthogonal to L)
+    var Lmag = Math.hypot(SIM.Ls[0], SIM.Ls[1], SIM.Ls[2]) || 1;
+    var Lhat = [SIM.Ls[0] / Lmag, SIM.Ls[1] / Lmag, SIM.Ls[2] / Lmag];
+    var e1v = toViewVec(SIM.e1), e2v = toViewVec(SIM.e2), e3v = toViewVec(SIM.e3);
+    var Lv = toViewVec(Lhat);
+    var wMag = Math.hypot(SIM.ws[0], SIM.ws[1], SIM.ws[2]) || 1;
+    var wv = toViewVec([SIM.ws[0] / wMag, SIM.ws[1] / wMag, SIM.ws[2] / wMag]);
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(126,227,160,.16)'; ctx.lineWidth = 1.1 * dpr;
+    ctx.beginPath();
+    for (an = 0; an <= 360; an += 6) {
+      var ph = an * RAD;
+      var rw = toViewVec([1.36 * Math.cos(ph), 1.36 * Math.sin(ph), 0]);
+      q0 = projCam(rw);
+      if (an === 0) ctx.moveTo(q0[0], q0[1]); else ctx.lineTo(q0[0], q0[1]);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Soft atmospheric glow behind Earth
+    var centerScr = projCam([0, 0, 0]);
+    var atmR = sc * 1.14;
+    var ag = ctx.createRadialGradient(centerScr[0], centerScr[1], sc * 0.85, centerScr[0], centerScr[1], atmR);
+    ag.addColorStop(0, 'rgba(72,176,255,.22)');
+    ag.addColorStop(0.55, 'rgba(56,142,240,.08)');
+    ag.addColorStop(1, 'rgba(20,60,120,0)');
+    ctx.fillStyle = ag;
+    ctx.beginPath(); ctx.arc(centerScr[0], centerScr[1], atmR, 0, TAU); ctx.fill();
+
+    // 3. Textured 3D oblate Earth mesh
+    var mesh = getEarthMesh(P.flat), vs = mesh.verts, qs = mesh.quads;
+    var tv = new Array(vs.length), drawList = [];
+    for (i = 0; i < vs.length; i++) {
+      var v = vs[i];
+      tv[i] = projCam([
+        v[0] * e1v[0] + v[1] * e2v[0] + v[2] * e3v[0],
+        v[0] * e1v[1] + v[1] * e2v[1] + v[2] * e3v[1],
+        v[0] * e1v[2] + v[1] * e2v[2] + v[2] * e3v[2]
+      ]);
+    }
+    var Sun = [-0.52, 0.42, 0.74], sunL = Math.hypot(Sun[0], Sun[1], Sun[2]);
+    Sun[0] /= sunL; Sun[1] /= sunL; Sun[2] /= sunL;
+    var Hvec = [Sun[0], Sun[1], Sun[2] + 1], hl = Math.hypot(Hvec[0], Hvec[1], Hvec[2]);
+    Hvec[0] /= hl; Hvec[1] /= hl; Hvec[2] /= hl;
+
+    for (i = 0; i < qs.length; i++) {
+      var f = qs[i];
+      var p0 = tv[f.i0], p1 = tv[f.i1], p2 = tv[f.i2], p3 = tv[f.i3];
+      var ax = p1[4] - p0[4], ay = p1[5] - p0[5], az = p1[2] - p0[2];
+      var bx = p2[4] - p0[4], by = p2[5] - p0[5], bz = p2[2] - p0[2];
+      var nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+      var nl = Math.hypot(nx, ny, nz); if (nl < 1e-9) continue;
+      nx /= nl; ny /= nl; nz /= nl;
+      var fx = (p0[4] + p1[4] + p2[4] + p3[4]) * 0.25;
+      var fy = (p0[5] + p1[5] + p2[5] + p3[5]) * 0.25;
+      var fz = (p0[2] + p1[2] + p2[2] + p3[2]) * 0.25;
+      if (nx * (-fx) + ny * (-fy) + nz * (CAM_D - fz) <= 0) continue;
+
+      var base = sampleEarthRGB(f.u, f.v);
+      var ndl = Math.max(0, nx * Sun[0] + ny * Sun[1] + nz * Sun[2]);
+      var lit = 0.24 + 0.92 * ndl;
+      var fres = Math.pow(1 - cl(nz, 0, 1), 3.0) * 0.34;
+      var isOcean = base[2] > base[1] * 1.08 && base[2] > base[0] * 1.25;
+      var spec = isOcean ? Math.pow(Math.max(0, nx * Hvec[0] + ny * Hvec[1] + nz * Hvec[2]), 24) * 0.16 : 0;
+      var cr = cl(Math.round(base[0] * lit + 95 * fres + 255 * spec), 0, 255);
+      var cg = cl(Math.round(base[1] * lit + 175 * fres + 245 * spec), 0, 255);
+      var cb = cl(Math.round(base[2] * lit + 255 * fres + 235 * spec), 0, 255);
+      drawList.push({ z: fz, p0: p0, p1: p1, p2: p2, p3: p3, col: 'rgb(' + cr + ',' + cg + ',' + cb + ')' });
+    }
+    drawList.sort(function (a, b) { return a.z - b.z; });
+    for (i = 0; i < drawList.length; i++) {
+      var d = drawList[i];
+      ctx.fillStyle = d.col; ctx.strokeStyle = d.col; ctx.lineWidth = 0.55 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(d.p0[0], d.p0[1]); ctx.lineTo(d.p1[0], d.p1[1]);
+      ctx.lineTo(d.p2[0], d.p2[1]); ctx.lineTo(d.p3[0], d.p3[1]);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+
+    // 4. Optional Graticule (Equator + Prime Meridian + Parallels, front-hemisphere visibility check)
+    if (VIEW.grid) {
+      function drawBodyCurve(pts, col, wd) {
+        ctx.strokeStyle = col; ctx.lineWidth = wd * dpr;
+        var started = false;
+        ctx.beginPath();
+        for (var k = 0; k < pts.length; k++) {
+          var b = pts[k];
+          var pw = [
+            b[0] * e1v[0] + b[1] * e2v[0] + b[2] * e3v[0],
+            b[0] * e1v[1] + b[1] * e2v[1] + b[2] * e3v[1],
+            b[0] * e1v[2] + b[1] * e2v[2] + b[2] * e3v[2]
+          ];
+          var pv = ART.project(pw[0], pw[1], pw[2], cam.yaw, cam.pitch);
+          var front = (pv.x * (-pv.x) + pv.y * (-pv.y) + pv.z * (CAM_D - pv.z)) > -0.15;
+          if (!front) { started = false; continue; }
+          var kk = CAM_D / Math.max(0.8, CAM_D - pv.z);
+          var sx = cx + pv.x * sc * kk, sy = cy - pv.y * sc * kk;
+          if (!started) { ctx.moveTo(sx, sy); started = true; } else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      }
+      var eqPts = [], pmPts = [], lat30N = [], lat30S = [];
+      for (an = 0; an <= 360; an += 5) {
+        var rAn = an * RAD;
+        eqPts.push([1.004 * Math.cos(rAn), 1.004 * Math.sin(rAn), 0]);
+        lat30N.push([1.004 * Math.cos(30 * RAD) * Math.cos(rAn), 1.004 * Math.cos(30 * RAD) * Math.sin(rAn), mesh.rp * 1.004 * Math.sin(30 * RAD)]);
+        lat30S.push([1.004 * Math.cos(-30 * RAD) * Math.cos(rAn), 1.004 * Math.cos(-30 * RAD) * Math.sin(rAn), mesh.rp * 1.004 * Math.sin(-30 * RAD)]);
+      }
+      for (an = -90; an <= 90; an += 5) {
+        var phiP = an * RAD;
+        pmPts.push([1.005 * Math.cos(phiP), 0, mesh.rp * 1.005 * Math.sin(phiP)]);
+      }
+      drawBodyCurve(lat30N, 'rgba(180,220,255,.22)', 0.9);
+      drawBodyCurve(lat30S, 'rgba(180,220,255,.22)', 0.9);
+      drawBodyCurve(eqPts, 'rgba(255,210,122,.72)', 1.5);
+      drawBodyCurve(pmPts, 'rgba(127,224,255,.78)', 1.5);
+    }
+
+    // 5. Poinsot Space Cone (around L) & Body Cone (around e3)
+    var coneLen = 1.46;
+    if (VIEW.cones && SIM.thW > 0.004) {
+      function drawCone(axisV, halfAng, colStroke, colFill) {
+        if (halfAng < 0.002) return;
+        // Build orthonormal basis around axisV
+        var up = Math.abs(axisV[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+        var u = [
+          axisV[1] * up[2] - axisV[2] * up[1],
+          axisV[2] * up[0] - axisV[0] * up[2],
+          axisV[0] * up[1] - axisV[1] * up[0]
+        ];
+        var ul = Math.hypot(u[0], u[1], u[2]) || 1;
+        u[0] /= ul; u[1] /= ul; u[2] /= ul;
+        var v = [
+          axisV[1] * u[2] - axisV[2] * u[1],
+          axisV[2] * u[0] - axisV[0] * u[2],
+          axisV[0] * u[1] - axisV[1] * u[0]
+        ];
+        var ca = Math.cos(halfAng), sa = Math.sin(halfAng);
+        var oScr = projCam([0, 0, 0]);
+        var rim = [];
+        for (an = 0; an <= 360; an += 10) {
+          var t = an * RAD;
+          var dir = [
+            axisV[0] * ca + (u[0] * Math.cos(t) + v[0] * Math.sin(t)) * sa,
+            axisV[1] * ca + (u[1] * Math.cos(t) + v[1] * Math.sin(t)) * sa,
+            axisV[2] * ca + (u[2] * Math.cos(t) + v[2] * Math.sin(t)) * sa
+          ];
+          rim.push(projCam([dir[0] * coneLen, dir[1] * coneLen, dir[2] * coneLen]));
+        }
+        ctx.save();
+        ctx.fillStyle = colFill;
+        ctx.beginPath();
+        ctx.moveTo(oScr[0], oScr[1]);
+        for (var k = 0; k < rim.length; k++) ctx.lineTo(rim[k][0], rim[k][1]);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = colStroke; ctx.lineWidth = 1.4 * dpr;
+        ctx.beginPath();
+        for (k = 0; k < rim.length; k++) {
+          if (k === 0) ctx.moveTo(rim[k][0], rim[k][1]); else ctx.lineTo(rim[k][0], rim[k][1]);
+        }
+        ctx.stroke();
+        // Generator lines
+        ctx.lineWidth = 0.8 * dpr;
+        for (k = 0; k < rim.length; k += 6) {
+          ctx.beginPath(); ctx.moveTo(oScr[0], oScr[1]); ctx.lineTo(rim[k][0], rim[k][1]); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // Body cone (wider, gold) envelopes space cone (narrower, green)
+      drawCone(e3v, SIM.thW, 'rgba(255,210,122,.72)', 'rgba(255,210,122,.08)');
+      drawCone(Lv, SIM.thS, 'rgba(126,227,160,.82)', 'rgba(126,227,160,.14)');
+    }
+
+    // 6. Pole trail in space or body view
+    if (P.frame === 'inertial' && SIM.trailSpaceE3.length > 1 && SIM.thL > 0.002) {
+      ctx.lineCap = 'round';
+      for (i = 1; i < SIM.trailSpaceE3.length; i++) {
+        var a0 = projCam([SIM.trailSpaceE3[i - 1][0] * coneLen, SIM.trailSpaceE3[i - 1][2] * coneLen, -SIM.trailSpaceE3[i - 1][1] * coneLen]);
+        var a1 = projCam([SIM.trailSpaceE3[i][0] * coneLen, SIM.trailSpaceE3[i][2] * coneLen, -SIM.trailSpaceE3[i][1] * coneLen]);
+        var age = i / SIM.trailSpaceE3.length;
+        ctx.strokeStyle = 'rgba(255,210,122,' + (0.10 + 0.72 * age * age).toFixed(3) + ')';
+        ctx.lineWidth = (1.1 + 1.0 * age) * dpr;
+        ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); ctx.stroke();
+      }
+    }
+
+    // 7. Physics Vectors (L, omega, e3)
+    if (VIEW.vectors) {
+      var VLEN = 1.62;
+      drawArrow3([0, 0, 0], [e3v[0] * VLEN, e3v[1] * VLEN, e3v[2] * VLEN], '#ffd27a', 2.2, 'e₃ (地理北极)');
+      drawArrow3([0, 0, 0], [Lv[0] * (VLEN + 0.12), Lv[1] * (VLEN + 0.12), Lv[2] * (VLEN + 0.12)], '#7ee3a0', 2.4, 'L (角动量恒定)');
+      drawArrow3([0, 0, 0], [wv[0] * VLEN, wv[1] * VLEN, wv[2] * VLEN], '#7fe0ff', 2.2, 'ω (瞬时自转轴)');
+    }
+
+    // Mark geographic North Pole on Earth surface
+    var poleSurf = projCam([e3v[0] * mesh.rp, e3v[1] * mesh.rp, e3v[2] * mesh.rp]);
+    ART.sphere(ctx, poleSurf[0], poleSurf[1], 4.2 * dpr, '#ffd27a', { glow: true, glowAlpha: 0.55 });
+
+    // Top-right polar motion inset
+    drawPolarInset(W, H);
+
+    // Bottom stage caption
+    ctx.fillStyle = 'rgba(166,182,216,.76)';
+    ctx.font = (11.5 * dpr) + 'px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+    var cap = P.frame === 'inertial'
+      ? '惯性真空视角：L 方向在空间严格固定，e₃ 与 ω 每日绕 L 进动一周（拖拽旋转 / 滚轮缩放）'
+      : '随地球自转视角：地理北极 e₃ 固定，瞬时自转轴 ω 沿本体锥每 ' + SIM.TEuler.toFixed(1) + ' 天逆时针极移一周';
+    ctx.fillText(cap, 24 * dpr, H - 64 * dpr);
+    updHud();
+  }
+
+  function syncUI() {
+    $('pFlat').value = String(P.flat); $('vFlat').textContent = P.flat.toFixed(4);
+    $('pTilt').value = String(P.tilt); $('vTilt').textContent = P.tilt.toFixed(1) + '°';
+    $('pSpin').value = String(P.spin); $('vSpin').textContent = P.spin.toFixed(2) + '×';
+    $('pSpd').value = String(P.spd); $('vSpd').textContent = P.spd.toFixed(1) + '×';
+
+    $('epPoinsot').className = P.preset === 'poinsot' ? 'active' : '';
+    $('epEuler').className = P.preset === 'euler' ? 'active' : '';
+    $('epChandler').className = P.preset === 'chandler' ? 'active' : '';
+    $('epSteady').className = P.preset === 'steady' ? 'active' : '';
+
+    $('fmInertial').className = P.frame === 'inertial' ? 'active' : '';
+    $('fmBody').className = P.frame === 'body' ? 'active' : '';
+
+    $('tgCones').className = VIEW.cones ? 'active' : '';
+    $('tgGrid').className = VIEW.grid ? 'active' : '';
+    $('tgVec').className = VIEW.vectors ? 'active' : '';
+  }
+
+  (function bind() {
+    var pairs = [['pFlat', 'flat'], ['pTilt', 'tilt'], ['pSpin', 'spin'], ['pSpd', 'spd']];
+    for (var i = 0; i < pairs.length; i++) (function (id, key) {
+      $(id).addEventListener('input', function () {
+        P[key] = num(this.value, LIM[key][0], LIM[key][1], DEF[key]);
+        if (key === 'spd') { syncUI(); return; }
+        P.preset = null; syncUI(); setup();
+      });
+    })(pairs[i][0], pairs[i][1]);
+
+    [['epPoinsot', 'poinsot'], ['epEuler', 'euler'], ['epChandler', 'chandler'], ['epSteady', 'steady']].forEach(function (it) {
+      $(it[0]).addEventListener('click', function () {
+        var pr = PRESETS[it[1]];
+        for (var a in pr) P[a] = pr[a];
+        P.preset = it[1];
+        syncUI(); setup();
+      });
+    });
+
+    $('fmInertial').addEventListener('click', function () { P.frame = 'inertial'; syncUI(); });
+    $('fmBody').addEventListener('click', function () { P.frame = 'body'; syncUI(); });
+
+    $('tgCones').addEventListener('click', function () { VIEW.cones = !VIEW.cones; syncUI(); });
+    $('tgGrid').addEventListener('click', function () { VIEW.grid = !VIEW.grid; syncUI(); });
+    $('tgVec').addEventListener('click', function () { VIEW.vectors = !VIEW.vectors; syncUI(); });
+
+    $('btnPause').addEventListener('click', function () {
+      running = !running;
+      this.textContent = running ? '暂停' : '继续';
+    });
+    $('btnReset').addEventListener('click', function () { setup(); });
+    window.addEventListener('keydown', function (e) {
+      if (e.code === 'Space' && !/INPUT|BUTTON|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) {
+        e.preventDefault();
+        running = !running;
+        $('btnPause').textContent = running ? '暂停' : '继续';
+      }
+    });
+    window.__setRun = function (v) {
+      running = !!v;
+      var btn = $('btnPause');
+      if (btn) btn.textContent = running ? '暂停' : '继续';
+    };
+  })();
+
+  function tick() {
+    if (running) frameSim();
+    draw();
+    window.requestAnimationFrame(tick);
+  }
+
+  /* ── 内置 5 项物理数值自测 (?selftest=1) ── */
+  function runSelftest() {
+    var panel = $('selftestPanel'); panel.hidden = false;
+    var out = [], pass = 0, fail = 0;
+    function chk(name, ok, exp, act) {
+      out.push((ok ? 'PASS ' : 'FAIL ') + name + ' : expected=' + exp + ' actual=' + act);
+      if (ok) pass++; else fail++;
+    }
+
+    // ST1: Vacuum torque-free conservation of L, T, and unit quaternion
+    P = { flat: 0.24, tilt: 16.0, spin: 1.0, spd: 1.0, frame: 'inertial', preset: 'poinsot' };
+    setup();
+    var qErr = 0;
+    for (var i = 0; i < 5000; i++) {
+      SIM.st = rk4Step(SIM.st, 0.002, SIM.I1, SIM.I2, SIM.I3);
+      SIM.t += 0.002;
+      var qn = Math.hypot(SIM.st[0], SIM.st[1], SIM.st[2], SIM.st[3]);
+      qErr = Math.max(qErr, Math.abs(qn - 1));
+    }
+    computeDerived();
+    chk('ST1 conservation', SIM.dL < 1e-10 && SIM.dT < 1e-10 && qErr < 1e-11,
+      'dL,dT<1e-10 & |q|-1<1e-11',
+      'dL=' + SIM.dL.toExponential(2) + ' dT=' + SIM.dT.toExponential(2) + ' qErr=' + qErr.toExponential(2));
+
+    // ST2: Pure vacuum steady aligned spin (tilt = 0)
+    P = { flat: 0.003274, tilt: 0.0, spin: 1.0, spd: 1.0, frame: 'inertial', preset: 'steady' };
+    setup();
+    stepDays(10.0);
+    chk('ST2 steady-vacuum-spin', SIM.thL < 1e-12 && Math.abs(SIM.st[6] - TAU) < 1e-12,
+      'thL=0 & w3=2pi', 'thL=' + SIM.thL.toExponential(2) + ' dw3=' + Math.abs(SIM.st[6] - TAU).toExponential(2));
+
+    // ST3: Rigid Earth Euler period = 1 / fI = 305.4 sidereal days
+    var fRigid = 1 / 305.4;
+    P = { flat: fRigid, tilt: 2.0, spin: 1.0, spd: 1.0, frame: 'body', preset: 'euler' };
+    setup();
+    var prevW2 = SIM.st[5], tCross = -1;
+    for (i = 0; i < 7000; i++) {
+      SIM.st = rk4Step(SIM.st, 0.05, SIM.I1, SIM.I2, SIM.I3);
+      SIM.t += 0.05;
+      if (prevW2 < 0 && SIM.st[5] >= 0 && SIM.t > 50) { tCross = SIM.t; break; }
+      prevW2 = SIM.st[5];
+    }
+    var relEuler = tCross > 0 ? Math.abs(tCross - 305.4) / 305.4 : 1;
+    chk('ST3 euler-305d-period', relEuler < 1e-3, 'T_Euler=305.4d rel<1e-3',
+      'meas=' + tCross.toFixed(3) + 'd rel=' + relEuler.toExponential(2));
+
+    // ST4: Chandler wobble period = 433.0 sidereal days
+    P = { flat: 1 / 433.0, tilt: 2.0, spin: 1.0, spd: 1.0, frame: 'body', preset: 'chandler' };
+    setup();
+    prevW2 = SIM.st[5]; tCross = -1;
+    for (i = 0; i < 10000; i++) {
+      SIM.st = rk4Step(SIM.st, 0.05, SIM.I1, SIM.I2, SIM.I3);
+      SIM.t += 0.05;
+      if (prevW2 < 0 && SIM.st[5] >= 0 && SIM.t > 50) { tCross = SIM.t; break; }
+      prevW2 = SIM.st[5];
+    }
+    var relChand = tCross > 0 ? Math.abs(tCross - 433.0) / 433.0 : 1;
+    chk('ST4 chandler-433d-period', relChand < 1e-3, 'T_Chandler=433.0d rel<1e-3',
+      'meas=' + tCross.toFixed(3) + 'd rel=' + relChand.toExponential(2));
+
+    // ST5: Coplanarity of e3, L, omega and oblate ordering (L strictly between e3 and omega)
+    P = { flat: 0.24, tilt: 16.0, spin: 1.0, spd: 1.0, frame: 'inertial', preset: 'poinsot' };
+    setup();
+    stepDays(3.7);
+    var lx = SIM.Ls[1] * SIM.ws[2] - SIM.Ls[2] * SIM.ws[1];
+    var ly = SIM.Ls[2] * SIM.ws[0] - SIM.Ls[0] * SIM.ws[2];
+    var lz = SIM.Ls[0] * SIM.ws[1] - SIM.Ls[1] * SIM.ws[0];
+    var copl = Math.abs(SIM.e3[0] * lx + SIM.e3[1] * ly + SIM.e3[2] * lz) / (SIM.L0Mag * Math.hypot(SIM.ws[0], SIM.ws[1], SIM.ws[2]));
+    var dotEL = (SIM.e3[0] * SIM.Ls[0] + SIM.e3[1] * SIM.Ls[1] + SIM.e3[2] * SIM.Ls[2]) / SIM.L0Mag;
+    var dotLW = (SIM.Ls[0] * SIM.ws[0] + SIM.Ls[1] * SIM.ws[1] + SIM.Ls[2] * SIM.ws[2]) / (SIM.L0Mag * Math.hypot(SIM.ws[0], SIM.ws[1], SIM.ws[2]));
+    var dotEW = (SIM.e3[0] * SIM.ws[0] + SIM.e3[1] * SIM.ws[1] + SIM.e3[2] * SIM.ws[2]) / Math.hypot(SIM.ws[0], SIM.ws[1], SIM.ws[2]);
+    var ordered = SIM.thL > 0.01 && SIM.thL < SIM.thW && Math.abs(SIM.thL + SIM.thS - SIM.thW) < 1e-10 && dotEL > dotEW && dotLW > dotEW;
+    chk('ST5 poinsot-coplanar', copl < 1e-10 && ordered, 'copl<1e-10 & thL+thS=thW',
+      'copl=' + copl.toExponential(2) + ' thL=' + (SIM.thL / RAD).toFixed(2) + ' thW=' + (SIM.thW / RAD).toFixed(2));
+
+    out.push('SELFTEST ' + pass + '/' + (pass + fail) + (fail ? ' FAIL' : ' PASS'));
+    panel.textContent = out.join('\n');
+    panel.className = 'selftest' + (fail ? ' fail' : '');
+    window.__selftest = { passed: pass, failed: fail, details: out };
+  }
+
+  buildHud(); syncUI(); resize(); setup();
+  if (SELFTEST) { window.__setRun(false); runSelftest(); }
+  else { window.requestAnimationFrame(tick); }
+})();
+</script>
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], tags: 'none' },
+  svg: { fontCache: 'local' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+</body>
+</html>

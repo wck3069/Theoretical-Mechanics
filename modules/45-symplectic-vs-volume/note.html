@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>4D 保体积非辛反例与含时正则变换 · 理论力学</title><style>body{max-width:780px;margin:0 auto;padding:32px 22px;background:#070b16;color:#dce6ff;font-family:ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif;line-height:1.85}h1{font-size:24px;line-height:1.4}h2{font-size:18px;margin-top:28px;color:#bfefff}.eq{border:1px solid rgba(120,165,255,.18);border-radius:10px;padding:14px;margin:16px 0;background:rgba(10,16,32,.65);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}.note{padding:12px 14px;border-left:3px solid #ffd27a;background:rgba(255,210,122,.06);color:#b9c6ea}.muted{color:#8d9cc4;font-size:13px}a{color:#7fe0ff}code{color:#ffd27a}</style></head><body>
+<h1>4D 保体积非辛反例与含时正则变换</h1>
+<p class="muted">C6 哈密顿力学 §6.5.1–6.5.2 · 对应书稿 ch06.tex：辛条件比保持体积更强；从作用量边界项推导四类生成函数。</p>
+<h2>§6.5.1　det M=1 不等于 MᵀJM=J</h2>
+<p>按 (q₁,p₁,q₂,p₂) 排列，令 J=diag(J₂,J₂)，其中 J₂=[[0,1],[-1,0]]。真实辛挤压与仅保四维体积的映射分别为：</p>
+<div class="eq">M_symp = diag(s, s⁻¹, s⁻¹, s)<br>M_fake = diag(s, s, s⁻¹, s⁻¹)</div>
+<p>两个矩阵的行列式都是 1。但 M_fake 在第一共轭平面把面积放大 s²，在第二共轭平面把面积缩小 s⁻²；两个面积因子的乘积为 1，所以四维体积不变，却没有任何一个共轭平面保持辛面积。</p>
+<div class="eq">M_fakeᵀJM_fake = diag(s²J₂, s⁻²J₂)<br>‖M_fakeᵀJM_fake−J‖_F = √[2(s²−1)² + 2(s⁻²−1)²]<br>M_sympᵀJM_symp = J</div>
+<p>辛条件保持二形式 ω=dq₁∧dp₁+dq₂∧dp₂；保持 ω² 所给出的四维体积只是其后果。因此在多自由度情形，体积保持不能代替逐对基本括号的检验。</p>
+<h2>§6.5.2　含时第二类生成函数</h2>
+<p>第二类生成函数 F₂(q,P,t) 满足 p=(F₂)_q、Q=(F₂)_P，并且新哈密顿量为 K=H+(F₂)_t；偏时间导数必须在 q、P 固定时计算，再把旧变量反解到新变量。</p>
+<div class="eq">F₂(q,P,t) = e^{λt}qP<br>p = e^{λt}P ,　 Q = e^{λt}q<br>P = e^{−λt}p ,　 q = e^{−λt}Q</div>
+<h2>Caldirola–Kanai 阻尼振子</h2>
+<p>取含时哈密顿量</p>
+<div class="eq">H(q,p,t) = e^{−2λt}p²/(2m) + e^{2λt}mw₀²q²/2</div>
+<p>代入上述生成函数后，显时项 λe^{λt}qP=λQP 正好补足新哈密顿量：</p>
+<div class="eq">K(Q,P) = P²/(2m) + mw₀²Q²/2 + λQP<br>Q̇ = P/m + λQ<br>Ṗ = −mw₀²Q − λP</div>
+<p>K 不显含时间，所以 dK/dt=0。当 w₀&gt;λ 时，Ω=√(w₀²−λ²)&gt;0，且</p>
+<div class="eq">K = (P+mλQ)²/(2m) + mΩ²Q²/2</div>
+<p>这是正定二次型，等能线是闭合椭圆。以 q(0)=1、q̇(0)=0 为初值，解析解为</p>
+<div class="eq">Q(t) = cos(Ωt) + (λ/Ω)sin(Ωt)<br>P(t) = −(mw₀²/Ω)sin(Ωt)<br>q(t) = e^{−λt}Q(t)</div>
+<p class="note">注意规范动量与速度的区别：由 H 的正则方程可得 p=m e^{2λt}q̇。因此通常的向内衰减螺线出现在 (q,q̇)；在规范 (q,p) 中，q 的包络按 e^{−λt} 衰减，而 p 的包络会按 e^{λt} 放大。交互模块左图使用分别自动缩放的 q、p 轴并标出 q 的衰减包络，右图则显示真正闭合的 (Q,P) 椭圆，避免把 p 误标成 q̇。</p>
+<h2>数值实现与自测</h2>
+<p>Mode B 使用 m=1 kg、固定步长 h=10⁻³ s 的 RK4 积分新正则方程。自测比较 K 的最大漂移（阈值 10⁻⁸）、q(T)=e^{−λT}Q(T) 与阻尼谐振子解析解（阈值 10⁻⁷），并覆盖 λ=0 与 w₀ 接近 λ 的参数。Mode A 直接计算 4×4 矩阵乘法、Frobenius 范数和两个投影的面积因子。</p>
+<p><a href="./index.html">← 回到交互模拟</a> · <a href="../../index.html">星图</a></p>
+</body></html>

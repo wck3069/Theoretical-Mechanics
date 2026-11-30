@@ -1,0 +1,26 @@
+{
+ "milestone": "M51",
+ "slug": "51-spinning-egg",
+ "chunks": [
+  {
+   "id": "M51-000",
+   "section": "模块概览",
+   "text": "本模块是 M51 旋转熟鸡蛋与质心抬升的交互模拟：鸡蛋按非对称凸卵形 $\\rho(\\phi)=b\\sin\\phi(1+\\epsilon\\cos\\phi)$、$z(\\phi)=-a\\cos\\phi$ 建模，质心天然偏向钝端（$z_{\\mathrm{cm}}<0$）。四种预设（尖端立蛋、钝端抬升、临界边界、低速不立）覆盖从稳定立起到无法抬升的全过程；画布可拖动旋转视角、滚轮缩放、双击复位，右侧滑块给出初始扭转 $\\Omega_0$、摩擦系数 $\\mu$、长短轴比 $a/b$、非对称度 $\\epsilon$ 与初始倾角 $\\theta_0$。"
+  },
+  {
+   "id": "M51-001",
+   "section": "卵形支撑函数与两个立起高度",
+   "text": "卵形体的单侧支撑函数 $h(c)$（$c=\\vec{e}_3\\cdot\\vec{k}$）给出触点相对质心的支撑矢量 $\\vec{r}_C=-h'(c)\\vec{e}_3-\\bigl(h(c)-c\\,h'(c)\\bigr)\\vec{k}$。钝端直立高度 $h_+=a+z_{\\mathrm{cm}}$、尖端高度 $h_-=a-z_{\\mathrm{cm}}>h_+$，自然静卧角约 $98^\\circ$（尖端略下倾）。$\\epsilon=0$ 时退化为标准椭球，质心回到几何中心；自测 ST1 检查 $|z_{\\mathrm{cm}}|<10^{-6}$ 且两端高度都为 $a=1.45$。"
+  },
+  {
+   "id": "M51-002",
+   "section": "干摩擦抬头与 Jellett 不变量",
+   "text": "触点滑动干摩擦 $\\vec{F}_f=-\\mu N\\hat{\\vec{v}}_C$（实现中以 $v_0=0.05$ 正则化以连续过渡到纯滚动）与法向力 $N\\vec{k}$ 共同产生陀螺力矩，使倾角 $\\theta$ 演化、质心从静卧低点 $h_{\\min}$ 克服重力势垒抬升。Newton–Euler 方程为 $\\mathbf{I}\\dot{\\vec{\\omega}}+\\vec{\\omega}\\times(\\mathbf{I}\\vec{\\omega})=\\vec{r}_C\\times(N\\vec{k}+\\vec{F}_f)$；慢滑渐近下支撑矢量的 Jellett 不变量 $J=-\\vec{L}\\cdot\\vec{r}_C$ 近似守恒，越过阈值 $J_c=h_0\\sqrt{4I_1Mg(h_0-R_0)}$ 后鸡蛋即可稳定立起。"
+  },
+  {
+   "id": "M51-003",
+   "section": "数值实现与自测",
+   "text": "积分用无奇异点单位四元数 $q\\in S^3$ 配定步长 RK4（$h=0.002$）求解完整空间刚体 Newton–Euler 方程，逐瞬时精确求单侧支撑函数与法向支持力 $N$，并假定外壳始终接触桌面（$N>0$，不腾空跳跃）。四项自测：ST1 椭球极限；ST2 卵形支撑函数校验（$z_{\\mathrm{cm}}<-0.05$、$h_{\\mathrm{tip}}>h_{\\mathrm{blunt}}$、$dh/dc$ 与中心差分误差 $<10^{-8}$）；ST3 高速尖端立蛋 $\\theta>170^\\circ$；ST4 钝端抬升 $h_{\\mathrm{blunt}}>1.20$ 且低速不立 $h<1.08$。"
+  }
+ ]
+}
