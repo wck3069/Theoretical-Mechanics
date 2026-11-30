@@ -194,6 +194,46 @@ a177fa5 2026-11-23 fix(home): star-map portal iframe race and bfcache freeze
   - M20–M23 补齐离线 `note.html` 与右侧「阅读推导与出处」入口；M16/M17 重复 slug 由 `neural/graph.js` 的 `byModuleSlug` 列表 + hint 消歧。
   - `index.html` 的 `hiTexture()` 将 `2k_*.webp` 映射到 `assets/textures/hi/*.webp`，保留 `sm/sun.webp`。
 
+### 4.8 本机模型基准：Qwen3.6-35B-A3B vs 现有 IQ3_S（2026-11-30）
+
+环境：RTX 5090 D v2 24GB · EPYC 7763 64C · 503GB RAM · Ubuntu 24.04.4 / CUDA 13.2 · strata 引擎 0.1.52。
+协议：`strata bench run` 标准套件 standard-v1（warmup + performance short/4k/16k 各 3 次 + 12 项 sanity，thinking 开，
+512 token 上限）。两次运行同机同协议，唯一变量是模型。
+
+| 指标（中位数） | qwen3.8-flash-next-iq3_s | qwen3.6-35b-a3b-ud-q4_k_xl |
+|---|---|---|
+| 量化 / 上下文 | IQ3_S / 131072 | UD-Q4_K_XL / 65536 |
+| 短问答 decode | **49.1 tok/s** | 23.9 tok/s（首次 61.6，稳态 23.7） |
+| 4K prompt decode | **54.2 tok/s** | 29.3 tok/s |
+| 16K prompt decode | **53.8 tok/s** | 21.7 tok/s |
+| 4K prompt 吞吐 | 1807 tok/s | **2288 tok/s** |
+| 16K prompt 吞吐 | **3506 tok/s** | 2348 tok/s |
+| TTFT 短 / 4K / 16K | 1.10 / 2.29 / **4.71 s** | **0.37** / **1.78** / 6.98 s |
+| sanity（instruction/retrieval/tool） | 12/12 | 12/12 |
+| 加载后基准耗时 | 2 min 21 s | 6 min 19 s |
+
+结论：**默认服务继续用 iq3_s**——decode 约为 35B 的 2 倍、16K 长上下文吞吐也更高；Qwen3.6-35B-A3B 的优势是
+首 token 更快（短/4K）和显存占用小（Q4 专家在 24GB 上部分驻 RAM，decode 受内存带宽限制），适合低延迟短问答、
+显存紧张或视觉场景，也可作对照模型。安装：`strata install -- --family qwen36 --model UD-Q4_K_XL --source modelscope --no-start --yes`
+（HuggingFace 直连不通，走 ModelScope）；启动脚本 `run-qwen36-ud-q4_k_xl.sh`，run config
+`~/.local/share/strata/install/strata-qwen36-ud-q4_k_xl.json`。
+
+证据（本机，未入库）：`~/bench-results/2026-11-30-standard-rtx-5090-d-v2-3d98e674/`（iq3_s）与
+`...-c83b584b/`（qwen36），各含 `results.json` + `README.md`。`strata bench compare` 要求两次运行 model_id 相同，
+跨模型只能人工汇总（上表）。
+
+### 4.9 server.js 接入本地模型（TM_AI_BASE / TM_AI_MODEL）
+
+`server.js` 已实现 OpenAI 兼容上游，不需要改路由；只要环境变量 + 一处 token 上限：
+
+- `TM_AI_BASE=http://127.0.0.1:8080/v1`（代码会拼 `/chat/completions`，必须带 `/v1`）
+- `TM_AI_MODEL=qwen3.8-flash-next-iq3_s`（取 `/v1/models` 的 id；35B 则为 `qwen3.6-35b-a3b-ud-q4_k_xl`）
+- `TM_AI_KEY=local`：`server.js` 要求 key/base/model 三者都非空才走上游（否则 503 回退离线检索），strata 本地不校验 key
+- `TM_AI_TIMEOUT=300`：思考型模型单次可能超过默认 120 s
+- 建议把 `server.js:171` 的 `max_tokens: 220 / 500` 提到 `1200 / 2000`；实测 220 时 iq3_s 会 `finish_reason=length` 截断。
+  可选：请求体加 `chat_template_kwargs:{enable_thinking:false}` 降低时延；`reasoning_effort` 对 strata 无效果。
+- 注意 `tools/export_static.sh` 不拷贝 `server.js`/`package.json`，GitHub Pages 仍是离线检索；该接入只对 `node server.js`（本机未装 node，可用 bun）生效。
+
 ## 5. 首页 / 星图要点
 
 - 数据：`index.html` 内联的 `window.TM_MODULES`（← `data/chapters.json`，7 行星 = C1–C7）与
