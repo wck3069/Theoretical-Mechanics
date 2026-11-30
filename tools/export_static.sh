@@ -28,6 +28,7 @@ cp -r "$ROOT/assets/i18n" "$OUT/assets/i18n"
 cp "$ROOT/assets/og-cover.png" "$OUT/assets/og-cover.png"
 cp -r "$ROOT/assets/mathjax" "$OUT/assets/mathjax"
 cp -r "$ROOT/assets/cosmos" "$OUT/assets/cosmos"
+cp -r "$ROOT/assets/fonts" "$OUT/assets/fonts"
 cp "$ROOT/sitemap.xml" "$ROOT/robots.txt" "$OUT/"
 find "$OUT/modules" -type d -name qa -prune -exec rm -rf {} + 2>/dev/null || true
 # 原尺寸 portal 图已无页面引用（各页改用 assets/img/portal/sm/*.webp），不随发布产物上线

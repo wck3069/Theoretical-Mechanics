@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "built_at": "2026-11-10",
+  "built_at": "2026-11-30",
   "modules": [
     {
       "slug": "00-binet",
@@ -833,6 +833,38 @@
       "sim": "modules/50-rotation-gimbal-quaternion/index.html",
       "note": "modules/50-rotation-gimbal-quaternion/note.html",
       "color": "#d8b48a"
+    },
+    {
+      "milestone": "M51",
+      "slug": "51-spinning-egg",
+      "title": "旋转熟鸡蛋与质心抬升",
+      "src": "手稿 ch05 · 非对称卵形壳 · Moffatt–Shimomura · Jellett 不变量",
+      "tags": [
+        "旋转鸡蛋",
+        "干摩擦",
+        "质心抬升",
+        "Jellett不变量"
+      ],
+      "summary": "以非对称凸卵形几何 $\\rho(\\varphi)=b\\sin\\varphi(1+\\varepsilon\\cos\\varphi)$ 与偏心质心 $z_{\\mathrm{cm}}<0$ 做无奇异点四元数 Newton–Euler 积分，对比高速拨转熟鸡蛋竖立至尖端（$h_+$）与钝端抬升（$h_-$）并验证 Jellett 不变量。",
+      "sim": "modules/51-spinning-egg/index.html",
+      "note": "modules/51-spinning-egg/note.html",
+      "color": "#f0d3a6"
+    },
+    {
+      "milestone": "M52",
+      "slug": "52-earth-vacuum-rotation",
+      "title": "地球真空自转与自由进动",
+      "src": "手稿 ch05 · 无外力矩扁椭球 · 欧拉周期与极移",
+      "tags": [
+        "地球自转",
+        "自由进动",
+        "欧拉周期",
+        "钱德勒摆动"
+      ],
+      "summary": "在真空无外力矩、无耗散环境中积分扁椭球地球的欧拉方程，对比纯真空稳恒自转、$305.4$ 天刚体欧拉极移、$433$ 天钱德勒摆动与 Poinsot 空间锥/本体锥滚动。",
+      "sim": "modules/52-earth-vacuum-rotation/index.html",
+      "note": "modules/52-earth-vacuum-rotation/note.html",
+      "color": "#7fe0ff"
     }
   ]
 }

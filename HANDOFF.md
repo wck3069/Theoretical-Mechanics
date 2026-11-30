@@ -1,21 +1,21 @@
 # 理论力学交互讲义 · 交接记录
 
-日期：2026-11-28（M41–M44 集成）
+日期：2026-11-30（M51–M52 补录 + MathJax/字体本地化修复）
 项目：`/home/wck/Theoretical-Mechanics`  
 标题：**理论力学：从质点到哈密顿**  
-仓库：`https://github.com/wck3069/Theoretical-Mechanics`（本次改动未提交、未推送）
+仓库：`https://github.com/wck3069/Theoretical-Mechanics`（2026-11-30 已提交并发布 `gh-pages`）
 
 > 本文件取代 2026-11-27 版本。更早的重构背景见 `HANDOFF-NEURAL.md`（11-10）与
 > `MORNING-REVIEW.md`（11-11）；11-23 各轮的原始证据在 `qa/global/*-2026-11-23.md`。
 
 ## 1. 当前状态（一句话）
 
-**七章（牛顿 → 相对论）+ 51 个交互单元（M0–M50）+ 狭义相对论章节导读单元 S7**，
-由 43 个模块目录承载（部分目录用 `?mode=` / `?scene=` 承载多个单元）。
-首页星图 7 行星 → 章节页 / 知识网络（`neural/`）→ 模块；AI 助教（RAG）知识库 52 单元 / 478 chunks。
+**七章（牛顿 → 相对论）+ 53 个交互单元（M0–M52）+ 狭义相对论章节导读单元 S7**，
+由 45 个模块目录承载（部分目录用 `?mode=` / `?scene=` 承载多个单元）。
+首页星图 7 行星 → 章节页 / 知识网络（`neural/`）→ 模块；AI 助教（RAG）知识库 54 单元 / 486 chunks。
 
 > [!NOTE]
-> 首页 hero、`HOMEPAGE.md`、`catalog.html` 与注册表已统一为 **52 个知识与交互单元**（含 S7）。
+> 首页 hero、`HOMEPAGE.md`、`catalog.html` 与注册表已统一为 **54 个知识与交互单元**（含 S7）。
 > 跨章知识关联共 **82 条**。SEO 计数由 `tools/apply_seo.py` 从 JSON 注册表动态生成；手工文案需同步更新。
 
 ## 2. 最近提交
@@ -36,21 +36,21 @@ a177fa5 2026-11-23 fix(home): star-map portal iframe race and bfcache freeze
 64f7ae8 2026-11-06 feat(tools): add static preview server and dist rebuild watcher
 ```
 
-共 **>125** 次提交（M31–M40 已提交；M41–M44 本次集成尚未提交）。`1edce75` 一次性收下 11-07 至 11-23 的大量未提交重构（403 文件，+65,925 / −8,052）。
-`gh-pages` 最后发布：需重新执行 `bash tools/publish_pages.sh` 以包含 M31–M44。
+共 **>125** 次提交（M31–M52 均已提交）。`1edce75` 一次性收下 11-07 至 11-23 的大量未提交重构（403 文件，+65,925 / −8,052）。
+`gh-pages` 最后发布：2026-11-30 已执行 `bash tools/publish_pages.sh`，包含 M31–M52。
 
 ## 3. 七章与单元映射
 
-数据源：`data/chapters.json`（章 → 单元）、`data/modules.json`（单元注册表，**52 条**）。
+数据源：`data/chapters.json`（章 → 单元）、`data/modules.json`（单元注册表，**54 条**）。
 
 | 章 | 名称 | 行星纹理 | 单元 |
 |---|---|---|---|
 | C1 | 牛顿力学 `chapters/01-newton` | 水星 | M0–M7, M31, M32, M36 |
-| C2 | 变分法 `chapters/02-variational` | 金星 | M8–M10, M37, M42 |
-| C3 | 拉格朗日力学 `chapters/03-lagrangian` | 地球 | M11–M12, M41, M44 |
+| C2 | 变分法 `chapters/02-variational` | 金星 | M8–M10, M37, M42, M46, M48 |
+| C3 | 拉格朗日力学 `chapters/03-lagrangian` | 地球 | M11–M12, M41, M44, M49 |
 | C4 | 小振动 `chapters/04-oscillations` | 火星 | M13–M17, M27, M35, M38 |
-| C5 | 刚体力学 `chapters/05-rigid-body` | 木星 | M18, M19, M28, M33, M39 |
-| C6 | 哈密顿力学 `chapters/06-hamiltonian` | 土星 | M20–M23, M29, M43 |
+| C5 | 刚体力学 `chapters/05-rigid-body` | 木星 | M18, M19, M28, M33, M39, M50, M51, M52 |
+| C6 | 哈密顿力学 `chapters/06-hamiltonian` | 土星 | M20–M23, M29, M43, M45, M47 |
 | C7 | 狭义相对论 `chapters/07-relativity` | 天王星 | S7, M24–M26, M30, M34, M40 |
 
 ### 3.1 单元 ↔ 目录
@@ -95,11 +95,19 @@ a177fa5 2026-11-23 fix(home): star-map portal iframe race and bfcache freeze
 | **M42** | **作用量二阶变分与共轭点** | `42-second-variation-conjugate` |
 | **M43** | **作用–角变量与单摆分离曲线** | `43-action-angle-separatrix` |
 | **M44** | **驱动旋转杆滑块：E_L 与机械能收支** | `44-driven-rod-energy-budget` |
+| **M45** | **4D 保体积非辛反例与含时正则变换** | `45-symplectic-vs-volume` |
+| **M46** | **自然边界条件与移动端点横截条件** | `46-natural-transversality` |
+| **M47** | **哈密顿–雅可比方程、波前演化与转折点分支** | `47-hamilton-jacobi-turning` |
+| **M48** | **梯度折射率 (GRIN) 光线弯曲** | `48-grin-ray-bending` |
+| **M49** | **单摆松弛约束与再张紧** | `49-pendulum-slack-constraint` |
+| **M50** | **旋转、万向节死锁与四元数** | `50-rotation-gimbal-quaternion` |
+| **M51** | **旋转熟鸡蛋与质心抬升（Moffatt–Shimomura）** | `51-spinning-egg` |
+| **M52** | **地球真空自转与自由进动** | `52-earth-vacuum-rotation` |
 | S7 | 狭义相对论（章节导读） | `chapters/07-relativity` |
 
 > [!IMPORTANT]
 > **目录号 ≠ 单元号**。AI 引用、知识库、章节卡一律以 `data/modules.json` 的 `milestone` 为准。
-> 新增模块 M31–M44 已创建对应目录（如 `41-nonholonomic-rolling-disk`）。
+> 新增模块 M31–M52 已创建对应目录（如 `41-nonholonomic-rolling-disk`）。
 
 ### 3.2 旧章节路径
 
@@ -152,16 +160,39 @@ a177fa5 2026-11-23 fix(home): star-map portal iframe race and bfcache freeze
   - `data/knowledge.json`：知识库更新至 **42 单元 / 438 chunks**。
 - **前端同步**：首页 hero、`HOMEPAGE.md`、`catalog.html` 计数已统一为 42。
 
-### 4.6 M41–M44 新增（2026-11-28）
+### 4.6 M41–M52 新增（2026-11-28）
 
-- **新增模块**：M41 (非完整滚动圆盘), M42 (二阶变分与共轭点), M43 (作用–角变量与分离曲线), M44 (驱动杆能量收支)。
+- **新增模块**：M41 (非完整滚动圆盘), M42 (二阶变分与共轭点), M43 (作用–角变量与分离曲线),
+  M44 (驱动杆能量收支), M45 (4D 辛结构反例), M46 (自然边界与横截条件), M47 (哈密顿–雅可比),
+  M48 (GRIN 光线), M49 (单摆松弛约束), M50 (四元数与万向节)。
 - **数据更新**：
-  - `data/modules.json`：新增 4 条记录，总数 46。
-  - `data/chapters.json`：M42 → C2，M41/M44 → C3，M43 → C6。
-  - `data/links.json`：新增 L69–L74，关联总数 74。
-  - `data/knowledge.json`：知识库更新至 **52 单元 / 478 chunks**。
+  - `data/modules.json`：新增 12 条记录，总数 **54**（M0–M52 + S7）。
+  - `data/chapters.json`：M42/M46/M48 → C2；M41/M44/M49 → C3；M50 → C5；M43/M45/M47 → C6。
+  - `data/links.json`：新增 L69–L82，关联总数 **82**。
+  - `data/knowledge.json`：知识库更新至 **54 单元 / 486 chunks**（`char_count` 153233，每 chunk 均带 `chars`）。
 - **前端同步**：章节卡、`assets/tm-seq.js`、首页星图数据与计数已更新；SEO 由 `apply_seo.py` 动态读取注册表。
-- **修复**：M43 的 ST4b 改用绝对误差检查，避免期望值为零时 `relLine` 除到 `1e-12`；单项自测 10/10 通过。
+- **M51/M52 补录（2026-11-30）**：两页原仅在 `index.html`/`chapters/05`/`tm-seq.js` 硬编码，现补入
+  `data/modules.json`（M51 → C5）与 `chapters.json`，并由 `modules/*/knowledge.draft.json`
+  + `merge_kb_drafts.py` 写入知识库；`neural/data.js` 重新生成（54 模块 / 442 sections）。
+
+### 4.7 2026-11-30：公式与字体本地化
+
+- **MathJax 公式不渲染（根因）**：`assets/mathjax/` 只有 `tex-svg.js` 主包，缺按需加载的
+  `input/tex/extensions/*.js`；页面一旦用到 `\boldsymbol` 等扩展宏，扩展请求 404 使 typeset Promise
+  整体失败，**整页公式都不渲染**。已从 `mathjax@3.2.2` 补齐全部 35 个 TeX 扩展（+552KB），
+  离线校验：chapter 01 渲染 11 个公式、M21 48 个、M04 15 个、书稿 html 1288 个。
+- **Google Fonts 外链 → 本地自托管**：`22f4fbe` 在 4 份 CSS 顶部加 `@import fonts.googleapis.com`、
+  `index.html` 加 preconnect，违反 `check_html.py` 无外链规则，且国内网络下首屏阻塞。
+  现改为 `assets/fonts/fonts.css` 自托管 Outfit / Plus Jakarta Sans / JetBrains Mono（latin 子集，12 个
+  woff2 / 208KB），4 份 CSS 改为本地 `@import`，preconnect 已删除；`export_static.sh` 增加
+  `assets/fonts` 拷贝。`check_html.py` 恢复 6/6 通过。
+- **审核修复（本次）**：
+  - `check_html.py` 仅对书稿页文末参考文献的纯 `<a href="https://…">` 放行，其余外链/资源仍严格禁止。
+  - `verify.sh` 改用 `recover_kb.py --check`；`apply_seo.py` 计数动态化、单次 unescape、`lastmod` 读 git 最新提交日期。
+  - 三份 CSS 补齐隐藏重复 AI 浮钮规则；四份 CSS 增加 821–1020px 导航/面板协调。
+  - `ai_server.py` 补 M31–M40 方程；`tm-seq.js` 的 M0/M8 标题与注册表一致。
+  - M20–M23 补齐离线 `note.html` 与右侧「阅读推导与出处」入口；M16/M17 重复 slug 由 `neural/graph.js` 的 `byModuleSlug` 列表 + hint 消歧。
+  - `index.html` 的 `hiTexture()` 将 `2k_*.webp` 映射到 `assets/textures/hi/*.webp`，保留 `sm/sun.webp`。
 
 ## 5. 首页 / 星图要点
 

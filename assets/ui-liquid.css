@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap");
+@import url("fonts/fonts.css");
 
 /* ============================================================
    ui-liquid.css · 共享液态玻璃层（卡片与按钮）
@@ -2094,6 +2094,31 @@ body[data-tm-mx] .wrap {
     bottom: 10px !important;
     justify-content: center !important;
     flex-wrap: wrap !important;
+  }
+}
+/* 无右侧面板的页面（如 16-doppler）：导航贴右下，避免悬浮在半空 */
+@media (min-width: 821px) {
+  body:not(:has(> .wrap aside.panel)) .tm-orbit-nav {
+    right: 12px !important;
+  }
+}
+/* 821–1020px：右栏贴边时收窄导航并允许换行，避免与面板/画布互相遮挡 */
+@media (min-width: 821px) and (max-width: 1020px) {
+  body:has(> .wrap aside.panel) .tm-orbit-nav {
+    max-width: calc(100vw - 344px - 24px) !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    row-gap: 4px !important;
+    font-size: 10.5px !important;
+    padding: 4px 6px !important;
+  }
+  body:has(> .wrap aside.panel) .tm-orbit-nav a,
+  body:has(> .wrap aside.panel) .tm-orbit-nav button {
+    padding: 4px 8px !important;
+    font-size: 10.5px !important;
+  }
+  body[data-tm-mx] .wrap {
+    padding-bottom: 96px !important;
   }
 }
 
