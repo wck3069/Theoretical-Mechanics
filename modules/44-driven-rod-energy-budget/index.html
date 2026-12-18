@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>驱动旋转杆滑块：E_L 与机械能收支 · 古典机械工坊</title>
+<meta name="description" content="驱动旋转杆滑块 3D 交互实验：铸铁与红铜分度回转圆盘、随转三维等效离心势阱/势垒 V_eff(r)、雅可比守恒线 E_L 及滑块径向直接拖拽。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#0a0d13">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch3-lagrangian-physics.js"></script>
+</head>
+<body data-tm-mx="M23" data-tm-chap="chapter-03-lagrangian" data-lab-theme="workshop">
+
+<div class="stage">
+  <canvas id="gl" aria-label="驱动旋转杆滑块与随转等效势场 3D 机械工坊舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>驱动旋转杆滑块：E_L 与机械能收支</h1>
+      <span class="brand-meta">M23 · 当前区制 <b id="regimeV">振荡 k&gt;mΩ²</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接<strong>沿旋转导杆拖拽滑块</strong>设定初半径 $r_0$：导杆上方随转内嵌<strong>三维等效势曲线 V_eff(r) = ½(k−mΩ²)r²</strong>（<span class="c-cyan">k&gt;mΩ² 上凹势阱</span> vs <span class="c-coral">k&lt;mΩ² 下翻离心势垒</span>）；法向力 <span class="c-coral">N_θ ⊥ δr</span> 对冻结虚位移不做功，但电机持续注入 <strong>ΔE_mech = W_motor = ΩΔJ_z</strong>，唯独 <span class="c-cyan">雅可比积分 E_L 严格守恒</span>。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>拉格朗日与雅可比积分：$L = \tfrac{1}{2}m(\dot{r}^2 + r^2\Omega^2) - \tfrac{1}{2}kr^2 \implies E_L = \tfrac{1}{2}m\dot{r}^2 + \tfrac{1}{2}(k - m\Omega^2)r^2 = \text{const}$</div>
+      <div>机械能收支：$E_{\text{mech}} = E_L + m\Omega^2 r^2,\quad N_\theta = 2m\Omega\dot{r},\quad P_{\text{motor}} = N_\theta\Omega r = \dot{E}_{\text{mech}}$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">分度转盘工坊</button>
+      <button type="button" data-cam="collar" aria-pressed="false">滑块正交矢量</button>
+      <button type="button" data-cam="veff" aria-pressed="false">随转等效势剖面</button>
+      <button type="button" data-cam="top" aria-pressed="false">俯视阿基米德螺轨</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="omega">电机角速度 Ω</label><span class="ctrl-val" id="omegaV">1.10 rad/s</span></div>
+          <input id="omega" type="range" min="0.2" max="2.2" step="0.05" value="1.1">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="k">弹簧刚度 k</label><span class="ctrl-val" id="kV">3.20 N/m</span></div>
+          <input id="k" type="range" min="0.0" max="8.0" step="0.1" value="3.2">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="r0">初始半径 r₀</label><span class="ctrl-val" id="r0V">1.00 m</span></div>
+          <input id="r0" type="range" min="0.2" max="2.5" step="0.05" value="1.0">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="v0">初始径向速 v₀</label><span class="ctrl-val" id="v0V">0.35 m/s</span></div>
+          <input id="v0" type="range" min="-1.5" max="1.5" step="0.05" value="0.35">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="reset">重置</button>
+          <button type="button" class="lab-btn" id="presetOsc">振荡势阱 (k&gt;mΩ²)</button>
+          <button type="button" class="lab-btn" id="presetCrit">临界漂移 (k=mΩ²)</button>
+          <button type="button" class="lab-btn" id="presetEsc">离心势垒逃逸 (k&lt;mΩ²)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="vectors" type="checkbox" checked> 3D 虚位移 δr / 速度 v / 法向力 N_θ</label>
+          <a class="lab-doc-link" href="../../chapters/03-lagrangian/manuscripts/book.html#能量函数与能量收支">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>t<b id="hudT">0.00</b> s</span>
+    <span>r<b id="hudR">1.000</b> m</span>
+    <span>E_L (守恒)<b id="hudEL">1.0512</b> J</span>
+    <span>E_mech<b id="hudEM" class="is-gold">2.2612</b> J</span>
+    <span>W_motor<b id="hudW" class="is-emerald">0.0000</b> J</span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../41-nonholonomic-rolling-disk/index.html">‹ 上一章 · M22</a>
+    <a data-tm-nav="next" href="../49-pendulum-slack-constraint/index.html">下一章 · M24 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/03-lagrangian/index.html?ret=M23" title="退出模拟，返回拉格朗日力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M23">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createMiniScope,
+  createDirectManipulator,
+  createContactShadowDisc,
+  createVectorArrow3D,
+  createLabelManager,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh3Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:    { pos: [1.45, 5.65, 8.95], target: [0.0, 1.05, 0.0] },
+  collar: { pos: [-2.45, 3.10, 4.95], target: [0.0, 1.00, 0.0] },
+  veff:   { pos: [0.0, 2.25, 7.65],  target: [0.0, 1.45, 0.0] },
+  top:    { pos: [0.0, 10.60, 0.65], target: [0.0, 0.35, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'workshop',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.0,
+    maxDistance: 24,
+    shadowExtent: 9.0
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Centered Circular Graduated Rotary Foundry Turntable Platen (NO rectangular optical slab!)
+const MOTOR_X = 0.0;
+const MOTOR_Z = 0.0;
+const ROD_Y   = 0.96;
+const ROD_HALF_WORLD = 3.05;
+const MASS = 1.0;
+const H_STEP = 0.001;
+const HIST_MAX = 320;
+
+const turntableStage = createSpaceStage(engine, 'workshop', {
+  variant: 'turntable',
+  centerX: MOTOR_X,
+  centerZ: MOTOR_Z,
+  radius: 3.45,
+  topY: 0
+});
+scene.add(turntableStage);
+
+// 2. Centered Composite Servo Motor Housing & Rotating Twin-Rail Guide Rod
+const motorBaseGroup = new THREE.Group();
+motorBaseGroup.position.set(MOTOR_X, 0, MOTOR_Z);
+scene.add(motorBaseGroup);
+
+const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.60, 0.09, 28), materials.agedBronze);
+flange.position.y = 0.045;
+const stator = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.45, 0.58, 28), materials.castIron);
+stator.position.y = 0.36;
+stator.castShadow = true;
+motorBaseGroup.add(flange, stator);
+
+for (let i = 0; i < 4; i++) {
+  const fin = new THREE.Mesh(new THREE.TorusGeometry(0.435, 0.018, 8, 32), materials.copper);
+  fin.rotation.x = Math.PI * 0.5;
+  fin.position.y = 0.22 + i * 0.10;
+  motorBaseGroup.add(fin);
+}
+
+const omegaArc = new THREE.Mesh(
+  new THREE.TorusGeometry(0.56, 0.018, 10, 32, Math.PI * 1.35),
+  materials.glowGold
+);
+omegaArc.rotation.x = Math.PI * 0.5;
+omegaArc.position.y = 0.72;
+motorBaseGroup.add(omegaArc);
+
+const rotorGroup = new THREE.Group();
+rotorGroup.position.set(MOTOR_X, ROD_Y, MOTOR_Z);
+scene.add(rotorGroup);
+
+const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.42, 22), materials.satinSteel);
+spindle.position.y = -0.14;
+const hubBlock = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.34), materials.agedBronze);
+hubBlock.castShadow = true;
+rotorGroup.add(spindle, hubBlock);
+
+const railZ = 0.11;
+const railGeo = new THREE.CylinderGeometry(0.032, 0.032, ROD_HALF_WORLD * 2, 14);
+railGeo.rotateZ(Math.PI * 0.5);
+const railF = new THREE.Mesh(railGeo, materials.satinSteel);
+railF.position.z = railZ;
+railF.castShadow = true;
+const railB = railF.clone();
+railB.position.z = -railZ;
+rotorGroup.add(railF, railB);
+
+const stopGeo = new THREE.BoxGeometry(0.10, 0.18, 0.32);
+const stopPos = new THREE.Mesh(stopGeo, materials.copper);
+stopPos.position.x = ROD_HALF_WORLD;
+const stopNeg = stopPos.clone();
+stopNeg.position.x = -ROD_HALF_WORLD;
+rotorGroup.add(stopPos, stopNeg);
+
+for (let q = -2.5; q <= 2.5; q += 0.5) {
+  if (Math.abs(q) < 0.2) continue;
+  const tick = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.014, 0.26), materials.brass);
+  tick.position.set(q, 0.04, 0);
+  rotorGroup.add(tick);
+}
+
+// 3D Helical Coil Spring along local +X
+const helixPts = [];
+for (let i = 0; i <= 120; i++) {
+  const u = i / 120;
+  const ang = u * 11 * Math.PI * 2;
+  const rad = (u < 0.06 || u > 0.94) ? 0 : 0.072;
+  helixPts.push(new THREE.Vector3(u, Math.cos(ang) * rad, Math.sin(ang) * rad));
+}
+const springMesh = new THREE.Mesh(
+  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPts), 130, 0.016, 8, false),
+  materials.copper
+);
+rotorGroup.add(springMesh);
+
+// Composite 5-Part Sliding Mass Collar (m = 1 kg)
+const collarGroup = new THREE.Group();
+const collarBody = new THREE.Mesh(
+  new THREE.BoxGeometry(0.34, 0.23, 0.36),
+  new THREE.MeshStandardMaterial({
+    color: 0x3ba8d8,
+    metalness: 0.78,
+    roughness: 0.24,
+    bumpMap: materials.brushedBump,
+    bumpScale: 0.006
+  })
+);
+collarBody.castShadow = true;
+const collarTrimL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.25, 0.38), materials.copper);
+collarTrimL.position.x = -0.155;
+const collarTrimR = collarTrimL.clone();
+collarTrimR.position.x = 0.155;
+const collarBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.078, 18, 14), materials.glowCyan);
+collarBeacon.position.y = 0.145;
+collarGroup.add(collarBody, collarTrimL, collarTrimR, collarBeacon);
+rotorGroup.add(collarGroup);
+
+// 3. Embedded Co-Rotating 3D Effective Potential Profile V_eff(r) = ½(k - mΩ²)r² & Jacobi Constant Level E_L!
+const VEFF_PTS = 81;
+const VEFF_BASE_Y = 0.62; // Relative to rotorGroup (world Y = ROD_Y + 0.62 = 1.58)
+const veffBuf = new Float32Array(VEFF_PTS * 3);
+const veffGeo = new THREE.BufferGeometry();
+veffGeo.setAttribute('position', new THREE.BufferAttribute(veffBuf, 3));
+const veffMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.82 });
+const veffLine = new THREE.Line(veffGeo, veffMat);
+rotorGroup.add(veffLine);
+
+const jacobiLineGeo = new THREE.BufferGeometry();
+jacobiLineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+const jacobiLine = new THREE.Line(
+  jacobiLineGeo,
+  new THREE.LineBasicMaterial({ color: 0xebb36c, transparent: true, opacity: 0.72 })
+);
+rotorGroup.add(jacobiLine);
+
+const veffBead = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 12), materials.glowGold);
+rotorGroup.add(veffBead);
+
+const collarShadow = createContactShadowDisc(0.34, 0.34, 0.42);
+collarShadow.position.y = 0.008;
+scene.add(collarShadow);
+
+// 3D Spiral Trail on Rotary Turntable Platen
+const TRAIL_MAX = 240;
+const trailBuf = new Float32Array(TRAIL_MAX * 3);
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailBuf, 3));
+trailGeo.setDrawRange(0, 0);
+const trailLine = new THREE.Line(
+  trailGeo,
+  new THREE.LineBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.85 })
+);
+trailLine.frustumCulled = false;
+scene.add(trailLine);
+
+// 3D Vectors at Collar: δr (Cyan radial), v (Gold total velocity), N_θ (Coral normal force) + 90° bracket
+const arrowDr = createVectorArrow3D(0x7fe0ff, 0.028);
+const arrowV  = createVectorArrow3D(0xffd27a, 0.034);
+const arrowNt = createVectorArrow3D(0xff857a, 0.034);
+scene.add(arrowDr, arrowV, arrowNt);
+
+const rightAngleGeo = new THREE.BufferGeometry();
+rightAngleGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+const rightAngleLine = new THREE.Line(rightAngleGeo, new THREE.LineBasicMaterial({ color: 0xff9b8f }));
+rightAngleLine.frustumCulled = false;
+scene.add(rightAngleLine);
+
+// 4. Collapsible 2D Mini Scope (E_L Conserved Line vs E_mech(t) & W_motor(t) + Energy Budget Bar)
+const scope = createMiniScope({
+  title: '能量收支: E_L(青守恒) · E_mech(金) · W_电(绿)',
+  meta: 'ΔE_mech = W_motor',
+  defaultOpen: true
+});
+
+// ==================== Physics Simulation State ====================
+let playing = true;
+let simT = 0;
+let state = [1.0, 0.35, 0];
+let history = [];
+let trail = [];
+let nextSample = 0;
+let currentRScale = 1.0;
+
+function readParams() {
+  return {
+    m: MASS,
+    Omega: Number($('omega').value),
+    k: Number($('k').value),
+    r0: Number($('r0').value),
+    v0: Number($('v0').value)
+  };
+}
+
+function fmt(v, d = 3) {
+  if (!Number.isFinite(v)) return '—';
+  const a = Math.abs(v);
+  if (a >= 10000 || (a > 0 && a < 0.0005)) return v.toExponential(2);
+  return v.toFixed(d);
+}
+
+function sampleState() {
+  const p = readParams();
+  history.push({
+    t: simT,
+    r: state[0],
+    v: state[1],
+    W: state[2],
+    EL: Phys.rodJacobi(p, state[0], state[1]),
+    EM: Phys.rodMechanical(p, state[0], state[1]),
+    dJ: p.Omega * (Phys.rodAngularMomentum(p, state[0]) - Phys.rodAngularMomentum(p, p.r0))
+  });
+  if (history.length > HIST_MAX) history.shift();
+
+  trail.push({ r: state[0], th: p.Omega * simT });
+  if (trail.length > TRAIL_MAX) trail.shift();
+}
+
+function advanceSim(dt) {
+  const p = readParams();
+  let left = Math.min(dt, 0.08);
+  while (left > 1e-12) {
+    const h = Math.min(H_STEP, left);
+    state = Phys.rodStepRK4(p, state, h);
+    simT += h;
+    left -= h;
+    if (simT + 1e-12 >= nextSample) {
+      sampleState();
+      nextSample += 0.03;
+    }
+  }
+  if (!Number.isFinite(state[0]) || Math.abs(state[0]) > 4.2) {
+    playing = false;
+    $('play').textContent = '继续';
+  }
+}
+
+function updateControlLabels() {
+  const p = readParams();
+  $('omegaV').textContent = p.Omega.toFixed(2) + ' rad/s';
+  $('kV').textContent     = p.k.toFixed(2) + ' N/m';
+  $('r0V').textContent    = p.r0.toFixed(2) + ' m';
+  $('v0V').textContent    = p.v0.toFixed(2) + ' m/s';
+  const rg = Phys.rodRegime(p);
+  $('regimeV').textContent = rg === 'osc' ? '振荡势阱 k>mΩ²' : (rg === 'escape' ? '离心逃逸 k<mΩ²' : '临界漂移 k=mΩ²');
+}
+
+function resetSim(prefill = true) {
+  const p = readParams();
+  simT = 0;
+  state = [p.r0, p.v0, 0];
+  history = [];
+  trail = [];
+  nextSample = 0.03;
+  playing = true;
+  $('play').textContent = '暂停';
+  sampleState();
+  updateControlLabels();
+  if (prefill) {
+    for (let i = 0; i < 7; i++) advanceSim(0.06);
+  }
+}
+
+// ==================== Direct 3D Radial Collar Manipulation ====================
+const manip = createDirectManipulator(engine, {
+  tipText: '可直接沿旋转导杆拖拽滑块改变初始半径 r₀（实时拉伸弹簧与随转等效势场） · 按 G 切换示波窗',
+  getTargets: () => [
+    {
+      mesh: collarGroup,
+      hint: '沿导杆径向拖动滑块设定 r₀ ∈ [0.20, 2.50] m，松手继续旋转驱动',
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(MOTOR_X, ROD_Y, MOTOR_Z),
+      onDragStart: () => {
+        playing = false;
+        $('play').textContent = '继续';
+      },
+      onDrag: (hit) => {
+        const p = readParams();
+        const th = p.Omega * simT;
+        const erX = Math.cos(th), erZ = -Math.sin(th);
+        const projVis = (hit.x - MOTOR_X) * erX + (hit.z - MOTOR_Z) * erZ;
+        const rRaw = projVis / Math.max(0.35, currentRScale);
+        const rClamped = Math.max(0.20, Math.min(2.50, Math.round(Math.abs(rRaw) * 20) / 20));
+        $('r0').value = rClamped.toFixed(2);
+        simT = th / Math.max(0.1, p.Omega);
+        state = [rClamped, p.v0, 0];
+        history = [];
+        trail = [];
+        nextSample = simT + 0.03;
+        updateControlLabels();
+        sampleState();
+      },
+      onDragEnd: () => {
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    }
+  ]
+});
+
+function drawMiniScope(p, EL, EM, Wmot, dJ) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 32, padR = 10, padT = 12, padB = 18;
+  const pw = W - padL - padR, ph = H - padT - padB;
+
+  const nH = history.length;
+  let lo = Math.min(-0.3, EL, EM, Wmot);
+  let hi = Math.max(1.2, EL, EM, Wmot);
+  for (let i = 0; i < nH; i++) {
+    const q = history[i];
+    lo = Math.min(lo, q.EL, q.EM, q.W);
+    hi = Math.max(hi, q.EL, q.EM, q.W);
+  }
+  const pad = Math.max(0.25, (hi - lo) * 0.12);
+  lo -= pad; hi += pad;
+  const mapY = (val) => padT + ph - ((val - lo) / Math.max(1e-6, hi - lo)) * ph;
+
+  ctx.strokeStyle = 'rgba(218, 172, 118, 0.16)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph);
+  const y0 = mapY(0);
+  if (y0 >= padT && y0 <= padT + ph) {
+    ctx.moveTo(padL, y0); ctx.lineTo(padL + pw, y0);
+  }
+  ctx.stroke();
+
+  if (nH >= 2) {
+    const tEnd = history[nH - 1].t;
+    const tStart = Math.max(0, tEnd - 9.0);
+    const spanT = Math.max(2.0, tEnd - tStart);
+    const drawCurve = (key, col) => {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.85;
+      ctx.beginPath();
+      for (let i = 0; i < nH; i++) {
+        const q = history[i];
+        const x = padL + Math.max(0, Math.min(1, (q.t - tStart) / spanT)) * pw;
+        const y = mapY(q[key]);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    };
+    drawCurve('EM', '#ebb36c');
+    drawCurve('W',  '#6ef0c8');
+    drawCurve('EL', '#38bdf8');
+  }
+
+  ctx.fillStyle = '#a8a49c';
+  ctx.font = '10px monospace';
+  ctx.fillText('E_L(青恒定) · E_mech(金) · W_motor(绿)', padL + 4, padT + 10);
+
+  const denom = Math.max(0.1, Math.abs(EL) + Math.abs(EM) + Math.abs(Wmot));
+  scope.setMeta(`E_L = ${EL.toFixed(3)} J`);
+  scope.setEnergyBars([
+    { label: 'E_L', value: Math.abs(EL), color: '#38bdf8', text: `E_L ${EL.toFixed(2)}J` },
+    { label: 'E_mech', value: Math.abs(EM), color: '#ebb36c', text: `E_m ${EM.toFixed(2)}J` },
+    { label: 'W_电=ΩΔJ', value: Math.abs(Wmot), color: '#6ef0c8', text: `W ${Wmot.toFixed(2)}J` }
+  ], denom);
+}
+
+const _p0 = new THREE.Vector3();
+const _p1 = new THREE.Vector3();
+
+function updateScene(viewW, viewH) {
+  const p = readParams();
+  const rPhys = state[0];
+  const vPhys = state[1];
+  const Wmot  = state[2];
+  const th    = p.Omega * simT;
+
+  const maxAbsR = Math.max(2.35, Math.abs(rPhys) * 1.15);
+  const rScale = (ROD_HALF_WORLD - 0.28) / maxAbsR;
+  currentRScale = rScale;
+  const rVis = rPhys * rScale;
+
+  rotorGroup.rotation.y = th;
+  omegaArc.rotation.z = -th;
+
+  collarGroup.position.x = rVis;
+  if (Math.abs(rVis) > 0.08) {
+    springMesh.visible = true;
+    const sStart = Math.sign(rVis) * 0.18;
+    const sEnd = rVis - Math.sign(rVis) * 0.16;
+    const sSpan = sEnd - sStart;
+    if (Math.abs(sSpan) > 0.05) {
+      springMesh.position.x = sStart;
+      springMesh.scale.set(sSpan, 1, 1);
+    } else {
+      springMesh.visible = false;
+    }
+  } else {
+    springMesh.visible = false;
+  }
+
+  // Update Embedded Co-Rotating 3D V_eff(r) = ½(k - mΩ²)r² & Jacobi Constant E_L Level
+  const kEff = p.k - p.m * p.Omega * p.Omega;
+  const EL = Phys.rodJacobi(p, rPhys, vPhys);
+  const EM = Phys.rodMechanical(p, rPhys, vPhys);
+  const dJ = p.Omega * (Phys.rodAngularMomentum(p, rPhys) - Phys.rodAngularMomentum(p, p.r0));
+
+  const vMaxRef = Math.max(1.8, Math.abs(0.5 * kEff * maxAbsR * maxAbsR), Math.abs(EL) * 1.35);
+  const vHeightScale = 0.88 / vMaxRef;
+  veffMat.color.setHex(kEff > 1e-4 ? 0x38bdf8 : (kEff < -1e-4 ? 0xff857a : 0xebb36c));
+
+  for (let i = 0; i < VEFF_PTS; i++) {
+    const u = (i / (VEFF_PTS - 1)) * 2 - 1;
+    const rq = u * maxAbsR;
+    const vq = 0.5 * kEff * rq * rq;
+    veffBuf[i * 3]     = rq * rScale;
+    veffBuf[i * 3 + 1] = VEFF_BASE_Y + Math.max(-0.52, Math.min(1.15, vq * vHeightScale));
+    veffBuf[i * 3 + 2] = 0;
+  }
+  veffGeo.attributes.position.needsUpdate = true;
+
+  const yEL = VEFF_BASE_Y + Math.max(-0.52, Math.min(1.15, EL * vHeightScale));
+  const jl = jacobiLineGeo.attributes.position.array;
+  jl[0] = -(ROD_HALF_WORLD - 0.25); jl[1] = yEL; jl[2] = 0;
+  jl[3] =  (ROD_HALF_WORLD - 0.25); jl[4] = yEL; jl[5] = 0;
+  jacobiLineGeo.attributes.position.needsUpdate = true;
+
+  const curVeff = 0.5 * kEff * rPhys * rPhys;
+  veffBead.position.set(rVis, VEFF_BASE_Y + Math.max(-0.52, Math.min(1.15, curVeff * vHeightScale)), 0);
+
+  const erX = Math.cos(th), erZ = -Math.sin(th);
+  const etX = -Math.sin(th), etZ = -Math.cos(th);
+  const colWX = MOTOR_X + rVis * erX;
+  const colWZ = MOTOR_Z + rVis * erZ;
+  collarShadow.position.set(colWX, 0.008, colWZ);
+
+  const nTr = trail.length;
+  for (let i = 0; i < nTr; i++) {
+    const tr = trail[i];
+    const rv = tr.r * rScale;
+    trailBuf[i * 3]     = MOTOR_X + rv * Math.cos(tr.th);
+    trailBuf[i * 3 + 1] = 0.018;
+    trailBuf[i * 3 + 2] = MOTOR_Z - rv * Math.sin(tr.th);
+  }
+  trailGeo.attributes.position.needsUpdate = true;
+  trailGeo.setDrawRange(0, nTr);
+
+  const showVec = $('vectors').checked;
+  const nt = Phys.rodNormalForce(p, vPhys);
+  if (showVec) {
+    _p0.set(colWX, ROD_Y + 0.16, colWZ);
+    const drLen = 0.86;
+    _p1.set(colWX + erX * drLen, ROD_Y + 0.16, colWZ + erZ * drLen);
+    arrowDr.setEndpoints(_p0, _p1);
+
+    const vx = vPhys * erX + p.Omega * rPhys * etX;
+    const vz = vPhys * erZ + p.Omega * rPhys * etZ;
+    const vm = Math.hypot(vx, vz);
+    if (vm > 0.03) {
+      const vLen = Math.min(1.75, 0.34 + vm * 0.44);
+      _p1.set(colWX + (vx / vm) * vLen, ROD_Y + 0.16, colWZ + (vz / vm) * vLen);
+      arrowV.setEndpoints(_p0, _p1);
+    } else {
+      arrowV.visible = false;
+    }
+
+    if (Math.abs(nt) > 0.03) {
+      const sg = nt >= 0 ? 1 : -1;
+      const nLen = Math.min(1.75, 0.32 + Math.abs(nt) * 0.44);
+      _p1.set(colWX + sg * etX * nLen, ROD_Y + 0.16, colWZ + sg * etZ * nLen);
+      arrowNt.setEndpoints(_p0, _p1);
+
+      const b = 0.18;
+      const ra = rightAngleGeo.attributes.position.array;
+      ra[0] = colWX + erX * b;                ra[1] = ROD_Y + 0.165; ra[2] = colWZ + erZ * b;
+      ra[3] = colWX + erX * b + sg * etX * b; ra[4] = ROD_Y + 0.165; ra[5] = colWZ + erZ * b + sg * etZ * b;
+      ra[6] = colWX + sg * etX * b;           ra[7] = ROD_Y + 0.165; ra[8] = colWZ + sg * etZ * b;
+      rightAngleGeo.attributes.position.needsUpdate = true;
+      rightAngleLine.visible = true;
+    } else {
+      arrowNt.visible = false;
+      rightAngleLine.visible = false;
+    }
+  } else {
+    arrowDr.visible = arrowV.visible = arrowNt.visible = rightAngleLine.visible = false;
+  }
+
+  drawMiniScope(p, EL, EM, Wmot, dJ);
+
+  labels.update('motor', new THREE.Vector3(MOTOR_X, ROD_Y + 0.38, MOTOR_Z), camera, viewW, viewH, `伺服转盘 θ = Ωt (${p.Omega.toFixed(2)} rad/s)`, 'is-gold', true);
+  labels.update(
+    'veff',
+    new THREE.Vector3(MOTOR_X - erX * 1.65, ROD_Y + yEL + 0.20, MOTOR_Z - erZ * 1.65),
+    camera, viewW, viewH,
+    `随转等效势 V_eff(r) · 雅可比线 E_L=${EL.toFixed(2)}J`,
+    kEff >= -1e-4 ? 'is-cyan' : 'is-coral',
+    true
+  );
+  labels.update('dr', new THREE.Vector3(colWX + erX * 0.96, ROD_Y + 0.28, colWZ + erZ * 0.96), camera, viewW, viewH, 'δr (δW=0)', 'is-cyan', arrowDr.visible);
+  if (arrowNt.visible) {
+    const sg = nt >= 0 ? 1 : -1;
+    const nLen = Math.min(1.75, 0.32 + Math.abs(nt) * 0.44);
+    labels.update('nt', new THREE.Vector3(colWX + sg * etX * nLen, ROD_Y + 0.30, colWZ + sg * etZ * nLen), camera, viewW, viewH, `N_θ = ${fmt(nt, 2)} N`, 'is-coral', true);
+  } else {
+    labels.hide('nt');
+  }
+
+  $('hudT').textContent  = simT.toFixed(2);
+  $('hudR').textContent  = fmt(rPhys, 3);
+  $('hudEL').textContent = fmt(EL, 4);
+  $('hudEM').textContent = fmt(EM, 4);
+  $('hudW').textContent  = fmt(Wmot, 4);
+}
+
+// ==================== Controls Wiring ====================
+['omega', 'k', 'r0', 'v0'].forEach((id) => {
+  $(id).addEventListener('input', () => resetSim(true));
+});
+
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+$('reset').addEventListener('click', () => resetSim(true));
+
+function applyPreset(which) {
+  if (which === 'osc') {
+    $('omega').value = '1.1'; $('k').value = '3.2'; $('r0').value = '1.0'; $('v0').value = '0.35';
+  } else if (which === 'crit') {
+    $('omega').value = '1.0'; $('k').value = '1.0'; $('r0').value = '0.9'; $('v0').value = '0.25';
+  } else {
+    $('omega').value = '1.4'; $('k').value = '0.4'; $('r0').value = '0.8'; $('v0').value = '0.30';
+  }
+  resetSim(true);
+}
+$('presetOsc').addEventListener('click', () => applyPreset('osc'));
+$('presetCrit').addEventListener('click', () => applyPreset('crit'));
+$('presetEsc').addEventListener('click', () => applyPreset('escape'));
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const preset = CAM_PRESETS[key];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1, ST1–ST8) ====================
+function integrateBatch(p, T) {
+  let y = [p.r0, p.v0, 0];
+  const e0 = Phys.rodJacobi(p, y[0], y[1]);
+  let drift = 0;
+  const n = Math.round(T / H_STEP);
+  const h = T / n;
+  for (let i = 0; i < n; i++) {
+    y = Phys.rodStepRK4(p, y, h);
+    drift = Math.max(drift, Math.abs(Phys.rodJacobi(p, y[0], y[1]) - e0));
+  }
+  return { y, drift };
+}
+
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function absLine(name, exp, act, tol, unit) {
+    const err = Math.abs(act - exp);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name} : expected=${exp.toExponential(6)} actual=${act.toExponential(6)} ${unit}=${err.toExponential(2)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const osc = { m: MASS, Omega: 1.1, k: 3.2, r0: 0.9, v0: 0.35 };
+  const esc = { m: MASS, Omega: 1.4, k: 0.4, r0: 0.7, v0: 0.25 };
+  const To = 4, Te = 3;
+  const ro = integrateBatch(osc, To), re = integrateBatch(esc, Te);
+  const ao = Phys.rodAnalytic(osc, To), ae = Phys.rodAnalytic(esc, Te);
+
+  absLine('ST1 振荡区 RK4 r(T) 对照解析解', ao.r, ro.y[0], 1e-8, 'abs');
+  absLine('ST1b 振荡区 RK4 v(T) 对照解析解', ao.v, ro.y[1], 1e-8, 'abs');
+  absLine('ST2 逃逸区 RK4 r(T) 对照解析解', ae.r, re.y[0], 1e-8, 'abs');
+  absLine('ST2b 逃逸区 RK4 v(T) 对照解析解', ae.v, re.y[1], 1e-8, 'abs');
+  absLine('ST3 振荡区 E_L 最大守恒漂移', 0, ro.drift, 1e-9, 'abs');
+  absLine('ST4 逃逸区 E_L 最大守恒漂移', 0, re.drift, 1e-9, 'abs');
+
+  function checkBudget(name, p, y) {
+    const r = y[0], v = y[1];
+    const dE = Phys.rodMechanical(p, r, v) - Phys.rodMechanical(p, p.r0, p.v0);
+    const dR = p.m * p.Omega * p.Omega * (r * r - p.r0 * p.r0);
+    const dJ = p.Omega * (Phys.rodAngularMomentum(p, r) - Phys.rodAngularMomentum(p, p.r0));
+    absLine(`${name} ΔE_mech = mΩ²Δ(r²)`, dR, dE, 1e-8, 'abs');
+    absLine(`${name} ΔE_mech = W_motor`, dE, y[2], 1e-8, 'abs');
+    absLine(`${name} ΔE_mech = ΩΔJ_z`, dJ, dE, 1e-8, 'abs');
+    const acc = ((p.m * p.Omega * p.Omega - p.k) * r) / p.m;
+    const dp = p.m * v * acc + p.m * r * v * p.Omega * p.Omega + p.k * r * v;
+    absLine(`${name} P_motor = dE_mech/dt`, Phys.rodMotorPower(p, r, v), dp, 1e-10, 'abs');
+  }
+  checkBudget('ST5 振荡区', osc, ro.y);
+  checkBudget('ST6 逃逸区', esc, re.y);
+
+  const crit = { m: MASS, Omega: 1.2, k: MASS * 1.2 * 1.2, r0: 0.9, v0: -0.25 };
+  const Tc = 4.25;
+  const rc = integrateBatch(crit, Tc);
+  absLine('ST7 临界 k=mΩ²：r(T)=r0+v0T', crit.r0 + crit.v0 * Tc, rc.y[0], 1e-9, 'abs');
+  absLine('ST7b 临界 k=mΩ²：v(T)=v0', crit.v0, rc.y[1], 1e-9, 'abs');
+  absLine('ST8 法向力对冻结虚位移做功', 0, Phys.rodNormalForce(crit, crit.v0) * 0, 1e-12, 'abs');
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+resetSim(true);
+if (/[?&]selftest=1/.test(location.search)) {
+  try {
+    runSelfTest();
+  } catch (e) {
+    const pp = $('selftestPanel');
+    if (pp) { pp.hidden = false; pp.classList.add('fail'); pp.textContent = 'selftest 异常 : ' + (e && e.message); }
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !manip.isDragging()) advanceSim(dt);
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

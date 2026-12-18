@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="../../assets/cosmos/tm-cosmos.css">
+<title>第1章 牛顿力学 · 理论力学：从质点到哈密顿</title>
+<style>
+:root{--bg:#03050c;--text:#e8eeff;--text2:#b8c6e6;--muted:#7f8fb8;--line:rgba(146,182,255,.16);--panel:rgba(10,16,32,.72);--solar:#ffd27a;--cyan:#7fe0ff;--soft:rgba(127,224,255,.08);--cacc:var(--cosmos-accent,#ffd27a)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:transparent;color:var(--text);font-family:ui-sans-serif,system-ui,"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7}
+/* ——— 版面节奏：以 8 的倍数为间距标尺 ——— */
+.wrap{position:relative;z-index:1;max-width:1120px;margin:22px auto;padding:36px 38px 72px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding-bottom:20px;border-bottom:1px solid color-mix(in srgb,var(--cacc) 18%,transparent)}
+.home{color:var(--cacc);text-decoration:none;font-size:13px;letter-spacing:.14em;white-space:nowrap}
+.proj{color:var(--text2);font-size:13px;letter-spacing:.04em;flex:1;min-width:180px}
+.chapter-nav{display:flex;flex-wrap:wrap;gap:6px}
+.chapter-nav a{font-size:12px;text-decoration:none;color:var(--muted);border:1px solid var(--line);padding:4px 9px;border-radius:999px;transition:color .2s ease,border-color .2s ease,background-color .2s ease}
+.chapter-nav a:hover{color:var(--text);border-color:color-mix(in srgb,var(--cacc) 40%,transparent);background:color-mix(in srgb,var(--cacc) 8%,transparent)}
+.chapter-nav a.active{color:var(--cacc);border-color:color-mix(in srgb,var(--cacc) 55%,transparent);background:color-mix(in srgb,var(--cacc) 10%,transparent)}
+/* ——— 星空纵深：更深的夜色、主涡旋区辉光、四角暗角；星云与笔触提亮 ——— */
+body[data-cosmos="page"]{
+ --ch1-bg:url("../../assets/img/portal/sm/earth.webp");
+ --ch1-bg-pos:center center;
+ --ch1-scrim-top:rgba(4,6,13,.56);
+ --ch1-scrim-bot:rgba(3,5,12,.74);
+ background:
+ radial-gradient(1100px 720px at 12% 6%,rgba(26,58,110,.26),rgba(4,6,13,0) 62%),
+ radial-gradient(920px 620px at 88% 20%,rgba(44,90,160,.20),rgba(4,6,13,0) 58%),
+ radial-gradient(1000px 760px at 34% 36%,rgba(44,90,160,.14),rgba(4,6,13,0) 60%),
+ radial-gradient(1300px 900px at 50% 112%,rgba(11,29,81,.48),rgba(4,6,13,0) 62%),
+ linear-gradient(var(--ch1-scrim-top),var(--ch1-scrim-bot)),var(--ch1-bg) var(--ch1-bg-pos)/cover no-repeat,#04060d;background-attachment:fixed}
+.bg-shuffle{background:none;border:none;padding:0;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;letter-spacing:.03em;transition:color .2s ease}
+.bg-shuffle:hover{color:var(--cacc)}
+.bg-shuffle:focus-visible{outline:2px solid var(--cacc);outline-offset:3px;border-radius:4px}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+ radial-gradient(72% 48% at 34% 32%,color-mix(in srgb,var(--cacc) 5%,transparent),transparent 64%),
+ radial-gradient(150% 120% at 50% -24%,rgba(3,5,12,.5),rgba(3,5,12,0) 55%),
+ radial-gradient(120% 95% at 50% 122%,rgba(3,5,12,.7),rgba(3,5,12,0) 58%)}
+#tm-cosmos-swirl{filter:brightness(1.2) saturate(1.15)}
+.cosmos-nebula{opacity:.3;filter:saturate(1.12) brightness(1.05)}
+/* ——— 画框：章节主色的发丝线，让整页像一张裱好的版画 ——— */
+html::after{content:"";position:fixed;inset:12px;border:1px solid color-mix(in srgb,var(--cacc) 15%,transparent);border-radius:14px;pointer-events:none;z-index:3}
+a:focus-visible{outline:2px solid var(--cacc);outline-offset:3px;border-radius:6px}
+/* ——— 英雄区：编号 / 标题 / 导语 三级版式 ——— */
+.hero{position:relative;padding:60px 0 40px;max-width:840px}
+.eyebrow{font-size:11px;letter-spacing:.34em;color:var(--cacc);text-transform:uppercase}
+h1{font-size:clamp(34px,4.8vw,54px);line-height:1.12;margin:4px 0 18px;letter-spacing:.05em;font-weight:800;color:#f4f7ff;text-shadow:0 2px 26px rgba(3,6,16,.85)}
+h1 .num{display:block;font-family:ui-serif,"Songti SC",STSong,SimSun,Georgia,"Times New Roman",serif;font-weight:600;font-size:clamp(48px,7.6vw,88px);line-height:1.05;letter-spacing:.14em;color:color-mix(in srgb,var(--cacc) 92%,#ffffff);text-shadow:0 0 34px color-mix(in srgb,var(--cacc) 38%,transparent);margin-bottom:8px}
+.lead{color:#c3cee9;font-size:15.5px;line-height:1.85;max-width:680px}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--cacc) 50%,transparent),transparent 68%)}
+/* ——— 模块卡：边框归于章节主色；标题 > 摘要 > 链接行，按钮贴底成行 ——— */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:16px;margin-top:28px}
+.card{position:relative;display:flex;flex-direction:column;background:linear-gradient(165deg,rgba(19,28,56,.74),rgba(6,9,20,.86));border:1px solid color-mix(in srgb,var(--cacc) 24%,rgba(146,182,255,.12));border-radius:16px;padding:20px 20px 18px;overflow:hidden;transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+.card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--cacc) 42%,transparent);box-shadow:0 14px 44px rgba(0,0,0,.5)}
+.card.sel{position:relative;border-color:color-mix(in srgb,var(--accent,#7fe0ff) 70%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent,#7fe0ff) 45%,transparent),0 14px 44px rgba(0,0,0,.5),0 0 26px color-mix(in srgb,var(--accent,#7fe0ff) 30%,transparent);transform:translateY(-3px) scale(1.02)}
+.card.sel::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent,#7fe0ff) 55%,transparent)}
+.card::after{content:"";position:absolute;inset:0;background:radial-gradient(320px 170px at 100% 0%,color-mix(in srgb,var(--accent,#7fe0ff) 12%,transparent),transparent 70%);pointer-events:none}
+.ms{font-family:ui-monospace,monospace;font-size:11px;font-weight:600;letter-spacing:.2em;color:var(--accent,#7fe0ff)}
+.card h2{font-size:19px;font-weight:700;color:#eef3ff;margin:10px 0 8px;line-height:1.4;letter-spacing:.01em}
+.card p{color:#aebadd;font-size:13.5px;line-height:1.7;margin:0 0 14px}
+.card p mjx-container,.card h2 mjx-container{color:#e8eeff;vertical-align:middle}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.tags span{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:2px 7px;border-radius:999px}
+.mode-list{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 0 14px;position:relative;z-index:1}
+.actions{display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:1;margin-top:auto}
+.mode-list-label{font-family:ui-monospace,monospace;font-size:10px;letter-spacing:.14em;color:var(--muted)}
+.mode-list a{display:inline-flex;align-items:center;font-size:12px;line-height:1.35;text-decoration:none;color:#eef4ff;border:1px solid color-mix(in srgb,var(--accent,#7fe0ff) 42%,transparent);background:color-mix(in srgb,var(--accent,#7fe0ff) 11%,rgba(8,14,28,.65));border-radius:999px;padding:4px 11px;transition:border-color .15s,color .15s,background .15s,transform .15s}
+.mode-list a b{font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.03em;color:color-mix(in srgb,var(--accent,#7fe0ff) 92%,#ffffff);margin-right:6px}
+.mode-list a:hover{color:#ffffff;border-color:color-mix(in srgb,var(--accent,#7fe0ff) 78%,transparent);background:color-mix(in srgb,var(--accent,#7fe0ff) 22%,rgba(8,14,28,.75));transform:translateY(-1px)}
+
+.enter,.enter-alt,.pdf{font-size:12px;text-decoration:none;padding:7px 12px;border-radius:9px;border:1px solid var(--line);transition:background-color .2s ease,border-color .2s ease,color .2s ease,box-shadow .2s ease}
+.enter{color:#08101f;background:var(--accent,#7fe0ff);border-color:transparent;font-weight:700;letter-spacing:.04em}
+.enter:hover{text-decoration:none;background:color-mix(in srgb,var(--accent,#7fe0ff) 85%,#ffffff);box-shadow:0 4px 18px color-mix(in srgb,var(--accent,#7fe0ff) 35%,transparent)}
+.enter-alt{color:#d8f1ff;background:rgba(127,224,255,.16);border:1px solid rgba(127,224,255,.65);font-weight:700;letter-spacing:.04em}
+.enter-alt:hover{text-decoration:none;color:#08101f;background:#9fd8ff;border-color:#9fd8ff;box-shadow:0 4px 18px rgba(127,224,255,.35)}
+body[data-cosmos="page"] .actions a.enter{color:#08101f}
+body[data-cosmos="page"] .actions a.enter-alt{color:#d8f1ff}
+body[data-cosmos="page"] .actions a.enter-alt:hover{color:#08101f}
+body[data-cosmos="page"] .actions a.pdf{color:var(--text2)}
+body[data-cosmos="page"] .actions a.pdf:hover{color:var(--text)}
+.pdf{color:var(--text2)}
+.pdf:hover{color:var(--text);border-color:color-mix(in srgb,var(--cacc) 45%,transparent);text-decoration:none}
+.placeholder{margin-top:28px;border:1px dashed color-mix(in srgb,var(--cacc) 38%,transparent);border-radius:16px;padding:24px;background:color-mix(in srgb,var(--cacc) 4%,rgba(20,18,10,.22))}
+.placeholder h2{margin:0 0 8px;font-size:20px;color:var(--cacc)}
+.placeholder p{color:var(--text2);font-size:13px;margin:0 0 12px}
+.placeholder ul{margin:0;padding-left:18px;color:var(--text2);font-size:13px}
+.placeholder li{margin:5px 0}
+.badge{display:inline-block;font-size:11px;letter-spacing:.12em;color:#2a1d05;background:var(--solar);padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:middle}
+.footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:44px;padding-top:20px;border-top:1px solid color-mix(in srgb,var(--cacc) 18%,transparent);font-size:12px}
+.footer a{color:var(--text2);text-decoration:none}
+.footer a:hover{color:var(--cacc)}
+.note{margin-top:32px;color:var(--muted);font-size:12px}
+@media(max-width:620px){.wrap{margin:16px;padding:24px 18px 56px}.hero{padding:36px 0 28px}h1{font-size:clamp(28px,7.6vw,38px)}h1 .num{font-size:clamp(42px,12.6vw,58px);margin-bottom:6px}.top{gap:8px}.chapter-nav a{font-size:12px;padding:3px 7px}.grid{gap:12px;margin-top:24px}.card{padding:16px}.footer{flex-direction:column}html::after{inset:8px;border-radius:10px}}
+</style>
+<!-- TM-SEO:START -->
+<meta name="description" content="第1章 牛顿力学 · 理论力学：从质点到哈密顿：章节导读、交互模块与手写手稿入口。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#05060f">
+<link rel="canonical" href="https://wck3069.github.io/Theoretical-Mechanics/chapters/01-newton/index.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="理论力学：从质点到哈密顿">
+<meta property="og:title" content="第1章 牛顿力学 · 理论力学：从质点到哈密顿">
+<meta property="og:description" content="第1章 牛顿力学 · 理论力学：从质点到哈密顿：章节导读、交互模块与手写手稿入口。">
+<meta property="og:url" content="https://wck3069.github.io/Theoretical-Mechanics/chapters/01-newton/index.html">
+<meta property="og:image" content="https://wck3069.github.io/Theoretical-Mechanics/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="理论力学：从质点到哈密顿">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="第1章 牛顿力学 · 理论力学：从质点到哈密顿">
+<meta name="twitter:description" content="第1章 牛顿力学 · 理论力学：从质点到哈密顿：章节导读、交互模块与手写手稿入口。">
+<meta name="twitter:image" content="https://wck3069.github.io/Theoretical-Mechanics/assets/og-cover.png">
+<!-- TM-SEO:END -->
+  <link rel="stylesheet" href="../../assets/ui-liquid.css">
+</head>
+<body data-cosmos="page" data-cosmos-accent="#b9b0a0">
+<script>
+(function () {
+  'use strict';
+  var POOL = [
+    { url: '../../assets/img/portal/newton/kepler-orbits.jpg', pos: 'center 46%', top: 'rgba(4,6,13,.46)', bot: 'rgba(3,5,12,.72)', label: '开普勒轨道' },
+    { url: '../../assets/img/portal/newton/earth-moon-horizon.jpg', pos: 'center 56%', top: 'rgba(4,6,13,.44)', bot: 'rgba(3,5,12,.70)', label: '地月地平线' },
+    { url: '../../assets/img/portal/newton/foucault-observatory.jpg', pos: 'center 52%', top: 'rgba(4,6,13,.50)', bot: 'rgba(3,5,12,.74)', label: '天文台傅科摆' },
+    { url: '../../assets/img/portal/newton/comet-flyby.jpg', pos: 'center 45%', top: 'rgba(4,6,13,.46)', bot: 'rgba(3,5,12,.72)', label: '彗星双曲掠日' },
+    { url: '../../assets/img/portal/newton/orbital-ascent.jpg', pos: 'center 58%', top: 'rgba(4,6,13,.44)', bot: 'rgba(3,5,12,.70)', label: '火箭入轨弹道' },
+    { url: '../../assets/img/portal/sm/earth.webp', pos: 'center center', top: 'rgba(4,6,13,.62)', bot: 'rgba(3,5,12,.76)', label: '地球投影' }
+  ];
+  var FALLBACK = POOL[POOL.length - 1];
+  var STORE_KEY = 'tm-ch01-bg-idx';
+  var currentIdx = -1;
+
+  function pickRandomIndex(excludeIdx) {
+    if (POOL.length <= 1) { return 0; }
+    if (excludeIdx < 0 || excludeIdx >= POOL.length) {
+      return Math.floor(Math.random() * POOL.length);
+    }
+    var idx = Math.floor(Math.random() * (POOL.length - 1));
+    return idx >= excludeIdx ? idx + 1 : idx;
+  }
+
+  function applyBg(idx) {
+    var item = POOL[idx] || FALLBACK;
+    currentIdx = idx;
+    var s = document.body.style;
+    s.setProperty('--ch1-bg', 'url("' + item.url + '")');
+    s.setProperty('--ch1-bg-pos', item.pos);
+    s.setProperty('--ch1-scrim-top', item.top);
+    s.setProperty('--ch1-scrim-bot', item.bot);
+    try { sessionStorage.setItem(STORE_KEY, String(idx)); } catch (e) {}
+    var btn = document.getElementById('ch1-bg-shuffle');
+    if (btn) { btn.textContent = '切换背景 · ' + item.label; }
+    if (item.url !== FALLBACK.url) {
+      var probe = new Image();
+      probe.onerror = function () {
+        if (currentIdx === idx) { applyBg(POOL.length - 1); }
+      };
+      probe.src = item.url;
+    }
+  }
+
+  var lastIdx = -1;
+  try {
+    var saved = sessionStorage.getItem(STORE_KEY);
+    if (saved !== null) {
+      var parsed = parseInt(saved, 10);
+      if (isFinite(parsed) && parsed >= 0 && parsed < POOL.length) { lastIdx = parsed; }
+    }
+  } catch (e) {}
+
+  applyBg(pickRandomIndex(lastIdx));
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var btn = document.getElementById('ch1-bg-shuffle');
+    if (!btn) { return; }
+    btn.textContent = '切换背景 · ' + (POOL[currentIdx] ? POOL[currentIdx].label : FALLBACK.label);
+    btn.addEventListener('click', function () {
+      applyBg(pickRandomIndex(currentIdx));
+    });
+  });
+})();
+</script>
+<div class="wrap">
+  <header class="top">
+    <a class="home" href="../../index.html">✦ 星图</a>
+    <a class="top-manuscript-link" href="../../manuscript/index.html">书稿总览</a>
+    <a class="top-manuscript-link" href="../../manuscript/book.html#ch01">全书合集</a>
+    <div class="proj">理论力学：从质点到哈密顿</div>
+    <nav class="chapter-nav" aria-label="七章导航"><a class="active" href="../01-newton/index.html">1 牛顿力学</a><a class="" href="../02-variational/index.html">2 变分法</a><a class="" href="../03-lagrangian/index.html">3 拉格朗日力学</a><a class="" href="../04-oscillations/index.html">4 小振动</a><a class="" href="../05-rigid-body/index.html">5 刚体力学</a><a class="" href="../06-hamiltonian/index.html">6 哈密顿力学</a><a class="" href="../07-relativity/index.html">7 狭义相对论</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="eyebrow">CHAPTER 01 · NEWTONIAN MECHANICS</div>
+      <h1><span class="num">01 / 07</span>牛顿力学</h1>
+      <p class="lead">运动的描述与分量表达式、牛顿三定律、功与能、质点系与质心、碰撞、中心力与轨道。</p>
+  <div class="actions" style="margin-top:14px"><a class="ch-book-link" href="./manuscripts/book.html">阅读本章书稿 →</a><a class="ch-fullbook-link" href="../../manuscript/book.html#ch01">全书七章合集</a><a class="ch-fullbook-link" href="../../manuscript/index.html">书稿总览</a><a class="ch-neural-link" href="../../neural/index.html#/c/chapter-01-newton">知识网络 · 本章关联 →</a></div>
+    </section>
+    <section class="grid" aria-label="本章模块">
+<article class="card" style="--accent:#ffd27a">
+  <div class="ms">M1</div>
+  <h2>比奈方程</h2>
+  <p>中心力轨道方程 $u'' + u = -\frac{F(1/u)}{m h^2 u^2}$，用于判别圆锥曲线、近日点进动与轨道闭合。</p>
+  <div class="tags"><span>中心力</span><span>比奈方程</span><span>圆锥曲线</span><span>进动</span></div>
+  <div class="actions"><a class="enter" href="../../modules/00-binet/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../modules/00-binet/binet.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M1">知识网络</a></div>
+</article>
+<article class="card" style="--accent:#7fe0ff">
+  <div class="ms">M2</div>
+  <h2>有效势与轨道稳定性</h2>
+  <p>把角动量离心项并入势能得到 $V_{\mathrm{eff}}(r)=V(r)+\frac{L^2}{2mr^2}$，读出转折点、圆轨道稳定性、伯特兰定理与近心点进动。</p>
+  <div class="tags"><span>有效势</span><span>RK4</span><span>Bertrand</span><span>进动</span></div>
+  <div class="actions"><a class="enter" href="../../modules/01-effective-potential/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../modules/01-effective-potential/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M2">知识网络</a></div>
+</article>
+<article class="card" style="--accent:#b79bff">
+  <div class="ms">M3</div>
+  <h2>位力定理与幂次势</h2>
+  <p>以高精度 RK4 对幂律中心势 $V=\beta r^k$ 与对数势 $V=\ln r$ 的束缚轨道做实时时间平均，检验位力定理 $2\langle T\rangle = \langle rV'\rangle$。</p>
+  <div class="tags"><span>位力定理</span><span>幂次势</span><span>时间平均</span><span>束缚运动</span></div>
+  <div class="actions"><a class="enter" href="../../modules/36-virial-power-law/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="./manuscripts/book.html#位力定理">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M3">知识网络</a></div>
+</article>
+<article class="card" style="--accent:#b79bff">
+  <div class="ms">M4</div>
+  <h2>散射与俘获</h2>
+  <p>中心力散射的偏转角、入射束扇面与俘获条件：排斥势 $k/r^2$ 的散射角 $\Theta$ 与渐近线，吸引势 $-\alpha/r^4$ 的临界俘获盘 $r=b_c$ 与截面 $\sigma=\pi b_c^2$。</p>
+  <div class="tags"><span>散射</span><span>截面</span><span>俘获</span><span>RK4</span></div>
+  <div class="actions"><a class="enter" href="../../modules/02-scattering/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../modules/02-scattering/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M4">知识网络</a></div>
+</article>
+<article class="card" style="--accent:#7ff0cf">
+  <div class="ms">M5</div>
+  <h2>两体问题与系外行星</h2>
+  <p>约化质量把两体问题化为单体，演示可自由旋转的 3D 双星/行星轨道、开普勒第三定律与系外行星视向速度多普勒反演。</p>
+  <div class="tags"><span>两体</span><span>RV</span><span>多普勒</span><span>系外行星</span></div>
+  <div class="actions"><a class="enter" href="../../modules/03-two-body/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../modules/03-two-body/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M5">知识网络</a></div>
+</article>
+<article class="card" style="--accent:#ff9d6b">
+  <div class="ms">M6</div>
+  <h2>二维光滑球碰撞</h2>
+  <p>光滑球二维精确接触碰撞与法向冲量求解：调节恢复系数 $e$ 与瞄准角 $\alpha$，观察偏转角 $\beta$、最大偏转角与动能损失。</p>
+  <div class="tags"><span>碰撞</span><span>恢复系数</span><span>动量守恒</span><span>偏转角</span></div>
+  <div class="actions"><a class="enter" href="../../modules/06-collisions/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../modules/06-collisions/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M6">知识网络</a></div>
+</article>
+<article class="card" style="--accent:#ff9d6b">
+  <div class="ms">M7</div>
+  <h2>变质量雨滴与吸湿下落</h2>
+  <p>开放变质量系统的吸湿下落雨滴：半径按 $r=r_0+\lambda t$ 连续增长，验证静止水汽模型下速度渐近趋于 $v\sim gt/4$、加速度趋于 $g/4$。</p>
+  <div class="tags"><span>变质量</span><span>雨滴</span><span>吸湿增长</span><span>动量方程</span></div>
+  <div class="actions"><a class="enter" href="../../modules/55-raindrop-accretion/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="./manuscripts/book.html#质点系动量定理与动量守恒">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M7">知识网络</a></div>
+</article>
+<article class="card" style="--accent:#ffb56b">
+  <div class="ms">M8</div>
+  <h2>火箭方程与质量流</h2>
+  <p>将喷气动量通量计入开放变质量系统，以 RK4 惯性系滚动网格演示齐奥尔科夫斯基火箭方程 $\Delta v = v_e \ln(m_0/m)$ 与推重比演化。</p>
+  <div class="tags"><span>火箭方程</span><span>质量流</span><span>动量通量</span><span>齐奥尔科夫斯基</span></div>
+  <div class="actions"><a class="enter" href="../../modules/31-rocket-massflow/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="./manuscripts/book.html#质点系动量定理与动量守恒">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M8">知识网络</a></div>
+</article>
+<article class="card" style="--accent:#9fd8ff">
+  <div class="ms">M9</div>
+  <h2>圆柱脱离与运动学</h2>
+  <p>极坐标与自然坐标运动学及单面约束失效：演示小球沿圆柱顶面纯滚动或无摩擦滑落时的约束反力与脱离角 $\cos\theta^*=\frac{2\cos\theta_0}{2+I/(mr^2)}$。</p>
+  <div class="tags"><span>运动学</span><span>极坐标</span><span>圆柱脱离</span><span>约束</span></div>
+  <div class="actions"><a class="enter" href="../../modules/08-kinematics/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="../../modules/08-kinematics/note.html">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M9">知识网络</a></div>
+</article>
+<article class="card" style="--accent:#7fe0ff">
+  <div class="ms">M10</div>
+  <h2>二连杆雅可比与奇异位形</h2>
+  <p>二连杆机械臂微分运动学 $\delta\mathbf{x}=J\,\delta\boldsymbol{\theta}$：实时拖拽末端逆运动学（IK），观察 $J J^T$ 可操作性速度椭圆在 $\det J=l_1l_2\sin\theta_2=0$ 处的奇异退化。</p>
+  <div class="tags"><span>雅可比</span><span>奇异位形</span><span>机械臂</span><span>自由度</span></div>
+  <div class="actions"><a class="enter" href="../../modules/32-two-link-jacobian/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="./manuscripts/book.html#直角坐标与平面极坐标">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M10">知识网络</a></div>
+</article>
+<article class="card" style="--accent:#ffd76e">
+  <div class="ms">M11</div>
+  <h2>傅科摆与玫瑰线</h2>
+  <p>在转动参考系中积分傅科摆方程：科里奥利项令摆动平面缓慢进动，进动周期 $T = \frac{2\pi}{\omega|\sin\lambda|}$；摆尖在地面画出玫瑰轨迹。</p>
+  <div class="tags"><span>傅科摆</span><span>科里奥利力</span><span>转动参考系</span><span>进动</span></div>
+  <div class="actions"><a class="enter" href="../../modules/14-foucault-rose/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="./manuscripts/book.html#地球自转效应">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M11">知识网络</a></div>
+</article>
+<article class="card" style="--accent:#c678dd">
+  <div class="ms">M12</div>
+  <h2>拉格朗日点</h2>
+  <p>可自由旋转视角的 3D 圆限制性三体问题：三维洛希有效势地形、五个平稳点 $L_1$–$L_5$、零速度曲面与 $L_4/L_5$ 蝌蚪/马蹄形及 Halo 轨道。</p>
+  <div class="tags"><span>拉格朗日点</span><span>限制性三体</span><span>有效势</span><span>蝌蚪轨道</span></div>
+  <div class="actions"><a class="enter" href="../../modules/15-lagrange-points/index.html">进入模拟</a><a class="pdf" href="./manuscripts/book.html">阅读书稿</a><a class="pdf" href="./manuscripts/book.html#拉格朗日点与限制性三体问题">阅读推导</a><a class="pdf" href="../../neural/index.html#/u/M12">知识网络</a></div>
+</article>
+</section>
+    <script>
+(function () {
+  'use strict';
+  var m = (location.pathname || '').match(/\/chapters\/([^\/]+)\/index\.html?$/);
+  if (!m) { return; }
+  var key = 'tm-portal-scroll:chapter-' + m[1];
+  function query(name) {
+    var q = (location.search || '').replace(/^\?/, '').split('&');
+    for (var i = 0; i < q.length; i++) {
+      var p = q[i].split('=');
+      if (decodeURIComponent(p[0] || '') === name) { return decodeURIComponent(p[1] || ''); }
+    }
+    return '';
+  }
+  function cardFor(mx) {
+    var cards = document.querySelectorAll('.card');
+    for (var i = 0; i < cards.length; i++) {
+      var ms = cards[i].querySelector('.ms');
+      if (ms && ms.textContent.replace(/\s+/g, '').toUpperCase() === mx) { return cards[i]; }
+    }
+    return null;
+  }
+  var ret = (query('ret') || '').toUpperCase();
+  var n = null;
+  if (ret) {
+    var card = cardFor(ret);
+    if (card) { card.classList.add('sel'); }
+    try {
+      var saved = sessionStorage.getItem(key);
+      if (saved !== null) { n = parseInt(saved, 10); }
+    } catch (e) {}
+    if (n !== null && isFinite(n)) {
+      try { history.scrollRestoration = 'manual'; } catch (e2) {}
+      window.scrollTo(0, n);
+      requestAnimationFrame(function () { window.scrollTo(0, n); });
+      window.addEventListener('load', function () { window.scrollTo(0, n); });
+    }
+    try { history.replaceState(null, '', location.pathname); } catch (e3) {}
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a.enter, a.enter-alt, .mode-list a') : null;
+    if (!a) { return; }
+    var href = a.getAttribute('href') || '';
+    if (href.indexOf('/modules/') < 0) { return; }
+    try { sessionStorage.setItem(key, String(window.scrollY)); } catch (err) {}
+  }, true);
+})();
+    </script>
+    <p class="note">每章模拟可独立打开：网页推导与交互实验。星图为七章总览，模块页按 M1–M58 顺序编号（每模块对应单一独立项目）；书稿条目用 S7。</p>
+  </main>
+  <footer class="footer">
+  <div><a href="../../index.html">✦ 返回星图</a> · <a href="../../manuscript/index.html">书稿总览</a> · <a href="../../manuscript/book.html">全书七章合集</a></div>
+  <div><button type="button" id="ch1-bg-shuffle" class="bg-shuffle" title="随机切换本章背景图">切换背景</button></div>
+  <div><a href="../02-variational/index.html">变分法 →</a></div>
+</footer>
+</div>
+  <script src="../../assets/tm-i18n-data.js"></script>
+  <script src="../../assets/tm-i18n.js"></script>
+  <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']],tags:'none'},svg:{fontCache:'local'}};</script>
+  <script>(function(){var l=false;function load(){if(l)return;l=true;var s=document.createElement('script');s.src='../../assets/mathjax/tex-svg.js';s.async=true;document.body.appendChild(s);}if(window.self===window.top){requestAnimationFrame(function(){setTimeout(load,0);});}else{window.addEventListener('message',function(e){if(e&&e.data&&e.data.type==='tm-portal-shown')load();});setTimeout(load,900);}})();</script>
+  <script defer src="../../assets/cosmos/tm-cosmos.js"></script>
+  <script defer src="../../assets/pdf-viewer.js"></script>
+
+<script src="../../assets/ui-motion.js" defer></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+</body>
+</html>

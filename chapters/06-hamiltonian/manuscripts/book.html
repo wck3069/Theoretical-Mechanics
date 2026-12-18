@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>哈密顿力学 · 理论力学</title>
+<link rel="stylesheet" href="../../../assets/manuscript.css">
+<link rel="stylesheet" href="../../../assets/ui-liquid.css">
+<script>
+window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']],tags:'ams'},svg:{fontCache:'local'}};
+</script>
+</head>
+<body class="ms-reader ms-generated">
+<header class="ms-header"><div class="in">
+<a class="ms-brand" href="../../../index.html">✦ 理论力学</a>
+<nav class="ms-nav"><a href="../index.html">← 章节门户</a><a class="ms-nav-gold" href="../../../manuscript/book.html#ch06">全书七章合集</a><a href="../../../manuscript/index.html">书稿总览</a><a href="../../../index.html">星图</a></nav>
+</div><nav class="ms-chbar" aria-label="七章书稿快速跳转"><span class="ms-chbar-label">七章互跳</span><a href="../../01-newton/manuscripts/book.html">1 牛顿力学</a><a href="../../02-variational/manuscripts/book.html">2 变分法</a><a href="../../03-lagrangian/manuscripts/book.html">3 拉格朗日力学</a><a href="../../04-oscillations/manuscripts/book.html">4 小振动</a><a href="../../05-rigid-body/manuscripts/book.html">5 刚体力学</a><a href="../../06-hamiltonian/manuscripts/book.html" class="active" aria-current="page">6 哈密顿力学</a><a href="../../07-relativity/manuscripts/book.html">7 狭义相对论</a><a href="../../../manuscript/book.html#ch06">全书合集 ↗</a></nav></header>
+<main class="ms-wrap">
+<div class="ms-hero">
+<div class="ms-eyebrow">书稿 · 网页阅读版</div>
+<h1>哈密顿力学</h1>
+<p class="ms-lead">本章书稿全文，可检索、可复制。</p>
+<div class="ms-links"><b>相关</b><a href="../index.html">本章交互模拟</a><a href="../../../manuscript/book.html#ch06">全书七章合集</a><a href="../../../manuscript/index.html">书稿总览</a><a href="../../05-rigid-body/manuscripts/book.html">← 第5章 刚体力学</a><a href="../../07-relativity/manuscripts/book.html">第7章 狭义相对论 →</a></div>
+</div>
+<div class="ms-shell">
+<nav class="ms-toc" id="ms-toc" aria-label="目录">
+<details open><summary>目录</summary>
+<ul>
+<li class="l2"><a href="#勒让德变换与正则方程">6.1勒让德变换与正则方程</a></li>
+<li class="l3"><a href="#先作变量变换再使用运动方程">6.1.1先作变量变换，再使用运动方程</a></li>
+<li class="l3"><a href="#能量循环坐标与含时表示">6.1.2能量、循环坐标与含时表示</a></li>
+<li class="l3"><a href="#相空间作用量与端点条件">6.1.3相空间作用量与端点条件</a></li>
+<li class="l2"><a href="#从模型辨认正则动量">6.2从模型辨认正则动量</a></li>
+<li class="l3"><a href="#中心势中的球坐标">6.2.1中心势中的球坐标</a></li>
+<li class="l3"><a href="#带电粒子与规范变换">6.2.2带电粒子与规范变换</a></li>
+<li class="l3"><a href="#罗斯约化的符号与循环条件">6.2.3罗斯约化的符号与循环条件</a></li>
+<li class="l2"><a href="#相空间流与刘维尔定理">6.3相空间流与刘维尔定理</a></li>
+<li class="l3"><a href="#完整状态与轨道唯一性">6.3.1完整状态与轨道唯一性</a></li>
+<li class="l3"><a href="#散度流映射与密度">6.3.2散度、流映射与密度</a></li>
+<li class="l2"><a href="#泊松括号守恒量与生成元">6.4泊松括号、守恒量与生成元</a></li>
+<li class="l3"><a href="#定义及恒等式的来由">6.4.1定义及恒等式的来由</a></li>
+<li class="l3"><a href="#显含时间的运动积分">6.4.2显含时间的运动积分</a></li>
+<li class="l3"><a href="#守恒量如何生成状态变换">6.4.3守恒量如何生成状态变换</a></li>
+<li class="l2"><a href="#正则变换保持的结构与局部生成函数">6.5正则变换：保持的结构与局部生成函数</a></li>
+<li class="l3"><a href="#辛条件比保持体积更强">6.5.1辛条件比保持体积更强</a></li>
+<li class="l3"><a href="#从作用量边界项推导四类公式">6.5.2从作用量边界项推导四类公式</a></li>
+<li class="l2"><a href="#哈密顿雅可比理论从完全积分重构运动">6.6哈密顿–雅可比理论：从完全积分重构运动</a></li>
+<li class="l3"><a href="#把运动转成常变量的条件">6.6.1把运动转成常变量的条件</a></li>
+<li class="l3"><a href="#自治分离与转折点分支">6.6.2自治分离与转折点分支</a></li>
+<li class="l3"><a href="#分离变量判据抛物线坐标与开普勒轨道重构">6.6.3分离变量判据、抛物线坐标与开普勒轨道重构</a></li>
+<li class="l2"><a href="#作用角变量周期与可积性">6.7作用角变量、周期与可积性</a></li>
+<li class="l3"><a href="#一自由度的面积与频率">6.7.1一自由度的面积与频率</a></li>
+<li class="l3"><a href="#单摆分离曲线附近有限作用与无限周期">6.7.2单摆分离曲线附近：有限作用与无限周期</a></li>
+<li class="l3"><a href="#sec:kepler-action">6.7.3开普勒作用：不同频率何时相同？</a></li>
+<li class="l3"><a href="#多自由度可积性与kam的条件">6.7.4多自由度可积性与KAM的条件</a></li>
+<li class="l2"><a href="#光力学类比莫佩尔蒂原理与波动力学衔接">6.8光–力学类比、莫佩尔蒂原理与波动力学衔接</a></li>
+<li class="l3"><a href="#简约作用量与莫佩尔蒂雅可比原理">6.8.1简约作用量与莫佩尔蒂–雅可比原理</a></li>
+<li class="l3"><a href="#从波动方程到程函方程几何光学的短波极限">6.8.2从波动方程到程函方程：几何光学的短波极限</a></li>
+<li class="l3"><a href="#哈密顿光力学类比与通向薛定谔方程的线索">6.8.3哈密顿光–力学类比与通向薛定谔方程的线索</a></li>
+<li class="l2"><a href="#计算与模拟辛性能量与误差阶">6.9计算与模拟：辛性、能量与误差阶</a></li>
+<li class="l3"><a href="#显式欧拉法与辛欧拉法的不同结构">6.9.1显式欧拉法与辛欧拉法的不同结构</a></li>
+<li class="l3"><a href="#störmerverlet分裂流的对称复合">6.9.2Störmer–Verlet：分裂流的对称复合</a></li>
+<li class="l3"><a href="#伴随脚本如何独立核验">6.9.3伴随脚本如何独立核验</a></li>
+<li class="l2"><a href="#关键概念与常见误区">关键概念与常见误区</a></li>
+<li class="l2"><a href="#本章小结">本章小结</a></li>
+<li class="l2"><a href="#分层习题">分层习题</a></li>
+<li class="l2"><a href="#习题解答">习题解答</a></li>
+<li class="l2"><a href="#进一步阅读与来源">进一步阅读与来源</a></li>
+</ul>
+</details>
+</nav>
+<article class="ms-body">
+<div class="guidebox"><div class="ms-callout-title">本章导读 · CHAPTER GUIDE</div>
+<p>给出弹簧振子的位置和速度，就能预测下一刻的运动。也可以记录位置和动量；只要能在所用范围内从动量找回速度，两套数据同样够用。本章用后一套数据描述完整状态，每个状态对应相空间中的一点。</p>
+<p>初读时可以一直跟着弹簧振子。先看怎样从拉格朗日量换到哈密顿量，再在相图上观察轨道和守恒量。之后再学怎样换到更好用的成对变量，以及如何用一个函数重建轨道。遇到带电粒子时，留意方程中的正则动量和由实际速度算出的机械动量。</p>
+</div>
+<h2 id="勒让德变换与正则方程"><span class="ms-secno">6.1</span>勒让德变换与正则方程</h2>
+<p>同一个振子可以用位置和速度描述，也可以用位置和动量描述。把速度换成动量后，运动由一对一阶方程给出。</p>
+<h3 id="先作变量变换再使用运动方程"><span class="ms-secno">6.1.1</span>先作变量变换，再使用运动方程 <a class="ms-demo" href="../../../modules/22-legendre-routh/index.html">✦ 交互模拟：勒让德变换与罗斯约化 ↗</a></h3>
+<p>从速度求动量通常直接，反过来却可能有多个速度给出同一个动量。先判断能否在所用范围内反解，再建立以动量为变量的函数。</p>
+<p>设 <span class="math inline">\(L(q,\dot q,t)\)</span> 光滑，<span class="math inline">\(q=(q_1,\ldots,q_s)\)</span> 是独立局部坐标。定义 <span class="math display">\[p_a=L_{\dot q_a},\qquad W_{ab}=L_{\dot q_a\dot q_b}.
+
+\tag{6.1}\]</span> 这里的 <span class="math inline">\(p_a\)</span> 是第三章定义的广义动量。把它与 <span class="math inline">\(q_a\)</span> 一起用作相空间的正则变量时，称 <span class="math inline">\(p_a\)</span> 为<strong>正则动量</strong>。 在 <span class="math inline">\(\det W\ne0\)</span> 的一个点附近，隐函数定理保证可局部反解 <span class="math inline">\(\dot q=v(q,p,t)\)</span>。定义 <span class="math display">\[H(q,p,t)=\sum_a p_av_a(q,p,t)-L(q,v(q,p,t),t).
+
+\tag{6.2}\]</span> 这个勒让德变换中的速度已被消去，不是额外的独立变量。<em>不使用运动方程</em>，先微分： <span class="math display">\[\begin{aligned}
+\mathrm{d}H&amp;=\sum_a(v_a\mathrm{d}p_a+p_a\mathrm{d}v_a)
+-\sum_a(L_{q_a}\mathrm{d}q_a+L_{\dot q_a}\mathrm{d}v_a)-L_t\mathrm{d}t\\
+&amp;=\sum_a(v_a\mathrm{d}p_a-L_{q_a}\mathrm{d}q_a)-L_t\mathrm{d}t.
+\end{aligned}\]</span> 故恒等地 <span class="math inline">\(H_{p_a}=v_a,H_{q_a}=-L_{q_a},H_t=-L_t\)</span>。最后才在真实路径上用 <span class="math inline">\(\dot p_a=L_{q_a}\)</span>，得到 <span class="math display">\[\boxed{\dot q_a=H_{p_a},\qquad\dot p_a=-H_{q_a}.}
+
+\tag{6.3}\]</span> 这里 <span class="math inline">\(H_t\)</span> 保持 <span class="math inline">\(q,p\)</span> 不变，<span class="math inline">\(L_t\)</span> 保持 <span class="math inline">\(q,\dot q\)</span> 不变，再用速度反解比较。反向代入也恢复原拉格朗日方程；两种描述都需要 <span class="math inline">\(2s\)</span> 项初始数据。</p>
+<p>若 <span class="math inline">\(L=\dot q^{\mathsf T}M(q,t)\dot q/2+a(q,t)^{\mathsf T}\dot q-V(q,t)\)</span>，<span class="math inline">\(M\)</span> 可逆，则 <span class="math display">\[p=M\dot q+a,\qquad
+H=\tfrac12(p-a)^{\mathsf T}M^{-1}(p-a)+V.\]</span> 速度一次项不会使变换失效；它使正则动量偏离通常的机械动量。第五章刚体惯量正定有利于反解，但欧拉角在极轴奇异时仍须换坐标图。</p>
+<div class="example">
+<p><strong>例 1.1</strong> (非退化不等于全局单值).  <em>令 <span class="math inline">\(u=\dot q/v_*\)</span>，取正尺度 <span class="math inline">\(E_*,v_*\)</span>， <span class="math display">\[L=E_*(u^4/4-u^2/2)-V(q),\qquad
+p=\frac{E_*}{v_*}(u^3-u).\]</span> <span class="math inline">\(p=0\)</span> 对应 <span class="math inline">\(u=0,\pm1\)</span>，三处海森矩阵分别为 <span class="math inline">\(-E_*/v_*^2,2E_*/v_*^2,2E_*/v_*^2\)</span>，均非零，但同一动量对应不同速度分支。各分支局部可用 <span class="math display">\[H=E_*(3u^4/4-u^2/2)+V(q),\]</span> 并不能据局部非退化就任意选成一个全局函数。严格凸性可保证动量映射在适当凸域中的单射性，覆盖整个动量域还需全局条件。普通正则理论不要求海森矩阵正定，但稳定性和全局性是另外的问题。</em></p>
+</div>
+<p>若 <span class="math inline">\(L\)</span> 含未消去的乘子，或某个速度根本不出现，海森矩阵可奇异，例如 <span class="math inline">\(L=(\dot x-y)^2/2\)</span> 有 <span class="math inline">\(p_y=0\)</span>。不能照常反解所有速度；约束哈密顿理论需另外建立，本章不展开。</p>
+<h3 id="能量循环坐标与含时表示"><span class="ms-secno">6.1.2</span>能量、循环坐标与含时表示 <a class="ms-demo" href="../../../modules/11-rotation-and-field/index.html">✦ 交互模拟：旋转圆环上的珠子 ↗</a></h3>
+<p>坐标若不直接出现在拉格朗日量中，常能读出一个守恒动量。哈密顿量能否当作机械能，还要看模型和坐标是否显含时间。</p>
+<p><span class="math inline">\(H\)</span> 是第三章能量函数 (3.24) 在可逆正则变量中的表达，即 <span class="math inline">\(H(q,p,t)=E_L(q,\dot q(q,p,t),t)\)</span>。 沿正则运动 <span class="math display">\[\frac{\mathrm{d}H}{\mathrm{d}t}=\sum_a(H_{q_a}\dot q_a+H_{p_a}\dot p_a)+H_t=H_t.
+
+\tag{6.4}\]</span> 所以 <span class="math inline">\(H_t=0\)</span> 给出 <span class="math inline">\(H\)</span> 守恒。它是否等于实验室系机械能，仍需建模条件：定常自然系统的 <span class="math inline">\(L=T-V\)</span>、<span class="math inline">\(T\)</span> 为齐二次型时，<span class="math inline">\(H=T+V\)</span>。电磁速度一次项也可抵消而给 <span class="math inline">\(H=T+e\phi\)</span>；不能简单断言“凡含速度势，<span class="math inline">\(H\)</span> 必不等于能量”。含时坐标或全导数改变则可能改变这种识别。</p>
+<p>若 <span class="math inline">\(H\)</span> 不含 <span class="math inline">\(q_a\)</span>，则 <span class="math inline">\(\dot p_a=0\)</span>，但守恒的是所选正则动量。若 <span class="math inline">\(L&#39;=L+\mathrm{d}G(q,t)/\mathrm{d}t\)</span>，则 <span class="math display">\[p&#39;=p+G_q,\qquad
+H&#39;(q,p&#39;,t)=H(q,p&#39;-G_q,t)-G_t.\]</span> 显含时间的表示仍可能描述原来守恒的物理量，不能只看 <span class="math inline">\(H&#39;\)</span> 是否显含时间判断整个系统有无能量守恒。</p>
+<div class="example">
+<p><strong>例 1.2</strong> (谐振子：椭圆与时间方向).  <em>对 <span class="math inline">\(L=m\dot q^2/2-m\omega^2q^2/2\)</span>，有 <span class="math display">\[p=m\dot q,\quad H=\frac{p^2}{2m}+\frac12m\omega^2q^2,
+\quad \dot q=p/m,\quad\dot p=-m\omega^2q.\]</span> 消元得 <span class="math inline">\(\ddot q+\omega^2q=0\)</span>。令固定长度尺度为 <span class="math inline">\(a\)</span>，用 <span class="math inline">\(Q=q/a,P=p/(m\omega a)\)</span>，等能线为 <span class="math inline">\(Q^2+P^2=2E/(m\omega^2a^2)\)</span>，在 <span class="math inline">\((Q,P)\)</span> 图上沿顺时针演化；右端点速度朝下，最高点速度向右。这两个无量纲量用于画图，它们的括号为<span class="math inline">\(1/(m\omega a^2)\)</span>；作无量纲正则化时需连同作用量、时间尺度一致处理。</em></p>
+</div>
+<figure id="fig:phase-oscillator">
+<img src="figs/ch06-fig1.svg" style="width:86.0%" />
+<figcaption>谐振子按同一尺度归一化的相轨道，内外能量比为1:4。两曲线采用相同轴比，箭头与正则方程的时间方向一致。</figcaption>
+</figure>
+<h3 id="相空间作用量与端点条件"><span class="ms-secno">6.1.3</span>相空间作用量与端点条件</h3>
+<p>现在把位置和动量暂时当作可以各自变动的路径。积分分部留下的端点项，告诉我们固定哪一种端点数据时可以直接得到正则方程。</p>
+<p>取固定端点时间，定义 <span class="math display">\[\mathcal A[q,p]=\int_{t_1}^{t_2}\left[\sum_ap_a\dot q_a-H(q,p,t)\right]\mathrm{d}t.
+
+\tag{6.5}\]</span> <span class="math inline">\(q,p\)</span> 是独立的试探路径。对 <span class="math inline">\(p\delta\dot q\)</span> 分部积分，得到 <span class="math display">\[\begin{aligned}
+\delta\mathcal A={}&amp;\left[\sum_ap_a\delta q_a\right]_{t_1}^{t_2}\\
+&amp;+\int\sum_a[(\dot q_a-H_{p_a})\delta p_a
+-(\dot p_a+H_{q_a})\delta q_a]\mathrm{d}t.
+\end{aligned}\]</span> 固定两端 <span class="math inline">\(q\)</span>、不固定动量端点，边界项消失，任意内部变分就给两组正则方程。沿驻值路径有 <span class="math inline">\(p=L_{\dot q}\)</span>，作用量恢复第三章的 <span class="math inline">\(\int L\mathrm{d}t\)</span>；任意试探相路径却不需预先满足该关系。</p>
+<p>若固定动量端点，应改用 <span class="math inline">\(\mathcal A-[\sum p_aq_a]_{t_1}^{t_2}\)</span>，边界变分成为 <span class="math inline">\(-[\sum q_a\delta p_a]\)</span>。任意再加固定两端全部动量的求解条件，通常会使边值问题过度约束；固定两个构型端点也不保证任意时间间隔都存在唯一连接轨道。</p>
+<h2 id="从模型辨认正则动量"><span class="ms-secno">6.2</span>从模型辨认正则动量</h2>
+<p>先看两个熟悉的模型，中心力与磁场。它们能说明为何用角坐标或加入电磁耦合后，正则动量的表达会变。</p>
+<h3 id="中心势中的球坐标"><span class="ms-secno">6.2.1</span>中心势中的球坐标</h3>
+<p>用球坐标时，改变角度要沿圆弧移动，圆弧长度还取决于半径。角速度对应的动量因此含有几何因子，不能一律写成质量乘速度。</p>
+<div class="example">
+<p><strong>例 1.3</strong> (中心势的哈密顿方程与径向核验).  <em>非相对论质点质量 <span class="math inline">\(m\)</span>，势能 <span class="math inline">\(V(r)=-\kappa/r\)</span>，<span class="math inline">\(\kappa&gt;0\)</span>。只把它当作经典中心势模型，不包含辐射反作用、原子稳定性或量子跃迁。球坐标正则域取 <span class="math inline">\(r&gt;0,\sin\theta\ne0\)</span>，动能给 <span class="math display">\[p_r=m\dot r,\quad p_\theta=mr^2\dot\theta,\quad
+p_\varphi=mr^2\sin^2\theta\dot\varphi.\]</span> 逐项勒让德变换得到 <span class="math display">\[H=\frac{p_r^2}{2m}+\frac{p_\theta^2}{2mr^2}
++\frac{p_\varphi^2}{2mr^2\sin^2\theta}-\frac\kappa r.\]</span> 于是 <span class="math display">\[\begin{aligned}
+\dot r&amp;=p_r/m,&amp;\dot p_r&amp;=\frac{p_\theta^2}{mr^3}+\frac{p_\varphi^2}{mr^3\sin^2\theta}-\frac\kappa{r^2},\\
+\dot\theta&amp;=p_\theta/(mr^2),&amp;\dot p_\theta&amp;=\frac{p_\varphi^2\cos\theta}{mr^2\sin^3\theta},\\
+\dot\varphi&amp;=p_\varphi/(mr^2\sin^2\theta),&amp;\dot p_\varphi&amp;=0.
+\end{aligned}\]</span> <span class="math inline">\(p_\varphi\)</span> 是角动量的 <span class="math inline">\(z\)</span> 分量。若初态 <span class="math inline">\(\theta=\pi/2,p_\theta=0\)</span>，方程保持这两个条件，化为 <span class="math display">\[\dot p_r=\frac{\ell^2}{mr^3}-\frac\kappa{r^2},\quad \ell=p_\varphi.\]</span> 与第一章 <span class="math inline">\(m(\ddot r-r\dot\varphi^2)=-\kappa/r^2\)</span> 一致。坐标轴极点处的分母奇异是球坐标图问题，不代表质点动力学必然奇异；<span class="math inline">\(r=0\)</span> 的库仑势奇异则是另一回事。</em></p>
+</div>
+<h3 id="带电粒子与规范变换"><span class="ms-secno">6.2.2</span>带电粒子与规范变换 <a class="ms-demo" href="../../../modules/64-cyclotron-field/index.html">✦ 交互模拟：磁场中的带电粒子 ↗</a></h3>
+<p>磁场中，决定粒子实际速度的是机械动量。哈密顿方程使用的正则动量还含矢势，换规范后要同时更新这部分。</p>
+<p>带电量记为 <span class="math inline">\(e\)</span>（可正可负），与广义坐标 <span class="math inline">\(q\)</span> 区分。外电磁势给定，质量 <span class="math inline">\(m\)</span> 恒定且不计辐射反作用： <span class="math display">\[L=\tfrac12m\mathbf{v}^2+e\mathbf{A}(\mathbf{r},t)\cdot\mathbf{v}-e\phi(\mathbf{r},t),\qquad
+\mathbf{p}=m\mathbf{v}+e\mathbf{A}.\]</span> 故 <span class="math display">\[H(\mathbf{r},\mathbf{p},t)=\frac{[\mathbf{p}-e\mathbf{A}(\mathbf{r},t)]^2}{2m}+e\phi(\mathbf{r},t).
+
+\tag{6.6}\]</span> 定义机械动量 <span class="math inline">\(\mathbf\pi=\mathbf{p}-e\mathbf{A}\)</span>，正则方程是 <span class="math display">\[\dot x_i=\pi_i/m=v_i,\qquad
+\dot p_i=e\sum_jv_j\partial_i A_j-e\partial_i\phi.\]</span> 再用 <span class="math inline">\(\dot\pi_i=\dot p_i-e\partial_tA_i-e\sum_jv_j\partial_jA_i\)</span>，得到 <span class="math display">\[\dot\pi_i=e[-\partial_i\phi-\partial_tA_i]
++e\sum_jv_j(\partial_iA_j-\partial_jA_i)
+=e[\mathbf{E}+\mathbf{v}\times\mathbf{B}]_i.\]</span> 这与第三章洛伦兹力推导吻合，但 <span class="math inline">\(\dot p_i\)</span> 本身一般不等于洛伦兹力。</p>
+<div class="example">
+<p><strong>例 1.4</strong> (匀强磁场：机械动量不构成正则对).  <em>取 <span class="math inline">\(\mathbf{B}=B\hat z,\phi=0,\mathbf{A}=(0,Bx,0)\)</span>。则 <span class="math display">\[H=\frac{p_x^2+(p_y-eBx)^2+p_z^2}{2m},\quad
+p_y,p_z\text{ 守恒}.\]</span> <span class="math inline">\(x\)</span> 方程给 <span class="math inline">\(\dot p_x=eB(p_y-eBx)/m=eBv_y\)</span>，<span class="math inline">\(\dot p_y=0\)</span> 却不意味着 <span class="math inline">\(mv_y\)</span> 守恒，因为 <span class="math inline">\(\pi_y=p_y-eBx\)</span>。代入即得平面回旋方程 <span class="math inline">\(m\dot v_x=eBv_y,m\dot v_y=-eBv_x\)</span>，机械动能守恒。后文将算出 <span class="math inline">\(\{\pi_x,\pi_y\}=eB\)</span>，所以不能把 <span class="math inline">\((x,y,\pi_x,\pi_y)\)</span> 当成普通正则变量而仍用原括号公式。</em></p>
+</div>
+<p>规范变换 <span class="math inline">\(\mathbf{A}&#39;=\mathbf{A}+\nabla\chi,\phi&#39;=\phi-\partial_t\chi\)</span> 使 <span class="math display">\[\mathbf{p}&#39;=\mathbf{p}+e\nabla\chi,\qquad
+H&#39;(\mathbf{r},\mathbf{p}&#39;,t)=H(\mathbf{r},\mathbf{p}&#39;-e\nabla\chi,t)-e\partial_t\chi.\]</span> 它是一种含时正则表示变化，后文的第二类生成函数可取 <span class="math inline">\(F_2(\mathbf{r},\mathbf{p}&#39;,t)=\mathbf{r}\cdot\mathbf{p}&#39;-e\chi\)</span>。相同轨道、相同机械动量并不要求不同规范下的正则动量和哈密顿函数数值相同。</p>
+<h3 id="罗斯约化的符号与循环条件"><span class="ms-secno">6.2.3</span>罗斯约化的符号与循环条件</h3>
+<p>若某个角度的动量已守恒，可以只写剩下的径向方程。消去角速度前要先按固定动量改写拉格朗日量，才能得到正确的离心项。</p>
+<p>第五章约化重陀螺使用 <span class="math inline">\(\mathcal R=L-p_\phi\dot\phi-p_\psi\dot\psi\)</span>。这里保持同一<strong>拉格朗日型罗斯函数</strong>约定。设坐标分成 <span class="math inline">\(x_i,y_\alpha\)</span>，对选中的速度块有可逆海森矩阵，可局部由 <span class="math inline">\(\mu_\alpha=L_{\dot y_\alpha}\)</span> 消去 <span class="math inline">\(\dot y\)</span>，定义 <span class="math display">\[\mathcal R(x,y,\dot x,\mu,t)=L-\sum_\alpha\mu_\alpha\dot y_\alpha.
+
+\tag{6.7}\]</span> 把动量关系代入微分，速度 <span class="math inline">\(\mathrm{d}\dot y\)</span> 项相消，得到 <span class="math display">\[\mathcal R_{\dot x_i}=L_{\dot x_i},\quad \mathcal R_{x_i}=L_{x_i},\quad
+\mathcal R_{y_\alpha}=L_{y_\alpha},\quad
+\mathcal R_{\mu_\alpha}=-\dot y_\alpha.\]</span> 真实路径因而满足 <span class="math display">\[\frac{\mathrm{d}}{\mathrm{d}t}\mathcal R_{\dot x_i}-\mathcal R_{x_i}=0,\quad
+\dot\mu_\alpha=\mathcal R_{y_\alpha},\quad
+\dot y_\alpha=-\mathcal R_{\mu_\alpha}.\]</span> 若 <span class="math inline">\(y\)</span> 循环，<span class="math inline">\(\mu\)</span> 才可固定为常数，剩下 <span class="math inline">\(x\)</span> 的约化拉格朗日问题。另一些文献取哈密顿型相反号 <span class="math inline">\(R_H=\sum\mu\dot y-L=-\mathcal R\)</span>，其混合正则方程符号随之改变；不能把两种约定无说明地混用。完整海森矩阵可逆也不自动保证任意选中的子块可逆。</p>
+<div class="example">
+<p><strong>例 1.5</strong> (中心力约化为什么要加离心有效势？).  <em>平面中心势 <span class="math inline">\(L=m(\dot r^2+r^2\dot\varphi^2)/2-V(r)\)</span>，循环动量 <span class="math inline">\(\ell=mr^2\dot\varphi\)</span>。先取 <span class="math inline">\(L-\ell\dot\varphi\)</span> 再代入，得 <span class="math display">\[\mathcal R=\frac m2\dot r^2-\left[V(r)+\frac{\ell^2}{2mr^2}\right].\]</span> 所以 <span class="math inline">\(m\ddot r=-V&#39;(r)+\ell^2/(mr^3)\)</span>。若只代回 <span class="math inline">\(L\)</span>，会得到离心项的错误符号，因为改变的是固定动量的变分问题。用 <span class="math inline">\(\dot\varphi=-\mathcal R_\ell=\ell/(mr^2)\)</span> 可重构轨道方位。</em></p>
+</div>
+<h2 id="相空间流与刘维尔定理"><span class="ms-secno">6.3</span>相空间流与刘维尔定理</h2>
+<p>同时画出位置与动量，每个完整状态就成了图上的一个点。一组初态随时间一起移动时，可以观察它们占据的相空间区域怎样改变。</p>
+<h3 id="完整状态与轨道唯一性"><span class="ms-secno">6.3.1</span>完整状态与轨道唯一性</h3>
+<p>同一位置可以有朝左或朝右的运动。把动量也记下来，才能区分这两个初态并唯一追踪它们的后续轨道。</p>
+<p>在正则局部图中，<span class="math inline">\(z=(q,p)\)</span> 是 <span class="math inline">\(2s\)</span> 维相点。记 <span class="math display">\[\Omega=\begin{pmatrix}0&amp;I\\-I&amp;0\end{pmatrix},\qquad
+\dot z=\Omega\nabla_zH.\]</span> 满足局部唯一性条件时，同一时刻的一个相点给唯一的未来。自治系统的不同相轨道在正则点不能相交；含时系统若把时间投影掉，两条图上曲线可以相交，不能据投影否定唯一性。位形曲线在同一位置交叉更不奇怪，因为动量可以不同。</p>
+<div class="example">
+<p><strong>例 1.6</strong> (单摆：闭合摆动、分离曲线与持续转动).  <em>取角度 <span class="math inline">\(q\)</span> 从竖直向下量起，<span class="math inline">\(I=ml^2,K_0=mgl\)</span>， <span class="math display">\[H=\frac{p^2}{2I}+K_0(1-\cos q),\quad
+\dot q=p/I,\quad \dot p=-K_0\sin q.\]</span> 能量给 <span class="math inline">\(p=\pm\sqrt{2I[E-K_0(1-\cos q)]}\)</span>。<span class="math inline">\(0&lt;E&lt;2K_0\)</span> 为有两转折点的摆动；<span class="math inline">\(E&gt;2K_0\)</span> 动量不变号，是持续转动；<span class="math inline">\(E=2K_0\)</span> 为分离曲线。<span class="math inline">\(q\)</span> 按 <span class="math inline">\(2\pi\)</span> 识别，完整相空间是圆柱，转动轨道在展开平面上不闭合，却在圆柱上闭合。顶点 <span class="math inline">\((\pi,0)\)</span> 为鞍点，线性式 <span class="math inline">\(\ddot\eta-(K_0/I)\eta=0\)</span> 含增长与衰减方向。</em></p>
+</div>
+<figure id="fig:ham-pendulum">
+<img src="figs/ch06-fig2.svg" style="width:86.0%" />
+<figcaption>单摆相图的展开表示：蓝线<span class="math inline">\(E/K_0=1\)</span>，红虚线为分离曲线<span class="math inline">\(E/K_0=2\)</span>，绿点划线为<span class="math inline">\(E/K_0=3\)</span>。上下半平面时间方向相反；左右边按周期识别。</figcaption>
+</figure>
+<h3 id="散度流映射与密度"><span class="ms-secno">6.3.2</span>散度、流映射与密度 <a class="ms-demo" href="../../../modules/18-phase-space/index.html">✦ 交互模拟：相空间与刘维尔 ↗</a></h3>
+<p>把一群初态想成相空间里的一团墨点。墨团可以拉长、倾斜，投影到位置轴上也可以变宽，但哈密顿演化保持它的相空间体积。</p>
+<p>设 <span class="math inline">\(H\)</span> 二阶偏导连续，<span class="math inline">\(\mathcal D_t\)</span> 是随流移动的相区域。速度场散度为 <span class="math display">\[\nabla_z\cdot\dot z=\sum_a(\partial_{q_a}H_{p_a}-\partial_{p_a}H_{q_a})=0.\]</span> 由输运定理， <span class="math display">\[\frac{\mathrm{d}}{\mathrm{d}t}\int_{\mathcal D_t}\mathrm{d}^sq\,\mathrm{d}^sp=0.
+
+\tag{6.8}\]</span> 等价地，流映射 <span class="math inline">\(z(t)=\Phi_{t,t_0}(z_0)\)</span> 的雅可比行列式满足 <span class="math display">\[\frac{\mathrm{d}}{\mathrm{d}t}\det D\Phi=(\nabla_z\cdot\dot z)\det D\Phi=0,
+\quad \det D\Phi_{t_0,t_0}=1.\]</span> 这是刘维尔定理；不要求自治，体积保持也不要求形状保持。</p>
+<figure id="fig:liouville">
+<img src="figs/ch06-fig3.svg" style="width:86.0%" />
+<figcaption>取无量纲自由粒子<span class="math inline">\(H=P^2/2\)</span>，时间步长为1，准确映射为<span class="math inline">\((Q,P)\mapsto(Q+P,P)\)</span>。左方单位面积矩形变为右方单位面积平行四边形，顶点均由同一映射计算。</figcaption>
+</figure>
+<p>对随流输运的概率密度 <span class="math inline">\(\rho(q,p,t)\)</span>，可从相空间中固定微元 <span class="math inline">\(\mathrm{d}\tau=\mathrm{d}q_1\cdots\mathrm{d}q_s\,\mathrm{d}p_1\cdots\mathrm{d}p_s\)</span> 的粒子数收支直接导出连续性方程。在时间 <span class="math inline">\(\mathrm{d}t\)</span> 内，微元中代表点数 <span class="math inline">\(\mathrm{d}N=\rho\,\mathrm{d}\tau\)</span> 的增量为 <span class="math inline">\(\frac{\partial\rho}{\partial t}\mathrm{d}t\,\mathrm{d}\tau\)</span>。另一方面，将 <span class="math inline">\(\mathrm{d}\tau\)</span> 沿第 <span class="math inline">\(\alpha\)</span> 个坐标面分解为 <span class="math inline">\(\mathrm{d}\tau=\mathrm{d}A_\alpha\,\mathrm{d}q_\alpha\)</span>，在 <span class="math inline">\(q_\alpha\)</span> 面流入的代表点数为 <span class="math inline">\((\rho\dot q_\alpha\,\mathrm{d}t\,\mathrm{d}A_\alpha)_{q_\alpha}\)</span>，在 <span class="math inline">\(q_\alpha+\mathrm{d}q_\alpha\)</span> 面流出的点数按一阶泰勒展开为 <span class="math display">\[\bigl(\rho\dot q_\alpha\,\mathrm{d}t\,\mathrm{d}A_\alpha\bigr)_{q_\alpha+\mathrm{d}q_\alpha}
+=\left[(\rho\dot q_\alpha)_{q_\alpha}+\frac{\partial (\rho\dot q_\alpha)}{\partial q_\alpha}\mathrm{d}q_\alpha\right]\mathrm{d}t\,\mathrm{d}A_\alpha,\]</span> 净流入为 <span class="math inline">\(-\frac{\partial (\rho\dot q_\alpha)}{\partial q_\alpha}\mathrm{d}t\,\mathrm{d}\tau\)</span>。对所有坐标 <span class="math inline">\(q_\alpha\)</span> 与动量 <span class="math inline">\(p_\alpha\)</span> 求和并与 <span class="math inline">\(\frac{\partial\rho}{\partial t}\mathrm{d}t\,\mathrm{d}\tau\)</span> 相等，得到相空间连续性方程 <span class="math display">\[\frac{\partial \rho}{\partial t}+\sum_{\alpha=1}^s\left[\frac{\partial (\rho\dot q_\alpha)}{\partial q_\alpha}+\frac{\partial (\rho\dot p_\alpha)}{\partial p_\alpha}\right]=0.\]</span> 展开乘积导数并代入正则方程 <span class="math inline">\(\frac{\partial \dot q_\alpha}{\partial q_\alpha}+\frac{\partial \dot p_\alpha}{\partial p_\alpha}=\frac{\partial^2 H}{\partial q_\alpha\partial p_\alpha}-\frac{\partial^2 H}{\partial p_\alpha\partial q_\alpha}=0\)</span>，便化为刘维尔方程的两种等价写法： <span class="math display">\[\frac{\mathrm{d}\rho}{\mathrm{d}t}=\frac{\partial \rho}{\partial t}+\sum_{\alpha=1}^s\left(\frac{\partial \rho}{\partial q_\alpha}\dot q_\alpha+\frac{\partial \rho}{\partial p_\alpha}\dot p_\alpha\right)=\frac{\partial \rho}{\partial t}+\{\rho,H\}=0.
+
+\tag{6.9}\]</span> 因此精细密度沿轨道不变，代表点在相空间中没有自发聚集或稀疏的趋势，即使分布显含时间也如此。对自治 <span class="math inline">\(H\)</span>，适当的 <span class="math inline">\(\rho=f(H)\)</span> 是静态分布，但体积保持本身既不保证遍历性，也不推出能量面上某个特定均匀概率；微正则平衡仍需统计假设。相体积元素是正则坐标的 <span class="math inline">\(\mathrm{d}q\,\mathrm{d}p\)</span>，在一般非正则变量中不能丢掉测度雅可比。</p>
+<div class="physicsbox"><div class="ms-callout-title">物理图像与理解：刘维尔定理对粒子束流与光学成像的约束</div>
+<ul>
+<li><p><strong>粒子加速器束流发射度守恒：</strong> 在保守电磁聚焦通道中，粒子束在横向相平面 <span class="math inline">\((x,p_x)\)</span> 占据的面积（发射度）沿束流线守恒。若用强聚焦四极磁铁强行压缩束斑空间宽度 <span class="math inline">\(\Delta x\)</span>，横向动量展宽 <span class="math inline">\(\Delta p_x\)</span> 必然相应增大；仅靠保守外场无法同时无限压小位置与动量展宽。实际储存环降低发射度必须借助同步辐射阻尼、电子冷却或随机冷却等非保守耗散机制。</p></li>
+<li><p><strong>光学扩展量与亮度定理：</strong> 在几何光学的哈密顿表述中，横向位置 <span class="math inline">\((x,y)\)</span> 与横向光学动量 <span class="math inline">\((p_x,p_y)\)</span> 的四维相体积元满足 <span class="math inline">\(\mathrm{d}x\,\mathrm{d}y\,\mathrm{d}p_x\,\mathrm{d}p_y\propto n^2 S\,\Omega\)</span>，其中 <span class="math inline">\(S\)</span> 为光束截面积、<span class="math inline">\(\Omega\)</span> 为发散立体角、<span class="math inline">\(n\)</span> 为介质折射率。无损光学系统保持相体积不变，在同折射率介质中有 <span class="math inline">\(S_1\Omega_1=S_2\Omega_2\)</span>。用凸透镜把太阳光汇聚到更小光斑 <span class="math inline">\(S_2\)</span> 时，入射立体角 <span class="math inline">\(\Omega_2\)</span> 必然扩大，且受限于半球上限，因此焦点处的辐射亮度不可能超过太阳表面亮度——这也与热力学第二定律“不能靠无源光学聚焦获得高于太阳表面温度的平衡热源”完全一致。</p></li>
+<li><p><strong>与量子相空间尺度的区别：</strong> 经典刘维尔定理只保证相体积随演化不变，并不对初始相体积设最小下限；量子力学引入普朗克常数后，才在每个自由度上出现最小相空间单元尺度 <span class="math inline">\(\Delta q\,\Delta p\ge\hbar/2\)</span>。</p></li>
+</ul>
+</div>
+<h2 id="泊松括号守恒量与生成元"><span class="ms-secno">6.4</span>泊松括号、守恒量与生成元</h2>
+<p>若想知道某个量沿运动会不会改变，可以把它与哈密顿量的各个偏导按固定方式配对。这种运算叫泊松括号，也可用来写出小的状态变换。</p>
+<h3 id="定义及恒等式的来由"><span class="ms-secno">6.4.1</span>定义及恒等式的来由</h3>
+<p>计算泊松括号时，把每一对位置和动量的偏导交叉相乘再相减。先在一对变量上练习，再把所有变量对的贡献相加。</p>
+<p>对相空间函数定义 <span class="math display">\[\{f,g\}=\sum_a(f_{q_a}g_{p_a}-f_{p_a}g_{q_a})
+=(\nabla f)^{\mathsf T}\Omega\nabla g.
+
+\tag{6.10}\]</span> 用正则方程代入总导数，得到 <span class="math display">\[\dot f=\{f,H\}+\partial_tf.
+
+\tag{6.11}\]</span> 所以基本括号为 <span class="math inline">\(\{q_a,q_b\}=\{p_a,p_b\}=0,\{q_a,p_b\}=\delta_{ab}\)</span>。括号对实常数线性、反对称，且由导数乘积法则有 <span class="math display">\[\{f,gh\}=\{f,g\}h+g\{f,h\}.\]</span> 若系数依赖相点，就不能把它随意当常数移出括号。</p>
+<p>雅可比恒等式为 <span class="math display">\[\{f,\{g,h\}\}+\{g,\{h,f\}\}+\{h,\{f,g\}\}=0.
+
+\tag{6.12}\]</span> 它不是额外的运动假设。以 <span class="math inline">\(z_i\)</span> 记全部正则变量，<span class="math inline">\(f_i=\partial_if\)</span>，常矩阵 <span class="math inline">\(\Omega\)</span> 给 <span class="math display">\[\{f,\{g,h\}\}=f_i\Omega_{ij}g_{kj}\Omega_{k\ell}h_\ell
++f_i\Omega_{ij}g_k\Omega_{k\ell}h_{\ell j}.\]</span> 加上两个循环置换后，含 <span class="math inline">\(f_{ij}\)</span>、<span class="math inline">\(g_{ij}\)</span>、<span class="math inline">\(h_{ij}\)</span> 的项分别因二阶导数对称与 <span class="math inline">\(\Omega\)</span> 反对称成对抵消。这也说明它依赖当前括号的微分结构，不能只凭反对称性就认定任意双线性运算满足雅可比式。</p>
+<h3 id="显含时间的运动积分"><span class="ms-secno">6.4.2</span>显含时间的运动积分</h3>
+<p>一个量可能一方面直接含有时间，另一方面又随位置和动量改变。两个变化恰好抵消时，它仍可沿实际轨道守恒。</p>
+<p>定义 <span class="math inline">\(D_Hf=\partial_tf+\{f,H\}\)</span>。<span class="math inline">\(f\)</span> 守恒的条件是 <span class="math inline">\(D_Hf=0\)</span>，不要求它不显含时间。利用雅可比式和时间导数乘积规则， <span class="math display">\[D_H\{f,g\}=\{D_Hf,g\}+\{f,D_Hg\}.\]</span> 因此两个运动积分的括号仍是运动积分，即泊松定理；该括号可能只是零或已有量，并不保证产生新的独立守恒量。</p>
+<div class="example">
+<p><strong>例 1.7</strong> (角动量代数与空间转动).  <em>取正则Cartesian变量，<span class="math inline">\(J_x=yp_z-zp_y,J_y=zp_x-xp_z\)</span>。分别求梯度： <span class="math display">\[(J_x)_q=(0,p_z,-p_y),\quad(J_x)_p=(0,-z,y),\]</span> <span class="math display">\[(J_y)_q=(-p_z,0,p_x),\quad(J_y)_p=(z,0,-x).\]</span> 两次点积相减得 <span class="math inline">\(\{J_x,J_y\}=xp_y-yp_x=J_z\)</span>，循环置换给 <span class="math inline">\(\{J_i,J_j\}=\epsilon_{ijk}J_k\)</span>。这是正则轨道角动量的代数；存在磁矢势时，机械轨道角动量与对称性生成元的识别需另查规范和边界项。</em></p>
+</div>
+<div class="example">
+<p><strong>例 1.8</strong> (标量函数的转动不变性与矢量的泊松括号法则).  <em>设三维质点具有正则坐标 <span class="math inline">\(\mathbf{r}=(x,y,z)\)</span>、动量 <span class="math inline">\(\mathbf{p}=(p_x,p_y,p_z)\)</span> 与轨道角动量 <span class="math inline">\(\mathbf{J}=\mathbf{r}\times\mathbf{p}\)</span>。 (a) 设 <span class="math inline">\(\varphi(r^2,p^2,\mathbf{r}\cdot\mathbf{p})\)</span> 是只依赖三个转动不变量的光滑标量函数，求 <span class="math inline">\(\{\varphi,J_z\}\)</span>。 (b) 设由 <span class="math inline">\(\mathbf{r},\mathbf{p}\)</span> 构造的任意矢量函数可写为 <span class="math inline">\(\mathbf f=\varphi_1\mathbf{r}+\varphi_2\mathbf{p}+\varphi_3(\mathbf{r}\times\mathbf{p})\)</span>（其中 <span class="math inline">\(\varphi_i\)</span> 为上述标量函数），证明 <span class="math inline">\(\{\mathbf f,J_z\}=\hat{\mathbf{k}}\times\mathbf f\)</span>。</em></p>
+<p><em>(a) 由 <span class="math inline">\(J_z=xp_y-yp_x\)</span> 及乘积法则，注意 <span class="math inline">\(\{f,q_i\}=-\partial_{p_i}f,\ \{f,p_i\}=\partial_{q_i}f\)</span>，得 <span class="math display">\[\{\varphi,J_z\}
+=x\frac{\partial \varphi}{\partial y}-y\frac{\partial \varphi}{\partial x}+p_x\frac{\partial \varphi}{\partial p_y}-p_y\frac{\partial \varphi}{\partial p_x}.\]</span> 利用链式法则将偏导按 <span class="math inline">\(r^2,p^2,\mathbf{r}\cdot\mathbf{p}\)</span> 展开： <span class="math display">\[\frac{\partial \varphi}{\partial x}=2x\frac{\partial \varphi}{\partial r^2}+p_x\frac{\partial \varphi}{\partial (\mathbf{r}\cdot\mathbf{p})},\qquad
+\frac{\partial \varphi}{\partial y}=2y\frac{\partial \varphi}{\partial r^2}+p_y\frac{\partial \varphi}{\partial (\mathbf{r}\cdot\mathbf{p})},\]</span> <span class="math display">\[\frac{\partial \varphi}{\partial p_x}=2p_x\frac{\partial \varphi}{\partial p^2}+x\frac{\partial \varphi}{\partial (\mathbf{r}\cdot\mathbf{p})},\qquad
+\frac{\partial \varphi}{\partial p_y}=2p_y\frac{\partial \varphi}{\partial p^2}+y\frac{\partial \varphi}{\partial (\mathbf{r}\cdot\mathbf{p})}.\]</span> 代入后，<span class="math inline">\(\partial\varphi/\partial r^2\)</span> 的系数为 <span class="math inline">\(2xy-2yx=0\)</span>，<span class="math inline">\(\partial\varphi/\partial p^2\)</span> 的系数为 <span class="math inline">\(2p_xp_y-2p_yp_x=0\)</span>，<span class="math inline">\(\partial\varphi/\partial(\mathbf{r}\cdot\mathbf{p})\)</span> 的系数为 <span class="math inline">\((xp_y-yp_x)+(p_xy-p_yx)=0\)</span>，故恒有 <span class="math display">\[\{\varphi,J_z\}=0.\]</span> (b) 由 <span class="math inline">\(\{\varphi_i,J_z\}=0\)</span> 与乘积法则，只需计算基矢量 <span class="math inline">\(\mathbf{r},\mathbf{p},\mathbf{J}\)</span> 与 <span class="math inline">\(J_z\)</span> 的括号。按本书约定 <span class="math inline">\(\{q_i,p_j\}=\delta_{ij}\)</span>： <span class="math display">\[\{x,J_z\}=\{x,xp_y-yp_x\}=-y,\qquad \{y,J_z\}=x,\qquad \{z,J_z\}=0,\]</span> 从而 <span class="math inline">\(\{\mathbf{r},J_z\}=-y\hat{\mathbf{\imath}}+x\hat{\mathbf{\jmath}}=\hat{\mathbf{k}}\times\mathbf{r}\)</span>。同理 <span class="math display">\[\{p_x,J_z\}=-p_y,\qquad \{p_y,J_z\}=p_x,\qquad \{p_z,J_z\}=0
+\quad\Longrightarrow\quad \{\mathbf{p},J_z\}=\hat{\mathbf{k}}\times\mathbf{p}.\]</span> 再由角动量代数 <span class="math inline">\(\{J_x,J_z\}=-J_y,\ \{J_y,J_z\}=J_x,\ \{J_z,J_z\}=0\)</span>，得 <span class="math inline">\(\{\mathbf{J},J_z\}=\hat{\mathbf{k}}\times\mathbf{J}\)</span>。线性组合即证 <span class="math display">\[\boxed{\{\mathbf f,J_z\}=\hat{\mathbf{k}}\times\mathbf f.}\]</span> 此式正与后文 <span class="math inline">\(\delta\mathbf f=\epsilon\{\mathbf f,J_z\}=\epsilon\hat{\mathbf{k}}\times\mathbf f\)</span> 一致，说明 <span class="math inline">\(J_z\)</span> 生成绕 <span class="math inline">\(+z\)</span> 轴的右手主动微转动；若改用相反符号定义的泊松括号，等式右端会整体多一负号，因此检验符号约定不可省略。</em></p>
+</div>
+<div class="example">
+<p><strong>例 1.9</strong> (机械动量的磁括号).  <em><span class="math inline">\(\pi_i=p_i-eA_i(q,t)\)</span> 满足 <span class="math display">\[\{q_i,\pi_j\}=\delta_{ij},\qquad
+\{\pi_i,\pi_j\}=e(\partial_iA_j-\partial_jA_i)=e\epsilon_{ijk}B_k.\]</span> 计算中 <span class="math inline">\(\{p_i,A_j\}=-\partial_iA_j\)</span>，<span class="math inline">\(\{A_i,p_j\}=\partial_jA_i\)</span>，正负号不可丢。故虽有位置–机械动量的单位括号，完整基本括号仍不正则；两动量之间的非零括号正记录磁场的影响。</em></p>
+</div>
+<h3 id="守恒量如何生成状态变换"><span class="ms-secno">6.4.3</span>守恒量如何生成状态变换</h3>
+<p>动量可以生成位置的小平移，角动量可以生成方向的小转动。这里用泊松括号把一个量和它能引起的状态变化联系起来。</p>
+<p>对光滑 <span class="math inline">\(G(q,p,t)\)</span>，在固定时刻令 <span class="math display">\[\delta q_a=\epsilon G_{p_a},\quad\delta p_a=-\epsilon G_{q_a},\quad
+\delta f=\epsilon\{f,G\}.\]</span> <span class="math inline">\(G=p_x\)</span> 生成 <span class="math inline">\(x\)</span> 平移；<span class="math inline">\(G=J_z=xp_y-yp_x\)</span> 给 <span class="math display">\[\delta x=-\epsilon y,\quad\delta y=\epsilon x,\quad
+\delta p_x=-\epsilon p_y,\quad\delta p_y=\epsilon p_x,\]</span> 即绕 <span class="math inline">\(+z\)</span> 的主动微转动。<span class="math inline">\(G\)</span> 的哈密顿向量场本身生成局部正则流；若 <span class="math inline">\(G\)</span> 自治且 <span class="math inline">\(\{H,G\}=0\)</span>，该变换还保持 <span class="math inline">\(H\)</span>，因而给动力学对称性。</p>
+<div class="example">
+<p><strong>例 1.10</strong> (伽利略速度变换与含时守恒量).  <em>一维自由粒子 <span class="math inline">\(H=p^2/(2m)\)</span>，取 <span class="math inline">\(G=tp-mx\)</span>。有 <span class="math display">\[\partial_tG=p,\quad\{G,H\}=-p,\quad\dot G=0;
+\qquad\delta x=\epsilon t,\quad\delta p=\epsilon m.\]</span> <span class="math inline">\(\epsilon\)</span> 的单位是速度。它生成主动增加速度的状态变换；同第三章含边界项的诺特量一致。若取 <span class="math inline">\(-G\)</span>，变换参数方向同时反转，不能只比较守恒量的正负号。</em></p>
+</div>
+<div class="modernbox"><div class="ms-callout-title">进一步探索：泊松括号、涨落不等式与量子不确定关系</div>
+<p>在经典统计力学中，对任意相空间概率分布 <span class="math inline">\(\rho(q,p)\)</span> 与可观测量 <span class="math inline">\(A,B\)</span>，定义涨落 <span class="math inline">\(X=A-\langle A\rangle,Y=B-\langle B\rangle\)</span> 及方差 <span class="math inline">\((\Delta A)^2=\langle X^2\rangle,(\Delta B)^2=\langle Y^2\rangle\)</span>，由柯西–施瓦茨不等式立即得到协方差下界 <span class="math inline">\((\Delta A)^2(\Delta B)^2\ge\langle XY\rangle^2\)</span>。但是，相空间平均泊松括号 <span class="math inline">\(\langle\{A,B\}\rangle=\int\rho\{A,B\}\,\mathrm{d}\tau\)</span> 的量纲为 <span class="math inline">\([A][B]/[\text{作用量}]\)</span>，而 <span class="math inline">\((\Delta A)(\Delta B)\)</span> 的量纲为 <span class="math inline">\([A][B]\)</span>；经典力学中不存在普适作用量常数，因此经典相空间分布原则上可以任意集中于一点，<span class="math inline">\(\Delta q\,\Delta p\)</span> 没有非零普适下限（例如在经典正则系综 <span class="math inline">\(\rho\propto e^{-H/(k_BT)}\)</span> 中，分部积分给出的是含热能尺度的涨落关系 <span class="math inline">\(\langle A\{B,H\}\rangle=k_BT\langle\{A,B\}\rangle\)</span>）。</p>
+<p>过渡到量子力学时，狄拉克正则量子化将泊松括号对应为算符对易子： <span class="math display">\[\{A,B\}\;\longmapsto\;\frac{1}{\mathrm{i}\hbar}[\hat A,\hat B],
+\qquad
+\{q_a,p_b\}=\delta_{ab}\;\longmapsto\;[\hat q_a,\hat p_b]=\mathrm{i}\hbar\delta_{ab},\]</span> 角动量代数 <span class="math inline">\(\{J_i,J_j\}=\epsilon_{ijk}J_k\)</span> 也对应为 <span class="math inline">\([\hat J_i,\hat J_j]=\mathrm{i}\hbar\epsilon_{ijk}\hat J_k\)</span>。在希尔伯特空间中，对任意两个厄米算符 <span class="math inline">\(\hat A,\hat B\)</span> 应用柯西–施瓦茨不等式，得到罗伯逊–薛定谔（Robertson–Schrödinger）不等式 <span class="math display">\[(\Delta A)^2(\Delta B)^2\ge\frac14\left|\langle[\hat A,\hat B]\rangle\right|^2.\]</span> 代入 <span class="math inline">\([\hat q,\hat p]=\mathrm{i}\hbar\)</span>，便自然得出海森堡不确定关系 <span class="math inline">\(\Delta q\,\Delta p\ge\hbar/2\)</span>。需注意，正则量子化是结构对应，不意味着对任意经典高次多项式都存在保持所有乘积与括号的唯一量子映射（存在算符排序问题）；继续学习需线性算符与量子力学基础。</p>
+</div>
+<h2 id="正则变换保持的结构与局部生成函数"><span class="ms-secno">6.5</span>正则变换：保持的结构与局部生成函数</h2>
+<p>有些新变量能让方程更好算，但要保留位置与动量成对的关系。先判断变换是否正则，再用合适的生成函数来构造它。</p>
+<h3 id="辛条件比保持体积更强"><span class="ms-secno">6.5.1</span>辛条件比保持体积更强 <a class="ms-demo" href="../../../modules/45-symplectic-vs-volume/index.html?mode=A">✦ 交互模拟：4D 保体积非辛反例 ↗</a></h3>
+<p>四维相空间中，可以拉大一对位置与动量所张成的面积，同时按相反比例缩小另一对的面积，总体积仍不变。判断正则性还要检查全部基本括号，包括不同变量对之间的括号。</p>
+<p>令 <span class="math inline">\(Z=(Q,P)=Z(z,t)\)</span> 是可逆局部变换，<span class="math inline">\(\mathcal J=\partial Z/\partial z\)</span>。固定时刻的新变量括号矩阵是 <span class="math display">\[\{Z_i,Z_j\}=(\mathcal J\Omega\mathcal J^{\mathsf T})_{ij}.\]</span> 正则变换要求基本括号保持，即 <span class="math display">\[\mathcal J\Omega\mathcal J^{\mathsf T}=\Omega
+\quad\Longleftrightarrow\quad
+\mathcal J^{\mathsf T}\Omega\mathcal J=\Omega.
+
+\tag{6.13}\]</span> 对左边的矩阵等式取逆，再用 <span class="math inline">\(\Omega^{-1}=-\Omega\)</span>，得到 <span class="math inline">\(\mathcal J^{-\mathsf T}\Omega\mathcal J^{-1}=\Omega\)</span>。左乘 <span class="math inline">\(\mathcal J^{\mathsf T}\)</span>、右乘 <span class="math inline">\(\mathcal J\)</span>，即得右边的等式。反向交换 <span class="math inline">\(\mathcal J\)</span> 与 <span class="math inline">\(\mathcal J^{\mathsf T}\)</span> 即可。此条件还使任意 <span class="math inline">\(f,g\)</span> 的泊松括号经链式法则保持，不仅是某个给定 <span class="math inline">\(H\)</span> 的一条轨道偶然能写成相似方程。</p>
+<p>对不显含时间的正则变换，<span class="math inline">\(K(Z)=H(z(Z))\)</span>，于是 <span class="math display">\[\dot Z=\mathcal J\Omega\nabla_zH
+=\mathcal J\Omega\mathcal J^{\mathsf T}\nabla_ZK=\Omega\nabla_ZK.\]</span> 显含时间时还须加 <span class="math inline">\(\partial_tZ\)</span>，并相应改变 <span class="math inline">\(K\)</span>；单独验证某时刻辛性不允许把这一项删去。</p>
+<p>几何上，辛条件保持二形式 <span class="math inline">\(\sum_a\mathrm{d}q_a\wedge\mathrm{d}p_a\)</span>。将它作<span class="math inline">\(s\)</span>次外积便得到正则体积（差一个固定符号和阶乘），故正则变换保持定向体积、<span class="math inline">\(\det\mathcal J=1\)</span>。在一自由度的二维空间，行列式为1也足够；多自由度时仅有体积保持远远不够。</p>
+<div class="example">
+<p><strong>例 1.11</strong> (四维体积保持的反例).  <em>取两自由度变换 <span class="math display">\[Q_1=2q_1,\ P_1=p_1,\quad Q_2=q_2,\ P_2=p_2/2.\]</span> 总雅可比行列式为1，但 <span class="math inline">\(\{Q_1,P_1\}=2,\{Q_2,P_2\}=1/2\)</span>，不是正则变换。相反，<span class="math inline">\(Q=aq,P=p/a\)</span>、<span class="math inline">\(a\ne0\)</span> 的一对互逆缩放是正则的。体积守恒不能代替逐对括号检验。</em></p>
+<p><em>按 <span class="math inline">\((q_1,p_1,q_2,p_2)\)</span> 排列，雅可比矩阵对角元为 <span class="math inline">\(2,1,1,1/2\)</span>。基本括号分别是 <span class="math inline">\(2\{q_1,p_1\}\)</span> 和 <span class="math inline">\(\{q_2,p_2\}/2\)</span>。这两个因子在总行列式中互抵，但在各自的正则平面上并未抵消。</em></p>
+</div>
+<figure id="fig:ham-volume-not-symplectic">
+<img src="figs/ch06-fig4.svg" style="width:86.0%" />
+<figcaption>四维反例在两个共轭平面的面积变化，虚线表示原单位方块。两个面积因子的乘积为1，却各自不保持，因而整体体积保持仍不辛。</figcaption>
+</figure>
+<h3 id="从作用量边界项推导四类公式"><span class="ms-secno">6.5.2</span>从作用量边界项推导四类公式 <a class="ms-demo" href="../../../modules/45-symplectic-vs-volume/index.html?mode=B">✦ 交互模拟：含时正则变换 ↗</a></h3>
+<p>将旧变量和新变量写进作用量，比较它们在端点上相差什么。选择不同的独立变量后，同一个变换就有不同形式的生成函数。</p>
+<p>局部正则变换可由相空间作用量的一形式关系构造： <span class="math display">\[\sum_ap_a\mathrm{d}q_a-H\mathrm{d}t
+=\sum_aP_a\mathrm{d}Q_a-K\mathrm{d}t+\mathrm{d}F_1.\]</span> 把 <span class="math inline">\(F_1\)</span> 取为 <span class="math inline">\((q,Q,t)\)</span> 的函数，比较独立微分系数，就有 <span class="math inline">\(p=(F_1)_q,P=-(F_1)_Q,K=H+(F_1)_t\)</span>。进一步令 <span class="math display">\[F_2=F_1+\sum_aP_aQ_a,\quad
+F_3=F_1-\sum_ap_aq_a,\quad
+F_4=F_1-\sum_ap_aq_a+\sum_aP_aQ_a,\]</span> 并在各自可反解的图中改用相应自变量。例如 <span class="math inline">\(\mathrm{d}F_2=\mathrm{d}F_1+\sum_a(P_a\mathrm{d}Q_a+Q_a\mathrm{d}P_a)\)</span>，其中 <span class="math inline">\(P_a\mathrm{d}Q_a\)</span> 抵消了 <span class="math inline">\(\mathrm{d}F_1\)</span> 中的 <span class="math inline">\(-P_a\mathrm{d}Q_a\)</span>。留下 <span class="math inline">\(p_a\mathrm{d}q_a\)</span> 与 <span class="math inline">\(Q_a\mathrm{d}P_a\)</span>，所以 <span class="math inline">\(p=(F_2)_q\)</span>、<span class="math inline">\(Q=(F_2)_P\)</span>。其余两类用同样的乘积微分整理，得到 <span class="math display">\[\begin{aligned}
+F_1(q,Q,t):&amp;\quad p=(F_1)_q,\quad P=-(F_1)_Q,\\
+F_2(q,P,t):&amp;\quad p=(F_2)_q,\quad Q=(F_2)_P,\\
+F_3(p,Q,t):&amp;\quad q=-(F_3)_p,\quad P=-(F_3)_Q,\\
+F_4(p,P,t):&amp;\quad q=-(F_4)_p,\quad Q=(F_4)_P.
+\end{aligned}\tag{6.14}\]</span> 每一类都有 <span class="math inline">\(K=H+(F_i)_t\)</span>，偏时间导数保持该类列出的自变量固定。用旧变量写出右端后，还需代入反变换，才能成为 <span class="math inline">\(K(Q,P,t)\)</span>。</p>
+<p>这些是局部构造，需相应混合海森矩阵可逆。例如 <span class="math inline">\(F_2\)</span> 需要 <span class="math inline">\(\det(F_{2,qP})\ne0\)</span>，才能由 <span class="math inline">\(p=F_{2,q}\)</span> 解出 <span class="math inline">\(P\)</span>。恒等变换有 <span class="math inline">\(F_2=q\cdot P\)</span>，但不能把依赖的 <span class="math inline">\(q,Q=q\)</span> 强作独立变量构成常规 <span class="math inline">\(F_1(q,Q)\)</span> 图。存在正则变换不意味着四类生成函数在所有点或全局都同时可用。许多中文与朗道体系教材也将四类生成函数（或称母函数）记作 <span class="math inline">\(U(q,Q,t),U_1(p,Q,t),U_2(q,P,t),U_3(p,P,t)\)</span>（与此处 <span class="math inline">\(F_1,F_3,F_2,F_4\)</span> 依次对应），使用时需对照自变量记号核验正负号。</p>
+<p>从生成函数也可直接证明<strong>泊松括号的正则不变性</strong>与<strong>相空间体积不变性</strong>。以第二类生成函数 <span class="math inline">\(F_2(q,P,t)\)</span> 为例，将混合变量 <span class="math inline">\((q,P)\)</span> 视为独立自变量，则 <span class="math inline">\(p_\alpha=p_\alpha(q,P,t)\)</span> 与 <span class="math inline">\(Q_\alpha=Q_\alpha(q,P,t)\)</span> 满足混合偏导对称关系： <span class="math display">\[\left.\frac{\partial p_\beta}{\partial q_\alpha}\right|_P=\frac{\partial^2 F_2}{\partial q_\alpha\partial q_\beta}
+=\left.\frac{\partial p_\alpha}{\partial q_\beta}\right|_P,
+\qquad
+\left.\frac{\partial Q_\beta}{\partial q_\alpha}\right|_P=\frac{\partial^2 F_2}{\partial q_\alpha\partial P_\beta}
+=\left.\frac{\partial p_\alpha}{\partial P_\beta}\right|_q.\]</span> 第一，对同一物理量 <span class="math inline">\(f(q,p(q,P),t)=\tilde f(Q(q,P),P,t)\)</span> 分别保持 <span class="math inline">\(P\)</span> 对 <span class="math inline">\(q_\alpha\)</span> 求导、保持 <span class="math inline">\(q\)</span> 对 <span class="math inline">\(P_\beta\)</span> 求导，得 <span class="math display">\[\frac{\partial f}{\partial q_\alpha}=\sum_\beta\left(\frac{\partial^2 F_2}{\partial q_\alpha\partial P_\beta}\frac{\partial \tilde f}{\partial Q_\beta}-\frac{\partial^2 F_2}{\partial q_\alpha\partial q_\beta}\frac{\partial f}{\partial p_\beta}\right),
+\qquad
+\frac{\partial \tilde f}{\partial P_\beta}=\sum_\alpha\left(\frac{\partial^2 F_2}{\partial q_\alpha\partial P_\beta}\frac{\partial f}{\partial p_\alpha}-\frac{\partial^2 F_2}{\partial P_\alpha\partial P_\beta}\frac{\partial \tilde f}{\partial Q_\alpha}\right).\]</span> 将第一式代入 <span class="math inline">\(\{f,g\}_{qp}=\sum_\alpha(f_{q_\alpha}g_{p_\alpha}-f_{p_\alpha}g_{q_\alpha})\)</span>，对称二阶导 <span class="math inline">\(\partial^2 F_2/(\partial q_\alpha\partial q_\beta)\)</span> 与反对称因子 <span class="math inline">\((f_{p_\beta}g_{p_\alpha}-f_{p_\alpha}g_{p_\beta})\)</span> 缩并恒为零，仅剩 <span class="math display">\[\{f,g\}_{qp}=\sum_{\alpha,\beta}\frac{\partial^2 F_2}{\partial q_\alpha\partial P_\beta}
+\left(\frac{\partial \tilde f}{\partial Q_\beta}\frac{\partial g}{\partial p_\alpha}-\frac{\partial f}{\partial p_\alpha}\frac{\partial \tilde g}{\partial Q_\beta}\right).\]</span> 将第二式代入 <span class="math inline">\(\{f,g\}_{QP}\)</span> 作完全相同的对称抵消，恰好得到同一表达式，故 <span class="math inline">\(\{f,g\}_{qp}=\{f,g\}_{QP}\)</span>。</p>
+<p>第二，利用雅可比行列式的链式分解经由混合变量 <span class="math inline">\((q,P)\)</span> 过渡： <span class="math display">\[D=\frac{\partial(Q,P)}{\partial(q,p)}
+=\frac{\partial(Q,P)/\partial(q,P)}{\partial(q,p)/\partial(q,P)}
+=\frac{\det\!\left(\left.\frac{\partial Q_i}{\partial q_k}\right|_P\right)}{\det\!\left(\left.\frac{\partial p_i}{\partial P_k}\right|_q\right)}
+=\frac{\det\!\left(\frac{\partial^2 F_2}{\partial P_i\partial q_k}\right)}{\det\!\left(\frac{\partial^2 F_2}{\partial q_i\partial P_k}\right)}=1,\]</span> 因为矩阵与其转置具有相同行列式。这直接证实任意正则变换都保持相空间体积元 <span class="math inline">\(\mathrm{d}^sQ\,\mathrm{d}^sP=\mathrm{d}^sq\,\mathrm{d}^sp\)</span>，与刘维尔定理互相印证。</p>
+<div class="example">
+<p><strong>例 1.12</strong> (常见正则变换：恒等、缩放、坐标–动量互换与正交点变换). </p>
+<ol>
+<li><p><em><strong>恒等与互逆缩放：</strong> <span class="math inline">\(F_2(q,P)=\sum_{\alpha=1}^s q_\alpha P_\alpha\)</span> 给出 <span class="math inline">\(p_\alpha=P_\alpha\)</span>、<span class="math inline">\(Q_\alpha=q_\alpha\)</span>。推广为 <span class="math inline">\(F_2(q,P)=\sum_{\alpha=1}^s k_\alpha q_\alpha P_\alpha\)</span>（<span class="math inline">\(k_\alpha\ne0\)</span>），得 <span class="math inline">\(p_\alpha=k_\alpha P_\alpha\)</span>、<span class="math inline">\(Q_\alpha=k_\alpha q_\alpha\)</span>，满足 <span class="math inline">\(p_\alpha q_\alpha=P_\alpha Q_\alpha\)</span>。</em></p></li>
+<li><p><em><strong>坐标–动量互换：</strong> 取 <span class="math inline">\(F_1(q,Q)=\sum_{\alpha=1}^s q_\alpha Q_\alpha\)</span>，由式 (6.14) 得 <span class="math inline">\(p_\alpha=Q_\alpha,\ P_\alpha=-q_\alpha\)</span>。可见在哈密顿体系中，广义坐标与广义动量处于平等地位，经正则变换可互换角色（保留负号以维持 <span class="math inline">\(\{Q_\alpha,P_\alpha\}=\{p_\alpha,-q_\alpha\}=1\)</span>）。</em></p></li>
+<li><p><em><strong>一般点变换与正交线性变换：</strong> 设 <span class="math inline">\(Q_\alpha=f_\alpha(q,t)\)</span> 可逆，取 <span class="math inline">\(F_2(q,P,t)=\sum_\alpha f_\alpha(q,t)P_\alpha\)</span>，得 <span class="math display">\[Q_\alpha=f_\alpha(q,t),\qquad p_\alpha=\sum_\beta\frac{\partial f_\beta}{\partial q_\alpha}P_\beta.\]</span> 特别地，对线性变换 <span class="math inline">\(Q_\alpha=\sum_\beta a_{\alpha\beta}q_\beta\)</span>，有 <span class="math inline">\(p_\alpha=\sum_\beta a_{\beta\alpha}P_\beta\)</span>。若系数矩阵 <span class="math inline">\((a_{\alpha\beta})\)</span> 为正交矩阵（<span class="math inline">\(\sum_\alpha a_{\gamma\alpha}a_{\beta\alpha}=\delta_{\gamma\beta}\)</span>），则反解得 <span class="math inline">\(P_\gamma=\sum_\alpha a_{\gamma\alpha}p_\alpha\)</span>，说明正交坐标转动下正则动量与坐标按同一正交矩阵变换。</em></p></li>
+</ol>
+</div>
+<div class="example">
+<p><strong>例 1.13</strong> (用第一类生成函数求解二维各向异性谐振子).  <em>正则变换求解力学问题的关键，是选取合适生成函数使新哈密顿量 <span class="math inline">\(K\)</span> 仅依赖新动量 <span class="math inline">\(P\)</span>（所有 <span class="math inline">\(Q_\alpha\)</span> 成为循环坐标）。考虑二维各向异性谐振子 <span class="math display">\[H=\frac{1}{2m}(p_x^2+p_y^2)+\tfrac12m(\omega_1^2x^2+\omega_2^2y^2).\]</span> 选取第一类生成函数 <span class="math display">\[F_1(x,y;Q_1,Q_2)=\tfrac12m\bigl(\omega_1x^2\cot Q_1+\omega_2y^2\cot Q_2\bigr).\]</span> 在 <span class="math inline">\(\sin Q_1\sin Q_2\ne0\)</span> 的分支上，由式 (6.14) 得 <span class="math display">\[p_x=m\omega_1x\cot Q_1,\quad P_1=\tfrac12m\omega_1x^2\csc^2Q_1,
+\qquad
+p_y=m\omega_2y\cot Q_2,\quad P_2=\tfrac12m\omega_2y^2\csc^2Q_2.\]</span> 利用 <span class="math inline">\(1+\cot^2Q_j=\csc^2Q_j\)</span> 代入原哈密顿量，立即化简为 <span class="math display">\[K(Q,P)=\tfrac12m\omega_1^2x^2\csc^2Q_1+\tfrac12m\omega_2^2y^2\csc^2Q_2=\omega_1P_1+\omega_2P_2.\]</span> 此时 <span class="math inline">\(Q_1,Q_2\)</span> 均为循环坐标，正则方程直接积分得 <span class="math inline">\(P_j=C_j\)</span>（常数）、<span class="math inline">\(Q_j=\omega_jt+\delta_j\)</span>，反解即得通解 <span class="math display">\[x(t)=\sqrt{\frac{2C_1}{m\omega_1}}\sin(\omega_1t+\delta_1),\qquad
+y(t)=\sqrt{\frac{2C_2}{m\omega_2}}\sin(\omega_2t+\delta_2).\]</span> 若对一维谐振子 <span class="math inline">\(H=p^2/(2m)+kx^2/2\)</span> 改取周期归一化的生成函数 <span class="math inline">\(F_1(x,X)=\frac12\sqrt{km}\,x^2\cot(2\pi X)\)</span>，则 <span class="math display">\[p=\sqrt{km}\,x\cot(2\pi X),\qquad P=\pi\sqrt{km}\,x^2\csc^2(2\pi X),\qquad K=\frac{1}{2\pi}\sqrt{\frac{k}{m}}\,P,\]</span> 使新坐标 <span class="math inline">\(X=\frac{1}{2\pi}\sqrt{k/m}\,t+X_0\)</span> 每经过一个振动周期恰好增加 <span class="math inline">\(1\)</span>。这正是后文作用–角变量的两种归一化约定。</em></p>
+</div>
+<div class="example">
+<p><strong>例 1.14</strong> (旋转参考系的含时正则变换).  <em>三维粒子在中心势中的惯性系哈密顿量为 <span class="math inline">\(H=\frac{1}{2m}(p_1^2+p_2^2+p_3^2)+V(r)\)</span>，<span class="math inline">\(r=\sqrt{q_1^2+q_2^2+q_3^2}\)</span>。转向绕 <span class="math inline">\(z\)</span> 轴以匀角速度 <span class="math inline">\(\omega\)</span> 旋转的坐标系 <span class="math inline">\((Q_1,Q_2,Q_3)\)</span>，取含时第二类生成函数 <span class="math display">\[F_2(q,P,t)=(q_1\cos\omega t+q_2\sin\omega t)P_1+(-q_1\sin\omega t+q_2\cos\omega t)P_2+q_3P_3.\]</span> 由 <span class="math inline">\(Q_\alpha=\partial F_2/\partial P_\alpha\)</span> 与 <span class="math inline">\(p_\alpha=\partial F_2/\partial q_\alpha\)</span> 得 <span class="math display">\[Q_1=q_1\cos\omega t+q_2\sin\omega t,\quad Q_2=-q_1\sin\omega t+q_2\cos\omega t,\quad Q_3=q_3,\]</span> <span class="math display">\[p_1=P_1\cos\omega t-P_2\sin\omega t,\quad p_2=P_1\sin\omega t+P_2\cos\omega t,\quad p_3=P_3.\]</span> 正交转动保持长度平方，<span class="math inline">\(p_1^2+p_2^2+p_3^2=P_1^2+P_2^2+P_3^2\)</span> 且 <span class="math inline">\(r=\sqrt{Q_1^2+Q_2^2+Q_3^2}\)</span>。但<em>切不可</em>遗漏显时偏导项 <span class="math inline">\(\partial F_2/\partial t\)</span>： <span class="math display">\[\frac{\partial F_2}{\partial t}=\omega(-q_1\sin\omega t+q_2\cos\omega t)P_1-\omega(q_1\cos\omega t+q_2\sin\omega t)P_2
+=\omega(Q_2P_1-Q_1P_2)=-\omega J_z.\]</span> 于是旋转系中的新哈密顿量为 <span class="math display">\[K(Q,P)=H+\frac{\partial F_2}{\partial t}=\frac{1}{2m}(P_1^2+P_2^2+P_3^2)+V(r)-\omega(Q_1P_2-Q_2P_1).
+
+\tag{6.18}\]</span> 由式 (6.18) 写正则方程：<span class="math inline">\(\dot Q_1=P_1/m+\omega Q_2,\ \dot Q_2=P_2/m-\omega Q_1\)</span> 与 <span class="math inline">\(\dot P_1=-\partial_{Q_1}V+\omega P_2,\ \dot P_2=-\partial_{Q_2}V-\omega P_1\)</span>。消去 <span class="math inline">\(P_1,P_2\)</span> 后精确恢复旋转系的离心加速度与科里奥利加速度（第一章与第三章），且 <span class="math inline">\(K\)</span> 不显含时间而守恒——它正是旋转系中的雅可比积分（能量函数 <span class="math inline">\(E_L\)</span>），而非惯性系机械能 <span class="math inline">\(H\)</span>。</em></p>
+</div>
+<div class="example">
+<p><strong>例 1.15</strong> (可逆点变换及其动量).  <em>设 <span class="math inline">\(Q=f(q)\)</span>，<span class="math inline">\(Df\)</span> 可逆，取 <span class="math inline">\(F_2(q,P)=f(q)\cdot P\)</span>。则 <span class="math display">\[Q=f(q),\qquad p=(Df)^{\mathsf T}P.\]</span> 这是第三章位形坐标变换的正则提升。对 <span class="math inline">\(Q=aq\)</span>，<span class="math inline">\(P=p/a\)</span>，新量纲随坐标尺度变化，<span class="math inline">\(p\mathrm{d}q=P\mathrm{d}Q\)</span>；若只改 <span class="math inline">\(q\)</span> 而不相应改 <span class="math inline">\(p\)</span>，一般不再正则。</em></p>
+</div>
+<div class="example">
+<p><strong>例 1.16</strong> (移动坐标：新哈密顿量要包含时间项).  <em>自由粒子改用 <span class="math inline">\(Q=x-Vt\)</span>，取 <span class="math inline">\(F_2(x,P,t)=(x-Vt)P\)</span>，故 <span class="math display">\[p=P,\quad Q=x-Vt,\quad K=H-VP=\frac{P^2}{2m}-VP.\]</span> 正则方程 <span class="math inline">\(\dot Q=P/m-V,\dot P=0\)</span> 与坐标定义一致。也可从 <span class="math inline">\(L&#39;=m(\dot Q+V)^2/2\)</span> 直接勒让德变换复算；<span class="math inline">\(K\)</span> 不等于原系 <span class="math inline">\(p^2/(2m)\)</span>。</em></p>
+<p><em>若还希望新动量是移动系机械动量，另取 <span class="math display">\[\widehat F_2=(x-Vt)(\widehat P+mV)+\tfrac12mV^2t.\]</span> 得到 <span class="math inline">\(p=\widehat P+mV,\widehat Q=x-Vt,\widehat K=\widehat P^2/(2m)\)</span>。两个描述的坐标相同、动量和边界项不同，不能将其中一套的<span class="math inline">\(P\)</span>与另一套的<span class="math inline">\(K\)</span>混用。</em></p>
+<p><em>第二种生成函数的显时项为 <span class="math inline">\(-V(\widehat P+mV)+mV^2/2\)</span>。将它加到 <span class="math inline">\((\widehat P+mV)^2/(2m)\)</span> 后，一次项与常数项分别相消，因此只剩 <span class="math inline">\(\widehat P^2/(2m)\)</span>。</em></p>
+</div>
+<div class="example">
+<p><strong>例 1.17</strong> (规范变换作为含时正则变换).  <em>对电磁例取 <span class="math inline">\(F_2(\mathbf{r},\mathbf{p}&#39;,t)=\mathbf{r}\cdot\mathbf{p}&#39;-e\chi(\mathbf{r},t)\)</span>，则 <span class="math display">\[\mathbf{p}=\mathbf{p}&#39;-e\nabla\chi,\quad\mathbf{r}&#39;=\mathbf{r},\quad
+K=H-e\partial_t\chi.\]</span> 代入旧 <span class="math inline">\(H\)</span>，正好成为势 <span class="math inline">\(\mathbf{A}&#39;=\mathbf{A}+\nabla\chi,\phi&#39;=\phi-\chi_t\)</span> 下的同一最小耦合形式。机械动量 <span class="math inline">\(\mathbf{p}&#39;-e\mathbf{A}&#39;=\mathbf{p}-e\mathbf{A}\)</span> 不变，独立验证了轨道不变；哈密顿量改变不是额外施加了一个电场。</em></p>
+</div>
+<h2 id="哈密顿雅可比理论从完全积分重构运动"><span class="ms-secno">6.6</span>哈密顿–雅可比理论：从完全积分重构运动</h2>
+<p>若能找到在运动中保持不变的一整组新坐标，就可以用它们标记初态。哈密顿–雅可比方法先求一个函数，再从它的导数找回原来的位置和动量。</p>
+<h3 id="把运动转成常变量的条件"><span class="ms-secno">6.6.1</span>把运动转成常变量的条件</h3>
+<p>先用含有足够多参数的主函数表示可能的轨道，再用参数和它们对应的常量来重建初值。参数必须能彼此独立地改变轨道。</p>
+<p>希望构造第二类生成函数 <span class="math inline">\(S(q,\alpha,t)\)</span>，使新动量为 <span class="math inline">\(\alpha\)</span>，新坐标为 <span class="math inline">\(\beta\)</span>，新哈密顿量为零。由 <span class="math inline">\(p=S_q\)</span>、<span class="math inline">\(K=H+S_t\)</span>，得到 <span class="math display">\[\boxed{S_t+H(q,S_q,t)=0.}
+
+\tag{6.19}\]</span> 这是一阶偏微分方程，称哈密顿–雅可比（HJ）方程，<span class="math inline">\(S\)</span>称哈密顿主函数，具有作用量量纲。求到<em>一个</em>无参数的 <span class="math inline">\(S(q,t)\)</span>，只给一族 <span class="math inline">\(p=S_q\)</span>，通常不足以重建全部初值。所需完全积分含 <span class="math inline">\(s\)</span> 个参数 <span class="math inline">\(\alpha_a\)</span>，并在工作图中满足 <span class="math display">\[\det S_{q_a\alpha_b}\ne0.\]</span> 于是 <span class="math display">\[p_a=S_{q_a},\quad \beta_a=S_{\alpha_a},\quad
+\dot\alpha_a=\dot\beta_a=0.\]</span> 先由 <span class="math inline">\(\beta=S_\alpha\)</span> 反解 <span class="math inline">\(q(t;\alpha,\beta)\)</span>，再求 <span class="math inline">\(p\)</span>，共给出<span class="math inline">\(2s\)</span>个轨道常量。可任加一个不影响导数的常数，但它不算新的独立轨道参数。</p>
+<p>沿一支光滑的真实轨道，把固定初端到可变终端的作用量记为 <span class="math inline">\(S\)</span>。在固定比较时刻的终端位移为 <span class="math inline">\(\delta q=\mathrm{d}q-\dot q\,\mathrm{d}t\)</span>，与第二章移动端点的区别相同。内部变分由运动方程消去，终端贡献由构型边界项和积分上限项相加： <span class="math display">\[\mathrm{d}S=p\cdot(\mathrm{d}q-\dot q\,\mathrm{d}t)+L\,\mathrm{d}t
+=p\cdot\mathrm{d}q-H\,\mathrm{d}t .\]</span> 由独立终端变化读出 <span class="math inline">\(S_q=p,S_t=-H\)</span>。多条连接、焦散或转折会使这个端点函数需分支或换图，不能把它不加条件称作全局单值函数。</p>
+<div class="example">
+<p><strong>例 1.18</strong> (自由粒子的完全积分).  <em><span class="math inline">\(H=p^2/(2m)\)</span>，取 <span class="math display">\[S(x,\alpha,t)=\alpha x-\frac{\alpha^2}{2m}t,
+\quad S_{x\alpha}=1.\]</span> 直接代入HJ式为零；<span class="math inline">\(p=\alpha,\beta=x-\alpha t/m\)</span>，故 <span class="math inline">\(x=\beta+\alpha t/m\)</span>。<span class="math inline">\(\alpha\)</span> 为初动量，<span class="math inline">\(\beta\)</span> 为初位置；量纲 <span class="math inline">\([S]=\)</span>能量<span class="math inline">\(\times\)</span>时间，故 <span class="math inline">\(S_x\)</span> 确为动量。</em></p>
+</div>
+<div class="example">
+<p><strong>例 1.19</strong> (恒力的完全积分与两个初值).  <em>恒力 <span class="math inline">\(F\)</span> 的势能 <span class="math inline">\(V=-Fx\)</span>，取 <span class="math display">\[S=(\alpha+Ft)x-\frac{\alpha^2t}{2m}
+-\frac{\alpha Ft^2}{2m}-\frac{F^2t^3}{6m}.\]</span> 有 <span class="math inline">\(S_x=\alpha+Ft\)</span>，而 <span class="math display">\[S_t=Fx-\frac{\alpha^2}{2m}-\frac{\alpha Ft}{m}-\frac{F^2t^2}{2m},\]</span> 与 <span class="math inline">\(H(x,S_x)=S_x^2/(2m)-Fx\)</span> 相消，且 <span class="math inline">\(S_{x\alpha}=1\)</span>。因此 <span class="math display">\[p=\alpha+Ft,\quad\beta=x-\alpha t/m-Ft^2/(2m),
+\quad x=\beta+\alpha t/m+Ft^2/(2m).\]</span> 这独立恢复牛顿恒加速度轨道；<span class="math inline">\(F\to0\)</span> 退回自由粒子完全积分。</em></p>
+</div>
+<h3 id="自治分离与转折点分支"><span class="ms-secno">6.6.2</span>自治分离与转折点分支 <a class="ms-demo" href="../../../modules/47-hamilton-jacobi-turning/index.html">✦ 交互模拟：哈密顿–雅可比波前与转折点 ↗</a></h3>
+<p>谐振子到达同一个位置时，可能向左，也可能向右。求主函数时要分开动量的正负支，到转折点后换到另一支继续。</p>
+<p>自治 <span class="math inline">\(H\)</span> 可令 <span class="math display">\[S=W(q,\alpha)-E(\alpha)t,\qquad H(q,W_q)=E.
+
+\tag{6.20}\]</span> <span class="math inline">\(W\)</span> 称特征函数。求解它仍可能与原运动一样困难；HJ提供精确的重组方式，而非保证任意系统都能显式分离。</p>
+<div class="example">
+<p><strong>例 1.20</strong> (谐振子的一支HJ解为何不覆盖整周期？).  <em>设 <span class="math inline">\(E&gt;0\)</span>，<span class="math inline">\(A=\sqrt{2E/(m\omega^2)}\)</span>，在 <span class="math inline">\(|q|&lt;A,p&gt;0\)</span> 的分支上 <span class="math display">\[W_q=\sqrt{2mE-m^2\omega^2q^2},\]</span> 其原函数可取 <span class="math display">\[W_+(q,E)=\tfrac12q\sqrt{2mE-m^2\omega^2q^2}
++\frac E\omega\arcsin(q/A).\]</span> 参数 <span class="math inline">\(E\)</span> 在该图中使 <span class="math inline">\(W_{qE}=m/p\ne0\)</span>，因此 <span class="math inline">\(S=W_+-Et\)</span> 为局部完全积分。求 <span class="math inline">\(S_E=\beta\)</span> 得 <span class="math display">\[\frac1\omega\arcsin(q/A)-t=\beta,
+\quad q=A\sin[\omega(t+\beta)].\]</span> 但此反正弦主值只覆盖 <span class="math inline">\(p&gt;0\)</span>、相位在 <span class="math inline">\((-\pi/2,\pi/2)\)</span> 的区间。转折后必须改取负动量支并匹配相位；转折点 <span class="math inline">\(p=0\)</span> 时 <span class="math inline">\(W_{qE}\)</span> 发散，该生成函数图失效，而原相空间运动光滑。不能把局部反正弦时间关系直接当作全局周期计时器。</em></p>
+</div>
+<div class="example">
+<p><strong>例 1.21</strong> (中心势分离常数就是角动量).  <em>对前文球坐标中心势，取 <span class="math display">\[W=W_r(r)+W_\theta(\theta)+\ell_z\varphi.\]</span> 代入HJ式并乘 <span class="math inline">\(r^2\)</span>，径向与角向分离，定义常数 <span class="math inline">\(\ell^2\)</span>： <span class="math display">\[(W_\theta&#39;)^2+\frac{\ell_z^2}{\sin^2\theta}=\ell^2,
+\qquad
+(W_r&#39;)^2=2m[E-V(r)]-\ell^2/r^2.\]</span> 所以 <span class="math inline">\(\ell^2=J^2\)</span>，并要求 <span class="math inline">\(\ell^2\ge\ell_z^2\)</span>。各项根号的正负分支对应运动方向，容许区要求根号非负；由参数导数重构角度与时间仍是必需步骤。圆轨道或特殊平面选择可使某参数图退化，不能只数形式上的分离常数就保证全局完全积分。</em></p>
+</div>
+<h3 id="分离变量判据抛物线坐标与开普勒轨道重构"><span class="ms-secno">6.6.3</span>分离变量判据、抛物线坐标与开普勒轨道重构</h3>
+<p>哈密顿–雅可比方程的实用威力在于“分离变量”：一旦某一坐标及其偏导只通过一个独立组合进入方程，就可以把偏微分方程逐步降为若干一维常微分方程。</p>
+<h5 id="一般可分离判据">一般可分离判据。</h5>
+<p>设自治或含时哈密顿–雅可比方程写作 <span class="math inline">\(\Phi\bigl(t,q_1,\dots,q_s,\partial_tS,\partial_{q_1}S,\dots,\partial_{q_s}S\bigr)=0\)</span>。若某一坐标 <span class="math inline">\(q_i\)</span> 与其偏导 <span class="math inline">\(\partial_{q_i}S\)</span> 只通过组合 <span class="math inline">\(\varphi(q_i,\partial_{q_i}S)\)</span> 出现，则试取加法分离形式 <span class="math display">\[S=S_i(q_i)+S&#39;(t,q_1,\dots,q_{i-1},q_{i+1},\dots,q_s).\]</span> 代入后方程对所有允许的 <span class="math inline">\(q_i\)</span> 恒成立，而其余项均不依赖 <span class="math inline">\(q_i\)</span>，因此 <span class="math inline">\(\varphi(q_i,\mathrm{d}S_i/\mathrm{d}q_i)\)</span> 必为常数 <span class="math inline">\(\alpha_i\)</span>。将 <span class="math inline">\(\alpha_i\)</span> 代回，原方程变量数减一；如此逐次分离，便得到含 <span class="math inline">\(s\)</span> 个独立分离常数的完全积分。最简单的情形是自治哈密顿量分解为 <span class="math inline">\(s\)</span> 个独立一维项之和 <span class="math inline">\(\frac12\sum_{\alpha=1}^sA_\alpha(q_\alpha)(W_\alpha&#39;)^2+\sum_{\alpha=1}^sV_\alpha(q_\alpha)=E\)</span>，此时 <span class="math inline">\(W=\sum_\alpha W_\alpha(q_\alpha)\)</span> 且各分项分别等于分离常数 <span class="math inline">\(\alpha_\alpha\)</span>（<span class="math inline">\(\sum\alpha_\alpha=E\)</span>）；偏导 <span class="math inline">\(\partial W/\partial E=t-t_0\)</span> 给出时间规律，其余 <span class="math inline">\(s-1\)</span> 个 <span class="math inline">\(\partial W/\partial\alpha_i=\beta_i\)</span> 给出几何轨道方程。</p>
+<h5 id="球坐标中更一般的分离势能">球坐标中更一般的分离势能。</h5>
+<p>在球坐标 <span class="math inline">\((r,\theta,\varphi)\)</span> 中，不仅纯中心势 <span class="math inline">\(V(r)\)</span> 可以分离，形如 <span class="math display">\[V(r,\theta)=a(r)+\frac{b(\theta)}{r^2}\]</span> 的轴对称势能同样在哈密顿–雅可比方程中完全分离（若再加上 <span class="math inline">\(c(\varphi)/(r^2\sin^2\theta)\)</span> 仍可分离）。此时 <span class="math inline">\(\varphi\)</span> 为循环坐标，令 <span class="math inline">\(S=-Et+p_\varphi\varphi+W_r(r)+W_\theta(\theta)\)</span>，代入自治方程并分离 <span class="math inline">\(\theta\)</span> 与 <span class="math inline">\(r\)</span> 得 <span class="math display">\[\left(\frac{\mathrm{d}W_\theta}{\mathrm{d}\theta}\right)^2+2mb(\theta)+\frac{p_\varphi^2}{\sin^2\theta}=\alpha_2,
+\qquad
+\frac{1}{2m}\left(\frac{\mathrm{d}W_r}{\mathrm{d}r}\right)^2+a(r)+\frac{\alpha_2}{2mr^2}=E.\]</span> 两式直接积分（各根号按运动方向取正负支）： <span class="math display">\[S=-Et+p_\varphi\varphi
++\int\sqrt{\alpha_2-2mb(\theta)-\frac{p_\varphi^2}{\sin^2\theta}}\,\mathrm{d}\theta
++\int\sqrt{2m[E-a(r)]-\frac{\alpha_2}{r^2}}\,\mathrm{d}r.\]</span> 当 <span class="math inline">\(b(\theta)=0\)</span> 时，分离常数 <span class="math inline">\(\alpha_2\)</span> 即退回总角动量平方 <span class="math inline">\(\ell^2\)</span>。</p>
+<div class="example">
+<p><strong>例 1.22</strong> (抛物线坐标中的分离变量与斯塔克（Stark）势).  <em>在轴对称问题中，引入由柱坐标 <span class="math inline">\((\rho,\varphi,z)\)</span> 定义的<strong>抛物线坐标</strong> <span class="math inline">\((\xi,\eta,\varphi)\)</span>（<span class="math inline">\(\xi\ge0,\ \eta\ge0\)</span>）： <span class="math display">\[z=\tfrac12(\xi-\eta),\qquad \rho=\sqrt{\xi\eta},
+\qquad x=\sqrt{\xi\eta}\cos\varphi,\quad y=\sqrt{\xi\eta}\sin\varphi.
+
+\tag{6.21}\]</span> 反解得 <span class="math inline">\(\xi=r+z=r(1+\cos\theta)\)</span>、<span class="math inline">\(\eta=r-z=r(1-\cos\theta)\)</span>，其中 <span class="math inline">\(r=\sqrt{\rho^2+z^2}=\frac12(\xi+\eta)\)</span>。固定 <span class="math inline">\(\xi\)</span> 或 <span class="math inline">\(\eta\)</span> 分别对应以原点为公共焦点的两族正交旋转抛物面（如图6.5所示）。求抛物线坐标下的拉格朗日量、哈密顿量，并讨论势能 <span class="math inline">\(V(\xi,\eta)=\frac{a(\xi)+b(\eta)}{\xi+\eta}\)</span> 的变量分离。</em></p>
+<p><em>微分式 (6.21) 得 <span class="math inline">\(\dot z=\frac12(\dot\xi-\dot\eta)\)</span>、<span class="math inline">\(\dot\rho=\frac{\eta\dot\xi+\xi\dot\eta}{2\sqrt{\xi\eta}}\)</span>，交叉项恰好相消： <span class="math display">\[\dot\rho^2+\dot z^2
+=\frac14\left(\frac{\eta}{\xi}\dot\xi^2+2\dot\xi\dot\eta+\frac{\xi}{\eta}\dot\eta^2\right)
++\frac14(\dot\xi^2-2\dot\xi\dot\eta+\dot\eta^2)
+=\frac{\xi+\eta}{4}\left(\frac{\dot\xi^2}{\xi}+\frac{\dot\eta^2}{\eta}\right).\]</span> 因此拉格朗日量与正则动量为 <span class="math display">\[L=\frac{m}{8}(\xi+\eta)\left(\frac{\dot\xi^2}{\xi}+\frac{\dot\eta^2}{\eta}\right)+\frac12m\xi\eta\dot\varphi^2-V(\xi,\eta),\]</span> <span class="math display">\[p_\xi=\frac{m(\xi+\eta)}{4\xi}\dot\xi,\qquad
+p_\eta=\frac{m(\xi+\eta)}{4\eta}\dot\eta,\qquad
+p_\varphi=m\xi\eta\dot\varphi.\]</span> 经勒让德变换得哈密顿量 <span class="math display">\[H=\frac{2}{m(\xi+\eta)}\left(\xi p_\xi^2+\eta p_\eta^2\right)+\frac{p_\varphi^2}{2m\xi\eta}+V(\xi,\eta).
+
+\tag{6.22}\]</span> 当 <span class="math inline">\(V(\xi,\eta)=\frac{a(\xi)+b(\eta)}{\xi+\eta}\)</span> 时，<span class="math inline">\(\varphi\)</span> 循环，取 <span class="math inline">\(S=-Et+p_\varphi\varphi+W_1(\xi)+W_2(\eta)\)</span>。将自治 HJ 方程两边同乘 <span class="math inline">\(\frac{m}{2}(\xi+\eta)\)</span>，并利用恒等式 <span class="math inline">\(\frac{\xi+\eta}{\xi\eta}=\frac{1}{\xi}+\frac{1}{\eta}\)</span>，方程严格分裂为仅含 <span class="math inline">\(\xi\)</span> 与仅含 <span class="math inline">\(\eta\)</span> 的两部分之和： <span class="math display">\[\left[2\xi\left(\frac{\mathrm{d}W_1}{\mathrm{d}\xi}\right)^2+ma(\xi)-mE\xi+\frac{p_\varphi^2}{2\xi}\right]
++\left[2\eta\left(\frac{\mathrm{d}W_2}{\mathrm{d}\eta}\right)^2+mb(\eta)-mE\eta+\frac{p_\varphi^2}{2\eta}\right]=0.\]</span> 引入分离常数 <span class="math inline">\(\alpha_2\)</span>，使第一括号等于 <span class="math inline">\(\alpha_2\)</span>、第二括号等于 <span class="math inline">\(-\alpha_2\)</span>，立得完全积分（各根号按方向选支）： <span class="math display">\[S=-Et+p_\varphi\varphi
++\int\sqrt{\frac{mE}{2}+\frac{\alpha_2-ma(\xi)}{2\xi}-\frac{p_\varphi^2}{4\xi^2}}\,\mathrm{d}\xi
++\int\sqrt{\frac{mE}{2}-\frac{\alpha_2+mb(\eta)}{2\eta}-\frac{p_\varphi^2}{4\eta^2}}\,\mathrm{d}\eta.\]</span> 这一可分离势能具有著名的物理应用：库仑势叠加沿 <span class="math inline">\(z\)</span> 轴的均匀外场（经典斯塔克问题） <span class="math display">\[V=-\frac{\kappa}{r}-Fz=-\frac{2\kappa}{\xi+\eta}-\frac{F}{2}(\xi-\eta)
+=\frac{(-\kappa-\tfrac12F\xi^2)+(-\kappa+\tfrac12F\eta^2)}{\xi+\eta},\]</span> 恰好属于 <span class="math inline">\(a(\xi)=-\kappa-\frac12F\xi^2,\ b(\eta)=-\kappa+\frac12F\eta^2\)</span>，在球坐标中无法分离，但在抛物线坐标中严格分离！</em></p>
+</div>
+<figure id="fig:ham-parabolic">
+<img src="figs/ch06-fig5.svg" style="width:86.0%" />
+<figcaption>子午面 <span class="math inline">\((\rho,z)\)</span> 上的共焦抛物线坐标网格：蓝实线为 <span class="math inline">\(\xi=r+z=\text{常数}\)</span>（开口向下），红虚线为 <span class="math inline">\(\eta=r-z=\text{常数}\)</span>（开口向上），原点为公共焦点。绕 <span class="math inline">\(z\)</span> 轴旋转即得三维抛物线坐标面。</figcaption>
+</figure>
+<div class="example">
+<p><strong>例 1.23</strong> (用哈密顿–雅可比方程重构平面开普勒轨道与时间方程).  <em>考虑平面平方反比吸引中心力 <span class="math inline">\(V(r)=-\kappa/r\)</span>（<span class="math inline">\(\kappa&gt;0\)</span>，若写作引力参数 <span class="math inline">\(\kappa=mk^2\)</span> 亦同），在极坐标 <span class="math inline">\((r,\varphi)\)</span> 下哈密顿量为 <span class="math display">\[H=\frac{1}{2m}\left(p_r^2+\frac{p_\varphi^2}{r^2}\right)-\frac{\kappa}{r}.\]</span> 取特征函数 <span class="math inline">\(W(r,\varphi;E,\ell)=W_r(r)+W_\varphi(\varphi)\)</span>，代入自治 HJ 方程并分离 <span class="math inline">\(\varphi\)</span>，得 <span class="math inline">\(W_\varphi&#39;=\ell\)</span>（角动量常数）以及 <span class="math display">\[W(r,\varphi;E,\ell)=\ell\varphi+\int\sqrt{2mE+\frac{2m\kappa}{r}-\frac{\ell^2}{r^2}}\,\mathrm{d}r.\]</span> 将 <span class="math inline">\((E,\ell)\)</span> 作为变换后的新动量（此时新哈密顿量 <span class="math inline">\(K=E\)</span>），共轭坐标满足 <span class="math inline">\(\dot Q_1=\partial K/\partial E=1\)</span>（即 <span class="math inline">\(Q_1=t-t_0\)</span>）与 <span class="math inline">\(\dot Q_2=\partial K/\partial\ell=0\)</span>（即 <span class="math inline">\(Q_2=\beta_\ell\)</span> 为常数）。由生成函数导数立得两条积分方程： <span class="math display">\[t-t_0=\frac{\partial W}{\partial E}=\int\frac{m\,\mathrm{d}r}{\sqrt{2mE+\frac{2m\kappa}{r}-\frac{\ell^2}{r^2}}},
+\qquad
+\beta_\ell=\frac{\partial W}{\partial \ell}=\varphi-\int\frac{\ell\,\mathrm{d}r/r^2}{\sqrt{2mE+\frac{2m\kappa}{r}-\frac{\ell^2}{r^2}}}.\]</span> 第二式作代换 <span class="math inline">\(u=1/r\)</span> 并配方： <span class="math display">\[2mE+2m\kappa u-\ell^2u^2
+=\ell^2\left[\frac{m^2\kappa^2}{\ell^4}\left(1+\frac{2E\ell^2}{m\kappa^2}\right)-\left(u-\frac{m\kappa}{\ell^2}\right)^2\right].\]</span> 令偏心率 <span class="math inline">\(e=\sqrt{1+2E\ell^2/(m\kappa^2)}\)</span>、半通径 <span class="math inline">\(p_0=\ell^2/(m\kappa)\)</span>，积分得 <span class="math inline">\(\varphi-\beta_\ell=\arccos\!\bigl((u-1/p_0)/(e/p_0)\bigr)\)</span>（适当选取 <span class="math inline">\(\varphi_0=\beta_\ell\)</span>），反解即恢复圆锥曲线轨道方程： <span class="math display">\[r(\varphi)=\frac{\ell^2/(m\kappa)}{1+\sqrt{1+\frac{2E\ell^2}{m\kappa^2}}\cos(\varphi-\varphi_0)}.\]</span> 第一式则给出轨道上位置随时间的演化规律 <span class="math inline">\(t(r)\)</span>，与第一章比内方程和能量积分的结果完全一致。</em></p>
+</div>
+<h2 id="作用角变量周期与可积性"><span class="ms-secno">6.7</span>作用角变量、周期与可积性</h2>
+<p>对反复重复的运动，可以用一个量记轨道大小，用另一个量记本周期走到了哪里。这两种量分别是作用变量和角变量。</p>
+<h3 id="一自由度的面积与频率"><span class="ms-secno">6.7.1</span>一自由度的面积与频率</h3>
+<p>在一自由度的相图中，一条周期轨道围成一块面积。面积除以 <span class="math inline">\(2\pi\)</span> 得到作用变量，沿着这条轨道走过的进度用角变量表示。</p>
+<p>对自治一自由度中一族光滑、紧致、无临界点的周期轨道，取真实运动方向的闭合积分 <span class="math display">\[J(E)=\frac1{2\pi}\oint p\,\mathrm{d}q.
+
+\tag{6.23}\]</span> 对通常有两个简单转折点的自然系统，<span class="math inline">\(J\)</span> 等于闭合相面积除以 <span class="math inline">\(2\pi\)</span>。<span class="math inline">\(q\)</span> 为角坐标的持续转动则要在圆柱的基本周期回路积分，未必是展开平面内的围面积。</p>
+<p>在非临界的轨道族上，对 <span class="math inline">\(H(q,p)=E\)</span> 求导得 <span class="math inline">\(H_p\partial_Ep=1\)</span>。两支合起来有 <span class="math display">\[\frac{\mathrm{d}J}{\mathrm{d}E}=\frac1{2\pi}\oint\frac{\mathrm{d}q}{\dot q}
+=\frac{T(E)}{2\pi}.\]</span> 简单转折处 <span class="math inline">\(p=0\)</span> 使端点项为零，<span class="math inline">\(1/\dot q\)</span> 的奇异性可积；在分离曲线处周期发散则另论。反解 <span class="math inline">\(E=H(J)\)</span> 后，取局部生成函数 <span class="math inline">\(W(q,J)\)</span>，定义 <span class="math display">\[\theta=W_J,\qquad\dot\theta=H_J=2\pi/T(E),\qquad\dot J=0.
+
+\tag{6.24}\]</span> <span class="math inline">\(\theta\)</span> 的周期为 <span class="math inline">\(2\pi\)</span>，不是构型角必然相等的另一个名字。若改用不除以 <span class="math inline">\(2\pi\)</span> 的相积分 <span class="math inline">\(I_\alpha=\oint p_\alpha\,\mathrm{d}q_\alpha=2\pi J_\alpha\)</span>（不少文献直接记作 <span class="math inline">\(J_\alpha\)</span>），其共轭角变量 <span class="math inline">\(w_\alpha=\partial W/\partial I_\alpha=\theta_\alpha/(2\pi)\)</span> 无量纲；当坐标 <span class="math inline">\(q_\alpha\)</span> 走完一个完整周期时，交换微分与积分次序可直接验证其增量恰好为 <span class="math inline">\(1\)</span>： <span class="math display">\[\Delta w_\alpha=\oint\frac{\partial w_\alpha}{\partial q_\alpha}\mathrm{d}q_\alpha
+=\oint\frac{\partial^2 W}{\partial q_\alpha\partial I_\alpha}\mathrm{d}q_\alpha
+=\frac{\partial }{\partial I_\alpha}\oint p_\alpha\,\mathrm{d}q_\alpha
+=\frac{\partial I_\alpha}{\partial I_\alpha}=1.\]</span> 因此 <span class="math inline">\(w_\alpha=\nu_\alpha t+w_{\alpha0}\)</span>，其中 <span class="math inline">\(\nu_\alpha=\partial E/\partial I_\alpha=\omega_\alpha/(2\pi)=1/T_\alpha\)</span> 直接就是普通频率（单位 <span class="math inline">\(\mathrm{s}^{-1}\)</span>），例如谐振子 <span class="math inline">\(I=2\pi E\sqrt{m/k}\)</span> 立得 <span class="math inline">\(\nu=\frac{1}{2\pi}\sqrt{k/m}\)</span>。本书正文统一采用带 <span class="math inline">\(1/(2\pi)\)</span> 因子的 <span class="math inline">\(J_\alpha\)</span> 与角频率 <span class="math inline">\(\omega_\alpha=\partial E/\partial J_\alpha\)</span>，与其它文献对照时只需注意因子 <span class="math inline">\(2\pi\)</span>。</p>
+<div class="example">
+<p><strong>例 1.24</strong> (谐振子的全周期相位与局部生成函数).  <em>取 <span class="math display">\[q=\sqrt{\frac{2J}{m\omega}}\sin\theta,\qquad
+p=\sqrt{2m\omega J}\cos\theta,\quad J&gt;0.\]</span> 沿一周积分 <span class="math inline">\(p\mathrm{d}q\)</span> 得 <span class="math inline">\(J=E/\omega\)</span>。反变换是 <span class="math display">\[J=\frac{p^2+m^2\omega^2q^2}{2m\omega},\qquad
+\theta=\operatorname{atan2}(m\omega q,p)\pmod{2\pi}.\]</span> 直接求偏导可验证 <span class="math inline">\(\{\theta,J\}=1\)</span>，因此 <span class="math inline">\(H=\omega J\)</span> 给 <span class="math inline">\(\dot\theta=\omega\)</span>。角在任一选定切口图上光滑，绕周后加 <span class="math inline">\(2\pi\)</span>；原点 <span class="math inline">\(J=0\)</span> 没有可辨相位，不能纳入同一角坐标图。</em></p>
+<p><em>在 <span class="math inline">\(\sin\theta\ne0\)</span> 的适当分支，也可用第一类生成函数 <span class="math display">\[F_1(q,\theta)=\tfrac12m\omega q^2\cot\theta,
+\quad p=(F_1)_q,\quad J=-(F_1)_\theta
+=\frac{m\omega q^2}{2\sin^2\theta}.\]</span> 由此得 <span class="math inline">\(K=\omega J\)</span>。<span class="math inline">\(\sin\theta=0\)</span> 时这类投影图失效，并不表示非零动量的物理状态消失；应换图或直接使用上述正反变换。</em></p>
+</div>
+<figure id="fig:ham-action-angle">
+<img src="figs/ch06-fig6.svg" style="width:86.0%" />
+<figcaption>使用互逆缩放后的共轭轴，两坐标均有作用量平方根单位。半径为<span class="math inline">\(\sqrt{2J}\)</span>，相面积为<span class="math inline">\(2\pi J\)</span>；相位从正动量轴顺时针量起，与正文正弦/余弦约定一致。</figcaption>
+</figure>
+<h3 id="单摆分离曲线附近有限作用与无限周期"><span class="ms-secno">6.7.2</span>单摆分离曲线附近：有限作用与无限周期 <a class="ms-demo" href="../../../modules/43-action-angle-separatrix/index.html">✦ 交互模拟：作用–角变量与单摆分离曲线 ↗</a></h3>
+<p>单摆越接近翻过最高点的门槛，在最高点附近停留得越久。每圈所需时间可趋于无穷，围出的相面积却仍有限。</p>
+<div class="example">
+<p><strong>例 1.25</strong> (周期发散不要求相面积发散).  <em>回到 <span class="math inline">\(H=p^2/(2I)+K_0(1-\cos q)\)</span>，<span class="math inline">\(0&lt;E&lt;2K_0\)</span> 时令 <span class="math display">\[k=\sqrt{E/(2K_0)}=\sin(q_{\max}/2)&lt;1.\]</span> 由 <span class="math inline">\(\dot q=p/I\)</span>，四分之一周期为 <span class="math inline">\(\sqrt{I/(2K_0)}\int_0^{q_{\max}}\mathrm{d}q/\sqrt{E/K_0-1+\cos q}\)</span>。作 <span class="math inline">\(\sin(q/2)=k\sin u\)</span>，得到 <span class="math display">\[T(E)=4\sqrt{I/K_0}\int_0^{\pi/2}\frac{\mathrm{d}u}{\sqrt{1-k^2\sin^2u}}.\]</span> <span class="math inline">\(k\to0\)</span> 恢复 <span class="math inline">\(2\pi\sqrt{I/K_0}\)</span>；<span class="math inline">\(k\to1^-\)</span> 时端点附近被积函数趋 <span class="math inline">\(1/\cos u\)</span>，积分对数发散，不能继续用固定小振动频率。</em></p>
+<p><em>分离曲线的正支为 <span class="math inline">\(p_+(q)=2\sqrt{IK_0}\cos(q/2)\)</span>，<span class="math inline">\(-\pi\le q\le\pi\)</span>。因此摆动侧的极限作用 <span class="math display">\[J_{\rm lib,s}=\frac1{2\pi}\,2\int_{-\pi}^{\pi}p_+(q)\mathrm{d}q
+=\frac{8\sqrt{IK_0}}\pi\]</span> 仍有限，而 <span class="math inline">\(\mathrm{d}J/\mathrm{d}E=T/(2\pi)\)</span> 发散。正向转动侧只沿一支绕圆柱一圈，其极限为 <span class="math inline">\(4\sqrt{IK_0}/\pi\)</span>。两侧采用不同基本回路，不能要求它们的作用值无区别地相等；分离曲线本身不是正则的作用角环面。</em></p>
+</div>
+<figure id="fig:ham-pendulum-period">
+<img src="figs/ch06-fig7.svg" style="width:86.0%" />
+<figcaption>单摆摆动周期的数值积分，与小振动常周期比较。蓝线仅计算<span class="math inline">\(E/K_0&lt;2\)</span>的正则轨道，红虚线标出分离能量；不在临界点伪造有限周期。数据由伴随核查脚本生成。</figcaption>
+</figure>
+<h3 id="sec:kepler-action"><span class="ms-secno">6.7.3</span>开普勒作用：不同频率何时相同？</h3>
+<p>行星一边改变与太阳的距离，一边绕太阳转。用两个作用变量分别记录这两种运动，再看它们的频率为何能配合成闭合轨道。</p>
+<div class="example">
+<p><strong>例 1.26</strong> (有界平面库仑势的径向作用).  <em>取 <span class="math inline">\(V=-\kappa/r,E&lt;0\)</span>，并固定正向角动量 <span class="math inline">\(\ell&gt;0\)</span>，非圆椭圆的半长轴、偏心率满足 <span class="math display">\[a=-\frac\kappa{2E},\qquad \ell^2=m\kappa a(1-e^2),\quad0&lt;e&lt;1.\]</span> 角向作用 <span class="math inline">\(J_\varphi=\ell\)</span>，径向往复作用为 <span class="math display">\[J_r=\frac1\pi\int_{r_-}^{r_+}\sqrt{2m(E+\kappa/r)-\ell^2/r^2}\,\mathrm{d}r.\]</span> 以偏近点角 <span class="math inline">\(u\)</span> 代入 <span class="math inline">\(r=a(1-e\cos u),0\le u\le\pi\)</span>，则 <span class="math display">\[p_r=\sqrt{m\kappa/a}\frac{e\sin u}{1-e\cos u},\qquad
+J_r=\frac{\sqrt{m\kappa a}}\pi\int_0^\pi
+\frac{e^2\sin^2u}{1-e\cos u}\mathrm{d}u.\]</span> 用恒等式 <span class="math inline">\(e^2\sin^2u/(1-e\cos u)=1+e\cos u-(1-e^2)/(1-e\cos u)\)</span>，再由 <span class="math inline">\(\tan(u/2)\)</span> 代换得 <span class="math inline">\(\int_0^\pi\mathrm{d}u/(1-e\cos u)=\pi/\sqrt{1-e^2}\)</span>，故 <span class="math display">\[J_r=\sqrt{m\kappa a}-\ell
+=\kappa\sqrt{\frac{m}{-2E}}-\ell.\]</span> 反解能量为 <span class="math display">\[H=-\frac{m\kappa^2}{2(J_r+J_\varphi)^2},\quad
+\omega_r=\omega_\varphi=\frac{m\kappa^2}{(J_r+J_\varphi)^3}
+=\sqrt{\frac\kappa{ma^3}}.\]</span> 两角频率相同对应闭合的开普勒椭圆，并与式 (1.157) 相容（两体相对问题取 <span class="math inline">\(m\)</span> 为约化质量）。第1.7节的平面极角 <span class="math inline">\(\theta\)</span> 在本例记为 <span class="math inline">\(\varphi\)</span>，正向平面轨道的角动量 <span class="math inline">\(J\)</span> 在这里记为 <span class="math inline">\(\ell\)</span>。圆轨道 <span class="math inline">\(J_r=0\)</span> 是此作用域的边界，零角动量碰撞轨道也不在当前正则环面图内。</em></p>
+</div>
+<div class="modernbox"><div class="ms-callout-title">进一步探索：玻尔--索末菲量子化与氢原子巴尔末能谱</div>
+<p>在早期量子论中，玻尔–索末菲量子化条件要求每个分离自由度的相积分 <span class="math inline">\(I_\alpha=\oint p_\alpha\,\mathrm{d}q_\alpha=2\pi J_\alpha\)</span> 取普朗克常数 <span class="math inline">\(h\)</span> 的整数倍（等价于 <span class="math inline">\(J_\alpha=n_\alpha\hbar\)</span>）： <span class="math display">\[I_r=n_rh,\qquad I_\varphi=n_\varphi h
+\quad\Longleftrightarrow\quad
+J_r=n_r\hbar,\qquad J_\varphi=n_\varphi\hbar.\]</span> 代入开普勒能量公式 <span class="math inline">\(E=-\frac{m\kappa^2}{2(J_r+J_\varphi)^2}=-\frac{2\pi^2m\kappa^2}{(I_r+I_\varphi)^2}\)</span>，立得离散能级 <span class="math display">\[E_n=-\frac{m\kappa^2}{2n^2\hbar^2}=-\frac{2\pi^2m\kappa^2}{n^2h^2},
+\qquad n=n_r+n_\varphi=1,2,3,\dots\]</span> 对氢原子取 <span class="math inline">\(\kappa=e^2/(4\pi\varepsilon_0)\)</span>（或按 <span class="math inline">\(\kappa=mk^2\)</span> 写作 <span class="math inline">\(E_n=-2\pi^2m^3k^4/(n^2h^2)\)</span>），由此给出与巴尔末光谱一致的 <span class="math inline">\(1/n^2\)</span> 能级结构。能级只依赖总量子数 <span class="math inline">\(n=n_r+n_\varphi\)</span> 而与轨道偏心率无关，正是经典开普勒运动频率简并 <span class="math inline">\(\omega_r=\omega_\varphi\)</span> 的直接量子映象。不过，旧量子论只能处理可积分离系统，且未包含零点能与电子自旋修正；完整的微观规律必须由波动力学（量子力学）给出。</p>
+</div>
+<h3 id="多自由度可积性与kam的条件"><span class="ms-secno">6.7.4</span>多自由度可积性与KAM的条件</h3>
+<p>几个自由度的系统若有足够多、彼此相容的守恒量，轨道便受到更多限制。加入小扰动后，有些规则轨道可以保留，还须检查频率条件。</p>
+<p>对自治 <span class="math inline">\(s\)</span> 自由度系统，刘维尔可积要求包含 <span class="math inline">\(H\)</span> 在内的<span class="math inline">\(s\)</span>个函数独立积分 <span class="math inline">\(F_i\)</span>，且 <span class="math inline">\(\{F_i,F_j\}=0\)</span>。若共同正则水平集紧致、连通，适当邻域中可用环面上的作用角变量，<span class="math inline">\(H=H(J)\)</span>，<span class="math inline">\(\dot\theta_a=\partial_{J_a}H,\dot J=0\)</span>。一般作用是基本回路上的 <span class="math inline">\(\oint\sum p_a\mathrm{d}q_a/(2\pi)\)</span>，只有在合适分离坐标中才直接变成单项 <span class="math inline">\((2\pi)^{-1}\oint p_a\mathrm{d}q_a\)</span>。</p>
+<p>非平凡运动在环面上周期闭合的条件是存在 <span class="math inline">\(T&gt;0\)</span> 使每个 <span class="math inline">\(\omega_aT\)</span> 都是 <span class="math inline">\(2\pi\)</span> 的整数倍。部分整数共振关系可使轨迹限于较低维环面，但不足以保证所有相位同时复原。非紧致散射、临界能量、分离曲线和坐标覆盖障碍不能被“有<span class="math inline">\(s\)</span>个常数”一句话排除。可积也不等于一定能在原坐标中初等分离变量。</p>
+<div class="modernbox"><div class="ms-callout-title">进一步探索：近可积不等于任意摄动都稳定</div>
+<p>对 <span class="math inline">\(H_0(J)+\epsilon H_1(J,\theta)\)</span>，科尔莫戈罗夫、阿诺德和莫泽（KAM）定理的一种常见版本要求足够光滑或解析、摄动小，以及频率非退化，例如 <span class="math inline">\(\det\partial_J^2H_0\ne0\)</span>；保留频率满足 <span class="math inline">\(|k\cdot\omega|\ge\gamma|k|^{-\tau}\)</span>，<span class="math inline">\(k\in\mathbb Z^s\setminus\{0\}\)</span>，参数按定理选取。结论是许多环面保留，不保证所有共振环面，也不直接给出天体寿命。谐振子 <span class="math inline">\(H_0=\sum\omega_aJ_a\)</span> 在此海森矩阵条件下退化，需另用合适定理。</p>
+<p>自治一自由度鞍点的指数不稳定不等于混沌；线性拍或短时能量误差也不是混沌判据。继续学习需摄动、微分方程及非共振数论条件。</p>
+</div>
+<h2 id="光力学类比莫佩尔蒂原理与波动力学衔接"><span class="ms-secno">6.8</span>光–力学类比、莫佩尔蒂原理与波动力学衔接</h2>
+<p>当能量守恒时，可以把时间从作用量中消去，只问粒子在空间中走出哪一条几何曲线。把这条方程与几何光学里的光线方程并排对比，就能看见经典粒子轨道与波动波前之间深刻的结构联系。</p>
+<h3 id="简约作用量与莫佩尔蒂雅可比原理"><span class="ms-secno">6.8.1</span>简约作用量与莫佩尔蒂–雅可比原理</h3>
+<p>哈密顿原理比较的是相同起止时刻的路径；若改在固定总能量 <span class="math inline">\(E\)</span> 的轨道族中比较几何路径、让总时间自由调整，就得到更古老的莫佩尔蒂–雅可比变分原理。</p>
+<p>对自治保守系统（<span class="math inline">\(H=E=\text{常数}\)</span>），将哈密顿作用量沿等能轨道改写为 <span class="math display">\[S=\int_{t_1}^{t_2}L\,\mathrm{d}t=\int_{t_1}^{t_2}\left(\sum_{i=1}^sp_i\dot q_i-H\right)\mathrm{d}t
+=\int\sum_{i=1}^sp_i\,\mathrm{d}q_i-E(t_2-t_1).\]</span> 其中仅依赖几何路径的部分称为<strong>简约作用量</strong>（莫佩尔蒂作用量）： <span class="math display">\[S_0=\int\sum_{i=1}^sp_i\,\mathrm{d}q_i.
+
+\tag{6.25}\]</span> 对自然系统 <span class="math inline">\(L=\frac12\sum_{i,j}a_{ij}(q)\dot q_i\dot q_j-V(q)\)</span>，能量守恒给出 <span class="math inline">\(\frac12\sum_{i,j}a_{ij}\dot q_i\dot q_j=E-V(q)\)</span>，从而时间微元可由几何弧元表示： <span class="math display">\[\mathrm{d}t=\sqrt{\frac{\sum_{i,j}a_{ij}(q)\,\mathrm{d}q_i\,\mathrm{d}q_j}{2[E-V(q)]}}.\]</span> 又因为 <span class="math inline">\(\sum_i p_i\mathrm{d}q_i=\sum_{i,j}a_{ij}\dot q_j\mathrm{d}q_i=2T\,\mathrm{d}t=2[E-V(q)]\,\mathrm{d}t\)</span>，代入即得<strong>雅可比形式</strong>的简约作用量： <span class="math display">\[S_0=\int\sqrt{2[E-V(q)]\sum_{i,j}a_{ij}(q)\,\mathrm{d}q_i\,\mathrm{d}q_j}.
+
+\tag{6.26}\]</span> 在单粒子三维欧氏空间中，<span class="math inline">\(\sum a_{ij}\mathrm{d}q_i\mathrm{d}q_j=m\,\mathrm{d}s^2\)</span>，于是 <span class="math display">\[S_0=\int\sqrt{2m[E-V(\mathbf{r})]}\,\mathrm{d}s=\int mv^2\,\mathrm{d}t.\]</span> 在固定起止构型与固定总能量 <span class="math inline">\(E\)</span> 的容许路径上（端点时刻自由），真实轨道满足<strong>莫佩尔蒂–雅可比原理</strong>： <span class="math display">\[\boxed{\delta S_0=\delta\int\sqrt{2m[E-V(\mathbf{r})]}\,\mathrm{d}s=0.}
+
+\tag{6.27}\]</span> 几何上，这意味着保守势场中的力学轨道正是位形空间配以雅可比度规 <span class="math display">\[\mathrm{d}\sigma^2=2[E-V(q)]\sum_{i,j}a_{ij}(q)\,\mathrm{d}q_i\,\mathrm{d}q_j\]</span> 时的测地线；它只确定轨迹形状，时间进程需再用 <span class="math inline">\(\mathrm{d}t=\mathrm{d}s/\sqrt{2(E-V)/m}\)</span> 还原。</p>
+<h3 id="从波动方程到程函方程几何光学的短波极限"><span class="ms-secno">6.8.2</span>从波动方程到程函方程：几何光学的短波极限</h3>
+<p>光线并非独立于波动之外的实体，而是波长远小于介质变化尺度时的渐近描述。从标量波动方程出发，直接取短波极限，就能得到决定波前形状的程函方程。</p>
+<p>在折射率随空间缓变、不随时间变化的介质中，标量光波满足波动方程 <span class="math display">\[\nabla^2\varphi-\frac{n(\mathbf{r})^2}{c^2}\frac{\partial^2\varphi}{\partial t^2}=0.\]</span> 对角频率为 <span class="math inline">\(\omega=k_0c\)</span>（真空波数 <span class="math inline">\(k_0=2\pi/\lambda_0\)</span>）的单色波，取振幅–相位形式 <span class="math display">\[\varphi(\mathbf{r},t)=\exp\!\bigl[A(\mathbf{r})+\mathrm{i}k_0\bigl(L(\mathbf{r})-ct\bigr)\bigr],\]</span> 其中 <span class="math inline">\(A(\mathbf{r})\)</span> 与程函（光程函数）<span class="math inline">\(L(\mathbf{r})\)</span> 均为实函数。直接求拉普拉斯算符得 <span class="math display">\[\nabla^2\varphi=\varphi\Bigl[\nabla^2(A+\mathrm{i}k_0L)+\bigl(\nabla A+\mathrm{i}k_0\nabla L\bigr)^2\Bigr].\]</span> 代入波动方程并令实部与虚部分别为零，得到精确的耦合方程组： <span class="math display">\[\begin{cases}
+\nabla^2A+(\nabla A)^2+k_0^2\bigl[n(\mathbf{r})^2-(\nabla L)^2\bigr]=0,\\
+\nabla^2L+2\nabla A\cdot\nabla L=0.
+\end{cases}\]</span> 当真空波长 <span class="math inline">\(\lambda_0\)</span> 远小于介质折射率与波幅的显著变化尺度时（<span class="math inline">\(k_0\to\infty\)</span>），第一式中保留主导的 <span class="math inline">\(O(k_0^2)\)</span> 项，即得几何光学的<strong>程函方程</strong>（eikonal equation）： <span class="math display">\[\boxed{(\nabla L)^2=n(\mathbf{r})^2.}
+
+\tag{6.28}\]</span> 等相位面 <span class="math inline">\(L(\mathbf{r})=\text{常数}\)</span> 称为波前，波的局部传播方向（光线）处处垂直于波前，沿梯度 <span class="math inline">\(\nabla L\)</span> 指向；虚部方程等价于 <span class="math inline">\(\nabla\cdot(e^{2A}\nabla L)=0\)</span>，给出沿光管的能流（光强）输运规律。</p>
+<div class="example">
+<p><strong>例 1.27</strong> (分层介质中的程函方程与斯涅耳定律).  <em>设平面介质的折射率只随纵坐标变化：<span class="math inline">\(n(x,y)=n(y)\)</span>。在二维程函方程 <span class="math inline">\((\partial_xL)^2+(\partial_yL)^2=n(y)^2\)</span> 中作分离变量 <span class="math inline">\(L(x,y)=f(x)+g(y)\)</span>，得 <span class="math display">\[\bigl(f&#39;(x)\bigr)^2=n(y)^2-\bigl(g&#39;(y)\bigr)^2=C^2,\]</span> 其中 <span class="math inline">\(C\)</span> 为分离常数。取 <span class="math inline">\(f&#39;(x)=C\)</span> 与 <span class="math inline">\(g&#39;(y)=\sqrt{n(y)^2-C^2}\)</span>，则程函为 <span class="math display">\[L(x,y)=Cx+\int\sqrt{n(y)^2-C^2}\,\mathrm{d}y.\]</span> 光线方向矢量 <span class="math inline">\(\nabla L=\bigl(C,\sqrt{n(y)^2-C^2}\bigr)\)</span> 与 <span class="math inline">\(y\)</span> 轴（界面法向）的夹角 <span class="math inline">\(\theta\)</span> 满足 <span class="math inline">\(\tan\theta=C/\sqrt{n(y)^2-C^2}\)</span>，由此 <span class="math display">\[\frac{1}{\sin^2\theta}=1+\cot^2\theta=1+\frac{n(y)^2-C^2}{C^2}=\frac{n(y)^2}{C^2}
+\quad\Longrightarrow\quad
+n(y)\sin\theta=C=\text{常数}.\]</span> 这正是第二章由费马原理导出的斯涅耳定律，说明程函方程与变分光线方程在短波极限下完全等价。</em></p>
+</div>
+<h3 id="哈密顿光力学类比与通向薛定谔方程的线索"><span class="ms-secno">6.8.3</span>哈密顿光–力学类比与通向薛定谔方程的线索</h3>
+<p>把自治单粒子的哈密顿–雅可比方程与几何光学程函方程并列书写，可以发现两者在数学上完全同构： <span class="math display">\[\text{力学：}\;(\nabla W)^2=2m[E-V(\mathbf{r})]
+\qquad\longleftrightarrow\qquad
+\text{光学：}\;(\nabla L)^2=n(\mathbf{r})^2.
+
+\tag{6.29}\]</span> 相应地，等效折射率满足 <span class="math inline">\(n_{\rm eff}(\mathbf{r})\propto\sqrt{2m[E-V(\mathbf{r})]}\)</span>，莫佩尔蒂–雅可比原理 <span class="math inline">\(\delta\int\sqrt{2m(E-V)}\,\mathrm{d}s=0\)</span> 与费马原理 <span class="math inline">\(\delta\int n\,\mathrm{d}s=0\)</span> 一一对应。等特征函数面 <span class="math inline">\(W(\mathbf{r})=\text{常数}\)</span> 就是粒子族的“等作用量波前”，而动量 <span class="math inline">\(\mathbf{p}=\nabla W\)</span> 决定粒子轨道处处与等 <span class="math inline">\(W\)</span> 面正交（如图6.8所示）。</p>
+<figure id="fig:ham-optical-analogy">
+<img src="figs/ch06-fig8.svg" style="width:86.0%" />
+<figcaption>哈密顿光–力学类比示意：粒子轨道（红箭头，切向沿 <span class="math inline">\(\mathbf{p}=\nabla W\)</span>）处处正交于等特征函数面（蓝弧，<span class="math inline">\(W=\text{常数}\)</span>），正如几何光学中的光线正交于等程函波前 <span class="math inline">\(L=\text{常数}\)</span>。</figcaption>
+</figure>
+<p>哈密顿早在 1831 年便建立了这一光–力学类比；近百年后（1924–1926 年），德布罗意提出物质波假说，薛定谔则沿着“几何光学是波动光学的短波极限，经典力学应是某种波动力学的短波极限”这一线索，建立了非相对论波动力学方程。</p>
+<p>若令粒子的波函数写为指数形式 <span class="math inline">\(\psi(\mathbf{r},t)=\exp\!\bigl(\frac{\mathrm{i}}{\hbar}\widetilde S(\mathbf{r},t)\bigr)\)</span>（其中 <span class="math inline">\(\widetilde S\)</span> 允许为复函数，以同时编码振幅与相位），代入含时<strong>薛定谔方程</strong> <span class="math display">\[\mathrm{i}\hbar\frac{\partial \psi}{\partial t}=-\frac{\hbar^2}{2m}\nabla^2\psi+V(\mathbf{r})\psi,
+
+\tag{6.30}\]</span> 直接求偏导得 <span class="math inline">\(\frac{\partial \psi}{\partial t}=\frac{\mathrm{i}}{\hbar}\psi\frac{\partial \widetilde S}{\partial t}\)</span> 与 <span class="math inline">\(\nabla^2\psi=\psi\bigl[-\frac{1}{\hbar^2}(\nabla\widetilde S)^2+\frac{\mathrm{i}}{\hbar}\nabla^2\widetilde S\bigr]\)</span>。消去非零因子 <span class="math inline">\(\psi\)</span> 后，得到精确恒等式 <span class="math display">\[\frac{\partial \widetilde S}{\partial t}+\frac{(\nabla\widetilde S)^2}{2m}+V(\mathbf{r})-\frac{\mathrm{i}\hbar}{2m}\nabla^2\widetilde S=0.
+
+\tag{6.31}\]</span> 将其与含时哈密顿–雅可比方程 <span class="math inline">\(\partial_tS+(\nabla S)^2/(2m)+V=0\)</span> 对比：当 <span class="math inline">\(\hbar\to0\)</span>（更确切地说，在德布罗意波长远小于势能特征变化尺度、满足 <span class="math inline">\(|\hbar\nabla^2S|\ll(\nabla S)^2\)</span> 的短波/半经典极限）时，末项 <span class="math inline">\(-\frac{\mathrm{i}\hbar}{2m}\nabla^2\widetilde S\)</span> 趋于零，薛定谔方程严格退化为经典哈密顿–雅可比方程。特别地，对自由平面波（动量恒定，<span class="math inline">\(\nabla^2S=0\)</span>），直接满足精确关系 <span class="math inline">\((\nabla S)^2=-\hbar^2(\nabla^2\psi)/\psi\)</span>，这也正是历史推导中从单色平面波相位 <span class="math inline">\(\exp[\mathrm{i}(\mathbf{p}\cdot\mathbf{r}-Et)/\hbar]\)</span> 推广到一般势场方程的直接启发。</p>
+<div class="physicsbox"><div class="ms-callout-title">物理图像与理解：短波极限的方向不可倒置</div>
+<p>式 (6.31) 说明：经典哈密顿–雅可比方程是薛定谔方程的短波（<span class="math inline">\(\hbar\to0\)</span>）极限，但反过来仅凭经典力学并不能“纯逻辑地唯一推导出”薛定谔方程——正如仅凭几何光学程函方程无法唯一确定麦克斯韦方程的偏振与色散结构，因为含 <span class="math inline">\(\hbar\)</span> 的色散项 <span class="math inline">\(-\frac{\mathrm{i}\hbar}{2m}\nabla^2\widetilde S\)</span> 在经典极限下已经消失。哈密顿形式与光–力学类比的真正功绩，在于给出了经典力学最接近波动方程的语言，使从经典到量子的跃迁有清晰而自然的桥梁。</p>
+</div>
+<h2 id="计算与模拟辛性能量与误差阶"><span class="ms-secno">6.9</span>计算与模拟：辛性、能量与误差阶</h2>
+<p>数值积分每走一步，也是在相空间做一次变换。除了比较能量和位置，还可以检查这一步是否保留原方程的位置与动量配对结构。</p>
+<span id="显式euler与辛euler的不同结构" class="ms-anchor-alias" aria-hidden="true"></span><h3 id="显式欧拉法与辛欧拉法的不同结构"><span class="ms-secno">6.9.1</span>显式欧拉法与辛欧拉法的不同结构 <a class="ms-demo" href="../../../modules/65-symplectic-integrator/index.html">✦ 交互模拟：辛积分器比较 ↗</a></h3>
+<p>用弹簧振子比较两种更新顺序。一种同时用旧数据更新位置和动量，另一种先更新动量，再用新动量更新位置，长期表现可以很不同。</p>
+<p>取无量纲谐振子 <span class="math inline">\(H=(q^2+p^2)/2\)</span>，步长 <span class="math inline">\(h\)</span> 固定。显式欧拉法为 <span class="math display">\[q_{n+1}=q_n+hp_n,\quad p_{n+1}=p_n-hq_n,
+\quad A_E=\begin{pmatrix}1&amp;h\\-h&amp;1\end{pmatrix}.\]</span> 它满足 <span class="math inline">\(H_{n+1}=(1+h^2)H_n\)</span>、<span class="math inline">\(\det A_E=1+h^2\)</span>，任意非零步长都会产生非物理的面积和能量增长。</p>
+<p>先踢动量、后漂移位置的辛欧拉法为 <span class="math display">\[p_{n+1}=p_n-hq_n,\quad q_{n+1}=q_n+hp_{n+1},\quad
+A_S=\begin{pmatrix}1-h^2&amp;h\\-h&amp;1\end{pmatrix}.\]</span> 两步是正则剪切的复合，或直接核验 <span class="math inline">\(A_S^{\mathsf T}\Omega A_S=\Omega\)</span>。代入还可证明它精确保持二次型 <span class="math display">\[\widetilde H_S=\tfrac12(q^2+p^2-hqp).\]</span> 仅当 <span class="math inline">\(|h|&lt;2\)</span>，这个二次型正定，保证轨道有界；<span class="math inline">\(|h|=2\)</span> 的重本征值一般有Jordan增长。辛性不自动保证任意步长稳定，更不意味着逐步精确保持原能量。</p>
+<p>对一般自治 <span class="math inline">\(H(q,p)\)</span>，第二类生成函数 <span class="math inline">\(F_2(q,P)=q\cdot P+hH(q,P)\)</span> 给 <span class="math display">\[p=P+hH_q(q,P),\qquad Q=q+hH_p(q,P).\]</span> 这是一般辛欧拉法的一种形式，通常需隐式解 <span class="math inline">\(P\)</span>。不能把只适于可分离模型的显式“踢–漂移”直接套用于任意含磁矢势或坐标相关惯性的哈密顿量。</p>
+<h3 id="störmerverlet分裂流的对称复合"><span class="ms-secno">6.9.2</span>Störmer–Verlet：分裂流的对称复合</h3>
+<p>把每个时间步拆成半次受力、一次移动和再半次受力。这样的前后对称安排既便于计算，也使反向走一步能够撤销正向的一步。</p>
+<p>若 <span class="math inline">\(H=T(p)+V(q)\)</span>，两部分精确流分别是 <span class="math inline">\(q\)</span> 漂移、<span class="math inline">\(p\)</span> 踢动。以半踢–全漂移–半踢复合，得 <span class="math display">\[\begin{aligned}
+p_{n+1/2}&amp;=p_n-\tfrac h2\nabla V(q_n),\\
+q_{n+1}&amp;=q_n+h\nabla T(p_{n+1/2}),\\
+p_{n+1}&amp;=p_{n+1/2}-\tfrac h2\nabla V(q_{n+1}).
+\end{aligned}
+
+\tag{6.32}\]</span> 第1.8节的速度 Verlet 就是这三步。每一流辛，复合也辛；把 <span class="math inline">\(h\)</span> 变为 <span class="math inline">\(-h\)</span> 并逆序执行恢复原态，因此它还具有时间对称性。对光滑问题，泰勒展开相对精确一步的误差是 <span class="math inline">\(O(h^3)\)</span>，在合适固定时间区间内全局误差为 <span class="math inline">\(O(h^2)\)</span>。标准逐状态自适应改变步长一般会破坏原有的辛映射论证，需专门构造。</p>
+<p>例如对常见的<span class="math inline">\(T=p^{\mathsf T}p/(2m)\)</span>，先把分裂步展开： <span class="math display">\[q_{n+1}=q_n+hp_n/m-\frac{h^2}{2m}\nabla V(q_n),\]</span> <span class="math display">\[p_{n+1}=p_n-h\nabla V(q_n)-\frac{h^2}{2m}V^{\prime\prime}(q_n)p_n+O(h^3).\]</span> 精确方程有<span class="math inline">\(\ddot q=-\nabla V/m,\ddot p=-V^{\prime\prime}p/m\)</span>，故两式逐项匹配到<span class="math inline">\(h^2\)</span>，直接核验二阶精度。</p>
+<div class="example">
+<p><strong>例 1.28</strong> (保住能量形状，仍会积累相位误差).  <em>对单位谐振子，Verlet矩阵为 <span class="math display">\[A_V=\begin{pmatrix}1-h^2/2&amp;h\\-h(1-h^2/4)&amp;1-h^2/2\end{pmatrix}.\]</span> 它精确保持 <span class="math inline">\(\widetilde H_V=[(1-h^2/4)q^2+p^2]/2\)</span>。在 <span class="math inline">\(|h|&lt;2\)</span> 内，本征值为 <span class="math inline">\(e^{\pm i\vartheta}\)</span>，由迹得 <span class="math display">\[\cos\vartheta=1-h^2/2,\quad
+\widetilde\omega=\frac2h\arcsin(h/2)=1+\frac{h^2}{24}+O(h^4).\]</span> 原能量只作小幅振荡，但相位误差约按 <span class="math inline">\((\widetilde\omega-1)t\)</span> 积累。<span class="math inline">\(h\to0\)</span> 的收敛与固定 <span class="math inline">\(h\)</span> 下任意长时间相位精确不是同一结论。这个模型中的精确保持二次型，也不代表一般非线性系统有同样简单、每步精确保留的修正能量。</em></p>
+<p><em>单步矩阵的行列式为1，迹为 <span class="math inline">\(2-h^2\)</span>，故 <span class="math inline">\(\cos\vartheta=1-h^2/2\)</span>。在 <span class="math inline">\(h&gt;0\)</span> 且足够小时取 <span class="math inline">\(\vartheta=2\arcsin(h/2)=h+h^3/24+O(h^5)\)</span>，离散频率 <span class="math inline">\(\vartheta/h\)</span> 高于准确频率。经历 <span class="math inline">\(n\)</span> 步后，这一频率差给出 <span class="math inline">\(n(\vartheta-h)\)</span> 的相位增量。</em></p>
+</div>
+<figure id="fig:ham-integrators">
+<img src="figs/ch06-fig9.svg" style="width:86.0%" />
+<figcaption>同初态<span class="math inline">\((q,p)=(1,0)\)</span>。左图固定<span class="math inline">\(h=0.1\)</span>，纵轴为对数；右图在固定<span class="math inline">\(t=10\)</span>比较解析末态，显示一阶与二阶收敛。有限区间比较不替代长期相位核查。</figcaption>
+</figure>
+<h3 id="伴随脚本如何独立核验"><span class="ms-secno">6.9.3</span>伴随脚本如何独立核验</h3>
+<p>脚本分别检验三件事。公式代回方程是否成立，步长减小后误差是否按预期下降，以及许多周期之后能量和相位各自偏了多少。</p>
+<p>标准库脚本 <code>review/verify_ch06.py</code> 输出</p>
+<div class="center">
+<p><code>ch06_verification_results.json</code></p>
+</div>
+<p>并生成上述周期和算法图的数据。检查包括：勒让德偏导、罗斯离心项、磁括号与规范变换、相流面积、正则与非正则反例、含时生成函数、HJ完全积分与重构、谐振子/单摆/开普勒作用，以及积分器辛条件、稳定步长、修正二次型和收敛阶。长期比较还记录能量与相位，避免只凭曲线看似闭合就认定算法正确。</p>
+<div class="modernbox"><div class="ms-callout-title">进一步探索：为什么辛方法常有良好的长期能量表现？</div>
+<p>足够光滑、小步长且轨道位于合适区域时，后向误差分析可将辛算法联系到邻近修正哈密顿系统，解释长期能量表现。这里并未保证任意步长或临界轨道；本章只证明了线性模型的明确二次型。一般理论见章末研究综述，需数值微分方程基础。</p>
+</div>
+<h2 class="unnumbered" id="关键概念与常见误区">关键概念与常见误区</h2>
+<ul>
+<li><p>从速度算出动量后，要检查能否反解。同一动量在全局可能对应多个速度，即使每一支在局部都可反解。</p></li>
+<li><p>正则动量用于哈密顿方程，机械动量由实际速度确定。遇到含时的坐标变换，还要重算新变量中的哈密顿量。</p></li>
+<li><p>相空间里一团初态可以变形而保持体积。正则变换还要求保持各变量间的基本括号，体积正确仍不足以通过这项检查。</p></li>
+<li><p>守恒要把量本身显含时间的变化与沿轨道的变化一起算，即 <span class="math inline">\(\partial_tf+\{f,H\}=0\)</span>。</p></li>
+<li><p>生成函数只有在所选独立变量可用的区域内才能使用。若转折点处不能反解，就换一组变量接着描述同一条轨道。</p></li>
+<li><p>用主函数重建运动需要足够多的独立参数。作用角坐标适合规则的周期轨道，接近分离曲线或静止点时应检查是否仍可用。</p></li>
+<li><p>含时正则变换的新哈密顿量必须加上 <span class="math inline">\(\partial F_i/\partial t\)</span>；旋转系中的 <span class="math inline">\(-\omega J_z\)</span> 正源于此，绝不可仅把旧 <span class="math inline">\(H\)</span> 改写成新变量。</p></li>
+<li><p>哈密顿–雅可比方程是薛定谔方程的短波极限（<span class="math inline">\(\hbar\to0\)</span>），类似程函方程是波动光学的短波极限；经典相空间本身不包含最小作用量尺度 <span class="math inline">\(\hbar\)</span>。</p></li>
+<li><p>用辛算法时，分别检查步长、能量和相位。能量曲线即使很平稳，许多周期后也可能走到错误的位置。</p></li>
+</ul>
+<h2 class="unnumbered" id="本章小结">本章小结</h2>
+<p>以正则动量代替速度后，动力学在相空间由反对称结构生成。作用量边界项说明可用哪些端点与生成函数；刘维尔定理刻画相体积与精细密度守恒，并对束流发射度与光学亮度给出普适限制；泊松括号联系时间演化、对称性和守恒量，并在正则变换下保持不变；HJ完全积分与抛物线等坐标分离提供回到轨道的常量反解，作用角把正则周期族组织成匀速相位运动；简约作用量与光–力学类比则将经典轨道与几何光学程函方程及波动力学自然衔接。正则性、紧致性、分支和数值误差都需在使用这些工具时检查。</p>
+<p>第七章保留作用量与正则方法，但重新检验牛顿绝对时空。哈密顿形式本身不规定洛伦兹或伽利略对称性，必须由具体物理作用量和时空结构决定。非相对论 <span class="math inline">\(H=p^2/(2m)\)</span> 的适用范围也将在相对论粒子的能量动量关系中重新界定。</p>
+<h2 class="unnumbered" id="分层习题">分层习题</h2>
+<p>先分清位置、速度和正则动量，再写选定变量下的方程。换变量时，可以用基本泊松括号或代回旧方程复核。</p>
+<div class="bookexercises">
+<ol>
+<li><p><span class="sans-serif">〔基础〕</span>  <strong>速度一次项。</strong> 对 <span class="math inline">\(L=m\dot q^2/2+a(q)\dot q-V(q)\)</span> 求 <span class="math inline">\(p,H\)</span>，用正则方程恢复牛顿方程。证明一维光滑 <span class="math inline">\(a(q)\dot q\)</span> 在局部只改变固定构型端点作用量的边界项。</p></li>
+<li><p><span class="sans-serif">〔基础〕</span>  <strong>局部与全局。</strong> 对正文四次速度模型列出 <span class="math inline">\(p=0\)</span> 的三个速度及相应 <span class="math inline">\(H\)</span>。非零海森矩阵说明什么？对 <span class="math inline">\(L=(\dot x-y)^2/2\)</span>，为什么普通变换不能反解两速度？</p></li>
+<li><p><span class="sans-serif">〔基础〕</span>  <strong>边界项。</strong> 给相空间作用量加入 <span class="math inline">\(-[pq]_{t_1}^{t_2}\)</span>，完整写出变分，说明固定动量端点如何得到正则方程；任意固定全部<span class="math inline">\(q,p\)</span>两端为什么一般过约束？</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>移动系。</strong> 对正文两种生成函数分别求新坐标、动量、哈密顿量和轨道，比较原系机械能与移动系机械能，说明为什么不能交叉混用。</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>罗斯约化。</strong> 对平面中心势在固定 <span class="math inline">\(\ell\)</span> 下导出约化径向方程和角度重构；若相应角坐标不循环，为什么不能仍将其动量固定为常数？</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>密度与刘维尔。</strong> 自由粒子的初密度为 <span class="math inline">\(C\exp[-q^2/(2\sigma_q^2)-p^2/(2\sigma_p^2)]\)</span>。求 <span class="math inline">\(\rho(q,p,t)\)</span>、位置方差及相协方差行列式，解释扩散形状不等于相体积增加。</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>含时守恒与生成元。</strong> 对 <span class="math inline">\(G=tp-mx\)</span> 验证守恒并写出所生的 <span class="math inline">\(\delta x,\delta p\)</span>。再验证角动量括号 <span class="math inline">\(\{J_x,J_y\}=J_z\)</span>，说明泊松定理为何不保证新量独立。</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>磁括号。</strong> 在 <span class="math inline">\(\mathbf{A}=(0,Bx,0)\)</span> 下算 <span class="math inline">\(\{\pi_x,\pi_y\}\)</span>，比较 <span class="math inline">\(p_y\)</span> 与 <span class="math inline">\(mv_y\)</span> 的演化；规范改变后哪个动量保持物理数值不变？</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>体积与辛。</strong> 核验正文四维反例的行列式和两对基本括号。改成 <span class="math inline">\(Q_a=a_aq_a,P_a=p_a/a_a\)</span> 后是否正则？</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>含时缩放。</strong> 对谐振子取 <span class="math inline">\(F_2(q,P,t)=e^{\lambda t}qP\)</span>，常数<span class="math inline">\(\lambda\)</span>单位为时间的负一次方。求 <span class="math inline">\(Q,P,K\)</span>，再由原正则方程独立验证新方程中的含时项。</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>生成函数图。</strong> 恒等变换为何有常规<span class="math inline">\(F_2\)</span>却不能用常规独立<span class="math inline">\((q,Q)\)</span>作同一<span class="math inline">\(F_1\)</span>？谐振子<span class="math inline">\(F_1(q,\theta)\)</span>在何处失效，物理轨道是否在那里终止？</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>完全积分。</strong> 对恒力例逐项验证HJ方程与 <span class="math inline">\(S_{x\alpha}=1\)</span>，再由 <span class="math inline">\(\beta=S_\alpha\)</span> 重构 <span class="math inline">\(x,p\)</span>。只有一个不含可调参数的HJ特解是否足够？</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>HJ分支。</strong> 对谐振子算 <span class="math inline">\(W_E,W_{qE}\)</span>，说明正根分支的相位范围，并解释转折后的负根为何必需。</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>作用与相位。</strong> 用相面积和直接积分两种方式算谐振子 <span class="math inline">\(J\)</span>，验证 <span class="math inline">\(\{\theta,J\}=1\)</span>。若 <span class="math inline">\(J_{\rm alt}=2\pi J\)</span>，其共轭角周期及演化速率是什么？</p></li>
+<li><p><span class="sans-serif">〔拓展〕</span>  <strong>分离曲线。</strong> 算单摆摆动侧、正转动侧的分离极限作用，说明因子2来自何种回路差别；证明摆动周期发散而作用有限不矛盾。</p></li>
+<li><p><span class="sans-serif">〔拓展〕</span>  <strong>开普勒可积性。</strong> 从 <span class="math inline">\(J_r=\kappa\sqrt{m/(-2E)}-\ell\)</span> 反解 <span class="math inline">\(H\)</span>，求两频率。计算二维 <span class="math inline">\(H(J_r,J_\varphi)\)</span> 的海森矩阵秩，能否据其退化就说开普勒不可积？能否直接套正文列出的非退化KAM版本？</p></li>
+<li><p><span class="sans-serif">〔拓展〕</span>  <strong>辛算法与稳定。</strong> 验证辛欧拉法、Verlet的矩阵辛条件及各自修正二次型。辛欧拉法在<span class="math inline">\(h=2\)</span>时对<span class="math inline">\((q,p)=(1,1)\)</span>与<span class="math inline">\((1,0)\)</span>的行为是否相同？</p></li>
+<li><p><span class="sans-serif">〔拓展〕</span>  <strong>计算检验。</strong> 运行伴随脚本，分别检查 <span class="math inline">\(\mathrm{d}J/\mathrm{d}E=T/(2\pi)\)</span>、HJ残差、积分器有限区间收敛和长期能量/相位。为什么低能量误差或单位行列式不能单独证明算法轨道准确？</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>标量与矢量的角动量括号。</strong> 对 <span class="math inline">\(\varphi(r^2,p^2,\mathbf{r}\cdot\mathbf{p})\)</span> 验证 <span class="math inline">\(\{\varphi,J_z\}=0\)</span>；对矢量 <span class="math inline">\(\mathbf f=\varphi_1\mathbf{r}+\varphi_2\mathbf{p}+\varphi_3(\mathbf{r}\times\mathbf{p})\)</span> 逐分量计算 <span class="math inline">\(\{\mathbf f,J_z\}\)</span>，说明结果如何与主动微转动 <span class="math inline">\(\delta\mathbf f=\epsilon\hat{\mathbf{k}}\times\mathbf f\)</span> 一致。</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>旋转系正则变换与二维振子。</strong> (a) 对式 (6.18) 的旋转系 <span class="math inline">\(K\)</span> 写全六个正则方程，消去动量验证其给出正确的离心力与科里奥利力。(b) 对二维各向异性谐振子验证 <span class="math inline">\(F_1=\frac12m(\omega_1x^2\cot Q_1+\omega_2y^2\cot Q_2)\)</span> 的混合海森条件并检查 <span class="math inline">\(\sin Q_j=0\)</span> 处的局部失效。</p></li>
+<li><p><span class="sans-serif">〔拓展〕</span>  <strong>抛物线坐标与斯塔克势。</strong> 验证式 (6.21) 的动能、正则动量与哈密顿量 (6.22)；对库仑加均匀电场 <span class="math inline">\(V=-\kappa/r-Fz\)</span> 显式写出分离后的 <span class="math inline">\(W_1(\xi),W_2(\eta)\)</span> 常微分方程，并指出此势能为何在球坐标中不可分离。</p></li>
+<li><p><span class="sans-serif">〔拓展〕</span>  <strong>程函方程与薛定谔方程的短波极限。</strong> (a) 在折射率 <span class="math inline">\(n=n(y)\)</span> 的分层介质中用程函分离变量导出斯涅耳定律，并与第二章费马原理对照。(b) 将 <span class="math inline">\(\psi=\exp(\mathrm{i}\widetilde S/\hbar)\)</span> 代入含时薛定谔方程 (6.30)，推导精确恒等式 (6.31)，并说明何时可忽略 <span class="math inline">\(-\frac{\mathrm{i}\hbar}{2m}\nabla^2\widetilde S\)</span> 回到经典 HJ 方程。</p></li>
+</ol>
+</div>
+<h2 class="unnumbered" id="习题解答">习题解答</h2>
+<p>先用同一题号找到解答。核对时，从第一条方程开始比较自己的做法，再检查最后的符号、单位和适用条件。</p>
+<div class="bookexercises">
+<ol>
+<li><p><span class="math inline">\(p=m\dot q+a,H=(p-a)^2/(2m)+V\)</span>，故 <span class="math inline">\(\dot q=(p-a)/m,\dot p=a&#39;\dot q-V&#39;\)</span>，相减得 <span class="math inline">\(m\ddot q=-V&#39;\)</span>。<span class="math inline">\(a(q)\dot q=\mathrm{d}[\int^qa(s)\mathrm{d}s]/\mathrm{d}t\)</span>，局部固定<span class="math inline">\(q\)</span>端点不改内部方程。</p></li>
+<li><p><span class="math inline">\(u=0,\pm1\)</span>，对应<span class="math inline">\(H=V,V+E_*/4,V+E_*/4\)</span>。每点局部可反解，但三个分支不能拼成任意全局单值关系。奇异例的<span class="math inline">\(p_y=0\)</span>与<span class="math inline">\(\dot y\)</span>无关，需约束理论。</p>
+<p>令 <span class="math inline">\(u=\dot q/v_*\)</span>。由 <span class="math inline">\(p=(E_*/v_*)(u^3-u)\)</span>，<span class="math inline">\(p=0\)</span> 时 <span class="math inline">\(u(u-1)(u+1)=0\)</span>。代入 <span class="math inline">\(H=E_*(3u^4/4-u^2/2)+V\)</span> 得三支能量。速度海森矩阵在这一维为 <span class="math inline">\((E_*/v_*^2)(3u^2-1)\)</span>，在这三点均非零，所以可各自局部反解。第二例的海森矩阵为 <span class="math inline">\(\operatorname{diag}(1,0)\)</span>，<span class="math inline">\(p_x\)</span> 只确定 <span class="math inline">\(\dot x\)</span>。</p></li>
+<li><p>边界项为<span class="math inline">\(-[q\delta p]\)</span>，内部仍为<span class="math inline">\((\dot q-H_p)\delta p-(\dot p+H_q)\delta q\)</span>。<span class="math inline">\(2s\)</span>个初始数据已定一阶系统；任意额外两端条件通常不相容，不能由边界项消失推断存在唯一解。</p>
+<p>原作用量边界项为 <span class="math inline">\([p\,\delta q]\)</span>。减去的端点乘积贡献 <span class="math inline">\(-[p\,\delta q+q\,\delta p]\)</span>，相加正好只剩 <span class="math inline">\(-[q\,\delta p]\)</span>。固定两端动量后，独立的内部变分分别要求 <span class="math inline">\(\dot q=H_p\)</span>、<span class="math inline">\(\dot p=-H_q\)</span>。</p></li>
+<li><p>第一种<span class="math inline">\(P=p,K=P^2/(2m)-VP\)</span>；第二种<span class="math inline">\(\widehat P=p-mV,\widehat K=\widehat P^2/(2m)\)</span>，两者<span class="math inline">\(Q=x-Vt\)</span>相同。原系能量为<span class="math inline">\(p^2/(2m)\)</span>，移动系机械能为<span class="math inline">\((p-mV)^2/(2m)\)</span>。</p>
+<p>第一种 <span class="math inline">\(F_2=(x-Vt)P\)</span> 给 <span class="math inline">\(\dot P=0\)</span>、<span class="math inline">\(\dot Q=P/m-V\)</span>，所以 <span class="math inline">\(Q=Q_0+(P/m-V)t\)</span>。第二种 <span class="math inline">\(\widehat F_2=(x-Vt)(\widehat P+mV)+mV^2t/2\)</span> 给 <span class="math inline">\(\dot{\widehat P}=0\)</span>、<span class="math inline">\(\dot Q=\widehat P/m\)</span>，所以 <span class="math inline">\(Q=Q_0+\widehat P t/m\)</span>。当 <span class="math inline">\(\widehat P=P-mV\)</span> 时两轨迹重合，换回 <span class="math inline">\(x=Q+Vt\)</span> 得同一原系轨道。</p></li>
+<li><p><span class="math inline">\(\mathcal R=m\dot r^2/2-V-\ell^2/(2mr^2)\)</span>，<span class="math inline">\(m\ddot r=-V&#39;+\ell^2/(mr^3)\)</span>，<span class="math inline">\(\dot\varphi=-\mathcal R_\ell\)</span>。非循环时<span class="math inline">\(\dot\ell=L_\varphi\)</span>一般非零，须联立其演化。</p>
+<p>从 <span class="math inline">\(L=m(\dot r^2+r^2\dot\varphi^2)/2-V\)</span> 得 <span class="math inline">\(\ell=mr^2\dot\varphi\)</span>。先从 <span class="math inline">\(L\)</span> 减去 <span class="math inline">\(\ell\dot\varphi\)</span> 再代入 <span class="math inline">\(\dot\varphi=\ell/(mr^2)\)</span>，角动能与被减项合为 <span class="math inline">\(-\ell^2/(2mr^2)\)</span>，由此得到正确的离心项。给定径向轨道后用 <span class="math inline">\(\varphi(t)=\varphi(0)+\int_0^t\ell/[mr(s)^2]\mathrm{d}s\)</span> 重构。</p></li>
+<li><p><span class="math inline">\(\rho=C\exp[-(q-pt/m)^2/(2\sigma_q^2)-p^2/(2\sigma_p^2)]\)</span>，位置方差为<span class="math inline">\(\sigma_q^2+t^2\sigma_p^2/m^2\)</span>，协方差为<span class="math inline">\(t\sigma_p^2/m\)</span>，行列式仍<span class="math inline">\(\sigma_q^2\sigma_p^2\)</span>。精细密度沿流不变，位置边缘却展宽。</p>
+<p>用逆流 <span class="math inline">\(q_0=q-pt/m\)</span>、<span class="math inline">\(p_0=p\)</span> 代入初密度。初始两变量独立，故 <span class="math inline">\(\operatorname{Var}(q_0+tp_0/m)\)</span> 无交叉项，<span class="math inline">\(\operatorname{Cov}(q,p)=t\operatorname{Var}(p_0)/m\)</span>。相协方差行列式中 <span class="math inline">\(t^2\sigma_p^4/m^2\)</span> 的两项相消。</p></li>
+<li><p><span class="math inline">\(G_t=p,\{G,H\}=-p\)</span>，<span class="math inline">\(\delta x=\epsilon t,\delta p=\epsilon m\)</span>。角动量括号循环封闭在已有三个分量中；括号也可能为零，不保证函数独立。</p>
+<p>写 <span class="math inline">\(J_x=yp_z-zp_y\)</span>、<span class="math inline">\(J_y=zp_x-xp_z\)</span>。只有 <span class="math inline">\((z,p_z)\)</span> 一对同时贡献两项，故 <span class="math inline">\(\{J_x,J_y\}=(-p_y)(-x)-y p_x=xp_y-yp_x=J_z\)</span>。</p></li>
+<li><p><span class="math inline">\(\{\pi_x,\pi_y\}=eB\)</span>；<span class="math inline">\(p_y\)</span>守恒而<span class="math inline">\(\dot\pi_y=-eBv_x\)</span>。机械动量<span class="math inline">\(\pi\)</span>规范不变，正则<span class="math inline">\(p\)</span>随<span class="math inline">\(e\nabla\chi\)</span>改变。</p>
+<p>此规范下 <span class="math inline">\(\pi_x=p_x\)</span>、<span class="math inline">\(\pi_y=p_y-eBx\)</span>，由 <span class="math inline">\(\{p_x,x\}=-1\)</span> 立得磁括号。<span class="math inline">\(y\)</span> 循环给 <span class="math inline">\(\dot p_y=0\)</span>，所以 <span class="math inline">\(\dot\pi_y=-eB\dot x\)</span>；规范变化使 <span class="math inline">\(p\)</span> 与 <span class="math inline">\(eA\)</span> 增加相同的梯度项。</p></li>
+<li><p>原反例行列式1，括号分别2、1/2，不正则。互逆缩放则全部基本括号保持，是正则变换。</p>
+<p>按 <span class="math inline">\((q_1,p_1,q_2,p_2)\)</span> 排列，导数矩阵对角为 <span class="math inline">\((2,1,1,1/2)\)</span>。行列式为1，但两个基本括号分别乘以2和 <span class="math inline">\(1/2\)</span>。互逆缩放时 <span class="math inline">\(\{a_i q_i,p_j/a_j\}=(a_i/a_j)\delta_{ij}=\delta_{ij}\)</span>（<span class="math inline">\(a_i\ne0\)</span>），其余基本括号仍为零。</p></li>
+<li><p><span class="math inline">\(Q=e^{\lambda t}q,p=e^{\lambda t}P\)</span>， <span class="math display">\[K=\frac{e^{2\lambda t}P^2}{2m}+\frac{m\omega^2e^{-2\lambda t}Q^2}{2}+\lambda QP.\]</span> 从而<span class="math inline">\(\dot Q=e^{2\lambda t}P/m+\lambda Q,\dot P=-m\omega^2e^{-2\lambda t}Q-\lambda P\)</span>。末两项来自<span class="math inline">\(F_{2,t}\)</span>。</p>
+<p>直接微分 <span class="math inline">\(Q=e^{\lambda t}q\)</span>、<span class="math inline">\(P=e^{-\lambda t}p\)</span>，得 <span class="math inline">\(\dot Q=\lambda Q+e^{\lambda t}p/m\)</span>、<span class="math inline">\(\dot P=-\lambda P-e^{-\lambda t}m\omega^2q\)</span>。再用反解代入，和 <span class="math inline">\(K\)</span> 的正则方程逐项一致。</p></li>
+<li><p>恒等变换的<span class="math inline">\(q,Q=q\)</span>不能独立变化，投影图退化；<span class="math inline">\(F_2=qP\)</span>没有此问题。谐振子的<span class="math inline">\(\sin\theta=0\)</span>处<span class="math inline">\(F_1\)</span>失效，但<span class="math inline">\(J&gt;0\)</span>的原轨道可光滑穿过<span class="math inline">\(q=0\)</span>。</p></li>
+<li><p>以正文的 <span class="math inline">\(S\)</span> 为候选完全积分。需一个带足够独立参数且混合海森矩阵可逆的完全积分，不能仅凭一个特解覆盖全部初值。</p>
+<p>将 <span class="math inline">\(p=S_x=\alpha+Ft\)</span> 代入 <span class="math inline">\(H=p^2/(2m)-Fx\)</span>，展开为 <span class="math inline">\(\alpha^2/(2m)+\alpha Ft/m+F^2t^2/(2m)-Fx\)</span>，恰与 <span class="math inline">\(S_t\)</span> 相消。对 <span class="math inline">\(S_x\)</span> 求 <span class="math inline">\(\alpha\)</span> 偏导即为1。由 <span class="math inline">\(\beta=S_\alpha=x-\alpha t/m-Ft^2/(2m)\)</span> 解出 <span class="math inline">\(x=\beta+\alpha t/m+Ft^2/(2m)\)</span>，可见 <span class="math inline">\(\alpha=p(0),\ \beta=x(0)\)</span>，两个初值均可独立指定。</p></li>
+<li><p>正支<span class="math inline">\(W_E=\arcsin(q/A)/\omega\)</span>、<span class="math inline">\(W_{qE}=m/p\)</span>，相位限于<span class="math inline">\((-\pi/2,\pi/2)\)</span>的选定区间。转折后<span class="math inline">\(p\)</span>符号改变，换支并匹配累计相位，不能重置成反正弦主值。</p>
+<p>写 <span class="math inline">\(W(q,E)=\int_0^q\sqrt{2mE-m^2\omega^2s^2}\mathrm{d}s\)</span>。在开区间 <span class="math inline">\(|q|&lt;A\)</span> 内对 <span class="math inline">\(E\)</span> 求导，被积函数变为 <span class="math inline">\(m/\sqrt{2mE-m^2\omega^2s^2}\)</span>，积分即得上式，再对 <span class="math inline">\(q\)</span> 求导给 <span class="math inline">\(m/p\)</span>。</p></li>
+<li><p><span class="math inline">\(J=E/\omega\)</span>，直接对<span class="math inline">\(\theta=\operatorname{atan2}(m\omega q,p)\)</span>求偏导给括号1。<span class="math inline">\(J_{\rm alt}\)</span>的共轭角为<span class="math inline">\(\theta/(2\pi)\)</span>，周期1，速率<span class="math inline">\(\omega/(2\pi)\)</span>。</p>
+<p>椭圆半轴为 <span class="math inline">\(A=\sqrt{2E/(m\omega^2)}\)</span>、<span class="math inline">\(p_0=m\omega A\)</span>，故相面积 <span class="math inline">\(\pi A p_0=2\pi E/\omega\)</span>。直接沿运动取 <span class="math inline">\(q=A\sin\theta,p=p_0\cos\theta\)</span>，有 <span class="math inline">\(\oint p\,\mathrm{d}q=A p_0\int_0^{2\pi}\cos^2\theta\,\mathrm{d}\theta=\pi A p_0\)</span>。设 <span class="math inline">\(D=p^2+(m\omega q)^2\)</span>，则 <span class="math inline">\(\theta_q=m\omega p/D,\ \theta_p=-m\omega q/D\)</span>。由 <span class="math inline">\(J_p=p/(m\omega),\ J_q=m\omega q\)</span>，得 <span class="math inline">\(\theta_qJ_p-\theta_pJ_q=1\)</span>。</p></li>
+<li><p>分别为<span class="math inline">\(8\sqrt{IK_0}/\pi\)</span>和<span class="math inline">\(4\sqrt{IK_0}/\pi\)</span>。摆动闭合曲线包含正负两动量支，正转动一周只用正支；有限<span class="math inline">\(J\)</span>可以具有发散的能量导数，正如<span class="math inline">\(\mathrm{d}J/\mathrm{d}E=T/(2\pi)\)</span>。</p>
+<p>在势垒能量 <span class="math inline">\(E=2K_0\)</span>、<span class="math inline">\(-\pi\le q\le\pi\)</span> 时，<span class="math inline">\(p_\pm=\pm2\sqrt{IK_0}\cos(q/2)\)</span>。正转动侧取正支积分，<span class="math inline">\(\int_{-\pi}^{\pi}p_+\mathrm{d}q=8\sqrt{IK_0}\)</span>；摆动闭环的回程积分与去程同号，面积加倍，再除 <span class="math inline">\(2\pi\)</span> 得所列作用。周期积分的时间元为 <span class="math inline">\(I\mathrm{d}q/|p|\)</span>，分离极限下近 <span class="math inline">\(q=\pi\)</span> 如 <span class="math inline">\(\mathrm{d}q/|\pi-q|\)</span>，故周期对数发散，作用积分本身仍收敛。</p></li>
+<li><p><span class="math inline">\(H=-m\kappa^2/[2(J_r+J_\varphi)^2]\)</span>，两频率相同。海森矩阵的每个元素都等于同一个非零二阶导，秩1、行列式0；这是频率退化而非不可积，正文所列非退化KAM版本不能直接用。</p>
+<p>令 <span class="math inline">\(S=J_r+J_\varphi\)</span>，由 <span class="math inline">\(S=\kappa\sqrt{m/(-2E)}\)</span> 解得上述 <span class="math inline">\(H\)</span>。两频率均为 <span class="math inline">\(m\kappa^2/S^3\)</span>，海森矩阵为 <span class="math inline">\(-3m\kappa^2/S^4\)</span> 乘以全1的 <span class="math inline">\(2\times2\)</span> 矩阵，因此两行相同且非零。</p></li>
+<li><p>直接计算 <span class="math inline">\(\det A_S=1-h^2+h^2=1\)</span>，<span class="math inline">\(\det A_V=(1-h^2/2)^2+h^2(1-h^2/4)=1\)</span>。在二维，任意矩阵满足 <span class="math inline">\(A^{\mathsf T}\Omega A=(\det A)\Omega\)</span>，故两步均辛。对辛欧拉，用 <span class="math inline">\(q&#39;=q+hp&#39;\)</span>、<span class="math inline">\(p=p&#39;+hq\)</span>，有 <span class="math display">\[q&#39;^2+p&#39;^2-hq&#39;p&#39;=q^2+p&#39;^2+hqp&#39;=q^2+p^2-hqp.\]</span> 对 Verlet 记 <span class="math inline">\(d=1-h^2/4\)</span>、<span class="math inline">\(a=1-h^2/2\)</span>，则 <span class="math inline">\(q&#39;=aq+hp\)</span>、<span class="math inline">\(p&#39;=-hdq+ap\)</span>。展开 <span class="math inline">\(dq&#39;^2+p&#39;^2\)</span> 时交叉项相消，其余为 <span class="math inline">\((a^2+h^2d)(dq^2+p^2)=dq^2+p^2\)</span>。在 <span class="math inline">\(h=2\)</span>，<span class="math inline">\(A_S=-I+N\)</span>、<span class="math inline">\(N=\bigl(\begin{smallmatrix}-2&amp;2\\-2&amp;2\end{smallmatrix}\bigr)\)</span>，<span class="math inline">\(N^2=0\)</span>，所以 <span class="math inline">\(A_S^n=(-1)^n(I-nN)\)</span>。<span class="math inline">\((1,1)^{\mathsf T}\)</span> 被 <span class="math inline">\(N\)</span> 消去而保持有界，<span class="math inline">\((1,0)^{\mathsf T}\)</span> 则出现线性增长项。</p></li>
+<li><p>前两项核验解析模型/变量关系，有限时间步长比较核验数值阶；长期相位另记录。保持体积不是保持所有辛结构，更不控制离散频率偏差。</p>
+<p>例如单摆 <span class="math inline">\(E=0.8\)</span> 时脚本给 <span class="math inline">\(T=7.11008\)</span>、<span class="math inline">\(\mathrm{d}J/\mathrm{d}E=1.13160\)</span>，与 <span class="math inline">\(T/(2\pi)\)</span> 一致。谐振子末态误差在 <span class="math inline">\(h=0.05\)</span> 到 <span class="math inline">\(0.025\)</span> 时，辛欧拉从 <span class="math inline">\(0.01423\)</span> 降到 <span class="math inline">\(0.006950\)</span>，Verlet 从 <span class="math inline">\(9.0388\times10^{-4}\)</span> 降到 <span class="math inline">\(2.2595\times10^{-4}\)</span>。约百周期的 <span class="math inline">\(h=0.1\)</span> 测试中，Verlet 最大相对原能量误差约 <span class="math inline">\(0.00250\)</span>，累计相位差仍约 <span class="math inline">\(0.262\,\mathrm{rad}\)</span>。检验 HJ 式时将 <span class="math inline">\(S_t\)</span> 和 <span class="math inline">\(H(q,S_q)\)</span> 分别计算后相加，确认抵消。</p></li>
+<li><p>按链式法则展开 <span class="math inline">\(\partial_x\varphi,\partial_y\varphi,\partial_{p_x}\varphi,\partial_{p_y}\varphi\)</span> 后，<span class="math inline">\(r^2\)</span> 项给 <span class="math inline">\(2(xy-yx)=0\)</span>，<span class="math inline">\(p^2\)</span> 项给 <span class="math inline">\(2(p_xp_y-p_yp_x)=0\)</span>，<span class="math inline">\(\mathbf{r}\cdot\mathbf{p}\)</span> 项给 <span class="math inline">\((xp_y-yp_x)+(p_xy-p_yx)=0\)</span>。再由 <span class="math inline">\(\{x,J_z\}=-y,\{y,J_z\}=x\)</span> 及动量、角动量同构关系，立得 <span class="math inline">\(\{\mathbf f,J_z\}=\hat{\mathbf{k}}\times\mathbf f\)</span>，恰好对应绕 <span class="math inline">\(+z\)</span> 轴的右手主动微转动 <span class="math inline">\(\delta\mathbf f=\epsilon\{\mathbf f,J_z\}\)</span>。</p></li>
+<li><p>(a) 由 <span class="math inline">\(K=\frac{\mathbf{P}^2}{2m}+V(r)-\omega(Q_1P_2-Q_2P_1)\)</span> 得 <span class="math inline">\(\dot Q_1=P_1/m+\omega Q_2,\ \dot Q_2=P_2/m-\omega Q_1,\ \dot Q_3=P_3/m\)</span>，以及 <span class="math inline">\(\dot P_1=-V_{Q_1}+\omega P_2,\ \dot P_2=-V_{Q_2}-\omega P_1,\ \dot P_3=-V_{Q_3}\)</span>。反解 <span class="math inline">\(P_1=m(\dot Q_1-\omega Q_2),\ P_2=m(\dot Q_2+\omega Q_1)\)</span> 代入动量方程，得 <span class="math inline">\(m(\ddot Q_1-2\omega\dot Q_2-\omega^2Q_1)=-V_{Q_1}\)</span> 与 <span class="math inline">\(m(\ddot Q_2+2\omega\dot Q_1-\omega^2Q_2)=-V_{Q_2}\)</span>，精确恢复科里奥利项与离心项。 (b) 混合二阶导矩阵为对角阵 <span class="math inline">\(\operatorname{diag}(-m\omega_1x\csc^2Q_1,-m\omega_2y\csc^2Q_2)\)</span>，在 <span class="math inline">\(x\ne0,y\ne0,\sin Q_j\ne0\)</span> 时可逆；<span class="math inline">\(\sin Q_j=0\)</span> 对应 <span class="math inline">\(x=0\)</span> 或 <span class="math inline">\(y=0\)</span> 的坐标图奇异，物理振子可光滑穿过该处。</p></li>
+<li><p>利用 <span class="math inline">\(r=\frac12(\xi+\eta)\)</span> 与 <span class="math inline">\(z=\frac12(\xi-\eta)\)</span>，有 <span class="math inline">\(V=-\frac{2\kappa}{\xi+\eta}-\frac{F}{2}(\xi-\eta)=\frac{(-\kappa-F\xi^2/2)+(-\kappa+F\eta^2/2)}{\xi+\eta}\)</span>，故分离后的常微分方程为 <span class="math display">\[2\xi(W_1&#39;)^2-m\kappa-\frac{mF}{2}\xi^2-mE\xi+\frac{p_\varphi^2}{2\xi}=\alpha_2,
+\qquad
+2\eta(W_2&#39;)^2-m\kappa+\frac{mF}{2}\eta^2-mE\eta+\frac{p_\varphi^2}{2\eta}=-\alpha_2.\]</span> 在球坐标中，<span class="math inline">\(Fz=Fr\cos\theta\)</span> 乘以 <span class="math inline">\(r^2\)</span> 后产生 <span class="math inline">\(Fr^3\cos\theta\)</span>，无法拆成仅含 <span class="math inline">\(r\)</span> 与仅含 <span class="math inline">\(\theta\)</span> 的函数之和，因此不能在球坐标中分离。</p></li>
+<li><p>(a) 分离 <span class="math inline">\(L(x,y)=Cx+\int\sqrt{n(y)^2-C^2}\,\mathrm{d}y\)</span> 后，<span class="math inline">\(\nabla L=(C,\sqrt{n^2-C^2})\)</span> 与 <span class="math inline">\(y\)</span> 轴夹角 <span class="math inline">\(\theta\)</span> 满足 <span class="math inline">\(\sin\theta=C/n(y)\)</span>，即 <span class="math inline">\(n(y)\sin\theta=C\)</span>。 (b) 对 <span class="math inline">\(\psi=e^{\mathrm{i}\widetilde S/\hbar}\)</span> 求导：<span class="math inline">\(\partial_t\psi=\frac{\mathrm{i}}{\hbar}\psi\partial_t\widetilde S\)</span>，<span class="math inline">\(\nabla\psi=\frac{\mathrm{i}}{\hbar}\psi\nabla\widetilde S\)</span>，<span class="math inline">\(\nabla^2\psi=\psi[-\frac{1}{\hbar^2}(\nabla\widetilde S)^2+\frac{\mathrm{i}}{\hbar}\nabla^2\widetilde S]\)</span>；代入薛定谔方程并同除 <span class="math inline">\(\psi\)</span> 即得式 (6.31)。当德布罗意波长 <span class="math inline">\(\lambda_{\rm dB}=h/|\nabla S|\)</span> 远小于势场与波前曲率的特征变化尺度（<span class="math inline">\(|\hbar\nabla^2S|\ll(\nabla S)^2\)</span>）时，量子色散项可忽略而回到经典 HJ 方程；在经典转折点附近 <span class="math inline">\(p\to0\)</span>，该条件失效，需作波函数连接（WKB 连接公式）。</p></li>
+</ol>
+</div>
+<h2 class="unnumbered" id="进一步阅读与来源">进一步阅读与来源</h2>
+<p>链接复核：2026-11-08。模型按本书正则括号、生成函数和<span class="math inline">\(J=(2\pi)^{-1}\oint p\mathrm{d}q\)</span>约定重新推导，数值均为教学设定。</p>
+<div class="bookreading">
+<ol>
+<li><p>David Tong，<a href="https://davidtong.org/pdfs/teaching/classical-dynamics/clas4.pdf">The Hamiltonian Formalism</a>，可对照正则方程、括号、作用角和HJ方法，比较时核对作用归一化与生成元符号。</p></li>
+<li><p>Iain Stewart，MIT 8.09，<a href="https://ocw.mit.edu/courses/8-09-classical-mechanics-iii-fall-2014/f00f7f68ac7ba346a0868efb7430582c_MIT8_09F14_Chapter_4.pdf">Chapter 4: Canonical Transformations, Hamilton–Jacobi Equations, and Action–Angle Variables</a>，用于进一步研究正则结构与完全积分。</p></li>
+<li><p>MIT 8.09，<a href="https://ocw.mit.edu/courses/8-09-classical-mechanics-iii-fall-2014/a55cb49d8706f671ccfdac7c6937cddc_MIT8_09F14_pset5.pdf">Problem Set 5</a>，训练含时正则变换、括号及HJ重构。本章题目按当前模型另行编写。</p></li>
+<li><p>E. Hairer、C. Lubich、G. Wanner，<a href="https://www.cambridge.org/core/journals/acta-numerica/article/geometric-numerical-integration-illustrated-by-the-stormerverlet-method/E55395D5DD7A4E0526D10EA74DA6C46B">Geometric numerical integration illustrated by the Störmer–Verlet method</a>，Acta Numerica原始研究入口；继续学习数值辛性、时间对称与后向误差分析。</p></li>
+</ol>
+</div>
+<nav class="ms-chapter-pager" aria-label="章节翻页">
+<a class="ms-pager-card" href="../../05-rigid-body/manuscripts/book.html"><span class="ms-pager-kicker">← 上一章 · CH 05</span><span class="ms-pager-title">第5章 刚体力学</span></a>
+<a class="ms-pager-card is-hub" href="../../../manuscript/book.html#ch06"><span class="ms-pager-kicker">FULL BOOK</span><span class="ms-pager-title">全书七章合集</span></a>
+<a class="ms-pager-card is-next" href="../../07-relativity/manuscripts/book.html"><span class="ms-pager-kicker">下一章 · CH 07 →</span><span class="ms-pager-title">第7章 狭义相对论</span></a>
+</nav>
+</article>
+</div>
+</main>
+<footer class="ms-footer"><span>第6章 哈密顿力学 · 书稿网页版</span><span><a href="../index.html">返回本章门户</a> · <a href="../../../manuscript/book.html#ch06">全书七章合集</a> · <a href="../../../manuscript/index.html">书稿总览</a></span></footer>
+<script src="../../../assets/manuscript-nav.js"></script>
+<script src="../../../assets/tm-i18n-data.js"></script>
+<script src="../../../assets/tm-i18n.js"></script>
+<script src="../../../assets/mathjax/tex-svg.js"></script>
+<script src="../../../assets/ui-motion.js" defer></script>
+</body>
+</html>

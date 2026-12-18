@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>光锥与世界线：因果结构、倾斜同时面与双生子固有时 · 3D 闵氏时空实验室</title>
+<meta name="description" content="狭义相对论光锥与世界线原生 3D 闵氏时空实验室：直接拖拽三维时空事件信标 P 与洛伦兹参考系速度手柄 β，观察立体未来/过去光锥、倾斜同时切面 t'=0、双生子直/折世界线固有时极值与相对论速度合成。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#050814">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch7-relativity-physics.js"></script>
+</head>
+<body data-tm-mx="M53" data-tm-chap="chapter-07-relativity" data-lab-theme="minkowski">
+
+<div class="stage">
+  <canvas id="gl" aria-label="光锥与世界线三维闵氏时空因果结构与洛伦兹同时切面实验台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>光锥与世界线：因果结构与倾斜同时面</h1>
+      <span class="brand-meta">M53 · 间隔 s² = <b id="metaS2">5.76</b> · <b id="metaKind">类时间隔 · 未来光锥</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接拖拽三维空间中的<strong>事件信标 $P(x_P, ct_P)$</strong> 进出琥珀色 $45^\circ$ 双光锥，或推拉<span class="c-cyan">参考系速度手柄 $\beta$</span>：三维<strong>洛伦兹同时切面 $t'=0$</strong>（$ct=\beta x$）与运动系时间轴 $ct'$ 会向光锥母线做对称剪刀收拢——当 $P$ 处于<span class="c-coral">类空区</span>时，$t'_P$ 可随参考系正负翻转，但不变间隔 $s^2=c^2t^2-x^2-y^2$ 恒定不变；当 $P$ 位于未来光锥内时，<span class="c-emerald">惯性直世界线固有时 $\tau_{\mathrm{直}}$</span> 永远严格大于<span class="c-violet">折线世界线 $\tau_{\mathrm{折}}$</span>。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>闵氏不变间隔与洛伦兹变换（$c=1$）：$$s^2 = t^2 - x^2 - y^2 = t'^2 - x'^2 - y'^2,\qquad t'=\gamma(t-\beta x),\quad x'=\gamma(x-\beta t)$$</div>
+      <div>惯性世界线固有时极大原理与速度合成：$$\tau_{\mathrm{直}}=\sqrt{t_P^2-|\vec r_P|^2} &gt; \int_{\text{折线}}\sqrt{1-u^2(t)}\,\mathrm dt,\qquad u=\frac{u'+\beta}{1+u'\beta} &lt; 1$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">三维光锥全景</button>
+      <button type="button" data-cam="front" aria-pressed="false">闵氏 (x, ct) 正投</button>
+      <button type="button" data-cam="top" aria-pressed="false">光锥截面俯视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slBeta">参考系速度 β = v/c</label><span class="ctrl-val" id="slBetaV">+0.45 c (γ=1.12)</span></div>
+          <input id="slBeta" type="range" min="-0.95" max="0.95" step="0.01" value="0.45">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slXp">事件空间坐标 x_P</label><span class="ctrl-val" id="slXpV">1.40</span></div>
+          <input id="slXp" type="range" min="-4.20" max="4.20" step="0.05" value="1.40">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slTp">事件时间坐标 ct_P</label><span class="ctrl-val" id="slTpV">3.20</span></div>
+          <input id="slTp" type="range" min="-4.20" max="4.20" step="0.05" value="3.20">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slUprime">S' 系发射速度 u'/c</label><span class="ctrl-val" id="slUprimeV">+0.75 c</span></div>
+          <input id="slUprime" type="range" min="-0.95" max="0.95" step="0.01" value="0.75">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="presetTwin">双生子固有时 (未来类时)</button>
+          <button type="button" class="lab-btn" id="presetSpace">类空同时翻转</button>
+          <button type="button" class="lab-btn" id="btnSnapSim">切至 O-P 同时系 β_sim</button>
+          <button type="button" class="lab-btn" id="presetLight">光锥母线 (s²=0)</button>
+          <button type="button" class="lab-btn" id="presetVelAdd">超光速破除 (0.8c⊕0.8c)</button>
+          <button type="button" class="lab-btn" id="resetBtn">重置</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkTwin" type="checkbox" checked> 显示双生子折线</label>
+          <label class="lab-check"><input id="chkHyper" type="checkbox" checked> 等固有时双曲环</label>
+          <a class="lab-doc-link" href="../../chapters/07-relativity/manuscripts/book.html#不变间隔">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>不变间隔 s²<b id="hudS2" class="is-gold">8.280</b></span>
+    <span>变换坐标 (x'_P, ct'_P)<b id="hudPrime" class="is-cyan">(-0.045, 2.880)</b></span>
+    <span>直/折固有时 τ<b id="hudTau" class="is-emerald">2.88 / 2.28</b></span>
+    <span>速度合成 u = u'⊕β<b id="hudVel" class="is-violet">+0.897 c</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../47-hamilton-jacobi-turning/index.html">‹ 上一模块 · M52</a>
+    <a data-tm-nav="next" href="../16-doppler-beaming/index.html">下一模块 · M54 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/07-relativity/index.html?ret=M53" title="退出模拟，返回狭义相对论章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M53">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh7Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:   { pos: [6.40, 4.35, 9.80], target: [0.0, 0.35, 0.0] },
+  front: { pos: [0.0, 0.40, 12.20], target: [0.0, 0.30, 0.0] },
+  top:   { pos: [0.15, 12.20, 0.45], target: [0.0, 0.0, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'minkowski',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 4.0,
+    maxDistance: 26
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+const CONE_H = 4.25;
+
+// Spacetime mapping: (x, y, ct) -> Three.js (X = x, Y = ct, Z = -y)
+const stageGroup = createSpaceStage(engine, 'minkowski', {
+  radius: 4.5,
+  tMin: -CONE_H,
+  tMax: CONE_H,
+  rings: 4
+});
+scene.add(stageGroup);
+
+// 1. 3D Future & Past Double Light Cone Assembly (c^2 t^2 = x^2 + y^2)
+const lightConeGroup = new THREE.Group();
+const coneMatFuture = new THREE.MeshPhysicalMaterial({
+  color: 0xffd27a,
+  emissive: 0xffaa33,
+  emissiveIntensity: 0.18,
+  metalness: 0.10,
+  roughness: 0.24,
+  transparent: true,
+  opacity: 0.20,
+  side: THREE.DoubleSide,
+  depthWrite: false
+});
+const coneMatPast = new THREE.MeshPhysicalMaterial({
+  color: 0xf5b864,
+  emissive: 0xd9822b,
+  emissiveIntensity: 0.12,
+  metalness: 0.10,
+  roughness: 0.28,
+  transparent: true,
+  opacity: 0.13,
+  side: THREE.DoubleSide,
+  depthWrite: false
+});
+
+// ConeGeometry has apex at +h/2 and base at -h/2:
+// Future cone: apex at Y=0, open rim at Y=+CONE_H -> flip X by PI and place at Y = +CONE_H/2
+const futureCone = new THREE.Mesh(new THREE.ConeGeometry(CONE_H, CONE_H, 64, 1, true), coneMatFuture);
+futureCone.rotation.x = Math.PI;
+futureCone.position.y = CONE_H * 0.5;
+
+// Past cone: apex at Y=0, open rim at Y=-CONE_H -> unflipped at Y = -CONE_H/2
+const pastCone = new THREE.Mesh(new THREE.ConeGeometry(CONE_H, CONE_H, 64, 1, true), coneMatPast);
+pastCone.position.y = -CONE_H * 0.5;
+
+const futureRim = new THREE.Mesh(
+  new THREE.TorusGeometry(CONE_H, 0.018, 10, 96),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.62 })
+);
+futureRim.rotation.x = Math.PI * 0.5;
+futureRim.position.y = CONE_H;
+
+const pastRim = futureRim.clone();
+pastRim.material = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.36 });
+pastRim.position.y = -CONE_H;
+
+// 12 Null photon generator rays along 45 deg walls
+const genPts = [];
+for (let k = 0; k < 12; k++) {
+  const ang = (k / 12) * Math.PI * 2;
+  const rx = Math.cos(ang) * CONE_H;
+  const rz = Math.sin(ang) * CONE_H;
+  genPts.push(new THREE.Vector3(-rx, -CONE_H, -rz), new THREE.Vector3(rx, CONE_H, rz));
+}
+const genRays = new THREE.LineSegments(
+  new THREE.BufferGeometry().setFromPoints(genPts),
+  new THREE.LineBasicMaterial({ color: 0xffd98e, transparent: true, opacity: 0.34 })
+);
+lightConeGroup.add(futureCone, pastCone, futureRim, pastRim, genRays);
+scene.add(lightConeGroup);
+
+// 2. Nested Proper-Time Hyperboloid Calibration Shells & Rings (ct = +-sqrt(tau^2 + r^2))
+const hyperGroup = new THREE.Group();
+function buildHyperboloidRings(tauVal, signT, colorHex, opacity) {
+  // Concentric rings at r = 0.5..3.6 showing the curved hyperboloid bowl inside the light cone
+  const pts = [];
+  for (const rad of [0.8, 1.6, 2.4, 3.2]) {
+    const ct = signT * Math.hypot(tauVal, rad);
+    if (Math.abs(ct) > CONE_H) continue;
+    const segs = 64;
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2;
+      const a1 = ((i + 1) / segs) * Math.PI * 2;
+      pts.push(
+        new THREE.Vector3(Math.cos(a0) * rad, ct, Math.sin(a0) * rad),
+        new THREE.Vector3(Math.cos(a1) * rad, ct, Math.sin(a1) * rad)
+      );
+    }
+  }
+  // Principal x-ct hyperbola meridian curve
+  const merSegs = 64;
+  for (let i = 0; i < merSegs; i++) {
+    const x0 = -3.8 + (7.6 * i) / merSegs;
+    const x1 = -3.8 + (7.6 * (i + 1)) / merSegs;
+    const t0 = signT * Math.hypot(tauVal, x0);
+    const t1 = signT * Math.hypot(tauVal, x1);
+    if (Math.abs(t0) <= CONE_H && Math.abs(t1) <= CONE_H) {
+      pts.push(new THREE.Vector3(x0, t0, 0), new THREE.Vector3(x1, t1, 0));
+    }
+  }
+  return new THREE.LineSegments(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity })
+  );
+}
+hyperGroup.add(
+  buildHyperboloidRings(1.5, +1, 0x6ef0c8, 0.30),
+  buildHyperboloidRings(2.8, +1, 0x6ef0c8, 0.24),
+  buildHyperboloidRings(1.8, -1, 0x7fe0ff, 0.18)
+);
+scene.add(hyperGroup);
+
+// 3. 3D Tilted Lorentz Simultaneity Cutting Plane (t' = 0 => ct = beta * x) & Boosted ct' Axis (x = beta * ct)
+const simPlaneGroup = new THREE.Group();
+const simDiscMat = new THREE.MeshPhysicalMaterial({
+  color: 0x56d8ff,
+  emissive: 0x1a88c8,
+  emissiveIntensity: 0.24,
+  metalness: 0.08,
+  roughness: 0.20,
+  transparent: true,
+  opacity: 0.22,
+  side: THREE.DoubleSide,
+  depthWrite: false
+});
+// Disc lying initially in XZ plane (Y=0); rotating around Z by atan(beta) tilts X->Y: Y = X * tan(theta) = beta * X!
+const simDisc = new THREE.Mesh(new THREE.CircleGeometry(4.15, 64), simDiscMat);
+simDisc.rotation.x = -Math.PI * 0.5;
+const simBorder = new THREE.Mesh(
+  new THREE.TorusGeometry(4.15, 0.018, 10, 96),
+  new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.72 })
+);
+simBorder.rotation.x = Math.PI * 0.5;
+
+// x' principal line across the tilted simultaneity sheet
+const xpLine = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.016, 0.016, 8.5, 10),
+  new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.85 })
+);
+xpLine.rotation.z = Math.PI * 0.5;
+simPlaneGroup.add(simDisc, simBorder, xpLine);
+scene.add(simPlaneGroup);
+
+// Boosted ct' worldline axis (x = beta * ct): tilts symmetrically around Z by -atan(beta)!
+const ctpAxisArrow = createVectorArrow3D(0x7fe0ff, 0.024);
+scene.add(ctpAxisArrow);
+const ctpNegLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.45 })
+);
+scene.add(ctpNegLine);
+
+// Draggable Frame Velocity Handle beta along top ct = 3.5 rail (x_handle = beta * 3.5)
+const BETA_HANDLE_T = 3.45;
+const betaHandle = new THREE.Group();
+const bhCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), materials.glowCyan);
+const bhCollar = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.024, 12, 28), materials.satinSteel);
+const bhHit = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), new THREE.MeshBasicMaterial({ visible: false }));
+betaHandle.add(bhCore, bhCollar, bhHit);
+scene.add(betaHandle);
+
+// 4. Composite 6-Part Draggable Spacetime Event Beacon P(xP, yP, ctP)
+const eventBeacon = new THREE.Group();
+const evCore = new THREE.Mesh(new THREE.SphereGeometry(0.145, 28, 20), materials.glowEmerald);
+const evEquat = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.024, 12, 36), materials.brass);
+evEquat.rotation.x = Math.PI * 0.5;
+const evMerid = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.016, 10, 32), materials.satinSteel);
+const evPinTop = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.13, 14), materials.brass);
+evPinTop.position.y = 0.22;
+const evPinBot = evPinTop.clone();
+evPinBot.rotation.x = Math.PI;
+evPinBot.position.y = -0.22;
+const evHit = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 12), new THREE.MeshBasicMaterial({ visible: false }));
+eventBeacon.add(evCore, evEquat, evMerid, evPinTop, evPinBot, evHit);
+scene.add(eventBeacon);
+
+// Drop projection lines for Event P onto (x, ct) and skewed Lorentz parallel projection onto ct' & x'
+const projSegBuf = new Float32Array(4 * 2 * 3);
+const projSegGeo = new THREE.BufferGeometry();
+projSegGeo.setAttribute('position', new THREE.BufferAttribute(projSegBuf, 3));
+const projLines = new THREE.LineSegments(
+  projSegGeo,
+  new THREE.LineBasicMaterial({ color: 0xc5dcff, transparent: true, opacity: 0.45 })
+);
+scene.add(projLines);
+
+// 5. 3D Twin Paradox Worldline Tubes (Straight O->P vs Folded O->M->P) + Velocity Addition Rays
+const twinGroup = new THREE.Group();
+const straightArrow = createVectorArrow3D(0x6ef0c8, 0.032);
+const foldLeg1Arrow = createVectorArrow3D(0xb9a7ff, 0.026);
+const foldLeg2Arrow = createVectorArrow3D(0xb9a7ff, 0.026);
+const midTurnBeacon = new THREE.Group();
+const midCore = new THREE.Mesh(new THREE.SphereGeometry(0.09, 18, 14), materials.glowViolet);
+const midRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.018, 10, 24), materials.brass);
+midRing.rotation.x = Math.PI * 0.5;
+midTurnBeacon.add(midCore, midRing);
+
+// Animated proper-time clock pulses racing along straight & folded worldlines
+const clockStraight = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 10, 24), materials.glowEmerald);
+clockStraight.rotation.x = Math.PI * 0.5;
+const clockFold = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 10, 24), materials.glowViolet);
+clockFold.rotation.x = Math.PI * 0.5;
+twinGroup.add(straightArrow, foldLeg1Arrow, foldLeg2Arrow, midTurnBeacon, clockStraight, clockFold);
+scene.add(twinGroup);
+
+// Relativistic velocity addition worldline ray (violet-gold inside cone) vs classical superluminal ray (dashed coral)
+const velRelArrow = createVectorArrow3D(0xffd27a, 0.020);
+scene.add(velRelArrow);
+const velClassGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const velClassLine = new THREE.Line(
+  velClassGeo,
+  new THREE.LineDashedMaterial({ color: 0xff857a, dashSize: 0.18, gapSize: 0.12, transparent: true, opacity: 0.85 })
+);
+scene.add(velClassLine);
+
+// 6. Collapsible Mini-Scope ('G'): Velocity Addition u=(u'+beta)/(1+u'*beta) vs Classical & Proper-Time Bar
+const scope = createMiniScope({
+  title: '相对论速度合成 u(u\') 与固有时对比',
+  meta: '金: 爱因斯坦合成 / 红虚: 伽利略越界',
+  width: 292,
+  height: 146
+});
+
+// 7. State
+const state = {
+  beta: 0.45,
+  xP: 1.40,
+  yP: 0.0,
+  tP: 3.20,
+  uPrime: 0.75,
+  pulsePhase: 0
+};
+
+const _vOrigin = new THREE.Vector3(0, 0, 0);
+const _vP = new THREE.Vector3();
+const _vM = new THREE.Vector3();
+const _vTmp1 = new THREE.Vector3();
+const _vTmp2 = new THREE.Vector3();
+
+function setSeg(idx, ax, ay, az, bx, by, bz) {
+  const o = idx * 6;
+  projSegBuf[o] = ax; projSegBuf[o + 1] = ay; projSegBuf[o + 2] = az;
+  projSegBuf[o + 3] = bx; projSegBuf[o + 4] = by; projSegBuf[o + 5] = bz;
+}
+
+function updateScene(width, height) {
+  const cls = Phys.classifyInterval(state.tP, state.xP, state.yP);
+  const boost = Phys.lorentzBoost1D(state.tP, state.xP, state.beta, state.yP);
+  const twin = Phys.twinFoldedWorldline(state.tP, state.xP, 0.80, state.yP);
+  const vAdd = Phys.velocityAdd(state.uPrime, state.beta);
+
+  // 1. Update Event P position & causal material
+  _vP.set(state.xP, state.tP, -state.yP);
+  eventBeacon.position.copy(_vP);
+  if (cls.kind === 'lightlike') evCore.material = materials.glowGold;
+  else if (cls.kind === 'timelike') evCore.material = cls.cone === 'future' ? materials.glowEmerald : materials.glowCyan;
+  else evCore.material = materials.glowCoral;
+
+  // 2. Tilted Simultaneity Plane t'=0: ct = beta * x => rotate simPlaneGroup around Z by atan(beta)
+  const tiltAngle = Math.atan(state.beta);
+  simPlaneGroup.rotation.z = tiltAngle;
+  // Scale X so disc rim reaches x = +-4.15 while tilting cleanly inside cylinder
+  const cosTilt = Math.cos(tiltAngle);
+  simPlaneGroup.scale.set(1 / Math.max(0.4, cosTilt), 1, 1);
+
+  // Boosted ct' axis: x = beta * ct
+  const tTop = CONE_H;
+  _vTmp1.set(state.beta * tTop, tTop, 0);
+  ctpAxisArrow.setEndpoints(_vOrigin, _vTmp1);
+  const negPos = ctpNegLine.geometry.attributes.position;
+  negPos.setXYZ(0, 0, 0, 0);
+  negPos.setXYZ(1, -state.beta * tTop, -tTop, 0);
+  negPos.needsUpdate = true;
+
+  betaHandle.position.set(state.beta * BETA_HANDLE_T, BETA_HANDLE_T, 0);
+
+  // 3. Projection guidelines for Event P:
+  // Seg 0: P -> (xP, 0, 0) vertical drop to t=0
+  setSeg(0, state.xP, state.tP, 0, state.xP, 0, 0);
+  // Seg 1: P -> (0, tP, 0) horizontal drop to ct-axis
+  setSeg(1, state.xP, state.tP, 0, 0, state.tP, 0);
+  // Seg 2: Lorentz parallel projection onto ct' axis along t' = const (slope beta):
+  // Line through P with slope beta: t - tP = beta*(x - xP) intersects x = beta*t at t_int = (tP - beta*xP)/(1 - beta^2)
+  const oneMinusB2 = Math.max(0.05, 1 - state.beta * state.beta);
+  const tInt = Phys.clamp((state.tP - state.beta * state.xP) / oneMinusB2, -CONE_H, CONE_H);
+  const xInt = state.beta * tInt;
+  setSeg(2, state.xP, state.tP, 0, xInt, tInt, 0);
+  // Seg 3: Lorentz parallel projection onto x' axis (t'=0) along x' = const (slope 1/beta):
+  // Intersects t = beta*x at x_int2 = (xP - beta*tP)/(1 - beta^2), t_int2 = beta * x_int2
+  const xInt2 = Phys.clamp((state.xP - state.beta * state.tP) / oneMinusB2, -4.3, 4.3);
+  const tInt2 = state.beta * xInt2;
+  setSeg(3, state.xP, state.tP, 0, xInt2, tInt2, 0);
+  projSegGeo.attributes.position.needsUpdate = true;
+
+  // 4. Twin Paradox Worldline Tubes
+  const showTwin = $('chkTwin').checked && twin.valid;
+  twinGroup.visible = showTwin;
+  if (showTwin) {
+    straightArrow.setEndpoints(_vOrigin, _vP);
+    _vM.set(twin.mid.x, twin.mid.t, -twin.mid.y);
+    foldLeg1Arrow.setEndpoints(_vOrigin, _vM);
+    foldLeg2Arrow.setEndpoints(_vM, _vP);
+    midTurnBeacon.position.copy(_vM);
+
+    const s = state.pulsePhase;
+    clockStraight.position.lerpVectors(_vOrigin, _vP, s);
+    if (s < 0.5) {
+      clockFold.position.lerpVectors(_vOrigin, _vM, s * 2);
+    } else {
+      clockFold.position.lerpVectors(_vM, _vP, (s - 0.5) * 2);
+    }
+  }
+
+  hyperGroup.visible = $('chkHyper').checked;
+
+  // 5. Velocity addition worldline rays in upper/back z = -0.18 slice so they never z-fight twin arrows
+  const rayT = 3.6;
+  _vTmp1.set(0, 0, -0.18);
+  _vTmp2.set(vAdd.uRel * rayT, rayT, -0.18);
+  velRelArrow.setEndpoints(_vTmp1, _vTmp2);
+
+  const vcX = Phys.clamp(vAdd.uClassical * rayT, -5.4, 5.4);
+  const vcPos = velClassGeo.attributes.position;
+  vcPos.setXYZ(0, 0, 0, -0.20);
+  vcPos.setXYZ(1, vcX, rayT, -0.20);
+  vcPos.needsUpdate = true;
+  velClassLine.computeLineDistances();
+  velClassLine.visible = Math.abs(vAdd.uClassical - vAdd.uRel) > 0.03;
+
+  // Enable/style snap-to-simultaneity button
+  const snapBtn = $('btnSnapSim');
+  if (cls.betaSim !== null && Math.abs(cls.betaSim) <= 0.95) {
+    snapBtn.disabled = false;
+    snapBtn.textContent = `切至同时系 β_sim=${cls.betaSim >= 0 ? '+' : ''}${cls.betaSim.toFixed(2)}`;
+  } else {
+    snapBtn.disabled = true;
+    snapBtn.textContent = '切至 O-P 同时系 (需类空)';
+  }
+
+  // 6. 3D Projected Labels
+  const pTagClass = cls.kind === 'lightlike' ? 'is-gold' : (cls.kind === 'timelike' ? 'is-emerald' : 'is-coral');
+  labels.update(
+    'evP',
+    _vP.clone().add(new THREE.Vector3(0, 0.28, 0)),
+    camera,
+    width,
+    height,
+    `事件 P (${state.xP.toFixed(2)}, ${state.tP.toFixed(2)}) · t'=${boost.tPrime >= 0 ? '+' : ''}${boost.tPrime.toFixed(2)}`,
+    pTagClass,
+    true
+  );
+  labels.update(
+    'ctp',
+    new THREE.Vector3(state.beta * BETA_HANDLE_T, BETA_HANDLE_T + 0.26, 0),
+    camera,
+    width,
+    height,
+    `ct' 轴 (β=${state.beta >= 0 ? '+' : ''}${state.beta.toFixed(2)})`,
+    'is-cyan',
+    true
+  );
+  const xSimLbl = 3.55;
+  labels.update(
+    'simPlane',
+    new THREE.Vector3(xSimLbl, state.beta * xSimLbl, 0),
+    camera,
+    width,
+    height,
+    `同时切面 t' = 0`,
+    'is-cyan',
+    true
+  );
+  if (showTwin) {
+    labels.update(
+      'twinMid',
+      _vM.clone().add(new THREE.Vector3(0.18, 0.14, 0)),
+      camera,
+      width,
+      height,
+      `折返点 M · τ_折=${twin.tauFold.toFixed(2)} < τ_直=${twin.tauStraight.toFixed(2)}`,
+      'is-violet',
+      true
+    );
+  } else {
+    labels.hide('twinMid');
+  }
+  if (velClassLine.visible && vAdd.exceedsClassical) {
+    labels.update(
+      'vClass',
+      new THREE.Vector3(vcX, rayT, -0.20),
+      camera,
+      width,
+      height,
+      `经典越界 u'+β=${vAdd.uClassical.toFixed(2)}c`,
+      'is-coral',
+      true
+    );
+  } else {
+    labels.hide('vClass');
+  }
+
+  // 7. Header & HUD Readouts
+  $('metaS2').textContent = cls.s2.toFixed(2);
+  $('metaKind').textContent = cls.label;
+  $('hudS2').textContent = cls.s2.toFixed(3);
+  $('hudPrime').textContent = `(${boost.xPrime.toFixed(2)}, ${boost.tPrime.toFixed(2)})`;
+  $('hudTau').textContent = twin.valid
+    ? `${twin.tauStraight.toFixed(2)} / ${twin.tauFold.toFixed(2)}`
+    : (cls.kind === 'spacelike' ? `σ=${cls.sigma.toFixed(2)} (类空)` : '0.000 (光锥)');
+  $('hudVel').textContent = `${vAdd.uRel >= 0 ? '+' : ''}${vAdd.uRel.toFixed(3)} c`;
+
+  drawMiniScope(cls, twin, vAdd);
+}
+
+function drawMiniScope(cls, twin, vAdd) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const pL = 34, pR = 12, pT = 18, pB = 18;
+  const pW = W - pL - pR, pH = H - pT - pB;
+
+  const X = (up) => pL + ((up + 1) * 0.5) * pW;
+  const Y = (u) => pT + (1 - (u + 1.6) / 3.2) * pH;
+
+  ctx.fillStyle = '#9aadd4';
+  ctx.font = '10px monospace';
+  ctx.fillText(`速度合成 u(u') · 当前 β=${state.beta >= 0 ? '+' : ''}${state.beta.toFixed(2)}c`, 8, 12);
+
+  // Light speed walls |u| = 1
+  ctx.strokeStyle = 'rgba(255, 210, 122, 0.36)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(pL, Y(1)); ctx.lineTo(pL + pW, Y(1));
+  ctx.moveTo(pL, Y(-1)); ctx.lineTo(pL + pW, Y(-1));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Zero axes
+  ctx.strokeStyle = 'rgba(146, 182, 255, 0.16)';
+  ctx.beginPath();
+  ctx.moveTo(pL, Y(0)); ctx.lineTo(pL + pW, Y(0));
+  ctx.moveTo(X(0), pT); ctx.lineTo(X(0), pT + pH);
+  ctx.stroke();
+
+  // Classical Galilean line u = u' + beta (coral dashed)
+  ctx.strokeStyle = '#ff857a';
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const up = -1 + (2 * i) / 80;
+    const uc = Phys.clamp(up + state.beta, -1.58, 1.58);
+    const sx = X(up), sy = Y(uc);
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Einstein relativistic addition curve u = (u' + beta)/(1 + u'*beta) (warm gold)
+  ctx.strokeStyle = '#ffd27a';
+  ctx.lineWidth = 2.1;
+  ctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const up = -0.999 + (1.998 * i) / 80;
+    const ur = (up + state.beta) / (1 + up * state.beta);
+    const sx = X(up), sy = Y(ur);
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+
+  // Current uPrime sample dot
+  ctx.fillStyle = '#ffd27a';
+  ctx.beginPath();
+  ctx.arc(X(state.uPrime), Y(vAdd.uRel), 3.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (vAdd.exceedsClassical) {
+    ctx.fillStyle = '#ff857a';
+    ctx.beginPath();
+    ctx.arc(X(state.uPrime), Y(Phys.clamp(vAdd.uClassical, -1.55, 1.55)), 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = '#9aadd4';
+  ctx.fillText('+c', 6, Y(1) + 3);
+  ctx.fillText('-c', 6, Y(-1) + 3);
+  ctx.fillText("u'=-c", pL, H - 4);
+  ctx.fillText("u'=+c", pL + pW - 30, H - 4);
+
+  if (twin.valid) {
+    scope.setEnergyBars([
+      { label: 'τ_直', value: twin.tauStraight, color: '#6ef0c8', text: `惯性 τ_直=${twin.tauStraight.toFixed(2)}` },
+      { label: 'τ_折', value: twin.tauFold, color: '#b9a7ff', text: `折线 τ_折=${twin.tauFold.toFixed(2)}` },
+      { label: 'Δτ', value: twin.deltaTau, color: '#ffd27a', text: `差 Δτ=${twin.deltaTau.toFixed(2)}` }
+    ], twin.tauStraight * 2.0);
+  } else {
+    scope.setEnergyBars([
+      { label: '|ct|', value: Math.abs(state.tP), color: '#ffd27a', text: `|ct_P|=${Math.abs(state.tP).toFixed(2)}` },
+      { label: '|x|', value: Math.abs(state.xP), color: '#7fe0ff', text: `|x_P|=${Math.abs(state.xP).toFixed(2)}` }
+    ]);
+  }
+}
+
+// 8. Direct 3D Raycast Manipulation on Event P and Reference Frame Velocity Handle beta
+const _zNormal = new THREE.Vector3(0, 0, 1);
+const _planeZero = new THREE.Vector3(0, 0, 0);
+
+function syncSliders() {
+  $('slBeta').value = state.beta.toFixed(2);
+  $('slBetaV').textContent = `${state.beta >= 0 ? '+' : ''}${state.beta.toFixed(2)} c (γ=${Phys.gamma(state.beta).toFixed(2)})`;
+  $('slXp').value = state.xP.toFixed(2);
+  $('slXpV').textContent = state.xP.toFixed(2);
+  $('slTp').value = state.tP.toFixed(2);
+  $('slTpV').textContent = state.tP.toFixed(2);
+  $('slUprime').value = state.uPrime.toFixed(2);
+  $('slUprimeV').textContent = `${state.uPrime >= 0 ? '+' : ''}${state.uPrime.toFixed(2)} c`;
+}
+
+createDirectManipulator(engine, {
+  tipText: '在三维光锥空间直接拖拽事件信标 P(x_P, ct_P) 探索因果分区，或拖拽上方青色速度手柄 β 倾斜洛伦兹同时切面',
+  getTargets: () => [
+    {
+      mesh: eventBeacon,
+      hint: '拖拽事件信标 P 进出未来光锥、过去光锥与类空区，实时检验不变间隔 s² 与双生子固有时',
+      planeNormal: _zNormal,
+      planeOrigin: _planeZero,
+      onDrag: (hit) => {
+        state.xP = Math.round(Phys.clamp(hit.x, -4.2, 4.2) * 20) / 20;
+        state.tP = Math.round(Phys.clamp(hit.y, -4.2, 4.2) * 20) / 20;
+        syncSliders();
+      }
+    },
+    {
+      mesh: betaHandle,
+      hint: '水平推拉参考系速度手柄 β ∈ [-0.95, +0.95]，实时倾斜三维洛伦兹同时面 t\'=0 与 ct\' 轴',
+      planeNormal: _zNormal,
+      planeOrigin: _planeZero,
+      onDrag: (hit) => {
+        const bRaw = hit.x / Math.max(1.2, hit.y > 0.8 ? hit.y : BETA_HANDLE_T);
+        state.beta = Math.round(Phys.clamp(bRaw, -0.95, 0.95) * 100) / 100;
+        syncSliders();
+      }
+    }
+  ]
+});
+
+// 9. UI Controls & Presets
+$('slBeta').addEventListener('input', (e) => { state.beta = Number(e.target.value); syncSliders(); });
+$('slXp').addEventListener('input', (e) => { state.xP = Number(e.target.value); syncSliders(); });
+$('slTp').addEventListener('input', (e) => { state.tP = Number(e.target.value); syncSliders(); });
+$('slUprime').addEventListener('input', (e) => { state.uPrime = Number(e.target.value); syncSliders(); });
+
+$('presetTwin').addEventListener('click', () => {
+  state.xP = 1.25; state.tP = 3.50; state.beta = 0.36; state.uPrime = 0.70;
+  $('chkTwin').checked = true;
+  syncSliders();
+});
+$('presetSpace').addEventListener('click', () => {
+  state.xP = 3.40; state.tP = 1.36; state.beta = 0.72;
+  syncSliders();
+});
+$('btnSnapSim').addEventListener('click', () => {
+  const bSim = Phys.simultaneityBeta(state.tP, state.xP);
+  if (bSim !== null && Math.abs(bSim) <= 0.95) {
+    state.beta = Math.round(bSim * 1000) / 1000;
+    syncSliders();
+  }
+});
+$('presetLight').addEventListener('click', () => {
+  state.xP = 2.80; state.tP = 2.80; state.beta = 0.55;
+  syncSliders();
+});
+$('presetVelAdd').addEventListener('click', () => {
+  state.beta = 0.80; state.uPrime = 0.80; state.xP = 1.20; state.tP = 3.40;
+  scope.setOpen(true);
+  syncSliders();
+});
+$('resetBtn').addEventListener('click', () => {
+  state.beta = 0.45; state.xP = 1.40; state.tP = 3.20; state.uPrime = 0.75;
+  $('chkTwin').checked = true; $('chkHyper').checked = true;
+  syncSliders();
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+syncSliders();
+
+// 10. Continuous Loop (animates proper-time clock rings along straight & folded worldlines)
+engine.startLoop((dt, width, height) => {
+  state.pulsePhase = (state.pulsePhase + dt * 0.42) % 1;
+  updateScene(width, height);
+});
+
+// 11. Built-in Automated Self-Test (?selftest=1)
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, cond, detail) {
+    if (cond) { passed++; lines.push(`[PASS] ${name} (${detail})`); }
+    else { failed++; lines.push(`[FAIL] ${name} (${detail})`); }
+  }
+
+  const b1 = Phys.lorentzBoost1D(3.2, 1.4, 0.72, 0);
+  check(
+    'ST1 洛伦兹变换严格保持闵氏间隔 s² = s\'²',
+    Math.abs(b1.s2 - b1.s2Prime) < 1e-12,
+    `s²=${b1.s2.toFixed(6)}, s'²=${b1.s2Prime.toFixed(6)}`
+  );
+
+  const sl = Phys.classifyInterval(1.36, 3.40, 0);
+  const bSim = Phys.lorentzBoost1D(1.36, 3.40, sl.betaSim, 0);
+  check(
+    'ST2 类空事件同时系 β_sim = Δt/Δx 使 t\'_P = 0',
+    sl.kind === 'spacelike' && Math.abs(bSim.tPrime) < 1e-12,
+    `β_sim=${sl.betaSim.toFixed(4)}, t'_P=${bSim.tPrime.toExponential(2)}`
+  );
+
+  const tw = Phys.twinFoldedWorldline(3.6, 1.2, 0.8);
+  check(
+    'ST3 双生子惯性直世界线固有时严格极大 τ_直 > τ_折 且折线亚光速',
+    tw.valid && tw.tauStraight > tw.tauFold + 1e-4 && tw.u1 < 1 && tw.u2Mag < 1,
+    `τ_直=${tw.tauStraight.toFixed(4)} > τ_折=${tw.tauFold.toFixed(4)}`
+  );
+
+  const va = Phys.velocityAdd(0.8, 0.8);
+  check(
+    'ST4 相对论速度合成 0.8c ⊕ 0.8c = 1.6/1.64 c < c',
+    Math.abs(va.uRel - 1.6 / 1.64) < 1e-12 && va.subluminal && va.exceedsClassical,
+    `u=${va.uRel.toFixed(6)}c vs 经典 ${va.uClassical.toFixed(2)}c`
+  );
+
+  const summary = `M53 自检完成：通过 ${passed} / ${passed + failed}`;
+  lines.unshift(summary);
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n');
+  window.__selftest = { passed, failed, lines };
+}
+
+if (new URLSearchParams(location.search).get('selftest') === '1') {
+  setTimeout(runSelfTest, 120);
+}
+</script>
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

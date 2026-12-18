@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>作用–角变量与单摆分离曲线 · 3D 圆柱相流形与绝热不变量剧场</title>
+<meta name="description" content="作用–角变量与单摆分离曲线 3D 相圆柱实验室：在真实三维圆柱相空间 S¹×ℝ 上直接拖拽能量截面穿越分离线 E_c=2，直观见证作用量 J 从 8/π 到 4/π 的拓扑跳变、周期对数发散与绝热扫频下 J=E/ω 的严格守恒。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#050816">
+<link rel="canonical" href="https://wck3069.github.io/Theoretical-Mechanics/modules/43-action-angle-separatrix/index.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="理论力学：从质点到哈密顿">
+<meta property="og:title" content="作用–角变量与单摆分离曲线 · 3D 圆柱相流形与绝热不变量剧场">
+<meta property="og:description" content="三维圆柱相流形 S¹×ℝ 演示单摆作用量 8/π→4/π 拓扑跳变、分离线周期发散与绝热谐振子不变量。">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch6-hamiltonian-physics.js"></script>
+</head>
+<body data-tm-mx="M50" data-tm-chap="chapter-06-hamiltonian" data-lab-theme="phaseland">
+
+<div class="stage">
+  <canvas id="gl" aria-label="作用角变量与单摆分离曲线三维圆柱相流形与不变环面剧场"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>作用–角变量与单摆分离曲线</h1>
+      <span class="brand-meta">M50 · 状态：<b id="metaRegime">振动猫眼 (E &lt; 2)</b> · 作用量 J = <b id="metaJ">0.8409</b> · 周期 T = <b id="metaT">7.416</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      在左翼真实三维<strong>圆柱相流形 $S^1\times\mathbb{R}$</strong>（角度 $q=\pm\pi$ 在圆柱背面双曲鞍点自然闭合）上直接上下拖拽<strong>能量调谐滑环 $E$</strong>：当 $E&lt;2$ 时轨道是圆柱正面的可缩并闭合<span class="c-cyan">振动猫眼 ($2\pi J\to 16$)</span>；一旦跨越<span class="c-gold">8 字分离线 $E_c=2$</span> 进入 $E&gt;2$ 满周转动，闭合环分裂为上下两支不可缩并绕柱环，单支作用量瞬间发生 <span class="c-coral">$8/\pi\to 4/\pi$ 拓扑减半跳变</span>，右翼 $(J,\theta)$ 不变环面半径同步阶跃！
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>椭圆积分精确作用量与周期（$H=\tfrac{1}{2}p^2+1-\cos q,\;E_c=2$）：$$E&lt;2:\; J=\frac{8}{\pi}\bigl[E(k)-(1-k^2)K(k)\bigr]\xrightarrow{E\to 2^-}\frac{8}{\pi},\quad T=4K(k)=2\pi\frac{dJ}{dE}$$</div>
+      <div>满周转动跳变与绝热不变量：$$E&gt;2:\; J=\frac{4}{\pi s}E(s)\xrightarrow{E\to 2^+}\frac{4}{\pi}\;\;(s=\sqrt{2/E});\qquad \text{慢扫频谐振子: } J=\frac{E(t)}{\omega(t)}\approx\text{const}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="物理模式">
+      <button type="button" data-mode-tab="pendulum" aria-pressed="true">① 单摆相圆柱与分离线跳变</button>
+      <button type="button" data-mode-tab="adiabatic" aria-pressed="false">② 绝热扫频谐振子 (J=E/ω)</button>
+    </div>
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">双流形全景</button>
+      <button type="button" data-cam="saddle" aria-pressed="false">背面鞍点闭合视角</button>
+      <button type="button" data-cam="torus" aria-pressed="false">(J, θ) 环面俯视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="energyE">哈密顿能量 E</label><span class="ctrl-val" id="energyEV">1.000</span></div>
+          <input id="energyE" type="range" min="0.06" max="3.60" step="0.005" value="1.000">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="sweepPeriod">绝热扫频周期 T_sweep</label><span class="ctrl-val" id="sweepPeriodV">180 s (慢变)</span></div>
+          <input id="sweepPeriod" type="range" min="16" max="240" step="4" value="180">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="simSpeed">时间流速</label><span class="ctrl-val" id="simSpeedV">1.4×</span></div>
+          <input id="simSpeed" type="range" min="0.4" max="3.0" step="0.1" value="1.4">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">暂停</button>
+          <button type="button" class="lab-btn" id="presetLib">振动猫眼 E = 1.000</button>
+          <button type="button" class="lab-btn" id="presetNearSep">贴近分离线 E = 1.996 (临界减速)</button>
+          <button type="button" class="lab-btn" id="presetRot">跨过分离线转动 E = 2.060 (J 减半)</button>
+          <button type="button" class="lab-btn" id="presetAdiabatic">绝热扫频 ω: 1→2→1</button>
+          <button type="button" class="lab-btn" id="resetBtn">重置相位</button>
+        </div>
+        <div class="btn-group">
+          <a class="lab-doc-link" href="../../chapters/06-hamiltonian/manuscripts/book.html#单摆分离曲线附近有限作用与无限周期">阅读书稿推导 →</a>
+          <a class="lab-doc-link" href="../../chapters/06-hamiltonian/manuscripts/book.html">本章书稿 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>能量 E<b id="hudE" class="is-gold">1.000</b></span>
+    <span>作用量 J<b id="hudJ" class="is-cyan">0.8409</b></span>
+    <span>相面积 2πJ<b id="hudArea" class="is-emerald">5.283</b></span>
+    <span>周期 T = 2π dJ/dE<b id="hudT">7.416</b></span>
+    <span>角变量 θ(t)<b id="hudTheta" class="is-violet">0.00 rad</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../22-legendre-routh/index.html">‹ 上一模块 · M49</a>
+    <a data-tm-nav="next" href="../45-symplectic-vs-volume/index.html">下一模块 · M51 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/06-hamiltonian/index.html?ret=M50" title="退出模拟，返回哈密顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M50">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.getElementById('errbox'); d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh6Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:    { pos: [0.35, 3.85, 8.35],  target: [0.45, 0.15, 0.0] },
+  saddle: { pos: [-2.85, 3.25, -7.25], target: [-1.45, 0.10, 0.0] },
+  torus:  { pos: [2.75, 6.85, 2.25],  target: [2.65, 0.0, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'phaseland',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.0,
+    maxDistance: 22
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// Zero-Slab Optical Phase-Datum Grid Stage
+const stageGroup = createSpaceStage(engine, 'phaseland', { spanQ: 8.6, spanP: 5.4, topY: -2.15 });
+scene.add(stageGroup);
+
+// ==================== MODE 1: 3D Cylindrical Phase Manifold S^1 x R (Left) + (J, theta) Invariant Ring (Right) ====================
+const CYL_CX = -1.55;
+const CYL_R = 1.48;
+const P_YSCALE = 0.72; // p in [-2.8, 2.8] -> Y in [-2.02, 2.02]
+const TORUS_CX = 2.65;
+const TORUS_Y = -0.15;
+const J_RSCALE = 0.68; // J = 8/pi ~ 2.546 -> radius 1.73
+
+function cylPoint(q, p, out, rOffset = 0) {
+  const r = CYL_R + rOffset;
+  return out.set(CYL_CX + r * Math.sin(q), p * P_YSCALE, r * Math.cos(q));
+}
+
+const pendulumGroup = new THREE.Group();
+scene.add(pendulumGroup);
+
+// Translucent 3D Phase Cylinder Body S^1 x [-2.8, 2.8]
+const cylBody = new THREE.Mesh(
+  new THREE.CylinderGeometry(CYL_R, CYL_R, 2 * 2.85 * P_YSCALE, 72, 1, true),
+  new THREE.MeshPhysicalMaterial({
+    color: 0x1b3b6f,
+    metalness: 0.10,
+    roughness: 0.26,
+    clearcoat: 0.55,
+    transparent: true,
+    opacity: 0.34,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  })
+);
+cylBody.position.set(CYL_CX, 0, 0);
+pendulumGroup.add(cylBody);
+
+// Top, Bottom & p=0 Equator Brass/Steel Calibration Collars on Phase Cylinder
+for (const [py, mat, tube] of [[-2.85 * P_YSCALE, materials.darkTitanium, 0.022], [0, materials.satinSteel, 0.014], [2.85 * P_YSCALE, materials.darkTitanium, 0.022]]) {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(CYL_R + 0.006, tube, 10, 84), mat);
+  ring.rotation.x = Math.PI * 0.5;
+  ring.position.set(CYL_CX, py, 0);
+  pendulumGroup.add(ring);
+}
+// Meridian lines q = 0 (front), +-pi/2, pi (back saddle seam)
+for (const qm of [0, Math.PI * 0.5, -Math.PI * 0.5, Math.PI]) {
+  const isSeam = Math.abs(qm - Math.PI) < 1e-4;
+  const x = CYL_CX + (CYL_R + 0.008) * Math.sin(qm);
+  const z = (CYL_R + 0.008) * Math.cos(qm);
+  const mer = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(x, -2.85 * P_YSCALE, z),
+      new THREE.Vector3(x, 2.85 * P_YSCALE, z)
+    ]),
+    new THREE.LineBasicMaterial({ color: isSeam ? 0xff857a : 0x7fb4ff, transparent: true, opacity: isSeam ? 0.58 : 0.24 })
+  );
+  pendulumGroup.add(mer);
+}
+
+// Hyperbolic Saddle Beacon at Back Seam (q = pi, p = 0) & Elliptic Center Beacon at Front (q = 0, p = 0)
+const saddleBeacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), materials.glowCoral);
+cylPoint(Math.PI, 0, saddleBeacon.position, 0.02);
+const centerBeacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.068, 0), materials.glowEmerald);
+cylPoint(0, 0, centerBeacon.position, 0.02);
+pendulumGroup.add(saddleBeacon, centerBeacon);
+
+// Glowing Golden 3D Figure-8 Homoclinic Separatrix Curves on Cylinder (E_c = 2: p = +- 2 cos(q/2))
+for (const sgn of [1, -1]) {
+  const pts = [];
+  for (let i = 0; i <= 144; i++) {
+    const q = -Math.PI + (2 * Math.PI * i) / 144;
+    const p = sgn * 2 * Math.cos(0.5 * q);
+    pts.push(cylPoint(q, p, new THREE.Vector3(), 0.016));
+  }
+  const sepLine = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.94 })
+  );
+  pendulumGroup.add(sepLine);
+}
+
+// Shaded 3D Action Patch Mesh (2*pi*J) Wrapped Directly on the Cylinder Wall!
+const ACT_NQ = 96;
+const actPos = new Float32Array((ACT_NQ + 1) * 2 * 3);
+const actIdx = [];
+for (let i = 0; i < ACT_NQ; i++) {
+  const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+  actIdx.push(a, b, c, b, d, c);
+}
+const actGeo = new THREE.BufferGeometry();
+actGeo.setAttribute('position', new THREE.BufferAttribute(actPos, 3));
+actGeo.setIndex(actIdx);
+const actMat = new THREE.MeshStandardMaterial({
+  color: 0x38bdf8,
+  emissive: 0x0ea5e9,
+  emissiveIntensity: 0.52,
+  transparent: true,
+  opacity: 0.44,
+  depthWrite: false,
+  side: THREE.DoubleSide
+});
+const actionPatchMesh = new THREE.Mesh(actGeo, actMat);
+pendulumGroup.add(actionPatchMesh);
+
+// Active Orbit Contour Lines on Cylinder (Upper & Lower branches)
+const ORB_N = 144;
+const orbUpBuf = new Float32Array((ORB_N + 1) * 3);
+const orbLoBuf = new Float32Array((ORB_N + 1) * 3);
+const orbUpGeo = new THREE.BufferGeometry();
+orbUpGeo.setAttribute('position', new THREE.BufferAttribute(orbUpBuf, 3));
+const orbLoGeo = new THREE.BufferGeometry();
+orbLoGeo.setAttribute('position', new THREE.BufferAttribute(orbLoBuf, 3));
+const orbLineMat = new THREE.LineBasicMaterial({ color: 0x7fe0ff });
+const orbUpLine = new THREE.Line(orbUpGeo, orbLineMat);
+const orbLoLine = new THREE.Line(orbLoGeo, orbLineMat);
+pendulumGroup.add(orbUpLine, orbLoLine);
+
+// Moving State Bead on 3D Phase Cylinder (q(t), p(t))
+const cylStateBead = new THREE.Group();
+cylStateBead.add(
+  new THREE.Mesh(new THREE.SphereGeometry(0.088, 20, 14), materials.glowCyan),
+  new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.016, 10, 24), materials.satinSteel)
+);
+pendulumGroup.add(cylStateBead);
+
+// Vertically Draggable 5-Part Energy-Level Handle at Front Meridian (q = 0, p = +sqrt(2E))
+const energyDragHandle = new THREE.Group();
+const ehKnob = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), materials.glowGold);
+const ehCollar = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.020, 12, 28), materials.brass);
+const ehPointer = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.12, 14), materials.brass);
+ehPointer.rotation.x = -Math.PI * 0.5;
+ehPointer.position.z = -0.11;
+const ehHit = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), new THREE.MeshBasicMaterial({ visible: false }));
+energyDragHandle.add(ehKnob, ehCollar, ehPointer, ehHit);
+pendulumGroup.add(energyDragHandle);
+
+// Right Co-Mounted 3D (J, theta) Invariant Action-Angle Ring Dial
+const torusDialGroup = new THREE.Group();
+torusDialGroup.position.set(TORUS_CX, TORUS_Y, 0);
+scene.add(torusDialGroup);
+
+// Reference rings for J_lib_limit = 8/pi and J_rot_limit = 4/pi!
+const J_8_PI = (8 / Math.PI) * J_RSCALE;
+const J_4_PI = (4 / Math.PI) * J_RSCALE;
+const refRing8Pi = new THREE.Mesh(
+  new THREE.TorusGeometry(J_8_PI, 0.012, 10, 84),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.34 })
+);
+refRing8Pi.rotation.x = Math.PI * 0.5;
+const refRing4Pi = new THREE.Mesh(
+  new THREE.TorusGeometry(J_4_PI, 0.012, 10, 84),
+  new THREE.MeshBasicMaterial({ color: 0xff857a, transparent: true, opacity: 0.38 })
+);
+refRing4Pi.rotation.x = Math.PI * 0.5;
+const dialHub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.09, 24), materials.brass);
+torusDialGroup.add(refRing8Pi, refRing4Pi, dialHub);
+
+// Active J Ring + Filled Action Disc + Uniformly Rotating Angle Arm theta(t)
+const activeJRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1.0, 0.028, 14, 84),
+  materials.glowCyan
+);
+activeJRing.rotation.x = Math.PI * 0.5;
+const activeJDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(1.0, 64),
+  new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.18, side: THREE.DoubleSide })
+);
+activeJDisc.rotation.x = -Math.PI * 0.5;
+const angleSpoke = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.0, 10), materials.brass);
+angleSpoke.rotation.z = Math.PI * 0.5;
+const thetaBead = new THREE.Group();
+thetaBead.add(
+  new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 14), materials.glowGold),
+  new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.016, 10, 24), materials.satinSteel)
+);
+thetaBead.children[1].rotation.x = Math.PI * 0.5;
+torusDialGroup.add(activeJRing, activeJDisc, angleSpoke, thetaBead);
+
+// ==================== MODE 2: Adiabatic Harmonic Oscillator 3D Breathing Phase Ellipsoid ====================
+const adiabaticGroup = new THREE.Group();
+adiabaticGroup.visible = false;
+adiabaticGroup.position.set(CYL_CX, 0, 0);
+scene.add(adiabaticGroup);
+
+// Reference omega=1 ellipse + Live breathing omega(t) ellipse tube & shaded constant-area 2*pi*J disc
+const adRefRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1.0, 0.014, 10, 84),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.36 })
+);
+const adLiveDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(1.0, 64),
+  new THREE.MeshStandardMaterial({
+    color: 0x38bdf8,
+    emissive: 0x0284c7,
+    emissiveIntensity: 0.45,
+    transparent: true,
+    opacity: 0.38,
+    side: THREE.DoubleSide
+  })
+);
+const adLiveRim = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.026, 12, 84), materials.glowCyan);
+// 3D Parabolic Potential Well Trough beneath/behind breathing ellipse showing V(q,t) = 1/2 omega(t)^2 q^2 stiffening!
+const WELL_N = 64;
+const adWellBuf = new Float32Array((WELL_N + 1) * 3);
+const adWellGeo = new THREE.BufferGeometry();
+adWellGeo.setAttribute('position', new THREE.BufferAttribute(adWellBuf, 3));
+const adWellLine = new THREE.Line(adWellGeo, new THREE.LineBasicMaterial({ color: 0xb9a7ff }));
+const adStateBead = new THREE.Group();
+adStateBead.add(
+  new THREE.Mesh(new THREE.SphereGeometry(0.095, 20, 14), materials.glowGold),
+  new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.016, 10, 24), materials.brass)
+);
+adiabaticGroup.add(adRefRing, adLiveDisc, adLiveRim, adWellLine, adStateBead);
+
+// 4. Collapsible Mini-Scope ('G'): J(E) Topological Jump & ln(1+T(E)) Spike OR Adiabatic E(t), omega(t), J(t)
+const scope = createMiniScope({
+  title: '作用量跳变 J(E) 与周期对数发散 T(E)',
+  meta: '8/π → 4/π 拓扑减半',
+  width: 286,
+  height: 146
+});
+
+// Precompute J(E) & T(E) curves for mini-scope
+const CURVE_SAMPLES = [];
+for (let i = 0; i <= 140; i++) {
+  const eVal = 0.05 + (3.55 * i) / 140;
+  if (Math.abs(eVal - 2.0) < 0.008) continue;
+  const m = Phys.pendulumActionAngleMetrics(eVal);
+  CURVE_SAMPLES.push({ E: eVal, J: m.J, T: m.T });
+}
+
+// 5. Simulation State
+let mode = 'pendulum'; // 'pendulum' | 'adiabatic'
+let playing = true;
+let energyE = 1.000;
+let sweepPeriod = 180;
+let simSpeed = 1.4;
+
+let pendQ = 0;
+let pendP = Math.sqrt(2 * energyE);
+let angleTheta = 0;
+
+let adState = { q: Math.sqrt(2 * energyE), p: 0, t: 0, omega: 1, E: energyE, J: energyE };
+const adHist = []; // { omega, E, J }
+
+const _tmpV = new THREE.Vector3();
+
+function rebuildPendulumCylinderGeometry(E) {
+  const met = Phys.pendulumActionAngleMetrics(E);
+  const isLib = E < 2.0;
+  const colHex = isLib ? 0x38bdf8 : 0xffbe5c;
+  actMat.color.setHex(colHex);
+  actMat.emissive.setHex(isLib ? 0x0284c7 : 0xd97706);
+  orbLineMat.color.setHex(isLib ? 0x7fe0ff : 0xffd27a);
+
+  const qMax = isLib ? met.qMax : Math.PI;
+  for (let i = 0; i <= ACT_NQ; i++) {
+    const q = -qMax + (2 * qMax * i) / ACT_NQ;
+    const pMag = Math.sqrt(Math.max(0, 2 * (E - (1 - Math.cos(q)))));
+    const pTop = pMag;
+    const pBot = isLib ? -pMag : 0; // Libration: full cat's-eye [-p,+p]; Rotation: upper branch [0, +p] (area = 2*pi*J_rot!)
+
+    cylPoint(q, pTop, _tmpV, 0.011);
+    actPos[i * 6] = _tmpV.x; actPos[i * 6 + 1] = _tmpV.y; actPos[i * 6 + 2] = _tmpV.z;
+    cylPoint(q, pBot, _tmpV, 0.011);
+    actPos[i * 6 + 3] = _tmpV.x; actPos[i * 6 + 4] = _tmpV.y; actPos[i * 6 + 5] = _tmpV.z;
+  }
+  actGeo.attributes.position.needsUpdate = true;
+  actGeo.computeVertexNormals();
+
+  // Orbit contour lines
+  for (let i = 0; i <= ORB_N; i++) {
+    const q = -qMax + (2 * qMax * i) / ORB_N;
+    const pMag = Math.sqrt(Math.max(0, 2 * (E - (1 - Math.cos(q)))));
+    cylPoint(q, pMag, _tmpV, 0.019);
+    orbUpBuf[i * 3] = _tmpV.x; orbUpBuf[i * 3 + 1] = _tmpV.y; orbUpBuf[i * 3 + 2] = _tmpV.z;
+
+    cylPoint(q, -pMag, _tmpV, 0.019);
+    orbLoBuf[i * 3] = _tmpV.x; orbLoBuf[i * 3 + 1] = _tmpV.y; orbLoBuf[i * 3 + 2] = _tmpV.z;
+  }
+  orbUpGeo.attributes.position.needsUpdate = true;
+  orbLoGeo.attributes.position.needsUpdate = true;
+  orbLoLine.visible = isLib; // In rotation E>2, single branch p>0 is highlighted; keep lower dashed/hidden for clear 8/pi->4/pi read
+}
+
+function resetSimulation() {
+  angleTheta = 0;
+  pendQ = 0;
+  pendP = Math.sqrt(Math.max(0, 2 * energyE));
+  const w0 = Phys.adiabaticOmegaSchedule(0, sweepPeriod, 0.5);
+  adState = { q: Math.sqrt(2 * energyE) / w0, p: 0, t: 0, omega: w0, E: energyE, J: energyE / w0 };
+  adHist.length = 0;
+  adHist.push({ omega: w0, E: energyE, J: energyE / w0 });
+  rebuildPendulumCylinderGeometry(energyE);
+}
+
+function setEnergy(newE) {
+  // Avoid exact machine E=2.0000000 singularity in slider
+  let eClean = Phys.clamp(newE, 0.06, 3.60);
+  if (Math.abs(eClean - 2.0) < 0.0015) eClean = eClean < 2.0 ? 1.998 : 2.002;
+  energyE = eClean;
+  $('energyE').value = energyE.toFixed(3);
+  $('energyEV').textContent = energyE.toFixed(3);
+
+  // Project pendulum state onto new energy curve cleanly
+  if (mode === 'pendulum') {
+    if (energyE < 2.0) {
+      const qm = Math.acos(Phys.clamp(1 - energyE, -1, 1));
+      if (Math.abs(pendQ) >= qm) pendQ = Math.sign(pendQ) * qm * 0.96;
+      const pm = Math.sqrt(Math.max(0, 2 * (energyE - (1 - Math.cos(pendQ)))));
+      pendP = (pendP >= 0 ? 1 : -1) * pm;
+    } else {
+      pendP = Math.sqrt(Math.max(0, 2 * (energyE - (1 - Math.cos(pendQ)))));
+    }
+    rebuildPendulumCylinderGeometry(energyE);
+  } else {
+    resetSimulation();
+  }
+}
+
+function switchMode(nextMode) {
+  mode = nextMode;
+  pendulumGroup.visible = mode === 'pendulum';
+  adiabaticGroup.visible = mode === 'adiabatic';
+  refRing8Pi.visible = mode === 'pendulum';
+  refRing4Pi.visible = mode === 'pendulum';
+  document.querySelectorAll('[data-mode-tab]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.modeTab === mode));
+  });
+  resetSimulation();
+}
+
+const _vLbl1 = new THREE.Vector3();
+const _vLbl2 = new THREE.Vector3();
+const _vLbl3 = new THREE.Vector3();
+
+function updateVisuals(width, height) {
+  let Jnow = 0, Tnow = 0, Edisp = energyE;
+
+  if (mode === 'pendulum') {
+    const met = Phys.pendulumActionAngleMetrics(energyE);
+    Jnow = met.J;
+    Tnow = met.T;
+
+    cylPoint(pendQ, pendP, cylStateBead.position, 0.025);
+    cylStateBead.lookAt(CYL_CX, cylStateBead.position.y, 0);
+
+    // Front meridian draggable energy handle at q = 0, p = +sqrt(2E)
+    const pApex = Math.sqrt(2 * energyE);
+    cylPoint(0, pApex, energyDragHandle.position, 0.075);
+
+    _vLbl1.copy(energyDragHandle.position).y += 0.18;
+    _vLbl2.copy(saddleBeacon.position).y += 0.22;
+    labels.update(
+      'c1',
+      _vLbl1,
+      camera,
+      width,
+      height,
+      energyE < 2 ? `拖拽调能 E=${energyE.toFixed(3)} (振动)` : `拖拽调能 E=${energyE.toFixed(3)} (转动)`,
+      energyE < 2 ? 'is-cyan' : 'is-gold',
+      true
+    );
+    labels.update('c2', _vLbl2, camera, width, height, `圆柱背面鞍点 q=±π (E_c=2)`, 'is-coral', true);
+    $('metaRegime').textContent = energyE < 2 ? '振动猫眼 (E < 2)' : '满周转动 (E > 2)';
+  } else {
+    Edisp = adState.E;
+    Jnow = adState.J;
+    Tnow = (2 * Math.PI) / adState.omega;
+
+    const J0 = Math.max(0.05, adHist[0] ? adHist[0].J : energyE);
+    const qRef = Math.sqrt(2 * J0) * 1.12;
+    const pRef = Math.sqrt(2 * J0) * 0.85;
+    adRefRing.scale.set(qRef, pRef, 1);
+
+    const qSemi = Math.sqrt(2 * Jnow / adState.omega) * 1.12;
+    const pSemi = Math.sqrt(2 * Jnow * adState.omega) * 0.85;
+    adLiveDisc.scale.set(qSemi, pSemi, 1);
+    adLiveRim.scale.set(qSemi, pSemi, 1);
+
+    adStateBead.position.set(adState.q * 1.12, adState.p * 0.85, 0.04);
+
+    // 3D Parabolic Potential Trough in Z=-0.65 plane showing stiffening 1/2 omega(t)^2 q^2
+    for (let i = 0; i <= WELL_N; i++) {
+      const q = -2.2 + (4.4 * i) / WELL_N;
+      const V = 0.5 * adState.omega * adState.omega * q * q;
+      adWellBuf[i * 3] = q * 1.12;
+      adWellBuf[i * 3 + 1] = -1.65 + Math.min(3.6, V) * 0.65;
+      adWellBuf[i * 3 + 2] = -0.65;
+    }
+    adWellGeo.attributes.position.needsUpdate = true;
+
+    _vLbl1.set(CYL_CX, pSemi + 0.25, 0);
+    labels.update('c1', _vLbl1, camera, width, height, `呼吸相椭圆 ω=${adState.omega.toFixed(2)}, 面积 2πJ 恒定`, 'is-cyan', true);
+    labels.update('c2', _vLbl2, camera, width, height, '', '', false);
+    $('metaRegime').textContent = `绝热扫频 ω=${adState.omega.toFixed(2)}`;
+  }
+
+  // Update Right 3D (J, theta) Invariant Ring Dial
+  const rJ = Math.max(0.10, Jnow * J_RSCALE);
+  activeJRing.scale.set(rJ, rJ, 1);
+  activeJDisc.scale.set(rJ, rJ, 1);
+  activeJRing.material = (mode === 'pendulum' && energyE > 2) ? materials.glowGold : materials.glowCyan;
+
+  const ct = Math.cos(angleTheta), st = Math.sin(angleTheta);
+  thetaBead.position.set(rJ * ct, 0.02, -rJ * st);
+  angleSpoke.scale.set(1, rJ, 1);
+  angleSpoke.position.set(0.5 * rJ * ct, 0.01, -0.5 * rJ * st);
+  angleSpoke.rotation.set(0, angleTheta, Math.PI * 0.5);
+
+  _vLbl3.set(TORUS_CX, TORUS_Y + 0.35, rJ + 0.15);
+  labels.update('c3', _vLbl3, camera, width, height, `不变环面 J=${Jnow.toFixed(3)}, θ̇=const`, 'is-emerald', true);
+
+  // Header & HUD
+  $('metaJ').textContent = Jnow.toFixed(4);
+  $('metaT').textContent = Number.isFinite(Tnow) ? Tnow.toFixed(3) : '∞';
+  $('hudE').textContent = Edisp.toFixed(3);
+  $('hudJ').textContent = Jnow.toFixed(4);
+  $('hudArea').textContent = (2 * Math.PI * Jnow).toFixed(3);
+  $('hudT').textContent = Number.isFinite(Tnow) ? Tnow.toFixed(3) : '∞';
+  $('hudTheta').textContent = `${((angleTheta % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2)).toFixed(2)} rad`;
+
+  drawMiniScope(Edisp, Jnow, Tnow);
+}
+
+function drawMiniScope(Edisp, Jnow, Tnow) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx, W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+  const pL = 30, pR = 10, pT = 16, pB = 14;
+  const pW = W - pL - pR, pH = H - pT - pB;
+
+  ctx.font = '10px monospace';
+  if (mode === 'pendulum') {
+    ctx.fillStyle = '#93a6ce';
+    ctx.fillText('青/金: J(E) 8/π→4/π 跳变 · 紫: ln(1+T)', 6, 11);
+
+    const X = (e) => pL + ((e - 0.05) / 3.55) * pW;
+    const YJ = (j) => pT + (1 - Phys.clamp(j / 2.85, 0, 1)) * pH;
+    const YT = (t) => pT + (1 - Phys.clamp(Math.log(1 + t) / 3.8, 0, 1)) * pH;
+
+    // Vertical separatrix E_c = 2
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = 'rgba(255, 133, 122, 0.55)';
+    ctx.beginPath(); ctx.moveTo(X(2.0), pT); ctx.lineTo(X(2.0), pT + pH); ctx.stroke();
+    ctx.restore();
+
+    // T(E) log divergence curve
+    ctx.strokeStyle = '#b9a7ff';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    for (let i = 0; i < CURVE_SAMPLES.length; i++) {
+      const s = CURVE_SAMPLES[i];
+      if (i === 0 || (CURVE_SAMPLES[i - 1].E < 2 && s.E > 2)) ctx.moveTo(X(s.E), YT(s.T));
+      else ctx.lineTo(X(s.E), YT(s.T));
+    }
+    ctx.stroke();
+
+    // J(E) libration (<2) and rotation (>2) branches showing clean 8/pi -> 4/pi jump!
+    ctx.strokeStyle = '#7fe0ff';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    let started = false;
+    for (const s of CURVE_SAMPLES) {
+      if (s.E >= 2) break;
+      if (!started) { ctx.moveTo(X(s.E), YJ(s.J)); started = true; }
+      else ctx.lineTo(X(s.E), YJ(s.J));
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ffd27a';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    started = false;
+    for (const s of CURVE_SAMPLES) {
+      if (s.E <= 2) continue;
+      if (!started) { ctx.moveTo(X(s.E), YJ(s.J)); started = true; }
+      else ctx.lineTo(X(s.E), YJ(s.J));
+    }
+    ctx.stroke();
+
+    // Current E cursor dot
+    ctx.fillStyle = energyE < 2 ? '#7fe0ff' : '#ffd27a';
+    ctx.beginPath();
+    ctx.arc(X(energyE), YJ(Jnow), 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    scope.setEnergyBars([
+      { label: '当前 J', value: Jnow, color: energyE < 2 ? '#7fe0ff' : '#ffd27a', text: `J=${Jnow.toFixed(3)}` },
+      { label: '8/π 极限', value: 8 / Math.PI, color: '#6ef0c8', text: `8/π=${(8 / Math.PI).toFixed(3)}` },
+      { label: '4/π 极限', value: 4 / Math.PI, color: '#ff857a', text: `4/π=${(4 / Math.PI).toFixed(3)}` }
+    ]);
+  } else {
+    ctx.fillStyle = '#93a6ce';
+    ctx.fillText('金: ω(t) · 紫: E(t)/E₀ · 绿: J(t)/J₀ 绝热守恒', 6, 11);
+
+    const Y = (v) => pT + (1 - Phys.clamp(v / 2.35, 0, 1)) * pH;
+    ctx.strokeStyle = 'rgba(110, 240, 200, 0.22)';
+    ctx.beginPath(); ctx.moveTo(pL, Y(1.0)); ctx.lineTo(pL + pW, Y(1.0)); ctx.stroke();
+
+    if (adHist.length > 1) {
+      const E0 = Math.max(1e-5, adHist[0].E);
+      const J0 = Math.max(1e-5, adHist[0].J);
+      const plotFn = (fn, col, lw) => {
+        ctx.strokeStyle = col; ctx.lineWidth = lw;
+        ctx.beginPath();
+        for (let i = 0; i < adHist.length; i++) {
+          const x = pL + (i / (adHist.length - 1)) * pW;
+          const y = Y(fn(adHist[i]));
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      };
+      plotFn((s) => s.omega, '#ffd27a', 1.5);
+      plotFn((s) => s.E / E0, '#b9a7ff', 1.5);
+      plotFn((s) => s.J / J0, '#6ef0c8', 2.2);
+    }
+
+    const J0 = Math.max(1e-5, adHist[0] ? adHist[0].J : energyE);
+    const driftPct = (Math.abs(Jnow - J0) / J0) * 100;
+    scope.setEnergyBars([
+      { label: '频率 ω(t)', value: adState.omega, color: '#ffd27a', text: `ω=${adState.omega.toFixed(2)}` },
+      { label: '能量 E(t)', value: adState.E, color: '#b9a7ff', text: `E=${adState.E.toFixed(2)}` },
+      { label: '不变量 J', value: Jnow, color: '#6ef0c8', text: `ΔJ=${driftPct.toFixed(2)}%` }
+    ]);
+  }
+}
+
+// 6. Direct 3D Manipulation: Vertically Drag Energy Handle Along the 3D Phase Cylinder
+const _frontNormal = new THREE.Vector3(0, 0, 1);
+const _handlePlaneOrigin = new THREE.Vector3(CYL_CX, 0, CYL_R + 0.075);
+
+createDirectManipulator(engine, {
+  tipText: '在三维圆柱相空间正面上下拖拽金色能量滑环，直接跨越 E_c=2 分离线观察 J 从 8/π 跳变至 4/π',
+  getTargets: () => mode === 'pendulum' ? [
+    {
+      mesh: energyDragHandle,
+      hint: '上下拖拽能量滑环调节 E ∈ [0.06, 3.60]，穿越分离线 E_c = 2',
+      planeNormal: _frontNormal,
+      planeOrigin: _handlePlaneOrigin,
+      onDrag: (hit) => {
+        const pApex = Math.max(0.35, hit.y / P_YSCALE);
+        setEnergy(0.5 * pApex * pApex);
+      }
+    }
+  ] : []
+});
+
+// 7. UI Controls & Presets
+document.querySelectorAll('[data-mode-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => switchMode(btn.dataset.modeTab));
+});
+
+$('energyE').addEventListener('input', (e) => {
+  setEnergy(Number(e.target.value));
+});
+$('sweepPeriod').addEventListener('input', (e) => {
+  sweepPeriod = Number(e.target.value);
+  $('sweepPeriodV').textContent = sweepPeriod >= 100 ? `${sweepPeriod} s (慢变)` : `${sweepPeriod} s (快变)`;
+  if (mode === 'adiabatic') resetSimulation();
+});
+$('simSpeed').addEventListener('input', (e) => {
+  simSpeed = Number(e.target.value);
+  $('simSpeedV').textContent = `${simSpeed.toFixed(1)}×`;
+});
+$('playBtn').addEventListener('click', () => {
+  playing = !playing;
+  $('playBtn').textContent = playing ? '暂停' : '继续';
+});
+
+$('presetLib').addEventListener('click', () => {
+  switchMode('pendulum');
+  setEnergy(1.000);
+  playing = true; $('playBtn').textContent = '暂停';
+});
+$('presetNearSep').addEventListener('click', () => {
+  switchMode('pendulum');
+  setEnergy(1.996);
+  playing = true; $('playBtn').textContent = '暂停';
+});
+$('presetRot').addEventListener('click', () => {
+  switchMode('pendulum');
+  setEnergy(2.060);
+  playing = true; $('playBtn').textContent = '暂停';
+});
+$('presetAdiabatic').addEventListener('click', () => {
+  energyE = 1.100;
+  $('energyE').value = '1.100'; $('energyEV').textContent = '1.100';
+  sweepPeriod = 180; $('sweepPeriod').value = '180'; $('sweepPeriodV').textContent = '180 s (慢变)';
+  switchMode('adiabatic');
+  playing = true; $('playBtn').textContent = '暂停';
+});
+$('resetBtn').addEventListener('click', () => {
+  resetSimulation();
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+resetSimulation();
+
+// 8. Continuous Simulation Loop
+let sampleAcc = 0;
+engine.startLoop((dt, width, height) => {
+  if (playing) {
+    const dtCapped = Math.min(dt, 0.04) * simSpeed;
+    if (mode === 'pendulum') {
+      const met = Phys.pendulumActionAngleMetrics(energyE);
+      const sub = 6, h = (dtCapped * 1.35) / sub;
+      for (let i = 0; i < sub; i++) {
+        const st = Phys.pendulumStepRK4(pendQ, pendP, h, 1.0, 0.0);
+        pendQ = Phys.wrapAnglePi(st.q);
+        pendP = st.p;
+        angleTheta += met.omegaFreq * h;
+      }
+      // Project softly onto exact energy contour
+      const pm = Math.sqrt(Math.max(0, 2 * (energyE - (1 - Math.cos(pendQ)))));
+      pendP = energyE > 2.0 ? pm : (pendP >= 0 ? 1 : -1) * pm;
+    } else {
+      const total = dtCapped * 4.2;
+      const sub = 14, h = total / sub;
+      const wFn = (tt) => Phys.adiabaticOmegaSchedule(tt, sweepPeriod, 0.5);
+      for (let i = 0; i < sub; i++) {
+        adState = Phys.adiabaticOscillatorStepRK4(adState.q, adState.p, adState.t, h, wFn);
+        angleTheta += adState.omega * h;
+      }
+      sampleAcc += total;
+      if (sampleAcc >= 0.85) {
+        sampleAcc = 0;
+        adHist.push({ omega: adState.omega, E: adState.E, J: adState.J });
+        if (adHist.length > 240) adHist.shift();
+      }
+    }
+  }
+  updateVisuals(width, height);
+});
+
+// 9. Automated Self-Test (?selftest=1)
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, cond, detail) {
+    if (cond) { passed++; lines.push(`[PASS] ${name} (${detail})`); }
+    else { failed++; lines.push(`[FAIL] ${name} (${detail})`); }
+  }
+
+  const mBelow = Phys.pendulumActionAngleMetrics(1.99999);
+  const mAbove = Phys.pendulumActionAngleMetrics(2.00001);
+  check(
+    'ST1 分离线拓扑跳变：J(2⁻)=8/π 跃迁至 J(2⁺)=4/π',
+    Math.abs(mBelow.J - 8 / Math.PI) < 2e-4 && Math.abs(mAbove.J - 4 / Math.PI) < 2e-4,
+    `J⁻=${mBelow.J.toFixed(5)} vs 8/π=${(8 / Math.PI).toFixed(5)}, J⁺=${mAbove.J.toFixed(5)} vs 4/π=${(4 / Math.PI).toFixed(5)}`
+  );
+
+  const e0 = 1.25, eps = 1e-5;
+  const dJdE = (Phys.pendulumActionAngleMetrics(e0 + eps).J - Phys.pendulumActionAngleMetrics(e0 - eps).J) / (2 * eps);
+  const Texact = Phys.pendulumActionAngleMetrics(e0).T;
+  check(
+    'ST2 作用–角基本恒等式 2π dJ/dE = T(E)',
+    Math.abs(2 * Math.PI * dJdE - Texact) < 1e-6,
+    `2π dJ/dE=${(2 * Math.PI * dJdE).toFixed(6)} vs T=${Texact.toFixed(6)}`
+  );
+
+  let ad = { q: Math.sqrt(2.0), p: 0, t: 0, J: 1.0, E: 1.0 };
+  const wFn = (tt) => Phys.adiabaticOmegaSchedule(tt, 200, 0.5);
+  let maxJDrift = 0;
+  for (let i = 0; i < 4000; i++) {
+    ad = Phys.adiabaticOscillatorStepRK4(ad.q, ad.p, ad.t, 0.025, wFn);
+    maxJDrift = Math.max(maxJDrift, Math.abs(ad.J - 1.0));
+  }
+  check(
+    'ST3 慢扫频 ω:1→2 下能量翻倍而绝热作用量 J 守恒',
+    Math.abs(ad.E - 2.0) < 0.02 && maxJDrift < 5e-3,
+    `E(T/2)=${ad.E.toFixed(3)}, max|ΔJ/J₀|=${(maxJDrift * 100).toFixed(3)}%`
+  );
+
+  const summary = `M50 自检完成：通过 ${passed} / ${passed + failed}`;
+  lines.unshift(summary);
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n');
+  window.__selftest = { passed, failed, lines };
+}
+
+if (new URLSearchParams(location.search).get('selftest') === '1') {
+  setTimeout(runSelfTest, 120);
+}
+</script>
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

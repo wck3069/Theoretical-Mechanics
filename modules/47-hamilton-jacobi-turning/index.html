@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>哈密顿–雅可比方程、波前与折返点 · 3D 几何光学波前与黎曼叠层厅</title>
+<meta name="description" content="哈密顿–雅可比方程 3D 几何光学波前与多值黎曼叠层实验室：下层三维抛物势槽内等作用量波前 S(q,t)=const 在焦散折返柱 ±A 处反射，上层同轴悬浮三维螺旋黎曼叠层 W_±(q,E;n) 无缝爬升 ΔW=2πE/ω，验证雅可比运动常数 β(t)≡β₀ 跨折返点零跳变。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#060613">
+<link rel="canonical" href="https://wck3069.github.io/Theoretical-Mechanics/modules/47-hamilton-jacobi-turning/index.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="理论力学：从质点到哈密顿">
+<meta property="og:title" content="哈密顿–雅可比方程、波前与折返点 · 3D 几何光学波前与黎曼叠层厅">
+<meta property="og:description" content="三维等作用量波前幕、焦散折返立柱与多叶黎曼叠层 W_±(q,E;n) 直观演绎哈密顿–雅可比几何光学图像。">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch6-hamiltonian-physics.js"></script>
+</head>
+<body data-tm-mx="M52" data-tm-chap="chapter-06-hamiltonian" data-lab-theme="sympwave">
+
+<div class="stage">
+  <canvas id="gl" aria-label="哈密顿雅可比作用量波前反射与折返点多值黎曼叠层三维实验厅"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>哈密顿–雅可比方程与折返点多值支</h1>
+      <span class="brand-meta">M52 · 当前黎曼叶：<b id="metaBranch">W₊ (n = 0)</b> · 雅可比不变量偏差 <b id="metaBetaErr">0.00e+0</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      下层三维势槽内，<span class="c-cyan">等作用量波前幕 $S(q,t)=W_\pm(q,E)-Et=\text{const}$</span> 沿动量方向推进并在<strong>金色焦散折返立柱 $q=\pm A$</strong>（$p=\partial W/\partial q=0$）处光滑反射换支；上层同轴悬浮<strong>三维多叶黎曼叠层 $W_\pm(q,E;n)$</strong> 在 $q=\pm A$ 处无缝拼接并以每周期 $\Delta W=2\pi E/\omega=J$ 向上螺旋攀升，使得雅可比常数 <span class="c-emerald">$\beta(t)=\partial W_\pm/\partial E-t\equiv\beta_0$</span> 跨一切折返点严格守恒！直接横向拖拽右折返立柱手柄即可改变能量 $E$。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>哈密顿–雅可比方程与多叶特征函数拼接（$A=\sqrt{2E}/\omega$）：$$\frac{1}{2}\!\left(\frac{\partial W}{\partial q}\right)^{\!2}+\frac{1}{2}\omega^2 q^2=E,\qquad W_+(+A;n)=W_-(+A;n),\quad W_-(-A;n)=W_+(-A;n+1)$$</div>
+      <div>作用量波前传播与雅可比运动常数：$$S(q,t)=W_\pm(q,E;n)-Et,\qquad v_{\mathrm{ph}}=\frac{E}{p},\qquad \beta=\frac{\partial W_\pm}{\partial E}-t\equiv\beta_0$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="三维波前显示">
+      <button type="button" data-wave="both" aria-pressed="true">波前幕 + 黎曼叠层</button>
+      <button type="button" data-wave="riemann" aria-pressed="false">聚焦多叶黎曼面</button>
+    </div>
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">全景</button>
+      <button type="button" data-cam="front" aria-pressed="false">折返正视</button>
+      <button type="button" data-cam="top" aria-pressed="false">拉格朗日流形俯视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="paramE">能量 E</label><span class="ctrl-val" id="valE">1.25</span></div>
+          <input id="paramE" type="range" min="0.35" max="3.20" step="0.05" value="1.25">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="paramOm">固有频率 ω</label><span class="ctrl-val" id="valOm">1.00</span></div>
+          <input id="paramOm" type="range" min="0.60" max="1.80" step="0.05" value="1.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="paramBeta">雅可比常数 β₀</label><span class="ctrl-val" id="valBeta">0.25</span></div>
+          <input id="paramBeta" type="range" min="-1.50" max="1.50" step="0.05" value="0.25">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="paramSpd">时间倍率</label><span class="ctrl-val" id="valSpd">1.0×</span></div>
+          <input id="paramSpd" type="range" min="0.25" max="2.25" step="0.05" value="1.00">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">暂停</button>
+          <button type="button" class="lab-btn" id="presetStandard">标准多叶攀升 E = 1.25</button>
+          <button type="button" class="lab-btn" id="presetHighE">宽焦散大作用量 E = 2.60</button>
+          <button type="button" class="lab-btn" id="presetCaustic">定位右折返焦散点 +A</button>
+          <button type="button" class="lab-btn" id="resetBtn">重置至 n = 0</button>
+        </div>
+        <div class="btn-group">
+          <a class="lab-doc-link" href="./note.html">推导讲义 →</a>
+          <a class="lab-doc-link" href="../../chapters/06-hamiltonian/manuscripts/book.html">本章书稿 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>广义坐标 q<b id="hudQ" class="is-cyan">0.391</b></span>
+    <span>正则动量 p<b id="hudP" class="is-gold">1.531</b></span>
+    <span>特征函数 W<b id="hudW" class="is-violet">0.768</b></span>
+    <span>周期增量 ΔW<b id="hudDW" class="is-gold">7.854</b></span>
+    <span>常数 β(t)<b id="hudBeta" class="is-emerald">0.2500</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../45-symplectic-vs-volume/index.html">‹ 上一模块 · M51</a>
+    <a data-tm-nav="next" href="../13-lightcone-worldlines/index.html">下一模块 · M53 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/06-hamiltonian/index.html?ret=M52" title="退出模拟，返回哈密顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M52">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh6Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:   { pos: [0.35, 3.65, 8.55], target: [0.0, 0.42, 0.0] },
+  front: { pos: [0.0, 0.85, 8.95],  target: [0.0, 0.42, 0.0] },
+  top:   { pos: [0.0, 9.65, 0.32],  target: [0.0, 0.20, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'sympwave',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.2,
+    maxDistance: 24
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+const stageGroup = createSpaceStage(engine, 'sympwave', { radius: 4.55, topY: -1.48 });
+scene.add(stageGroup);
+
+// Coordinate mappings
+const Q_SCALE = 1.18;          // World X = q * Q_SCALE
+const TROUGH_Y0 = -1.40;       // Bottom of parabolic potential trough V(q)=0
+const V_SCALE = 0.34;          // World Y in trough = TROUGH_Y0 + V * V_SCALE
+const TROUGH_Z_HALF = 0.82;
+const RIEMANN_Y0 = 1.15;       // Center Y of active Riemann sheet n_cur
+const RIEMANN_Z_SPAN = 0.92;   // Z = +- RIEMANN_Z_SPAN * cos(phase) (3D Lagrangian manifold lift!)
+
+// ==================== 1. LOWER TIER: 3D Parabolic Potential Trough V(q) = 1/2 omega^2 q^2 ====================
+const troughGroup = new THREE.Group();
+scene.add(troughGroup);
+
+const TNX = 64, TNZ = 16;
+const tCnt = (TNX + 1) * (TNZ + 1);
+const tPos = new Float32Array(tCnt * 3);
+const tCol = new Float32Array(tCnt * 3);
+const tIdx = [];
+for (let j = 0; j < TNZ; j++) {
+  for (let i = 0; i < TNX; i++) {
+    const a = j * (TNX + 1) + i;
+    const b = a + 1, c = a + TNX + 1, d = c + 1;
+    tIdx.push(a, c, b, b, c, d);
+  }
+}
+const troughGeo = new THREE.BufferGeometry();
+troughGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
+troughGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3));
+troughGeo.setIndex(tIdx);
+const troughMat = new THREE.MeshPhysicalMaterial({
+  vertexColors: true,
+  metalness: 0.14,
+  roughness: 0.30,
+  clearcoat: 0.45,
+  transparent: true,
+  opacity: 0.76,
+  side: THREE.DoubleSide
+});
+const troughMesh = new THREE.Mesh(troughGeo, troughMat);
+troughGroup.add(troughMesh);
+
+// Energy Level Frame spanning q in [-A, +A] at height Y_E = TROUGH_Y0 + E * V_SCALE
+const eFramePts = new Float32Array(5 * 3);
+const eFrameGeo = new THREE.BufferGeometry();
+eFrameGeo.setAttribute('position', new THREE.BufferAttribute(eFramePts, 3));
+const eFrameLine = new THREE.Line(
+  eFrameGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a })
+);
+troughGroup.add(eFrameLine);
+
+// Animated 3D Constant-Action Wavefront Curtains S(q, t) = W_pm(q, E) - E*t = const
+const wavefrontGroup = new THREE.Group();
+scene.add(wavefrontGroup);
+
+const NUM_CURTAINS = 8; // 4 on +p branch (cyan), 4 on -p branch (gold)
+const curtains = [];
+for (let i = 0; i < NUM_CURTAINS; i++) {
+  const isPlus = i < NUM_CURTAINS / 2;
+  const g = new THREE.Group();
+  const pane = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.95, 0.62),
+    new THREE.MeshPhysicalMaterial({
+      color: isPlus ? 0x56d8ff : 0xffcf6e,
+      emissive: isPlus ? 0x1685b8 : 0xc8821c,
+      emissiveIntensity: 0.38,
+      transparent: true,
+      opacity: 0.32,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    })
+  );
+  pane.rotation.y = Math.PI * 0.5;
+  const topBar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.012, 0.012, 0.95, 10),
+    isPlus ? materials.glowCyan : materials.glowGold
+  );
+  topBar.rotation.x = Math.PI * 0.5;
+  topBar.position.y = 0.31;
+  g.add(pane, topBar);
+  wavefrontGroup.add(g);
+  curtains.push({ group: g, pane, isPlus, index: i % (NUM_CURTAINS / 2) });
+}
+
+// Twin 6-part Caustic Turning-Point Pillars at q = -A and q = +A (spanning Lower Trough -> Upper Riemann Staircase)
+function buildCausticPillar(withDragHandle) {
+  const g = new THREE.Group();
+  const baseFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.10, 20), materials.darkTitanium);
+  baseFoot.position.y = TROUGH_Y0 - 0.03;
+  const footRing = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.018, 10, 28), materials.brass);
+  footRing.rotation.x = Math.PI * 0.5;
+  footRing.position.y = TROUGH_Y0 + 0.02;
+
+  const laserShaft = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.022, 0.022, 4.15, 14),
+    materials.glowGold
+  );
+  laserShaft.position.y = TROUGH_Y0 + 2.08;
+
+  const glassSleeve = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.065, 0.065, 4.05, 16, 1, true),
+    materials.opticalGlass
+  );
+  glassSleeve.position.y = TROUGH_Y0 + 2.06;
+
+  const crown = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), materials.glowGold);
+  crown.position.y = TROUGH_Y0 + 4.18;
+
+  g.add(baseFoot, footRing, laserShaft, glassSleeve, crown);
+
+  let handle = null;
+  if (withDragHandle) {
+    handle = new THREE.Group();
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.18, 20), materials.brass);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.020, 12, 32), materials.glowGold);
+    halo.rotation.x = Math.PI * 0.5;
+    const tipL = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.12, 12), materials.glowGold);
+    tipL.rotation.z = Math.PI * 0.5;
+    tipL.position.x = -0.23;
+    const tipR = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.12, 12), materials.glowGold);
+    tipR.rotation.z = -Math.PI * 0.5;
+    tipR.position.x = 0.23;
+    handle.add(collar, halo, tipL, tipR);
+    handle.position.y = -0.32;
+    g.add(handle);
+  }
+  return { root: g, handle };
+}
+
+const pillarLeft = buildCausticPillar(false);
+const pillarRight = buildCausticPillar(true);
+scene.add(pillarLeft.root, pillarRight.root);
+
+// 7-part Composite Physical Particle Beacon + Dynamic Momentum Vector Arrow in Lower Trough
+const particleGroup = new THREE.Group();
+const pSphere = new THREE.Mesh(new THREE.SphereGeometry(0.11, 22, 18), materials.glowCyan);
+const pEqRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.018, 10, 32), materials.brass);
+pEqRing.rotation.x = Math.PI * 0.5;
+const pBase = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 0.04, 16), materials.darkTitanium);
+pBase.position.y = -0.09;
+const momShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.0, 12), materials.glowCyan);
+momShaft.rotation.z = -Math.PI * 0.5;
+const momHead = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.16, 14), materials.glowCyan);
+momHead.rotation.z = -Math.PI * 0.5;
+particleGroup.add(pSphere, pEqRing, pBase, momShaft, momHead);
+scene.add(particleGroup);
+
+// ==================== 2. UPPER TIER: Multi-Sheeted 3D Riemann Staircase W_pm(q, E; n) ====================
+// Renders 3 sheets (dn = -1, 0, +1 around active sheet n_cur), each with +p ribbon (cyan, Z >= 0) and -p ribbon (gold, Z <= 0)
+// meeting seamlessly at the caustic fold pillars q = +A and q = -A!
+const riemannGroup = new THREE.Group();
+scene.add(riemannGroup);
+
+const R_NQ = 56;
+const R_NW = 6;
+
+function createRiemannBranchRibbon(isPlus, isCenterSheet) {
+  const cnt = (R_NQ + 1) * (R_NW + 1);
+  const pos = new Float32Array(cnt * 3);
+  const idx = [];
+  for (let j = 0; j < R_NW; j++) {
+    for (let i = 0; i < R_NQ; i++) {
+      const a = j * (R_NQ + 1) + i;
+      const b = a + 1, c = a + R_NQ + 1, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: isPlus ? 0x4fd4ff : 0xffcb6b,
+    emissive: isPlus ? 0x136a9c : 0x9e6010,
+    emissiveIntensity: isCenterSheet ? 0.42 : 0.18,
+    metalness: 0.10,
+    roughness: 0.24,
+    clearcoat: 0.55,
+    transparent: true,
+    opacity: isCenterSheet ? 0.68 : 0.30,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+
+  // Center spine curve along the ribbon + 2D (q, W) projection curve on Z = 0
+  const spinePos = new Float32Array((R_NQ + 1) * 3);
+  const spineGeo = new THREE.BufferGeometry();
+  spineGeo.setAttribute('position', new THREE.BufferAttribute(spinePos, 3));
+  const spineLine = new THREE.Line(
+    spineGeo,
+    new THREE.LineBasicMaterial({
+      color: isPlus ? 0x8be8ff : 0xffe09c,
+      transparent: true,
+      opacity: isCenterSheet ? 0.95 : 0.38
+    })
+  );
+
+  riemannGroup.add(mesh, spineLine);
+  return { mesh, geo, pos, spineGeo, spinePos, isPlus };
+}
+
+const sheets = [-1, 0, 1].map((dn) => ({
+  dn,
+  plus: createRiemannBranchRibbon(true, dn === 0),
+  minus: createRiemannBranchRibbon(false, dn === 0)
+}));
+
+// Active 6-part Riemann Sheet Climbing Bead + Vertical Plumb Laser linking Upper Sheet Bead -> Lower Physical Particle
+const riemannBead = new THREE.Group();
+const rbCore = new THREE.Mesh(new THREE.SphereGeometry(0.10, 22, 16), materials.glowEmerald);
+const rbRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.017, 10, 28), materials.brass);
+rbRing1.rotation.x = Math.PI * 0.5;
+const rbRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.014, 10, 28), materials.brushedSteel);
+rbRing2.rotation.y = Math.PI * 0.5;
+const rbSpire = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.13, 12), materials.glowEmerald);
+rbSpire.position.y = 0.15;
+riemannBead.add(rbCore, rbRing1, rbRing2, rbSpire);
+scene.add(riemannBead);
+
+const plumbBuf = new Float32Array(6);
+const plumbGeo = new THREE.BufferGeometry();
+plumbGeo.setAttribute('position', new THREE.BufferAttribute(plumbBuf, 3));
+const plumbLine = new THREE.Line(
+  plumbGeo,
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.72 })
+);
+scene.add(plumbLine);
+
+// ==================== 3. Collapsible Mini-Scope ('G') ====================
+const scope = createMiniScope({
+  title: '雅可比不变量 β(t) 与叠层爬升',
+  meta: '跨折返点 ±A 零跳变检验',
+  width: 288,
+  height: 150
+});
+
+// ==================== 4. Simulation State & Geometry Builders ====================
+let playing = true;
+let waveView = 'both'; // 'both' | 'riemann'
+
+const state = {
+  E: 1.25,
+  omega: 1.00,
+  beta0: 0.25,
+  speed: 1.00,
+  t: 0.0,
+  smoothSheetCenterW: 0.0,
+  maxBetaErr: 0.0
+};
+
+function getWScale() {
+  // Keep one full period increment Delta W = 2*pi*E/omega comfortable (~1.05 world units vertically)
+  const dW = (Math.PI * 2 * state.E) / state.omega;
+  return 1.05 / Math.max(0.8, dW);
+}
+
+function rebuildPotentialTrough() {
+  const cLow = new THREE.Color(0x10224a);
+  const cHigh = new THREE.Color(0x4a7dff);
+  const tmp = new THREE.Color();
+  const qSpan = 2.85;
+
+  for (let j = 0; j <= TNZ; j++) {
+    const z = -TROUGH_Z_HALF + (2 * TROUGH_Z_HALF * j) / TNZ;
+    for (let i = 0; i <= TNX; i++) {
+      const q = -qSpan + (2 * qSpan * i) / TNX;
+      const V = 0.5 * state.omega * state.omega * q * q;
+      const y = TROUGH_Y0 + Math.min(3.8, V) * V_SCALE;
+      const idx = (j * (TNX + 1) + i) * 3;
+      tPos[idx] = q * Q_SCALE;
+      tPos[idx + 1] = y;
+      tPos[idx + 2] = z;
+
+      const u = Phys.clamp(V / 3.5, 0, 1);
+      tmp.copy(cLow).lerp(cHigh, Math.pow(u, 0.75));
+      tCol[idx] = tmp.r;
+      tCol[idx + 1] = tmp.g;
+      tCol[idx + 2] = tmp.b;
+    }
+  }
+  troughGeo.attributes.position.needsUpdate = true;
+  troughGeo.attributes.color.needsUpdate = true;
+  troughGeo.computeVertexNormals();
+  troughGeo.computeBoundingSphere();
+}
+
+function updateRiemannRibbons(nCenter, wCenter) {
+  const A = Phys.hjAmplitude(state.E, state.omega);
+  const wScale = getWScale();
+  const ribbonHalfW = 0.16;
+
+  for (const sh of sheets) {
+    const nSheet = nCenter + sh.dn;
+    for (const br of [sh.plus, sh.minus]) {
+      for (let i = 0; i <= R_NQ; i++) {
+        // Cosine parameterization clusters vertices tightly right at the square-root caustic folds q = +-A!
+        const ang = (Math.PI * i) / R_NQ;
+        const u = -Math.cos(ang); // -1 -> +1
+        const q = A * u;
+        const Wval = Phys.hjCharacteristicW(q, state.E, state.omega, br.isPlus, nSheet);
+        const yCenter = RIEMANN_Y0 + (Wval - wCenter) * wScale;
+        const zCenter = (br.isPlus ? 1 : -1) * RIEMANN_Z_SPAN * Math.sqrt(Math.max(0, 1 - u * u));
+        const x = q * Q_SCALE;
+
+        br.spinePos[i * 3] = x;
+        br.spinePos[i * 3 + 1] = yCenter + 0.008;
+        br.spinePos[i * 3 + 2] = zCenter;
+
+        for (let j = 0; j <= R_NW; j++) {
+          const offset = ((j / R_NW) - 0.5) * 2 * ribbonHalfW;
+          const idx = (j * (R_NQ + 1) + i) * 3;
+          br.pos[idx] = x;
+          br.pos[idx + 1] = yCenter;
+          br.pos[idx + 2] = zCenter * (1 + offset * 0.35) + offset * 0.45;
+        }
+      }
+      br.geo.attributes.position.needsUpdate = true;
+      br.geo.computeVertexNormals();
+      br.geo.computeBoundingSphere();
+      br.spineGeo.attributes.position.needsUpdate = true;
+    }
+  }
+}
+
+rebuildPotentialTrough();
+
+const _v1 = new THREE.Vector3();
+const _v2 = new THREE.Vector3();
+const _v3 = new THREE.Vector3();
+const _v4 = new THREE.Vector3();
+
+function updateVisuals(width, height, dt) {
+  const hj = Phys.hjStateAtTime(state.t, state);
+  const A = hj.A;
+  const xTurn = A * Q_SCALE;
+  const yEnergy = TROUGH_Y0 + Math.min(3.8, state.E) * V_SCALE;
+
+  // Smoothly damp vertical camera-window centering on active Riemann sheet so multi-period climbs stay framed
+  const targetCenterW = (state.E / state.omega) * (Math.PI * 2 * hj.n + Math.PI * 0.5);
+  if (dt > 0) {
+    state.smoothSheetCenterW = THREE.MathUtils.damp(state.smoothSheetCenterW, targetCenterW, 4.5, dt);
+  } else {
+    state.smoothSheetCenterW = targetCenterW;
+  }
+
+  // Update energy level rim rectangle in lower trough
+  const zE = TROUGH_Z_HALF * 0.92;
+  const rectCoords = [
+    [-xTurn, yEnergy, -zE], [xTurn, yEnergy, -zE],
+    [xTurn, yEnergy, zE],   [-xTurn, yEnergy, zE],
+    [-xTurn, yEnergy, -zE]
+  ];
+  for (let i = 0; i < 5; i++) {
+    eFramePts[i * 3] = rectCoords[i][0];
+    eFramePts[i * 3 + 1] = rectCoords[i][1] + 0.012;
+    eFramePts[i * 3 + 2] = rectCoords[i][2];
+  }
+  eFrameGeo.attributes.position.needsUpdate = true;
+
+  // Caustic pillars at q = -A and q = +A
+  pillarLeft.root.position.set(-xTurn, 0, 0);
+  pillarRight.root.position.set(xTurn, 0, 0);
+
+  // Lower Physical Particle & Momentum Arrow
+  const xPart = hj.q * Q_SCALE;
+  const yPart = yEnergy + 0.04;
+  particleGroup.position.set(xPart, yPart, 0);
+
+  const pAbs = Math.abs(hj.p);
+  const pSign = hj.plus ? 1 : -1;
+  const arrowLen = Math.max(0.06, Math.min(1.25, pAbs * 0.42));
+  const activeGlow = hj.plus ? materials.glowCyan : materials.glowGold;
+  pSphere.material = activeGlow;
+  momShaft.material = activeGlow;
+  momHead.material = activeGlow;
+  momShaft.scale.set(1, arrowLen, 1);
+  momShaft.position.set(pSign * (0.14 + arrowLen * 0.5), 0, 0);
+  momHead.rotation.z = pSign > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+  momHead.position.set(pSign * (0.14 + arrowLen + 0.07), 0, 0);
+
+  // Animated Constant-Action Wavefront Curtains S(q,t) = const inside [-A, +A]
+  wavefrontGroup.visible = waveView === 'both';
+  if (wavefrontGroup.visible) {
+    const cyc = ((state.omega * state.t) / (Math.PI * 2)) % 1;
+    const frac = cyc < 0 ? cyc + 1 : cyc;
+    const perBranch = NUM_CURTAINS / 2;
+    for (const c of curtains) {
+      // Phase along half-cycle [0, 1): +p sweeps -A -> +A, -p sweeps +A -> -A seamlessly reflecting at caustics!
+      const raw = (frac * 2 + c.index / perBranch) % 2;
+      const onThisBranch = c.isPlus ? (raw < 1) : (raw >= 1);
+      c.group.visible = onThisBranch;
+      if (onThisBranch) {
+        const sLocal = c.isPlus ? raw : (raw - 1); // 0 -> 1
+        const th = c.isPlus ? (-Math.PI * 0.5 + Math.PI * sLocal) : (Math.PI * 0.5 + Math.PI * sLocal);
+        const qFront = A * Math.sin(th);
+        const Vfront = 0.5 * state.omega * state.omega * qFront * qFront;
+        const yBot = TROUGH_Y0 + Math.min(3.8, Vfront) * V_SCALE;
+        const hCurtain = Math.max(0.14, yEnergy - yBot + 0.24);
+        c.group.position.set(qFront * Q_SCALE, yBot + hCurtain * 0.5, c.isPlus ? 0.14 : -0.14);
+        c.group.scale.set(1, hCurtain / 0.62, 1);
+      }
+    }
+  }
+
+  // Update Upper Multi-Sheeted 3D Riemann Staircase & Active Bead
+  updateRiemannRibbons(hj.n, state.smoothSheetCenterW);
+
+  const wScale = getWScale();
+  const uNorm = Phys.clamp(hj.q / Math.max(1e-6, A), -1, 1);
+  const yBead = RIEMANN_Y0 + (hj.W - state.smoothSheetCenterW) * wScale;
+  const zBead = (hj.plus ? 1 : -1) * RIEMANN_Z_SPAN * Math.sqrt(Math.max(0, 1 - uNorm * uNorm));
+  riemannBead.position.set(xPart, yBead, zBead);
+
+  // Vertical Plumb Line connecting Upper Riemann Bead -> Lower Physical Particle
+  plumbBuf[0] = xPart; plumbBuf[1] = yBead; plumbBuf[2] = zBead;
+  plumbBuf[3] = xPart; plumbBuf[4] = yPart; plumbBuf[5] = 0;
+  plumbGeo.attributes.position.needsUpdate = true;
+
+  const betaErr = Math.abs(hj.beta - state.beta0);
+  state.maxBetaErr = Math.max(state.maxBetaErr, betaErr);
+
+  // 3D Floating Labels
+  _v1.copy(riemannBead.position).y += 0.25;
+  _v2.set(xTurn, RIEMANN_Y0 + 0.92, 0);
+  _v3.set(-xTurn, RIEMANN_Y0 + 0.92, 0);
+  _v4.copy(particleGroup.position).y -= 0.26;
+
+  const brLabel = `${hj.plus ? 'W₊ (+p 支)' : 'W₋ (−p 支)'} · 叶 n=${hj.n}`;
+  labels.update('r1', _v1, camera, width, height, `${brLabel} · W=${hj.W.toFixed(2)}`, hj.plus ? 'is-cyan' : 'is-gold', true);
+  labels.update('r2', _v2, camera, width, height, `右焦散折返点 +A=${A.toFixed(2)} (拖拽调 E)`, 'is-gold', true);
+  labels.update('r3', _v3, camera, width, height, `左焦散折返点 −A=${(-A).toFixed(2)} (换叶 n→n+1)`, 'is-gold', true);
+  labels.update('r4', _v4, camera, width, height, `质点 q=${hj.q.toFixed(2)} · 常数 β≡${hj.beta.toFixed(3)}`, 'is-emerald', waveView === 'both');
+
+  // Top & Bottom HUD Readouts
+  $('metaBranch').textContent = `${hj.plus ? 'W₊' : 'W₋'} (n = ${hj.n})`;
+  $('metaBetaErr').textContent = state.maxBetaErr.toExponential(2);
+  $('hudQ').textContent = hj.q.toFixed(3);
+  $('hudP').textContent = hj.p.toFixed(3);
+  $('hudW').textContent = hj.W.toFixed(3);
+  $('hudDW').textContent = hj.deltaW.toFixed(3);
+  $('hudBeta').textContent = hj.beta.toFixed(4);
+
+  drawHJScope(hj);
+}
+
+function drawHJScope(hj) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx, W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#93a6ce';
+  ctx.font = '10px monospace';
+  ctx.fillText('绿: 雅可比常数 β(t)≡β₀ · 菱形: ±A 焦散换支点', 6, 11);
+
+  const pL = 32, pR = 10, pT = 18, pB = 15;
+  const pW = W - pL - pR, pH = H - pT - pB;
+
+  // Plot beta(t) over 1.5 oscillation periods centered around beta0, plus normalized W climb
+  const Tper = (Math.PI * 2) / state.omega;
+  const tSpan = 1.5 * Tper;
+  const tStart = Math.max(0, state.t - tSpan * 0.72);
+  const bMin = state.beta0 - 1.1, bMax = state.beta0 + 1.1;
+  const X = (tv) => pL + ((tv - tStart) / tSpan) * pW;
+  const Y = (bv) => pT + (1 - Phys.clamp((bv - bMin) / (bMax - bMin), 0, 1)) * pH;
+
+  // Reference grid
+  ctx.strokeStyle = 'rgba(146, 182, 255, 0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pL, Y(0)); ctx.lineTo(pL + pW, Y(0));
+  ctx.stroke();
+
+  // Normalized W(t) staircase climb curve in soft violet
+  const wStart = Phys.hjStateAtTime(tStart, state).W;
+  const wSpan = Math.max(1.0, hj.deltaW * 1.6);
+  ctx.strokeStyle = 'rgba(185, 167, 255, 0.75)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let i = 0; i <= 72; i++) {
+    const tv = tStart + (tSpan * i) / 72;
+    const wv = Phys.hjStateAtTime(tv, state).W;
+    const yw = pT + pH - Phys.clamp((wv - wStart) / wSpan, 0, 1) * (pH - 4);
+    if (i === 0) ctx.moveTo(X(tv), yw); else ctx.lineTo(X(tv), yw);
+  }
+  ctx.stroke();
+
+  // Flat emerald invariant line beta(t) = dW/dE - t === beta0
+  ctx.strokeStyle = '#6ef0c8';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let i = 0; i <= 72; i++) {
+    const tv = tStart + (tSpan * i) / 72;
+    const bv = Phys.hjBetaAtTime(tv, state.E, state.omega, state.beta0);
+    if (i === 0) ctx.moveTo(X(tv), Y(bv)); else ctx.lineTo(X(tv), Y(bv));
+  }
+  ctx.stroke();
+
+  // Golden diamond markers at every turning-point caustic theta = (k + 0.5) * pi inside [tStart, tStart + tSpan]
+  const kMin = Math.ceil((state.omega * (tStart + state.beta0)) / Math.PI - 0.5);
+  const kMax = Math.floor((state.omega * (tStart + tSpan + state.beta0)) / Math.PI - 0.5);
+  ctx.fillStyle = '#ffd27a';
+  for (let k = kMin; k <= kMax; k++) {
+    const tTurn = ((k + 0.5) * Math.PI) / state.omega - state.beta0;
+    const cx = X(tTurn), cy = Y(state.beta0);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 4.5);
+    ctx.lineTo(cx + 4.5, cy);
+    ctx.lineTo(cx, cy + 4.5);
+    ctx.lineTo(cx - 4.5, cy);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Current time cursor dot
+  if (state.t >= tStart && state.t <= tStart + tSpan) {
+    ctx.fillStyle = '#7fe0ff';
+    ctx.beginPath();
+    ctx.arc(X(state.t), Y(hj.beta), 3.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const Tkin = Math.max(0, state.E - hj.V);
+  scope.setEnergyBars([
+    { label: '动能 p²/2', value: Tkin / Math.max(0.3, state.E), color: '#56d8ff', text: `${Tkin.toFixed(2)}` },
+    { label: '势能 V(q)', value: hj.V / Math.max(0.3, state.E), color: '#ffd27a', text: `${hj.V.toFixed(2)}` },
+    { label: '周期增量 ΔW', value: Math.min(1, hj.deltaW / 20), color: '#b9a7ff', text: `${hj.deltaW.toFixed(2)}` }
+  ]);
+}
+
+// ==================== 5. Direct 3D Raycast Manipulation ====================
+const _horizNormal = new THREE.Vector3(0, 1, 0);
+const _frontNormal = new THREE.Vector3(0, 0, 1);
+const _dragOrigin = new THREE.Vector3();
+
+createDirectManipulator(engine, {
+  tipText: '直接横向拖拽右侧金色焦散折返立柱调节折返振幅 +A 与能量 E，或拖拽槽内质点调节初相常数 β₀',
+  getTargets: () => [
+    {
+      mesh: pillarRight.handle,
+      hint: '横向拖拽右焦散折返立柱 +A，实时缩放能量 E = ½ω²A² 与多叶黎曼面层高 ΔW = 2πE/ω',
+      planeNormal: _frontNormal,
+      planeOrigin: _dragOrigin.set(0, -0.32, 0),
+      onDrag: (hit) => {
+        const Anew = Phys.clamp(Math.abs(hit.x) / Q_SCALE, 0.55, 2.50);
+        state.E = Phys.clamp(0.5 * state.omega * state.omega * Anew * Anew, 0.35, 3.20);
+        $('paramE').value = state.E.toFixed(2);
+        state.maxBetaErr = 0;
+        syncControlsText();
+      }
+    },
+    {
+      mesh: particleGroup,
+      hint: '沿三维势槽横向拖拽质点直接改变相位与雅可比运动常数 β₀',
+      planeNormal: _horizNormal,
+      planeOrigin: _dragOrigin.set(0, particleGroup.position.y, 0),
+      onDrag: (hit) => {
+        const A = Phys.hjAmplitude(state.E, state.omega);
+        const u = Phys.clamp((hit.x / Q_SCALE) / Math.max(1e-5, A), -0.999, 0.999);
+        state.beta0 = Phys.clamp(Math.asin(u) / state.omega - state.t, -1.50, 1.50);
+        $('paramBeta').value = state.beta0.toFixed(2);
+        state.maxBetaErr = 0;
+        syncControlsText();
+      }
+    }
+  ]
+});
+
+// ==================== 6. UI Controls Wiring ====================
+function syncControlsText() {
+  $('valE').textContent = state.E.toFixed(2);
+  $('valOm').textContent = state.omega.toFixed(2);
+  $('valBeta').textContent = state.beta0.toFixed(2);
+  $('valSpd').textContent = `${state.speed.toFixed(2)}×`;
+  $('playBtn').textContent = playing ? '暂停' : '继续传播';
+}
+
+document.querySelectorAll('[data-wave]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    waveView = btn.dataset.wave;
+    document.querySelectorAll('[data-wave]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+  });
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+$('paramE').addEventListener('input', (e) => {
+  state.E = Number(e.target.value);
+  state.maxBetaErr = 0;
+  syncControlsText();
+});
+
+$('paramOm').addEventListener('input', (e) => {
+  state.omega = Number(e.target.value);
+  state.maxBetaErr = 0;
+  rebuildPotentialTrough();
+  syncControlsText();
+});
+
+$('paramBeta').addEventListener('input', (e) => {
+  state.beta0 = Number(e.target.value);
+  state.maxBetaErr = 0;
+  syncControlsText();
+});
+
+$('paramSpd').addEventListener('input', (e) => {
+  state.speed = Number(e.target.value);
+  syncControlsText();
+});
+
+$('playBtn').addEventListener('click', () => {
+  playing = !playing;
+  syncControlsText();
+});
+
+$('presetStandard').addEventListener('click', () => {
+  state.E = 1.25; state.omega = 1.00; state.beta0 = 0.25; state.t = 0; state.maxBetaErr = 0;
+  $('paramE').value = '1.25'; $('paramOm').value = '1.00'; $('paramBeta').value = '0.25';
+  rebuildPotentialTrough();
+  playing = true;
+  syncControlsText();
+});
+
+$('presetHighE').addEventListener('click', () => {
+  state.E = 2.60; state.omega = 1.00; state.beta0 = 0.00; state.t = 0; state.maxBetaErr = 0;
+  $('paramE').value = '2.60'; $('paramOm').value = '1.00'; $('paramBeta').value = '0.00';
+  rebuildPotentialTrough();
+  playing = true;
+  syncControlsText();
+});
+
+$('presetCaustic').addEventListener('click', () => {
+  // Pause right at the +A caustic turning point (theta = pi/2)
+  playing = false;
+  state.t = Math.max(0, (Math.PI * 0.5) / state.omega - state.beta0);
+  syncControlsText();
+});
+
+$('resetBtn').addEventListener('click', () => {
+  state.t = 0;
+  state.maxBetaErr = 0;
+  state.smoothSheetCenterW = (state.E / state.omega) * Math.PI * 0.5;
+  playing = true;
+  syncControlsText();
+});
+
+syncControlsText();
+
+// ==================== 7. Continuous Animation Loop ====================
+engine.startLoop((dt, width, height) => {
+  const dtCap = Math.min(dt, 0.04);
+  if (playing) {
+    state.t += dtCap * state.speed;
+    // Wrap gracefully after 12 periods so floating-point precision stays pristine
+    const Tper = (Math.PI * 2) / state.omega;
+    if (state.t > 12 * Tper) {
+      state.t -= 12 * Tper;
+      const hjNow = Phys.hjStateAtTime(state.t, state);
+      state.smoothSheetCenterW = (state.E / state.omega) * (Math.PI * 2 * hjNow.n + Math.PI * 0.5);
+    }
+  }
+  updateVisuals(width, height, dtCap);
+});
+
+// ==================== 8. Automated Self-Test (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, cond, detail) {
+    if (cond) { passed++; lines.push(`[PASS] ${name} (${detail})`); }
+    else { failed++; lines.push(`[FAIL] ${name} (${detail})`); }
+  }
+
+  const E = 1.45, om = 1.15, beta0 = 0.37;
+  const A = Phys.hjAmplitude(E, om);
+
+  // ST1: Caustic stitching continuity at +A (W_+ == W_- on same sheet n) and -A (W_-(n) == W_+(n+1))
+  const gapPlusA = Math.abs(Phys.hjCharacteristicW(A, E, om, true, 2) - Phys.hjCharacteristicW(A, E, om, false, 2));
+  const gapMinusA = Math.abs(Phys.hjCharacteristicW(-A, E, om, false, 2) - Phys.hjCharacteristicW(-A, E, om, true, 3));
+  const perCycleClimb = Phys.hjCharacteristicW(0.3 * A, E, om, true, 3) - Phys.hjCharacteristicW(0.3 * A, E, om, true, 2);
+  const expectedDW = (Math.PI * 2 * E) / om;
+  check(
+    'ST1 焦散折返点 ±A 黎曼叶无缝拼接且单周期爬升 ΔW = 2πE/ω',
+    gapPlusA < 1e-12 && gapMinusA < 1e-12 && Math.abs(perCycleClimb - expectedDW) < 1e-12,
+    `gap(+A)=${gapPlusA.toExponential(2)}, gap(-A)=${gapMinusA.toExponential(2)}, ΔW=${perCycleClimb.toFixed(4)}`
+  );
+
+  // ST2: Hamilton-Jacobi PDE residual 1/2 (dW/dq)^2 + 1/2 om^2 q^2 = E inside (-A, +A)
+  let maxPdeRes = 0;
+  const eps = 1e-6;
+  for (const frac of [-0.82, -0.41, 0.0, 0.53, 0.89]) {
+    const q = frac * A;
+    const dWdq = (Phys.hjCharacteristicW(q + eps, E, om, false, 1) - Phys.hjCharacteristicW(q - eps, E, om, false, 1)) / (2 * eps);
+    const Hval = 0.5 * dWdq * dWdq + 0.5 * om * om * q * q;
+    maxPdeRes = Math.max(maxPdeRes, Math.abs(Hval - E));
+  }
+  check(
+    'ST2 特征函数各分支精确满足哈密顿–雅可比偏微分方程 H(q, ∂W/∂q) = E',
+    maxPdeRes < 1e-7,
+    `max|H − E|=${maxPdeRes.toExponential(2)}`
+  );
+
+  // ST3: Jacobi invariant beta(t) = dW_pm/dE - t === beta0 across multiple turning-point branch switches
+  let maxBetaJump = 0;
+  for (let i = 0; i <= 300; i++) {
+    const t = i * 0.05;
+    const b = Phys.hjBetaAtTime(t, E, om, beta0);
+    maxBetaJump = Math.max(maxBetaJump, Math.abs(b - beta0));
+  }
+  check(
+    'ST3 雅可比运动常数 β(t) = ∂W_±/∂E − t 跨多个折返点严格守恒无跳变',
+    maxBetaJump < 1e-12,
+    `max|β(t) − β₀|=${maxBetaJump.toExponential(2)}`
+  );
+
+  const summary = `M52 自检完成：通过 ${passed} / ${passed + failed}`;
+  lines.unshift(summary);
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n');
+  window.__selftest = { passed, failed, lines };
+}
+
+if (new URLSearchParams(location.search).get('selftest') === '1') {
+  setTimeout(runSelfTest, 120);
+}
+</script>
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

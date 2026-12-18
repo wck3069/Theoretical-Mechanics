@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>相对论碰撞与不变质量：四动量质壳与质心变换 · 3D 粒子束流实验室</title>
+<meta name="description" content="狭义相对论两体碰撞与不变质量原生 3D 粒子束流实验室：下部真空束流腔演示弹性散射与完全非弹性复合（动能转化为静质量 M_inv > m₁+m₂），上部悬浮三维四动量质壳双曲面 E=√(p²+m²)，支持实验室系/质心系一键平滑切换与直接拖拽速度手柄。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#070b16">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch7-relativity-physics.js"></script>
+</head>
+<body data-tm-mx="M55" data-tm-chap="chapter-07-relativity" data-lab-theme="beamline">
+
+<div class="stage">
+  <canvas id="gl" aria-label="相对论碰撞与不变质量三维粒子束流腔与四动量质壳双曲面实验台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>相对论碰撞与不变质量：三维四动量质壳</h1>
+      <span class="brand-meta">M55 · 不变质量 M_inv = <b id="metaMinv">3.124</b> · 静质量总和 = <b id="metaRest">2.500</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      下方真空对撞腔模拟两束洛伦兹收缩粒子团碰撞，上方悬浮<strong>三维能量-动量质壳双曲面 $E=\sqrt{p_x^2+p_y^2+M_{\mathrm{inv}}^2}$</strong>：切换<strong>实验室系 (Lab) / 质心系 (CM)</strong> 时，总四动量矢量 $P_{\mathrm{tot}}^\mu=P_1^\mu+P_2^\mu$ 沿同一翡翠色质壳双曲面滑向顶点 $(P_{\mathrm{CM}}=0, E_{\mathrm{CM}}=M_{\mathrm{inv}})$；在<strong>完全非弹性复合</strong>模式下，质心可用动能 $K_{\mathrm{cm}}=M_{\mathrm{inv}}-(m_1+m_2)$ 真实转化为复合粒子的静质量增量 $\Delta M$！
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>四动量守恒与洛伦兹不变质量（$c=1$）：$$P_{\mathrm{tot}}^\mu=(E_1+E_2,\;p_1+p_2),\qquad M_{\mathrm{inv}}^2 = E_{\mathrm{tot}}^2 - P_{\mathrm{tot}}^2 = E_{\mathrm{CM}}^2,\qquad \beta_{\mathrm{CM}}=\frac{P_{\mathrm{tot}}}{E_{\mathrm{tot}}}$$</div>
+      <div>非弹性静质量增长与固定靶产生阈值：$$M_{\text{复合}}=M_{\mathrm{inv}} = m_1+m_2+K_{\mathrm{cm}} &gt; m_1+m_2,\qquad E_{1,\mathrm{th}}=\frac{M_f^2-m_1^2-m_2^2}{2m_2}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="参考系切换">
+      <button type="button" data-frame="lab" aria-pressed="true">实验室系 (Lab)</button>
+      <button type="button" data-frame="cm" aria-pressed="false">质心系 (CM · P=0)</button>
+    </div>
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">束流与质壳同台</button>
+      <button type="button" data-cam="shell" aria-pressed="false">四动量质壳特写</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slM1">粒子 1 静质量 m₁</label><span class="ctrl-val" id="slM1V">1.00</span></div>
+          <input id="slM1" type="range" min="0.20" max="5.00" step="0.10" value="1.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slU1">粒子 1 初速度 u₁/c</label><span class="ctrl-val" id="slU1V">+0.80 c</span></div>
+          <input id="slU1" type="range" min="0.00" max="0.95" step="0.01" value="0.80">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slM2">粒子 2 静质量 m₂</label><span class="ctrl-val" id="slM2V">1.50</span></div>
+          <input id="slM2" type="range" min="0.20" max="5.00" step="0.10" value="1.50">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slU2">粒子 2 初速度 u₂/c</label><span class="ctrl-val" id="slU2V">-0.40 c</span></div>
+          <input id="slU2" type="range" min="-0.95" max="0.95" step="0.01" value="-0.40">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slMf">末态反应阈值质量 M_f</label><span class="ctrl-val" id="slMfV">4.00</span></div>
+          <input id="slMf" type="range" min="0.50" max="15.00" step="0.25" value="4.00">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">暂停</button>
+          <button type="button" class="lab-btn is-active" id="btnMode">完全非弹性复合 (ΔM = K_cm)</button>
+          <button type="button" class="lab-btn" id="presetHeadOn">对称高能对撞</button>
+          <button type="button" class="lab-btn" id="presetFixed">轰击静止重靶 (u₂=0)</button>
+          <button type="button" class="lab-btn" id="resetBtn">重放碰撞</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkRestTarget" type="checkbox"> 锁定靶粒子静止 (u₂=0)</label>
+          <a class="lab-doc-link" href="../../chapters/07-relativity/manuscripts/book.html#系统的不变质量">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>总能量 E / 总动量 P<b id="hudEP" class="is-cyan">3.302 / +0.678</b></span>
+    <span>质心速度 β_CM<b id="hudBetaCM" class="is-gold">+0.205 c</b></span>
+    <span>质心可用动能 K_cm<b id="hudKcm" class="is-emerald">0.624</b></span>
+    <span>固定靶阈值 E₁,th(M_f)<b id="hudEth" class="is-violet">4.250</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../16-doppler-beaming/index.html">‹ 上一模块 · M54</a>
+    <a data-tm-nav="next" href="../23-hyperbolic-motion/index.html">下一模块 · M56 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/07-relativity/index.html?ret=M55" title="退出模拟，返回狭义相对论章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M55">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh7Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const FLOOR_Y = -1.65;
+const BEAM_Y = FLOOR_Y + 0.55; // -1.10
+const SHELL_BASE_Y = 0.25;
+
+const CAM_PRESETS = {
+  iso:   { pos: [0.25, 2.35, 11.40], target: [0.0, 0.35, 0.0] },
+  shell: { pos: [3.20, 3.85, 7.60],  target: [0.0, 1.85, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'beamline',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 4.0,
+    maxDistance: 26
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Lower Tier: High-Energy Vacuum Collider Beamline & Quadrupole Yokes
+const stageGroup = createSpaceStage(engine, 'beamline', {
+  variant: 'single-collider',
+  spanX: 8.8,
+  topY: FLOOR_Y,
+  beamY: BEAM_Y
+});
+scene.add(stageGroup);
+
+// Composite Relativistic Particle Bunch Builder (core + brass belt + plasma corona)
+function createParticlePacket(coreMat, beltMat) {
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.20, 24, 18), coreMat);
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.022, 10, 28), beltMat);
+  belt.rotation.y = Math.PI * 0.5;
+  const capL = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.14, 14), materials.satinSteel);
+  capL.rotation.z = Math.PI * 0.5;
+  capL.position.x = -0.20;
+  const capR = capL.clone();
+  capR.rotation.z = -Math.PI * 0.5;
+  capR.position.x = 0.20;
+  g.add(core, belt, capL, capR);
+  return g;
+}
+
+const pkt1 = createParticlePacket(materials.glowCyan, materials.satinSteel);
+const pkt2 = createParticlePacket(materials.glowGold, materials.brass);
+const pktMerged = createParticlePacket(materials.glowEmerald, materials.brass);
+const excessHalo = new THREE.Mesh(
+  new THREE.TorusGeometry(0.36, 0.026, 12, 36),
+  new THREE.MeshBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.80 })
+);
+pktMerged.add(excessHalo);
+scene.add(pkt1, pkt2, pktMerged);
+
+// Collision Vertex Cherenkov Flash Ring
+const flashRing = new THREE.Mesh(
+  new THREE.TorusGeometry(0.45, 0.030, 12, 40),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0 })
+);
+flashRing.rotation.y = Math.PI * 0.5;
+flashRing.position.set(0, BEAM_Y, 0);
+scene.add(flashRing);
+
+// Draggable Velocity Control Handles along front of beamline (Y = BEAM_Y - 0.44, Z = +0.52)
+const HANDLE_Y = BEAM_Y - 0.36;
+const HANDLE_Z = 0.56;
+const u1Arrow = createVectorArrow3D(0x7fe0ff, 0.026);
+const u2Arrow = createVectorArrow3D(0xffd27a, 0.026);
+scene.add(u1Arrow, u2Arrow);
+
+function createVelHandle(mat) {
+  const g = new THREE.Group();
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), mat);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.020, 10, 24), materials.satinSteel);
+  ring.rotation.y = Math.PI * 0.5;
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), new THREE.MeshBasicMaterial({ visible: false }));
+  g.add(gem, ring, hit);
+  return g;
+}
+const u1Handle = createVelHandle(materials.glowCyan);
+const u2Handle = createVelHandle(materials.glowGold);
+scene.add(u1Handle, u2Handle);
+
+// 2. Upper Tier: Suspended 3D Four-Momentum Mass-Shell Hyperboloid (E = sqrt(px^2 + py^2 + M_inv^2))
+const shellGroup = new THREE.Group();
+shellGroup.position.set(0, SHELL_BASE_Y, 0);
+scene.add(shellGroup);
+
+// Coordinate axes for 4-Momentum Space (px horizontal X, py depth Z, E vertical Y)
+const pAxisRail = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.012, 0.012, 6.4, 10),
+  new THREE.MeshBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.35 })
+);
+pAxisRail.rotation.z = Math.PI * 0.5;
+const eAxisRail = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.013, 0.013, 3.6, 10),
+  new THREE.MeshBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.45 })
+);
+eAxisRail.position.y = 1.8;
+const baseCompass = new THREE.Mesh(
+  new THREE.TorusGeometry(2.6, 0.012, 10, 84),
+  new THREE.MeshBasicMaterial({ color: 0x7fb4ff, transparent: true, opacity: 0.22 })
+);
+baseCompass.rotation.x = Math.PI * 0.5;
+shellGroup.add(pAxisRail, eAxisRail, baseCompass);
+
+// 45 deg Massless Photon Cone Reference in Momentum Space (E = |p|)
+const nullMomCone = new THREE.Mesh(
+  new THREE.ConeGeometry(2.8, 2.8, 48, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false })
+);
+nullMomCone.rotation.x = Math.PI;
+nullMomCone.position.y = 1.4;
+shellGroup.add(nullMomCone);
+
+// Dynamic 3D Invariant Mass-Shell Hyperboloid Bowl Mesh E(px, py) = sqrt(px^2 + py^2 + M_inv^2)
+const SH_R = 24, SH_TH = 40;
+const shPos = new Float32Array((SH_R + 1) * (SH_TH + 1) * 3);
+const shIdx = [];
+for (let i = 0; i < SH_R; i++) {
+  for (let j = 0; j < SH_TH; j++) {
+    const a = i * (SH_TH + 1) + j;
+    const b = a + (SH_TH + 1);
+    shIdx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+}
+const invShellGeo = new THREE.BufferGeometry();
+invShellGeo.setAttribute('position', new THREE.BufferAttribute(shPos, 3));
+invShellGeo.setIndex(shIdx);
+const invShellMesh = new THREE.Mesh(
+  invShellGeo,
+  new THREE.MeshPhysicalMaterial({
+    color: 0x6ef0c8,
+    emissive: 0x10b981,
+    emissiveIntensity: 0.18,
+    metalness: 0.10,
+    roughness: 0.25,
+    transparent: true,
+    opacity: 0.26,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+shellGroup.add(invShellMesh);
+
+// Meridian outline curves for m1 shell (cyan), m2 shell (gold), and M_inv shell (emerald)
+function createMeridianLine(colorHex, opacity = 0.72) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(65 * 3), 3));
+  return new THREE.Line(geo, new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity }));
+}
+const merM1 = createMeridianLine(0x7fe0ff, 0.55);
+const merM2 = createMeridianLine(0xffd27a, 0.55);
+const merMinv = createMeridianLine(0x6ef0c8, 0.92);
+shellGroup.add(merM1, merM2, merMinv);
+
+// 3D Four-Momentum Vectors: P1^mu (from origin), P2^mu (tip-to-tail from P1^mu -> Ptot^mu), and Ptot^mu (origin -> tip on M_inv shell!)
+const vecP1 = createVectorArrow3D(0x7fe0ff, 0.028);
+const vecP2 = createVectorArrow3D(0xffd27a, 0.028);
+const vecPtot = createVectorArrow3D(0x6ef0c8, 0.036);
+const apexBeacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), materials.glowEmerald);
+shellGroup.add(vecP1, vecP2, vecPtot, apexBeacon);
+
+// 3. Collapsible Mini-Scope ('G'): Energy-Momentum Budget & Fixed-Target Threshold Curve
+const scope = createMiniScope({
+  title: '固定靶产生阈能 E₁,th(M_f) 与不变质量账目',
+  meta: '绿: 不变质量 M_inv / 紫: 阈值曲线',
+  width: 298,
+  height: 146
+});
+
+// 4. State
+const state = {
+  m1: 1.00,
+  u1: 0.80,
+  m2: 1.50,
+  u2: -0.40,
+  mf: 4.00,
+  mode: 'inelastic', // 'inelastic' | 'elastic'
+  frame: 'lab',      // 'lab' | 'cm'
+  playing: true,
+  phase: 0           // [-1.0 .. +1.2] cyclic collision timeline (0 = impact vertex!)
+};
+
+function momScale(sol) {
+  // Keeps 4-momentum vectors & hyperboloid neatly scaled inside 3.0 vertical units regardless of gamma
+  return 2.45 / Math.max(2.5, sol.Etot * 1.08);
+}
+
+function updateMassShellGeometry(sol) {
+  const k = momScale(sol);
+  const pSpan = Math.max(2.4, Math.abs(sol.Ptot) * 1.35 + sol.Minv * 0.85);
+
+  let ptr = 0;
+  for (let i = 0; i <= SH_R; i++) {
+    const r = (i / SH_R) * pSpan;
+    const E = Math.hypot(sol.Minv, r);
+    for (let j = 0; j <= SH_TH; j++) {
+      const phi = (j / SH_TH) * Math.PI * 2;
+      shPos[ptr++] = r * Math.cos(phi) * k;
+      shPos[ptr++] = E * k;
+      shPos[ptr++] = r * Math.sin(phi) * k;
+    }
+  }
+  invShellGeo.attributes.position.needsUpdate = true;
+  invShellGeo.computeVertexNormals();
+
+  function fillMeridian(line, mass) {
+    const attr = line.geometry.attributes.position;
+    for (let i = 0; i <= 64; i++) {
+      const px = ((i / 64) * 2 - 1) * pSpan;
+      const E = Math.hypot(mass, px);
+      attr.setXYZ(i, px * k, E * k, 0);
+    }
+    attr.needsUpdate = true;
+  }
+  fillMeridian(merM1, state.m1);
+  fillMeridian(merM2, state.m2);
+  fillMeridian(merMinv, sol.Minv);
+
+  // CM rest-mass apex marker on M_inv hyperboloid (p = 0, E = M_inv)
+  apexBeacon.position.set(0, sol.Minv * k, 0);
+
+  // Four-momentum polygon in active frame (Lab vs CM)
+  const q1 = state.frame === 'cm' ? sol.beforeCM.p1 : sol.beforeLab.p1;
+  const q2 = state.frame === 'cm' ? sol.beforeCM.p2 : sol.beforeLab.p2;
+  const pTotX = q1.p + q2.p;
+  const eTot = q1.E + q2.E;
+
+  const vO = new THREE.Vector3(0, 0, 0);
+  const v1 = new THREE.Vector3(q1.p * k, q1.E * k, 0.06);
+  const vTot = new THREE.Vector3(pTotX * k, eTot * k, 0);
+  vecP1.setEndpoints(vO, v1);
+  vecP2.setEndpoints(v1, vTot);
+  vecPtot.setEndpoints(vO, vTot);
+
+  return { k, vTot };
+}
+
+function updateScene(width, height) {
+  const sol = Phys.solveCollision1D(state.m1, state.u1, state.m2, state.u2, state.mode);
+  const th = Phys.fixedTargetThreshold(state.m1, state.m2, state.mf);
+  const { k, vTot } = updateMassShellGeometry(sol);
+
+  // Lower Beamline Velocity Handles (always reflect initial Lab velocities u1, u2 for direct dragging)
+  const h1Base = new THREE.Vector3(-2.6, HANDLE_Y, HANDLE_Z);
+  const h1Tip = new THREE.Vector3(-2.6 + state.u1 * 1.85, HANDLE_Y, HANDLE_Z);
+  u1Arrow.setEndpoints(h1Base, h1Tip);
+  u1Handle.position.copy(h1Tip);
+
+  const h2Base = new THREE.Vector3(2.6, HANDLE_Y, HANDLE_Z);
+  const h2Tip = new THREE.Vector3(2.6 + state.u2 * 1.85, HANDLE_Y, HANDLE_Z);
+  u2Arrow.setEndpoints(h2Base, h2Tip);
+  u2Handle.position.copy(h2Tip);
+  u2Handle.visible = !$('chkRestTarget').checked;
+
+  // Particle positions & Lorentz contraction along X in active frame (Lab vs CM)
+  const bfr = state.frame === 'cm' ? sol.beforeCM : sol.beforeLab;
+  const aft = state.frame === 'cm' ? sol.afterCM : sol.afterLab;
+
+  const r1 = 0.82 * Math.cbrt(state.m1);
+  const r2 = 0.82 * Math.cbrt(state.m2);
+
+  if (!sol.willCollide) {
+    // Non-colliding chase state: show drifting apart from (-1.6, +1.2)
+    const tau = (state.phase + 1.0) * 1.4;
+    const x1 = Phys.clamp(-1.8 + bfr.p1.u * tau, -3.9, 3.9);
+    const x2 = Phys.clamp(1.1 + bfr.p2.u * tau, -3.9, 3.9);
+    pkt1.visible = true; pkt2.visible = true; pktMerged.visible = false;
+    pkt1.position.set(x1, BEAM_Y, 0);
+    pkt2.position.set(x2, BEAM_Y, 0);
+    pkt1.scale.set(r1 / bfr.p1.gamma, r1, r1);
+    pkt2.scale.set(r2 / bfr.p2.gamma, r2, r2);
+    flashRing.material.opacity = 0;
+  } else if (state.phase < 0) {
+    // Pre-collision approach toward vertex X = 0 at phase = 0
+    const dtPre = state.phase * 3.4; // negative
+    const x1 = Phys.clamp(bfr.p1.u * dtPre, -3.95, -0.16);
+    const x2 = Phys.clamp(bfr.p2.u * dtPre, 0.16, 3.95);
+    pkt1.visible = true; pkt2.visible = true; pktMerged.visible = false;
+    pkt1.position.set(x1, BEAM_Y, 0);
+    pkt2.position.set(x2, BEAM_Y, 0);
+    pkt1.scale.set(Math.max(0.22, r1 / bfr.p1.gamma), r1, r1);
+    pkt2.scale.set(Math.max(0.22, r2 / bfr.p2.gamma), r2, r2);
+    flashRing.material.opacity = 0;
+  } else {
+    // Post-collision (phase >= 0)
+    const dtPost = state.phase * 3.4;
+    const flashFade = Math.max(0, 1 - state.phase * 3.2);
+    flashRing.material.opacity = flashFade * 0.85;
+    const fScale = 0.6 + (1 - flashFade) * 1.45;
+    flashRing.scale.set(fScale, fScale, 1);
+
+    if (aft.merged) {
+      pkt1.visible = false; pkt2.visible = false; pktMerged.visible = true;
+      const rM = 0.85 * Math.cbrt(aft.M);
+      const gM = Phys.gamma(aft.u);
+      const xM = Phys.clamp(aft.u * dtPost, -3.95, 3.95);
+      pktMerged.position.set(xM, BEAM_Y, 0);
+      pktMerged.scale.set(Math.max(0.24, rM / gM), rM, rM);
+    } else {
+      pkt1.visible = true; pkt2.visible = true; pktMerged.visible = false;
+      const x1 = Phys.clamp(-0.16 + aft.p1.u * dtPost, -3.95, 3.95);
+      const x2 = Phys.clamp(0.16 + aft.p2.u * dtPost, -3.95, 3.95);
+      pkt1.position.set(x1, BEAM_Y, 0);
+      pkt2.position.set(x2, BEAM_Y, 0);
+      pkt1.scale.set(Math.max(0.22, r1 / aft.p1.gamma), r1, r1);
+      pkt2.scale.set(Math.max(0.22, r2 / aft.p2.gamma), r2, r2);
+    }
+  }
+
+  // 3D Projected Labels
+  const shellTipWorld = vTot.clone().add(shellGroup.position);
+  labels.update(
+    'ptot',
+    shellTipWorld.clone().add(new THREE.Vector3(0, 0.24, 0)),
+    camera,
+    width,
+    height,
+    state.frame === 'cm'
+      ? `质心总四动量 P_CM=(0, E_CM=${sol.Minv.toFixed(2)})`
+      : `总四动量 P_tot=(P=${sol.Ptot.toFixed(2)}, E=${sol.Etot.toFixed(2)})`,
+    'is-emerald',
+    true
+  );
+  labels.update(
+    'shellApex',
+    new THREE.Vector3(2.05, SHELL_BASE_Y + Math.hypot(sol.Minv, 2.05 / k) * k, 0),
+    camera,
+    width,
+    height,
+    `不变质壳 E² - P² = M_inv² (${sol.Minv.toFixed(2)}²)`,
+    'is-emerald',
+    true
+  );
+  if (!sol.willCollide) {
+    labels.update(
+      'warnNoHit',
+      new THREE.Vector3(0, BEAM_Y + 0.65, 0),
+      camera,
+      width,
+      height,
+      `⚠ u₁ ≤ u₂ (${state.u1.toFixed(2)}c ≤ ${state.u2.toFixed(2)}c)：追击不足永不相撞`,
+      'is-coral',
+      true
+    );
+  } else if (state.phase >= 0 && aft.merged) {
+    labels.update(
+      'mergedLbl',
+      pktMerged.position.clone().add(new THREE.Vector3(0, 0.45, 0)),
+      camera,
+      width,
+      height,
+      `复合体 M = ${sol.Minv.toFixed(3)} = m₁+m₂ + ΔM(${sol.Kcm.toFixed(3)})`,
+      'is-emerald',
+      true
+    );
+    labels.hide('warnNoHit');
+  } else {
+    labels.hide('warnNoHit');
+    labels.hide('mergedLbl');
+  }
+
+  labels.update(
+    'u1H',
+    u1Handle.position.clone().add(new THREE.Vector3(0, -0.26, 0)),
+    camera,
+    width,
+    height,
+    `拖拽 u₁=${state.u1 >= 0 ? '+' : ''}${state.u1.toFixed(2)}c`,
+    'is-cyan',
+    true
+  );
+  labels.update(
+    'u2H',
+    u2Handle.position.clone().add(new THREE.Vector3(0, -0.26, 0)),
+    camera,
+    width,
+    height,
+    $('chkRestTarget').checked ? '靶静止 u₂=0' : `拖拽 u₂=${state.u2 >= 0 ? '+' : ''}${state.u2.toFixed(2)}c`,
+    'is-gold',
+    true
+  );
+
+  // Header & HUD Readouts
+  const activeE = state.frame === 'cm' ? sol.Minv : sol.Etot;
+  const activeP = state.frame === 'cm' ? 0 : sol.Ptot;
+  $('metaMinv').textContent = sol.Minv.toFixed(3);
+  $('metaRest').textContent = `${sol.restSum.toFixed(3)} (+ΔM ${sol.Kcm.toFixed(3)})`;
+  $('hudEP').textContent = `${activeE.toFixed(3)} / ${activeP >= 0 ? '+' : ''}${activeP.toFixed(3)}`;
+  $('hudBetaCM').textContent = `${sol.betaCM >= 0 ? '+' : ''}${sol.betaCM.toFixed(3)} c`;
+  $('hudKcm').textContent = sol.Kcm.toFixed(3);
+  $('hudEth').textContent = `${th.Eth.toFixed(3)} (M_f=${th.Mf.toFixed(2)})`;
+
+  drawMiniScope(sol, th);
+}
+
+function drawMiniScope(sol, th) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const pL = 38, pR = 12, pT = 18, pB = 18;
+  const pW = W - pL - pR, pH = H - pT - pB;
+
+  const mMin = state.m1 + state.m2;
+  const mMax = Math.max(mMin + 4, 15.0);
+  const eTop = Phys.fixedTargetThreshold(state.m1, state.m2, mMax).Eth * 1.06;
+
+  const X = (mf) => pL + ((mf - mMin) / Math.max(0.1, mMax - mMin)) * pW;
+  const Y = (e) => pT + (1 - Phys.clamp(e / Math.max(1, eTop), 0, 1)) * pH;
+
+  ctx.fillStyle = '#98abc9';
+  ctx.font = '10px monospace';
+  ctx.fillText(`固定靶阈能 E₁,th(M_f) · 当前 M_inv=${sol.Minv.toFixed(2)}`, 8, 12);
+
+  // Current incident E1 horizontal line when target is at rest
+  const e1Cur = sol.beforeLab.p1.E;
+  ctx.strokeStyle = 'rgba(127, 224, 255, 0.35)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(pL, Y(e1Cur)); ctx.lineTo(pL + pW, Y(e1Cur));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Quadratic threshold curve E_1,th(M_f) = (M_f^2 - m1^2 - m2^2)/(2 m2)
+  ctx.strokeStyle = '#b9a7ff';
+  ctx.lineWidth = 2.1;
+  ctx.beginPath();
+  for (let i = 0; i <= 70; i++) {
+    const mf = mMin + ((mMax - mMin) * i) / 70;
+    const eth = (mf * mf - state.m1 * state.m1 - state.m2 * state.m2) / (2 * state.m2);
+    const sx = X(mf), sy = Y(eth);
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+
+  // Sampled M_f threshold dot
+  ctx.fillStyle = e1Cur >= th.Eth ? '#6ef0c8' : '#ff857a';
+  ctx.beginPath();
+  ctx.arc(X(th.Mf), Y(th.Eth), 3.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#98abc9';
+  ctx.fillText(eTop.toFixed(0), 6, pT + 8);
+  ctx.fillText('0', 16, pT + pH);
+  ctx.fillText(`M≥${mMin.toFixed(1)}`, pL, H - 4);
+  ctx.fillText(`M_f=${mMax.toFixed(0)}`, pL + pW - 38, H - 4);
+
+  const cmDriftE = Math.max(0, sol.Etot - sol.Minv);
+  scope.setEnergyBars([
+    { label: '静质量', value: sol.restSum, color: '#7fe0ff', text: `m₁+m₂=${sol.restSum.toFixed(2)}` },
+    { label: '可用K_cm', value: sol.Kcm, color: '#6ef0c8', text: `K_cm=${sol.Kcm.toFixed(2)}` },
+    { label: '质心平动', value: cmDriftE, color: '#ff857a', text: `平动=${cmDriftE.toFixed(2)}` }
+  ], sol.Etot);
+}
+
+// 5. Direct 3D Manipulation on u1 and u2 Beamline Velocity Handles
+const _zNormal = new THREE.Vector3(0, 0, 1);
+const _handlePlaneOrigin = new THREE.Vector3(0, HANDLE_Y, HANDLE_Z);
+
+function syncUI() {
+  $('slM1').value = state.m1.toFixed(2);
+  $('slM1V').textContent = state.m1.toFixed(2);
+  $('slU1').value = state.u1.toFixed(2);
+  $('slU1V').textContent = `${state.u1 >= 0 ? '+' : ''}${state.u1.toFixed(2)} c`;
+  $('slM2').value = state.m2.toFixed(2);
+  $('slM2V').textContent = state.m2.toFixed(2);
+  $('slU2').value = state.u2.toFixed(2);
+  $('slU2').disabled = $('chkRestTarget').checked;
+  $('slU2V').textContent = `${state.u2 >= 0 ? '+' : ''}${state.u2.toFixed(2)} c`;
+  $('slMf').value = state.mf.toFixed(2);
+  $('slMfV').textContent = state.mf.toFixed(2);
+
+  $('playBtn').textContent = state.playing ? '暂停' : '继续';
+  const isInel = state.mode === 'inelastic';
+  $('btnMode').textContent = isInel ? '完全非弹性复合 (ΔM = K_cm)' : '一维相对论弹性碰撞';
+  $('btnMode').classList.toggle('is-active', isInel);
+
+  document.querySelectorAll('[data-frame]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.frame === state.frame));
+  });
+}
+
+createDirectManipulator(engine, {
+  tipText: '直接在三维束流管旁水平拖拽青色手柄调节 u₁、金色手柄调节 u₂，观察上方三维不变质壳双曲面实时变形',
+  getTargets: () => [
+    {
+      mesh: u1Handle,
+      hint: '水平推拉粒子 1 速度手柄 u₁ ∈ [0, +0.95c]',
+      planeNormal: _zNormal,
+      planeOrigin: _handlePlaneOrigin,
+      onDrag: (hit) => {
+        state.u1 = Math.round(Phys.clamp((hit.x - (-2.6)) / 1.85, 0, 0.95) * 100) / 100;
+        state.phase = -0.85;
+        syncUI();
+      }
+    },
+    {
+      mesh: u2Handle,
+      hint: '水平推拉粒子 2 速度手柄 u₂ ∈ [-0.95c, +0.95c]',
+      planeNormal: _zNormal,
+      planeOrigin: _handlePlaneOrigin,
+      onDrag: (hit) => {
+        if ($('chkRestTarget').checked) return;
+        state.u2 = Math.round(Phys.clamp((hit.x - 2.6) / 1.85, -0.95, 0.95) * 100) / 100;
+        state.phase = -0.85;
+        syncUI();
+      }
+    }
+  ]
+});
+
+// 6. UI Listeners & Presets
+$('slM1').addEventListener('input', (e) => { state.m1 = Number(e.target.value); syncUI(); });
+$('slU1').addEventListener('input', (e) => { state.u1 = Number(e.target.value); state.phase = -0.85; syncUI(); });
+$('slM2').addEventListener('input', (e) => { state.m2 = Number(e.target.value); syncUI(); });
+$('slU2').addEventListener('input', (e) => { state.u2 = Number(e.target.value); state.phase = -0.85; syncUI(); });
+$('slMf').addEventListener('input', (e) => { state.mf = Number(e.target.value); syncUI(); });
+
+$('chkRestTarget').addEventListener('change', (e) => {
+  if (e.target.checked) state.u2 = 0;
+  state.phase = -0.85;
+  syncUI();
+});
+
+$('btnMode').addEventListener('click', () => {
+  state.mode = state.mode === 'inelastic' ? 'elastic' : 'inelastic';
+  state.phase = -0.85;
+  syncUI();
+});
+
+$('playBtn').addEventListener('click', () => {
+  state.playing = !state.playing;
+  syncUI();
+});
+
+$('resetBtn').addEventListener('click', () => {
+  state.phase = -1.0;
+  state.playing = true;
+  syncUI();
+});
+
+$('presetHeadOn').addEventListener('click', () => {
+  $('chkRestTarget').checked = false;
+  state.m1 = 1.20; state.u1 = 0.86; state.m2 = 1.20; state.u2 = -0.86;
+  state.mode = 'inelastic'; state.frame = 'lab'; state.phase = -1.0; state.playing = true;
+  syncUI();
+});
+
+$('presetFixed').addEventListener('click', () => {
+  $('chkRestTarget').checked = true;
+  state.m1 = 1.00; state.u1 = 0.90; state.m2 = 2.00; state.u2 = 0.00; state.mf = 4.00;
+  state.mode = 'elastic'; state.frame = 'lab'; state.phase = -1.0; state.playing = true;
+  syncUI();
+});
+
+document.querySelectorAll('[data-frame]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.frame = btn.dataset.frame;
+    syncUI();
+  });
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+syncUI();
+
+// 7. Continuous Loop
+engine.startLoop((dt, width, height) => {
+  if (state.playing) {
+    state.phase += dt * 0.62;
+    if (state.phase > 1.15) state.phase = -1.0;
+  }
+  updateScene(width, height);
+});
+
+// 8. Built-in Automated Self-Test (?selftest=1)
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, cond, detail) {
+    if (cond) { passed++; lines.push(`[PASS] ${name} (${detail})`); }
+    else { failed++; lines.push(`[FAIL] ${name} (${detail})`); }
+  }
+
+  const el = Phys.solveCollision1D(1.2, 0.85, 2.4, -0.45, 'elastic');
+  const mInvAfter = Phys.invariantMass(el.afterLab.p1.E + el.afterLab.p2.E, el.afterLab.p1.p + el.afterLab.p2.p);
+  check(
+    'ST1 相对论弹性碰撞四动量守恒 (残差 < 1e-12) 且碰后不变质量不变',
+    el.residual < 1e-12 && Math.abs(mInvAfter - el.Minv) < 1e-12,
+    `残差=${el.residual.toExponential(2)}, M_inv=${el.Minv.toFixed(4)}`
+  );
+
+  const inel = Phys.solveCollision1D(1.0, 0.80, 1.5, -0.40, 'inelastic');
+  check(
+    'ST2 完全非弹性碰撞：质心动能转化为复合体静质量 M_inv = m₁+m₂+K_cm > m₁+m₂',
+    inel.afterLab.M > inel.restSum + 0.1 && Math.abs(inel.afterLab.deltaM - inel.Kcm) < 1e-12,
+    `M=${inel.afterLab.M.toFixed(4)} > m₁+m₂=${inel.restSum.toFixed(2)}`
+  );
+
+  check(
+    'ST3 质心系总空间动量严格归零且总能量等于不变质量 E_CM = M_inv',
+    Math.abs(inel.beforeCM.p1.p + inel.beforeCM.p2.p) < 1e-12 &&
+      Math.abs((inel.beforeCM.p1.E + inel.beforeCM.p2.E) - inel.Minv) < 1e-12,
+    `P_CM=${(inel.beforeCM.p1.p + inel.beforeCM.p2.p).toExponential(2)}`
+  );
+
+  const th = Phys.fixedTargetThreshold(1, 1, 4);
+  check(
+    'ST4 固定靶产生阈能公式 E₁,th = (M_f² - m₁² - m₂²)/(2m₂)：(1,1,4) -> E=7',
+    Math.abs(th.Eth - 7.0) < 1e-12,
+    `E₁,th=${th.Eth.toFixed(4)}`
+  );
+
+  const summary = `M55 自检完成：通过 ${passed} / ${passed + failed}`;
+  lines.unshift(summary);
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n');
+  window.__selftest = { passed, failed, lines };
+}
+
+if (new URLSearchParams(location.search).get('selftest') === '1') {
+  setTimeout(runSelfTest, 120);
+}
+</script>
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

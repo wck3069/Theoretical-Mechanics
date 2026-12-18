@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>地球岁差与春分点退行：赤道隆起潮汐力矩、黄赤交角进动锥与 2.58 万年大周期 · 3D 深空天象厅</title>
+<meta name="description" content="地球岁差（Precession of the Equinoxes）3D 深空天象厅实验：扁椭球地球贴图、赤道隆起受日/月差分潮汐引力偶极矩 τ=(3GM/2r³)(C-A)sinε cosε、自转轴绕北黄极逆行进动锥与春分点 ♈ 退行。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#030613">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch5-rigid-body-physics.js"></script>
+</head>
+<body data-tm-mx="M43" data-tm-chap="chapter-05-rigid-body" data-lab-theme="observatory">
+
+<div class="stage">
+  <canvas id="gl" aria-label="地球岁差、赤道隆起潮汐力矩与春分点退行 3D 深空天象厅"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>地球岁差：赤道隆起潮汐力矩与春分点退行</h1>
+      <span class="brand-meta">M43 · 岁差率 Ω<sub>p</sub> = <b id="metaRate">50.29</b> ″/yr · 柏拉图大年 = <b id="metaPeriod">25,771</b> 年</span>
+    </div>
+    <div class="insight" id="insightBox">
+      地球并非完美正球体（动力学扁率 $H=(C-A)/C\approx 3.27\times 10^{-3}$）：太阳与月球对倾斜<strong>赤道隆起近端拉得更强、远端拉得更弱</strong>，该差分潮汐引力试图将赤道面扳回黄道面，所产生的水平力矩 $\vec\tau\perp(\vec L,\hat r_\odot)$ 迫使自转角动量 $\vec L=C\vec\omega$ 绕北黄极沿<span class="c-gold">黄赤交角进动锥</span>（$\varepsilon=23.44^\circ$）<strong>逆行进动</strong>，令春分点 $\Upsilon$ 每年西退 $50.29''$！若将扁率调为 $H=0$，岁差立即归零。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>长期平均潮汐引力矩：$$\bar\tau=\frac{3}{2}\frac{GM_\odot}{r^3}(C-A)\sin\varepsilon\cos\varepsilon,\qquad \frac{d\vec L}{dt}=\vec\tau=-\vec\Omega_p\times\vec L$$</div>
+      <div>岁差角速率标度律（纯太阳 $15.94''/\mathrm{yr}$，日月联合 $50.29''/\mathrm{yr}$）：$$\Omega_p=\frac{3}{2}\frac{GM_\odot}{\omega r^3}\frac{C-A}{C}\cos\varepsilon\propto \frac{M}{\omega r^3}\,H\cos\varepsilon$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">黄赤天球全景</button>
+      <button type="button" data-cam="ecliptic" aria-pressed="false">北黄极俯视退行</button>
+      <button type="button" data-cam="tidal" aria-pressed="false">赤道潮汐力偶侧视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="hRatio">赤道扁率倍数 H / H₀</label><span class="ctrl-val" id="hRatioV">1.00×</span></div>
+          <input id="hRatio" type="range" min="0.00" max="2.50" step="0.05" value="1.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="epsDeg">黄赤交角 ε</label><span class="ctrl-val" id="epsDegV">23.4°</span></div>
+          <input id="epsDeg" type="range" min="0.0" max="60.0" step="0.2" value="23.4">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="distAU">摄动天体距离 r / AU</label><span class="ctrl-val" id="distAUV">1.00 AU</span></div>
+          <input id="distAU" type="range" min="0.50" max="2.00" step="0.05" value="1.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="spinRatio">地球自转角速率 ω / ω₀</label><span class="ctrl-val" id="spinRatioV">1.00×</span></div>
+          <input id="spinRatio" type="range" min="0.40" max="2.50" step="0.05" value="1.00">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="presetLuniSolar">日月联合岁差 (50.29″/yr · 2.58万年)</button>
+          <button type="button" class="lab-btn" id="presetSolarOnly">纯太阳潮汐岁差 (15.94″/yr)</button>
+          <button type="button" class="lab-btn" id="presetSphere">完美正球地球 (H=0 · 零岁差)</button>
+          <button type="button" class="lab-btn" id="presetNearTide">近距强潮汐 (r=0.5 AU · 8倍速)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="incLunar" type="checkbox" checked> 计入月球潮汐贡献 (×3.155)</label>
+          <a class="lab-doc-link" href="./note.html">阅读推导笔记 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>模拟历元 Δt<b id="hudYears">0</b> 年</span>
+    <span>岁差速率 Ω<sub>p</sub><b id="hudRate" class="is-cyan">-50.29 ″/yr</b></span>
+    <span>大周期 T<sub>p</sub><b id="hudPeriod" class="is-gold">25,771 年</b></span>
+    <span>春分点西退 Δλ<sub>♈&#xFE0E;</sub><b id="hudEqShift" class="is-emerald">0.0°</b></span>
+    <span>潮汐力矩 τ/τ₀<b id="hudTorque" class="is-coral">1.00×</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../52-earth-vacuum-rotation/index.html">‹ 上一章 · M42</a>
+    <a data-tm-nav="next" href="../54-basketball-rim/index.html">下一章 · M44 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/05-rigid-body/index.html?ret=M43" title="退出模拟，返回刚体力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M43">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createEarthTexture,
+  createGlowSpriteTexture,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh5Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:      { pos: [4.25, 3.35, 6.20], target: [0.25, 0.25, 0.0] },
+  ecliptic: { pos: [0.10, 8.20, 1.50], target: [0.0, 0.0, 0.0] },
+  tidal:    { pos: [0.15, 1.35, 6.80], target: [0.65, 0.25, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'observatory',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.6,
+    maxDistance: 22
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, renderer, materials } = engine;
+const H0 = 3.273795e-3;
+const R_EARTH = 1.32;
+const R_CEL = 2.68;
+const AXIS_LEN = 2.48;
+
+// 1. Deep-Space Celestial Observatory Stage (Ecliptic Reference Plane y = 0, Zero Floor Slab!)
+const obsStage = createSpaceStage(engine, 'observatory', { radius: 4.15, topY: 0 });
+scene.add(obsStage);
+
+// North Ecliptic Pole vertical reference axis (+Y_world)
+const eclPolePts = [new THREE.Vector3(0, -2.1, 0), new THREE.Vector3(0, 2.85, 0)];
+const eclPoleLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints(eclPolePts),
+  new THREE.LineBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.36 })
+);
+scene.add(eclPoleLine);
+
+// Inner Ecliptic Great Circle matching Celestial Equator radius R_CEL so their intersection (Equinoxes!) is crystal clear!
+const innerEclipticRing = new THREE.Mesh(
+  new THREE.TorusGeometry(R_CEL, 0.013, 10, 96),
+  new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.42 })
+);
+innerEclipticRing.rotation.x = Math.PI * 0.5;
+scene.add(innerEclipticRing);
+
+// 2. Embedded 3D Obliquity Precession Cone around North Ecliptic Pole (+Y_world)
+const unitConeGeo = new THREE.ConeGeometry(1, 1, 64, 1, true);
+unitConeGeo.rotateX(Math.PI);
+unitConeGeo.translate(0, 0.5, 0);
+
+const precessConeMesh = new THREE.Mesh(
+  unitConeGeo,
+  new THREE.MeshPhysicalMaterial({
+    color: 0xffd27a,
+    transparent: true,
+    opacity: 0.17,
+    roughness: 0.25,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+const precessConeRim = new THREE.Mesh(
+  new THREE.TorusGeometry(1, 0.016, 10, 72),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.78 })
+);
+precessConeRim.rotation.x = Math.PI * 0.5;
+scene.add(precessConeMesh, precessConeRim);
+
+// Live secular precession trail arc on the top rim of the precession cone
+const TRAIL_MAX = 360;
+const apexTrailBuf = new Float32Array(TRAIL_MAX * 3);
+const apexTrailGeo = new THREE.BufferGeometry();
+apexTrailGeo.setAttribute('position', new THREE.BufferAttribute(apexTrailBuf, 3));
+apexTrailGeo.setDrawRange(0, 0);
+const apexTrailLine = new THREE.Line(
+  apexTrailGeo,
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8 })
+);
+scene.add(apexTrailLine);
+
+// 3. Distant Glowing Solar Tidal Perturber Beacon on Ecliptic (+X direction, dynamically scaled by distAU)
+const sunGroup = new THREE.Group();
+const sunCore = new THREE.Mesh(
+  new THREE.SphereGeometry(0.32, 24, 18),
+  new THREE.MeshBasicMaterial({ color: 0xfff3c4 })
+);
+const sunHaloMat = new THREE.SpriteMaterial({
+  map: createGlowSpriteTexture('#ffd27a', 'rgba(255, 175, 64, 0)'),
+  transparent: true,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false
+});
+const sunHalo = new THREE.Sprite(sunHaloMat);
+sunHalo.scale.set(1.75, 1.75, 1);
+sunGroup.add(sunCore, sunHalo);
+scene.add(sunGroup);
+
+// Optional Lunar Orbit Halo indicator when includeLunar is checked
+const lunarOrbitRing = new THREE.Mesh(
+  new THREE.TorusGeometry(3.25, 0.008, 8, 84),
+  new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.28 })
+);
+lunarOrbitRing.rotation.x = Math.PI * 0.5;
+lunarOrbitRing.rotation.y = 0.09; // ~5.14 deg lunar inclination
+const moonMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(0.11, 18, 14),
+  new THREE.MeshStandardMaterial({ color: 0xdbe4f0, roughness: 0.78, metalness: 0.05 })
+);
+lunarOrbitRing.add(moonMesh);
+scene.add(lunarOrbitRing);
+
+// 4. Precession & Obliquity Kinematic Hierarchy
+// precessionFrame rotates around +Y_world by psiPrecess (retrograde: d(psiPrecess)/dt < 0 -> clockwise seen from North Ecliptic Pole!)
+const precessionFrame = new THREE.Group();
+scene.add(precessionFrame);
+
+// Vernal Equinox Line (intersection of Ecliptic y=0 and Celestial Equator inside precessionFrame is local Z axis!)
+const equinoxPts = [new THREE.Vector3(0, 0, -R_CEL * 1.12), new THREE.Vector3(0, 0, R_CEL * 1.12)];
+const equinoxLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints(equinoxPts),
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.65 })
+);
+const vernalBeacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), materials.glowEmerald);
+vernalBeacon.position.set(0, 0, R_CEL);
+precessionFrame.add(equinoxLine, vernalBeacon);
+
+// tiltFrame tilts around local Z by -eps so spin axis points along (+sin eps, +cos eps, 0) inside precessionFrame!
+const tiltFrame = new THREE.Group();
+precessionFrame.add(tiltFrame);
+
+// Celestial Equator Great Circle (tilted by eps relative to Ecliptic!)
+const celestialEquatorRing = new THREE.Mesh(
+  new THREE.TorusGeometry(R_CEL, 0.014, 10, 96),
+  new THREE.MeshBasicMaterial({ color: 0xff857a, transparent: true, opacity: 0.52 })
+);
+celestialEquatorRing.rotation.x = Math.PI * 0.5;
+tiltFrame.add(celestialEquatorRing);
+
+// Oblate Textured Earth + Golden Equatorial Bulge Belt + Spin Pole Rod
+const earthSpinGroup = new THREE.Group();
+tiltFrame.add(earthSpinGroup);
+
+const earthMat = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  metalness: 0.08,
+  roughness: 0.64
+});
+earthMat.map = createEarthTexture(renderer, '../../assets/textures/2k_earth_daymap.webp', (loaded) => {
+  earthMat.map = loaded;
+  earthMat.needsUpdate = true;
+  engine.requestRender();
+});
+
+const earthSquash = new THREE.Group();
+const earthGlobe = new THREE.Mesh(new THREE.SphereGeometry(R_EARTH, 56, 40), earthMat);
+// Golden Equatorial Bulge Belt (scales with H / H0; vanishes at H = 0!)
+const eqBulgeTorus = new THREE.Mesh(
+  new THREE.TorusGeometry(R_EARTH * 0.99, 0.072, 16, 72),
+  new THREE.MeshStandardMaterial({
+    color: 0xffcf70,
+    emissive: 0x9a6412,
+    emissiveIntensity: 0.25,
+    metalness: 0.82,
+    roughness: 0.26,
+    transparent: true,
+    opacity: 0.72
+  })
+);
+eqBulgeTorus.rotation.x = Math.PI * 0.5;
+earthSquash.add(earthGlobe, eqBulgeTorus);
+earthSpinGroup.add(earthSquash);
+
+const spinPoleRod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, AXIS_LEN * 1.9, 14), materials.satinSteel);
+tiltFrame.add(spinPoleRod);
+
+// Near & Far Equatorial Bulge Anchor Points inside tiltFrame (+X_tilt and -X_tilt on Earth's equator!)
+const bulgeNearAnchor = new THREE.Object3D();
+bulgeNearAnchor.position.set(R_EARTH * 1.03, 0, 0);
+const bulgeFarAnchor = new THREE.Object3D();
+bulgeFarAnchor.position.set(-R_EARTH * 1.03, 0, 0);
+tiltFrame.add(bulgeNearAnchor, bulgeFarAnchor);
+
+// Grab proxy on tilted North Pole tip for direct 3D obliquity eps drag!
+const axisTipProxy = new THREE.Mesh(
+  new THREE.SphereGeometry(0.45, 14, 10),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+axisTipProxy.position.set(0, AXIS_LEN, 0);
+tiltFrame.add(axisTipProxy);
+
+// 5. 3D Vectors: Spin Angular Momentum L = C*omega (Gold), Differential Tidal Pulls dF_near / dF_far (Cyan), Net Secular Torque tau (Coral)
+const arrowL       = createVectorArrow3D(0xffd27a, 0.036);
+const arrowTau     = createVectorArrow3D(0xff857a, 0.032);
+const arrowTideNear = createVectorArrow3D(0x7fe0ff, 0.024);
+const arrowTideFar  = createVectorArrow3D(0x7fe0ff, 0.024);
+scene.add(arrowL, arrowTau, arrowTideNear, arrowTideFar);
+
+// 6. Collapsible 2D Mini Scope: Omega_p(eps) curve & operating point + torque/L bars
+const scope = createMiniScope({
+  title: '岁差速率曲线 Ω_p(ε) ∝ H cosε (″/yr)',
+  meta: 'dL/dt = τ_tidal',
+  width: 282,
+  height: 146
+});
+
+// ==================== Physics State ====================
+let playing = true;
+let dragging = false;
+let psiPrecess = 0;       // current precession angle (rad); decreases for retrograde!
+let diurnalAngle = 0;     // visual rapid spin of Earth continents
+let lunarOrbAngle = 0.8;
+let elapsedYears = 0;
+let trailCount = 0;
+
+// Secular time compression: 1 real second advances 2,600 years at standard 50.29"/yr (~10 seconds per full 25,771-yr Platonic Great Year!)
+const YEARS_PER_SEC = 2600;
+
+const _origin = new THREE.Vector3(0, 0, 0);
+const _spinTip = new THREE.Vector3();
+const _tauEnd = new THREE.Vector3();
+const _nearWorld = new THREE.Vector3();
+const _farWorld = new THREE.Vector3();
+const _tideEnd = new THREE.Vector3();
+const _vernalWorld = new THREE.Vector3();
+const _sunLabelPos = new THREE.Vector3();
+const _eclPoleLabel = new THREE.Vector3(0, 2.92, 0);
+
+function readParams() {
+  const hRatio = Number($('hRatio').value);
+  return {
+    hRatio,
+    H: hRatio * H0,
+    epsDeg: Number($('epsDeg').value),
+    distAU: Number($('distAU').value),
+    spinRatio: Number($('spinRatio').value),
+    includeLunar: $('incLunar').checked,
+    retrograde: true
+  };
+}
+
+function clearApexTrail() {
+  trailCount = 0;
+  apexTrailGeo.setDrawRange(0, 0);
+}
+
+function recordApexPoint(tipVec) {
+  if (trailCount >= TRAIL_MAX) {
+    apexTrailBuf.copyWithin(0, 3);
+    trailCount = TRAIL_MAX - 1;
+  }
+  const idx = trailCount * 3;
+  apexTrailBuf[idx] = tipVec.x;
+  apexTrailBuf[idx + 1] = tipVec.y;
+  apexTrailBuf[idx + 2] = tipVec.z;
+  trailCount++;
+  apexTrailGeo.setDrawRange(0, trailCount);
+  apexTrailGeo.attributes.position.needsUpdate = true;
+}
+
+function advanceSim(dt) {
+  const p = readParams();
+  const met = Phys.earthPrecessionMetrics(p);
+  const dYears = dt * YEARS_PER_SEC;
+  elapsedYears += dYears;
+
+  // In Three.js Y-up, rotating around +Y by positive angle is counter-clockwise (prograde) seen from +Y;
+  // met.radPerYr is negative for retrograde => psiPrecess += met.radPerYr * dYears sweeps clockwise (retrograde)!
+  //Wait: check Three.js rotation.y convention!
+  // For v = (x, 0, 0), rotation.y = +alpha maps (x, 0, 0) -> (x cos alpha, 0, -x sin alpha).
+  // Looking down from +Y onto XZ (where +X is right, +Z is down/front, -Z is up/back), +X -> -Z -> -X -> +Z IS counter-clockwise (prograde)!
+  // Therefore negative delta in rotation.y sweeps +X -> +Z -> -X -> -Z = CLOCKWISE (retrograde)!
+  psiPrecess += met.radPerYr * dYears;
+  diurnalAngle += dt * 2.4 * p.spinRatio;
+  lunarOrbAngle += dt * 1.15;
+}
+
+function drawMiniScope(p, met) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 36, padR = 12, padT = 14, padB = 20;
+  const pw = W - padL - padR, ph = H - padT - padB;
+
+  // Reference max rate at eps = 0 for current settings (floored at 60"/yr so H=0 flat zero line is clear!)
+  const maxRef = Math.max(65, Phys.earthPrecessionMetrics({ ...p, epsDeg: 0 }).arcsecPerYr * 1.12);
+
+  ctx.strokeStyle = 'rgba(148, 178, 235, 0.20)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, padT + ph);
+  ctx.lineTo(padL + pw, padT + ph);
+  ctx.stroke();
+
+  // Plot theoretical Omega_p(eps) for eps in [0, 85 deg]
+  ctx.strokeStyle = '#7fe0ff';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let i = 0; i <= 68; i++) {
+    const eDeg = (i / 68) * 85;
+    const mSample = Phys.earthPrecessionMetrics({ ...p, epsDeg: eDeg });
+    const px = padL + (eDeg / 85) * pw;
+    const py = padT + ph - (mSample.arcsecPerYr / maxRef) * ph;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Plot normalized Tidal Torque curve sin(2*eps) in subtle coral
+  ctx.strokeStyle = 'rgba(255, 133, 122, 0.65)';
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  for (let i = 0; i <= 68; i++) {
+    const eDeg = (i / 68) * 85;
+    const tauFrac = Math.min(1, (p.hRatio / Math.max(1, p.hRatio)) * Math.sin(2 * eDeg * Phys.DEG2RAD));
+    const px = padL + (eDeg / 85) * pw;
+    const py = padT + ph - (p.hRatio > 1e-4 ? tauFrac * 0.78 : 0) * ph;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Current operating dot (epsDeg, arcsecPerYr)
+  const dotX = padL + (p.epsDeg / 85) * pw;
+  const dotY = padT + ph - (met.arcsecPerYr / maxRef) * ph;
+  ctx.fillStyle = '#ffd27a';
+  ctx.beginPath(); ctx.arc(dotX, dotY, 4.2, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = 'rgba(196, 210, 238, 0.86)';
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.fillText(`${Math.round(maxRef)}″`, 2, padT + 8);
+  ctx.fillText('0″', 12, padT + ph);
+  ctx.fillText('ε=0°', padL, H - 4);
+  ctx.fillText('23.4°', padL + (23.4 / 85) * pw - 12, H - 4);
+  ctx.fillText('85°', padL + pw - 18, H - 4);
+
+  scope.setEnergyBars([
+    { label: '角动量 L/L₀', value: p.spinRatio, color: '#ffd27a', text: `L ${p.spinRatio.toFixed(2)}×` },
+    { label: '潮汐矩 τ/τ₀', value: Math.abs(met.torqueNorm), color: '#ff857a', text: `τ ${Math.abs(met.torqueNorm).toFixed(2)}×` }
+  ], Math.max(1.5, p.spinRatio + Math.abs(met.torqueNorm)));
+}
+
+function updateScene(viewW, viewH) {
+  const p = readParams();
+  const met = Phys.earthPrecessionMetrics(p);
+
+  $('hRatioV').textContent    = `${p.hRatio.toFixed(2)}×`;
+  $('epsDegV').textContent    = `${p.epsDeg.toFixed(1)}°`;
+  $('distAUV').textContent    = `${p.distAU.toFixed(2)} AU`;
+  $('spinRatioV').textContent = `${p.spinRatio.toFixed(2)}×`;
+
+  // Position Solar Tidal Beacon along +X according to distAU
+  const sunX = 3.18 + (p.distAU - 0.5) * 1.05;
+  sunGroup.position.set(sunX, 0, 0);
+
+  lunarOrbitRing.visible = p.includeLunar;
+  if (p.includeLunar) {
+    moonMesh.position.set(Math.cos(lunarOrbAngle) * 3.25, 0, Math.sin(lunarOrbAngle) * 3.25);
+  }
+
+  // Oblate Earth flattening & golden equatorial bulge visibility
+  const squashY = Math.max(0.76, 1 - 0.095 * p.hRatio);
+  earthSquash.scale.set(1, squashY, 1);
+  eqBulgeTorus.visible = p.hRatio > 0.01;
+  if (eqBulgeTorus.visible) {
+    const bScale = 0.55 + 0.45 * Math.min(2.2, p.hRatio);
+    eqBulgeTorus.scale.set(1, 1, bScale);
+  }
+
+  // Apply precession azimuth & obliquity tilt
+  precessionFrame.rotation.y = psiPrecess;
+  tiltFrame.rotation.z = -met.eps;
+  earthSpinGroup.rotation.y = diurnalAngle;
+
+  // Update 3D Obliquity Precession Cone
+  const hasCone = met.eps > 0.008;
+  precessConeMesh.visible = precessConeRim.visible = hasCone;
+  if (hasCone) {
+    const hCone = AXIS_LEN * Math.cos(met.eps);
+    const rCone = Math.max(0.02, AXIS_LEN * Math.sin(met.eps));
+    precessConeMesh.scale.set(rCone, hCone, rCone);
+    precessConeRim.scale.set(rCone, rCone, 1);
+    precessConeRim.position.y = hCone;
+  }
+
+  // Update world matrices before reading world positions for arrows!
+  scene.updateMatrixWorld(true);
+
+  // Spin Angular Momentum Vector L = C * omega along tilted pole tip
+  axisTipProxy.getWorldPosition(_spinTip);
+  const lScale = 0.78 + 0.22 * Math.min(2.0, p.spinRatio);
+  _spinTip.multiplyScalar(lScale);
+  arrowL.setEndpoints(_origin, _spinTip);
+
+  if (playing && !dragging && met.arcsecPerYr > 0.01 && hasCone) {
+    const tipOnCone = _tauEnd.copy(_spinTip).divideScalar(lScale);
+    recordApexPoint(tipOnCone);
+  }
+
+  // Differential Tidal Force Couple on Equatorial Bulge + Secular Gyroscopic Torque Vector tau!
+  bulgeNearAnchor.getWorldPosition(_nearWorld);
+  bulgeFarAnchor.getWorldPosition(_farWorld);
+
+  const tauAmp = Math.min(2.2, Math.abs(met.torqueNorm) * (p.includeLunar ? 1.35 : 0.85));
+  if (tauAmp > 0.02) {
+    // Near bulge feels excess tidal pull toward +X (Sun), Far bulge feels outward residual toward -X
+    const fLen = 0.35 + 0.42 * Math.min(1.8, tauAmp);
+    const signX = _nearWorld.x >= _farWorld.x ? 1 : -1;
+    _tideEnd.copy(_nearWorld).add(new THREE.Vector3(signX * fLen, 0, 0));
+    arrowTideNear.setEndpoints(_nearWorld, _tideEnd);
+
+    _tideEnd.copy(_farWorld).add(new THREE.Vector3(-signX * fLen * 0.85, 0, 0));
+    arrowTideFar.setEndpoints(_farWorld, _tideEnd);
+
+    // Secular gyroscopic torque tau = -Omega_p x L is tangent to the retrograde precession circle!
+    // Retrograde tangent at _spinTip around +Y is cross(_spinTip, +Y) normalized = (_spinTip.z, 0, -_spinTip.x)?
+    // Wait: at psi=0, _spinTip = (+sin eps, +cos eps, 0). Retrograde rotation decreases rotation.y, sending +X -> +Z!
+    // So dL/dt points toward (+0, 0, +1) = (-_spinTip.z, 0, +_spinTip.x)! Let's verify: at (+1, y, 0), (-0, 0, +1) = +Z! Exact!
+    const horizLen = Math.hypot(_spinTip.x, _spinTip.z);
+    if (horizLen > 1e-4) {
+      const tx = -_spinTip.z / horizLen;
+      const tz = _spinTip.x / horizLen;
+      const tVecLen = 0.42 + 0.55 * tauAmp;
+      _tauEnd.set(_spinTip.x + tx * tVecLen, _spinTip.y, _spinTip.z + tz * tVecLen);
+      arrowTau.setEndpoints(_spinTip, _tauEnd);
+    } else {
+      arrowTau.visible = false;
+    }
+  } else {
+    arrowTideNear.visible = false;
+    arrowTideFar.visible = false;
+    arrowTau.visible = false;
+  }
+
+  drawMiniScope(p, met);
+
+  // HUD & Brand Telemetry
+  const perStr = Number.isFinite(met.periodYears) && met.periodYears < 1e8
+    ? Math.round(met.periodYears).toLocaleString('en-US')
+    : '∞';
+  $('metaRate').textContent   = met.arcsecPerYr.toFixed(2);
+  $('metaPeriod').textContent = perStr;
+
+  $('hudYears').textContent   = Math.round(elapsedYears).toLocaleString('en-US');
+  $('hudRate').textContent    = `${met.signedArcsecPerYr.toFixed(2)} ″/yr`;
+  $('hudPeriod').textContent  = Number.isFinite(met.periodYears) && met.periodYears < 1e8 ? `${perStr} 年` : '∞ (无进动)';
+  const eqDeg = ((Math.abs(psiPrecess) * Phys.RAD2DEG) % 360).toFixed(1);
+  $('hudEqShift').textContent = `${eqDeg}°`;
+  $('hudTorque').textContent  = `${Math.abs(met.torqueNorm * (p.includeLunar ? 3.155 : 1.0)).toFixed(2)}×`;
+
+  // 3D Projected Labels
+  labels.update('ecl', _eclPoleLabel, camera, viewW, viewH, '北黄极 K_ecl (黄道法线)', 'is-cyan', true);
+  labels.update('L', _spinTip, camera, viewW, viewH, '自转角动量 L = Cω', 'is-gold', true);
+  if (arrowTau.visible) {
+    labels.update('tau', _tauEnd, camera, viewW, viewH, '潮汐力矩 τ = dL/dt (驱动逆行)', 'is-coral', true);
+  } else {
+    labels.hide('tau');
+  }
+  vernalBeacon.getWorldPosition(_vernalWorld);
+  labels.update('vernal', _vernalWorld, camera, viewW, viewH, '春分点 ♈︎ (黄赤交线退行)', 'is-emerald', met.eps > 0.01);
+
+  _sunLabelPos.copy(sunGroup.position).add(new THREE.Vector3(0, 0.52, 0));
+  labels.update('sun', _sunLabelPos, camera, viewW, viewH, `太阳潮汐源 (${p.distAU.toFixed(2)} AU)`, 'is-gold', true);
+}
+
+// Direct 3D Drag on Earth's Polar Axis Tip to adjust obliquity epsilon!
+createDirectManipulator(engine, {
+  tipText: '直接拖拽地球自转北极轴顶端改变黄赤交角 ε，观察进动锥张角与岁差速率 Ω_p ∝ cosε 变化',
+  targets: [
+    {
+      mesh: axisTipProxy,
+      hint: '拨动自转轴顶端调节黄赤交角 ε ∈ [0°, 60°]',
+      onDragStart: () => { dragging = true; },
+      onDrag: (hit) => {
+        const rHoriz = Math.hypot(hit.x, hit.z);
+        const yVert = Math.max(0.25, hit.y);
+        const deg = Math.round(Phys.clamp(Math.atan2(rHoriz, yVert) * Phys.RAD2DEG, 0, 60) * 5) / 5;
+        $('epsDeg').value = deg.toFixed(1);
+        clearApexTrail();
+      },
+      onDragEnd: () => {
+        dragging = false;
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    }
+  ]
+});
+
+['hRatio', 'epsDeg', 'distAU', 'spinRatio'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    clearApexTrail();
+    engine.requestRender();
+  });
+});
+$('incLunar').addEventListener('change', () => engine.requestRender());
+
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+
+$('presetLuniSolar').addEventListener('click', () => {
+  $('hRatio').value = '1.00';
+  $('epsDeg').value = '23.4';
+  $('distAU').value = '1.00';
+  $('spinRatio').value = '1.00';
+  $('incLunar').checked = true;
+  elapsedYears = 0; psiPrecess = 0; clearApexTrail();
+  playing = true; $('play').textContent = '暂停';
+});
+$('presetSolarOnly').addEventListener('click', () => {
+  $('hRatio').value = '1.00';
+  $('epsDeg').value = '23.4';
+  $('distAU').value = '1.00';
+  $('spinRatio').value = '1.00';
+  $('incLunar').checked = false;
+  elapsedYears = 0; psiPrecess = 0; clearApexTrail();
+  playing = true; $('play').textContent = '暂停';
+});
+$('presetSphere').addEventListener('click', () => {
+  $('hRatio').value = '0.00';
+  $('epsDeg').value = '23.4';
+  $('distAU').value = '1.00';
+  $('spinRatio').value = '1.00';
+  clearApexTrail();
+  engine.requestRender();
+});
+$('presetNearTide').addEventListener('click', () => {
+  $('hRatio').value = '1.00';
+  $('epsDeg').value = '23.4';
+  $('distAU').value = '0.50';
+  $('spinRatio').value = '1.00';
+  $('incLunar').checked = false;
+  elapsedYears = 0; psiPrecess = 0; clearApexTrail();
+  playing = true; $('play').textContent = '暂停';
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const preset = CAM_PRESETS[btn.getAttribute('data-cam')];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, ok, detail) {
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name}: ${detail}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const mSolar = Phys.earthPrecessionMetrics({ H: H0, epsDeg: 23.43929, includeLunar: false });
+  const mFull  = Phys.earthPrecessionMetrics({ H: H0, epsDeg: 23.43929, includeLunar: true });
+  const mZero  = Phys.earthPrecessionMetrics({ H: 0, epsDeg: 23.43929, includeLunar: true });
+  const mNear  = Phys.earthPrecessionMetrics({ H: H0, epsDeg: 23.43929, distAU: 0.5, includeLunar: false });
+  const mFast  = Phys.earthPrecessionMetrics({ H: H0, epsDeg: 23.43929, spinRatio: 2.0, includeLunar: false });
+
+  check('ST1 纯太阳潮汐岁差速率 Ω_⊙ ≈ 15.94 ″/yr 且逆行 (<0)',
+    Math.abs(mSolar.arcsecPerYr - 15.94) < 0.15 && mSolar.signedArcsecPerYr < 0,
+    `Ω_⊙=${mSolar.signedArcsecPerYr.toFixed(3)} ″/yr`);
+  check('ST2 日月联合岁差 Ω_p ≈ 50.29 ″/yr (柏拉图大周期 ≈ 25,771 年)',
+    Math.abs(mFull.arcsecPerYr - 50.29) < 0.35 && Math.abs(mFull.periodYears - 25771) < 220,
+    `Ω_p=${mFull.arcsecPerYr.toFixed(2)} ″/yr, T=${Math.round(mFull.periodYears)} yr`);
+  check('ST3 完美正球体地球 H = 0 时潮汐力矩与岁差严格归零',
+    mZero.arcsecPerYr === 0 && Math.abs(mZero.torqueNorm) === 0 && !Number.isFinite(mZero.periodYears),
+    `Ω_p(H=0)=${mZero.arcsecPerYr}`);
+  check('ST4 潮汐距离立方反比标度律 r = 0.5 AU → Ω_p 精确增大 8 倍',
+    Math.abs(mNear.arcsecPerYr / mSolar.arcsecPerYr - 8.0) < 1e-10,
+    `ratio(r=0.5)=${(mNear.arcsecPerYr / mSolar.arcsecPerYr).toFixed(6)}`);
+  check('ST5 自转角动量反比标度律 ω = 2ω₀ → Ω_p 精确减半',
+    Math.abs(mFast.arcsecPerYr / mSolar.arcsecPerYr - 0.5) < 1e-10,
+    `ratio(ω=2)=${(mFast.arcsecPerYr / mSolar.arcsecPerYr).toFixed(6)}`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try { runSelfTest(); } catch (e) {
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !dragging) advanceSim(dt);
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

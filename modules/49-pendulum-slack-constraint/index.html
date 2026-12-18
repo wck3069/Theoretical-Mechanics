@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拉格朗日乘子与单边约束松弛 · 开放动力学场馆</title>
+<meta name="description" content="拉格朗日乘子与单边约束松弛 3D 交互实验：开放 360° 单摆圆界 r=l、松弛阈值弦 cos θ_s = (2−u²)/3、三维柔性绳松弛抛体飞跃与发射初速直接拖拽。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#040714">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch3-lagrangian-physics.js"></script>
+</head>
+<body data-tm-mx="M24" data-tm-chap="chapter-03-lagrangian" data-lab-theme="arena">
+
+<div class="stage">
+  <canvas id="gl" aria-label="拉格朗日乘子与单边约束松弛 3D 动力学场馆"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>拉格朗日乘子与单边约束松弛</h1>
+      <span class="brand-meta">M24 · 发射区制 <b id="regimeV">松弛飞行 · 抛体切换</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接<strong>横向拖拽底部金色发射手柄（或摆球）</strong>设定初速 $u$：柔性绳仅受单边拉力 $T = -\lambda \ge 0$；当 $\sqrt{2} &lt; u &lt; \sqrt{5}$ 时越过圆内 <span class="c-coral">松弛阈值平面 cos θ_s = (2−u²)/3</span> 即切入 <span class="c-emerald">3D 自由抛体弧 (r&lt;l)</span>，直至重撞边界圆再张紧。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>单边乘子与张力：$r \le l,\quad T = -\lambda = m l \dot{\theta}^2 + m g \cos\theta \ge 0$</div>
+      <div>松弛阈值：$u = \dfrac{v_0}{\sqrt{gl}},\quad \cos\theta_s = \dfrac{2 - u^2}{3}\;\;(\sqrt{2} &lt; u &lt; \sqrt{5})$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">开放场馆</button>
+      <button type="button" data-cam="front" aria-pressed="false">正视单边圆界</button>
+      <button type="button" data-cam="slack" aria-pressed="false">上半圆松弛特写</button>
+      <button type="button" data-cam="impact" aria-pressed="false">再张紧碰撞角</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="u">无量纲发射速度 u (v₀=<span id="v0V">5.791</span> m/s)</label><span class="ctrl-val" id="uV">1.850</span></div>
+          <input id="u" type="range" min="0.500" max="2.600" step="0.005" value="1.850">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="collision">再张紧碰撞模型</label><span class="ctrl-val" id="collisionV">非弹性</span></div>
+          <select id="collision">
+            <option value="inelastic" selected>非弹性再张紧 (径向速度清零 −½mṙ²)</option>
+            <option value="elastic">弹性再张紧 (径向速度反向 机械能守恒)</option>
+          </select>
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="reset">重置发射</button>
+          <button type="button" class="lab-btn" id="presetOsc">下半圆振荡 (u=1.10)</button>
+          <button type="button" class="lab-btn" id="presetSlack">松弛抛体飞跃 (u=1.85)</button>
+          <button type="button" class="lab-btn" id="presetLoop">完整圆周张紧 (u=2.35)</button>
+        </div>
+        <div class="btn-group">
+          <a class="lab-doc-link" href="./note.html">推导讲义 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>t<b id="hudT">0.00</b> s</span>
+    <span>状态<b id="hudState" class="is-emerald">张紧</b></span>
+    <span>张力 T = −λ<b id="hudTension">43.34</b> N</span>
+    <span>机械能 E<b id="hudEnergy" class="is-gold">6.969</b> J</span>
+    <span>累计径向损失 ΔE_rad<b id="hudLoss" class="is-coral">0.0000</b> J</span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../44-driven-rod-energy-budget/index.html">‹ 上一章 · M23</a>
+    <a data-tm-nav="next" href="../10-coupled-systems/index.html">下一章 · M25 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/03-lagrangian/index.html?ret=M24" title="退出模拟，返回拉格朗日力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M24">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createMiniScope,
+  createDirectManipulator,
+  createContactShadowDisc,
+  createVectorArrow3D,
+  createLabelManager,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh3Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:    { pos: [1.65, 3.85, 8.35], target: [0.0, 2.35, 0.0] },
+  front:  { pos: [0.0, 2.52, 8.20],  target: [0.0, 2.48, 0.0] },
+  slack:  { pos: [-0.45, 3.75, 5.45], target: [0.0, 3.25, 0.0] },
+  impact: { pos: [-1.85, 2.65, 5.50], target: [-0.45, 2.35, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'arena',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.0,
+    maxDistance: 22,
+    shadowExtent: 8.5
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Open 360° Polar Projection Compass Stage (NO rectangular optical breadboard!)
+const PIVOT_X = 0.0;
+const PIVOT_Y = 2.52;
+const L_VIS   = 1.96;
+
+const arenaStage = createSpaceStage(engine, 'arena', {
+  variant: 'pendulum-ring',
+  centerX: PIVOT_X,
+  radius: 2.38,
+  anchorZ: -0.68,
+  topY: 0
+});
+scene.add(arenaStage);
+
+const MASS = 1.0;
+const LEN  = 1.0;
+const G    = 9.8;
+const H_STEP = 0.001;
+const TAU = Math.PI * 2;
+const HIST_MAX = 320;
+
+// 2. Centered Rear Cantilever Pivot Arch (unobstructed front z = 0 swing circle!)
+const gantryGroup = new THREE.Group();
+gantryGroup.position.x = PIVOT_X;
+scene.add(gantryGroup);
+
+const rearZ = -0.68;
+const rearFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.09, 24), materials.brass);
+rearFoot.position.set(0, 0.045, rearZ);
+const rearMast = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, PIVOT_Y + 0.16, 20), materials.darkTitanium);
+rearMast.position.set(0, (PIVOT_Y + 0.16) * 0.5, rearZ);
+rearMast.castShadow = true;
+const armBoom = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, Math.abs(rearZ) + 0.06), materials.darkTitanium);
+armBoom.position.set(0, PIVOT_Y + 0.12, rearZ * 0.5);
+const bearingHub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.22, 20), materials.brass);
+bearingHub.rotation.x = Math.PI * 0.5;
+bearingHub.position.set(0, PIVOT_Y, -0.10);
+const pivotAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.30, 16), materials.satinSteel);
+pivotAxle.rotation.x = Math.PI * 0.5;
+pivotAxle.position.set(0, PIVOT_Y, -0.06);
+gantryGroup.add(rearFoot, rearMast, armBoom, bearingHub, pivotAxle);
+
+// 3. Embedded 3D Unilateral Constraint Boundary Ring r = l & Upper Slack-Zone Chord
+const boundaryRing = new THREE.Mesh(new THREE.TorusGeometry(L_VIS, 0.024, 14, 84), materials.satinSteel);
+boundaryRing.position.set(0, PIVOT_Y, -0.10);
+const glassDisk = new THREE.Mesh(
+  new THREE.CircleGeometry(L_VIS, 72),
+  new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.04, side: THREE.DoubleSide, depthWrite: false })
+);
+glassDisk.position.set(0, PIVOT_Y, -0.11);
+// θ = ±90° (u = √2 horizon wire)
+const horizonWire = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, L_VIS * 2.04, 10), materials.brass);
+horizonWire.rotation.z = Math.PI * 0.5;
+horizonWire.position.set(0, PIVOT_Y, -0.10);
+gantryGroup.add(boundaryRing, glassDisk, horizonWire);
+
+// Analytic Slack Threshold Chord cos θ_s = (2 - u²)/3 across the upper hemisphere!
+const slackChord = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.014, 0.014, 1, 12),
+  materials.glowCoral
+);
+slackChord.rotation.z = Math.PI * 0.5;
+slackChord.visible = false;
+scene.add(slackChord);
+
+const slackBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.086, 18, 14), materials.glowCoral);
+slackBeacon.visible = false;
+scene.add(slackBeacon);
+
+const rehitBeacon = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.020, 10, 24), materials.glowEmerald);
+rehitBeacon.visible = false;
+scene.add(rehitBeacon);
+
+const predGroup = new THREE.Group();
+scene.add(predGroup);
+const predTubeMat = new THREE.MeshStandardMaterial({
+  color: 0x6ef0c8,
+  emissive: 0x22a880,
+  emissiveIntensity: 0.55,
+  transparent: true,
+  opacity: 0.38,
+  roughness: 0.3
+});
+let predTubeMesh = null;
+
+// Active Free-Flight Green 3D Trajectory Line
+const FLIGHT_MAX = 500;
+const flightBuf = new Float32Array(FLIGHT_MAX * 3);
+const flightGeo = new THREE.BufferGeometry();
+flightGeo.setAttribute('position', new THREE.BufferAttribute(flightBuf, 3));
+flightGeo.setDrawRange(0, 0);
+const flightLine = new THREE.Line(flightGeo, new THREE.LineBasicMaterial({ color: 0x8effd8 }));
+flightLine.frustumCulled = false;
+scene.add(flightLine);
+
+// 4. 3D Articulated 22-Link Flexible Rope + Pendulum Bob + Bottom Launch Velocity Handle
+const ROPE_LINKS = 22;
+const ropeGroup = new THREE.Group();
+const ropeMat = new THREE.MeshStandardMaterial({
+  color: 0x7fe0ff,
+  emissive: 0x2496c8,
+  emissiveIntensity: 0.45,
+  metalness: 0.65,
+  roughness: 0.26
+});
+const linkGeo = new THREE.CylinderGeometry(0.023, 0.023, 1, 10);
+const ropeLinks = [];
+for (let i = 0; i < ROPE_LINKS; i++) {
+  const msh = new THREE.Mesh(linkGeo, ropeMat);
+  ropeGroup.add(msh);
+  ropeLinks.push(msh);
+}
+scene.add(ropeGroup);
+
+const bobGroup = new THREE.Group();
+const bobMat = new THREE.MeshStandardMaterial({
+  color: 0x7fe0ff,
+  emissive: 0x1d7ca8,
+  emissiveIntensity: 0.35,
+  metalness: 0.80,
+  roughness: 0.18
+});
+const bobSphere = new THREE.Mesh(new THREE.SphereGeometry(0.155, 26, 20), bobMat);
+bobSphere.castShadow = true;
+const bobBelt = new THREE.Mesh(new THREE.TorusGeometry(0.156, 0.018, 10, 28), materials.brass);
+const bobEye = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.014, 8, 18), materials.satinSteel);
+bobEye.position.y = 0.17;
+bobGroup.add(bobSphere, bobBelt, bobEye);
+scene.add(bobGroup);
+
+// Interactive Launch-Speed Handle at Bottom of Circle (drag right/left to tune u in [0.5, 2.6]!)
+const launchArrow = createVectorArrow3D(0xffd27a, 0.028);
+scene.add(launchArrow);
+const launchKnob = new THREE.Mesh(new THREE.SphereGeometry(0.095, 18, 14), materials.glowGold);
+scene.add(launchKnob);
+
+const bobShadow = createContactShadowDisc(0.32, 0.32, 0.42);
+bobShadow.position.y = 0.008;
+scene.add(bobShadow);
+
+const impactRingMat = new THREE.MeshBasicMaterial({ color: 0xff857a, transparent: true, opacity: 0.0, depthWrite: false });
+const impactRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.022, 10, 32), impactRingMat);
+impactRing.visible = false;
+scene.add(impactRing);
+
+const arrowTension = createVectorArrow3D(0x7fe0ff, 0.036);
+const arrowVel     = createVectorArrow3D(0xffd27a, 0.030);
+scene.add(arrowTension, arrowVel);
+
+// 5. Collapsible 2D Mini Scope HUD (Rope Tension T(t) = -λ(t) Waveform + Radial Loss Energy Bar)
+const scope = createMiniScope({
+  title: '单边绳张力示波 T(t) = −λ(t)',
+  meta: '松弛段 T ≡ 0',
+  defaultOpen: true
+});
+
+// ==================== Physics State & Active-Set Switching ====================
+let playing = true;
+let simT = 0;
+let mode = 'taut';
+let theta = 0;
+let omega = 0;
+let freeState = null;
+let launchU = 1.85;
+let E0 = 0;
+let radialLoss = 0;
+let history = [];
+let flightPts = [];
+let nextSample = 0;
+let lastImpact = null;
+let predicted = null;
+
+function readParams() {
+  return {
+    u: Number($('u').value),
+    collision: $('collision').value
+  };
+}
+
+function cartesian() {
+  return mode === 'taut'
+    ? Phys.pendulumPolarToCart(theta, omega, LEN)
+    : freeState.slice();
+}
+
+function currentTension() {
+  return mode === 'taut'
+    ? Math.max(0, Phys.pendulumTension(theta, omega, MASS, LEN, G))
+    : 0;
+}
+
+function toWorldX(px) { return PIVOT_X + (px / LEN) * L_VIS; }
+function toWorldY(py) { return PIVOT_Y + (py / LEN) * L_VIS; }
+
+function syncLaunchHandle(uVal) {
+  const botY = PIVOT_Y - L_VIS;
+  const hLen = 0.35 + (uVal / 2.6) * 1.65;
+  launchArrow.setEndpoints(
+    new THREE.Vector3(PIVOT_X, botY, -0.06),
+    new THREE.Vector3(PIVOT_X + hLen, botY, -0.06)
+  );
+  launchKnob.position.set(PIVOT_X + hLen, botY, -0.06);
+}
+
+function sampleHistory(force = false) {
+  if (!force && simT + 1e-12 < nextSample) return;
+  const q = cartesian();
+  history.push({ t: simT, T: currentTension(), E: Phys.pendulumMechanical(q, MASS, G), mode });
+  if (history.length > HIST_MAX) history.shift();
+
+  if (mode === 'free') {
+    flightPts.push({ x: q[0], y: q[1] });
+    if (flightPts.length > FLIGHT_MAX) flightPts.shift();
+  }
+  nextSample = simT + 0.018;
+}
+
+function updateControlLabels() {
+  const p = readParams();
+  $('uV').textContent = p.u.toFixed(3);
+  $('v0V').textContent = (p.u * Math.sqrt(G * LEN)).toFixed(3);
+  $('collisionV').textContent = p.collision === 'elastic' ? '弹性' : '非弹性';
+  const u2 = p.u * p.u;
+  $('regimeV').textContent = u2 <= 2
+    ? '下半圆振荡 (T>0)'
+    : (u2 >= 5 ? '完整圆周张紧 (T≥0)' : '松弛飞行 · 抛体切换');
+  syncLaunchHandle(p.u);
+}
+
+function rebuildPrediction() {
+  if (predTubeMesh) {
+    predGroup.remove(predTubeMesh);
+    predTubeMesh.geometry.dispose();
+    predTubeMesh = null;
+  }
+  const u2 = launchU * launchU;
+  if (u2 > 2.0001 && u2 < 4.9999) {
+    predicted = Phys.pendulumPredictFlight(launchU, MASS, LEN, G, H_STEP);
+  } else {
+    predicted = null;
+  }
+
+  if (predicted && predicted.slack && predicted.pts.length > 1) {
+    const sp = Phys.pendulumPolarToCart(predicted.slack.theta, predicted.slack.omega, LEN);
+    const sx = toWorldX(sp[0]), sy = toWorldY(sp[1]);
+    slackBeacon.position.set(sx, sy, 0);
+    slackBeacon.visible = true;
+
+    // Horizontal slack threshold chord y = -l cos θ_s => above pivot!
+    const chordHalf = Math.sqrt(Math.max(0.01, L_VIS * L_VIS - (sy - PIVOT_Y) ** 2));
+    slackChord.scale.set(1, chordHalf * 2, 1);
+    slackChord.position.set(PIVOT_X, sy, -0.09);
+    slackChord.visible = true;
+
+    const lastPt = predicted.pts[predicted.pts.length - 1];
+    rehitBeacon.position.set(toWorldX(lastPt.x), toWorldY(lastPt.y), 0);
+    rehitBeacon.visible = true;
+
+    const p3 = [new THREE.Vector3(toWorldX(predicted.pts[0].x), toWorldY(predicted.pts[0].y), -0.03)];
+    for (let i = 1; i < predicted.pts.length; i++) {
+      const v = new THREE.Vector3(toWorldX(predicted.pts[i].x), toWorldY(predicted.pts[i].y), -0.03);
+      if (v.distanceToSquared(p3[p3.length - 1]) > 1e-5) p3.push(v);
+    }
+    if (p3.length >= 2) {
+      predTubeMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p3), Math.min(120, p3.length * 2), 0.026, 8, false),
+        predTubeMat
+      );
+      predGroup.add(predTubeMesh);
+    }
+  } else {
+    slackBeacon.visible = false;
+    slackChord.visible = false;
+    rehitBeacon.visible = false;
+  }
+}
+
+function resetSim() {
+  const p = readParams();
+  launchU = p.u;
+  simT = 0;
+  mode = 'taut';
+  theta = 0;
+  omega = launchU * Math.sqrt(G / LEN);
+  freeState = null;
+  E0 = 0.5 * MASS * LEN * LEN * omega * omega - MASS * G * LEN;
+  radialLoss = 0;
+  history = [];
+  flightPts = [];
+  lastImpact = null;
+  nextSample = 0;
+  playing = true;
+  $('play').textContent = '暂停';
+  rebuildPrediction();
+  sampleHistory(true);
+  updateControlLabels();
+}
+
+// ==================== Direct 3D Launch Handle & Bob Manipulation ====================
+const manip = createDirectManipulator(engine, {
+  tipText: '可横向拖动底部金色初速手柄（或直接抓起摆球）调节发射速度 u，实时预览松弛抛体飞跃弧 · 按 G 切换示波窗',
+  getTargets: () => [
+    {
+      mesh: launchKnob,
+      hint: '左右拖动底部发射手柄设定无量纲初速 u ∈ [0.50, 2.60]，松手发射',
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(PIVOT_X, PIVOT_Y - L_VIS, -0.06),
+      onDragStart: () => {
+        playing = false;
+        $('play').textContent = '继续';
+      },
+      onDrag: (hit) => {
+        const span = Math.max(0.35, Math.min(2.0, Math.abs(hit.x - PIVOT_X)));
+        const uVal = Math.max(0.5, Math.min(2.6, ((span - 0.35) / 1.65) * 2.6));
+        const uRound = Math.round(uVal * 200) / 200;
+        $('u').value = uRound.toFixed(3);
+        launchU = uRound;
+        simT = 0;
+        mode = 'taut';
+        theta = 0;
+        omega = launchU * Math.sqrt(G / LEN);
+        freeState = null;
+        E0 = 0.5 * MASS * LEN * LEN * omega * omega - MASS * G * LEN;
+        radialLoss = 0;
+        history = [];
+        flightPts = [];
+        lastImpact = null;
+        nextSample = 0;
+        rebuildPrediction();
+        sampleHistory(true);
+        updateControlLabels();
+      },
+      onDragEnd: () => {
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    },
+    {
+      mesh: bobGroup,
+      hint: '沿圆周拉起摆球转换等效发射能量 u = √(2(1 − cos θ₀))，或调高越过水平线进入松弛区',
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(PIVOT_X, PIVOT_Y, 0),
+      onDragStart: () => {
+        playing = false;
+        $('play').textContent = '继续';
+      },
+      onDrag: (hit) => {
+        const dx = hit.x - PIVOT_X;
+        const dy = hit.y - PIVOT_Y;
+        const angFromBot = Math.atan2(dx, -dy);
+        // Map elevation height into u ∈ [0.5, 2.55] so dragging into upper half explores slack flight directly!
+        const hNorm = Math.max(0, Math.min(2.0, 1 + dy / L_VIS)); // 0 at bottom, 2 at top
+        const uVal = Math.max(0.5, Math.min(2.55, Math.sqrt(hNorm * 3.15)));
+        const uRound = Math.round(uVal * 200) / 200;
+        $('u').value = uRound.toFixed(3);
+        launchU = uRound;
+        simT = 0;
+        mode = 'taut';
+        theta = Math.max(-1.45, Math.min(1.45, angFromBot * 0.35));
+        omega = launchU * Math.sqrt(G / LEN);
+        theta = 0;
+        freeState = null;
+        E0 = 0.5 * MASS * LEN * LEN * omega * omega - MASS * G * LEN;
+        radialLoss = 0;
+        history = [];
+        flightPts = [];
+        lastImpact = null;
+        nextSample = 0;
+        rebuildPrediction();
+        sampleHistory(true);
+        updateControlLabels();
+      },
+      onDragEnd: () => {
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    }
+  ]
+});
+
+function stepTaut(h) {
+  const y0 = [theta, omega];
+  const y1 = Phys.pendulumStepTautRK4(y0, h, LEN, G);
+  if (
+    Phys.pendulumTension(y0[0], y0[1], MASS, LEN, G) > 1e-12 &&
+    Phys.pendulumTension(y1[0], y1[1], MASS, LEN, G) <= 0 &&
+    y1[1] > 1e-10
+  ) {
+    let lo = 0, hi = h;
+    for (let i = 0; i < 52; i++) {
+      const mid = 0.5 * (lo + hi);
+      const yr = Phys.pendulumStepTautRK4(y0, mid, LEN, G);
+      if (Phys.pendulumTension(yr[0], yr[1], MASS, LEN, G) > 0) lo = mid;
+      else hi = mid;
+    }
+    const tau = 0.5 * (lo + hi);
+    const root = Phys.pendulumStepTautRK4(y0, tau, LEN, G);
+    theta = root[0];
+    omega = root[1];
+    simT += tau;
+    mode = 'free';
+    freeState = Phys.pendulumPolarToCart(theta, omega, LEN);
+    flightPts = [{ x: freeState[0], y: freeState[1] }];
+    sampleHistory(true);
+    return tau;
+  }
+  theta = y1[0];
+  omega = y1[1];
+  simT += h;
+  return h;
+}
+
+function stepFree(h) {
+  const q0 = freeState;
+  const q1 = Phys.pendulumStepProjectileRK4(q0, h, G);
+  const r0 = Math.hypot(q0[0], q0[1]);
+  const r1 = Math.hypot(q1[0], q1[1]);
+  if (r0 < LEN - 1e-12 && r1 >= LEN) {
+    let lo = 0, hi = h;
+    for (let i = 0; i < 52; i++) {
+      const mid = 0.5 * (lo + hi);
+      const qr = Phys.pendulumStepProjectileRK4(q0, mid, G);
+      if (Math.hypot(qr[0], qr[1]) < LEN) lo = mid;
+      else hi = mid;
+    }
+    const tau = 0.5 * (lo + hi);
+    const root = Phys.pendulumStepProjectileRK4(q0, tau, G);
+    simT += tau;
+    const colMode = readParams().collision;
+    const res = Phys.pendulumApplyImpact(root, colMode, theta, MASS, LEN, G);
+    theta = res.theta;
+    omega = res.omega;
+    mode  = res.mode;
+    freeState = res.freeState;
+    radialLoss += res.loss;
+    lastImpact = { x: root[0], y: root[1], t: simT, loss: res.loss, elastic: colMode === 'elastic' };
+    sampleHistory(true);
+    return tau;
+  }
+  freeState = q1;
+  simT += h;
+  return h;
+}
+
+function advanceSim(dt) {
+  let left = Math.min(dt, 0.08);
+  let guard = 0;
+  while (left > 1e-12 && guard++ < 1000) {
+    const h = Math.min(H_STEP, left);
+    const used = mode === 'taut' ? stepTaut(h) : stepFree(h);
+    left -= used;
+    sampleHistory(false);
+  }
+}
+
+function drawMiniScope(T, E) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 30, padR = 10, padT = 14, padB = 18;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const zeroY = padT + ph;
+
+  ctx.strokeStyle = 'rgba(138, 176, 255, 0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, zeroY);
+  ctx.lineTo(padL + pw, zeroY);
+  ctx.stroke();
+
+  const tMaxScale = Math.max(12, MASS * G * (launchU * launchU + 1) * 1.06);
+  const nH = history.length;
+  if (nH >= 2) {
+    const tEnd = history[nH - 1].t;
+    const tStart = Math.max(0, tEnd - 7.0);
+    const spanT = Math.max(1.5, tEnd - tStart);
+
+    // Highlight slack intervals along zero line in coral/emerald
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    for (let i = 0; i < nH; i++) {
+      const h = history[i];
+      const x = padL + Math.max(0, Math.min(1, (h.t - tStart) / spanT)) * pw;
+      const y = zeroY - Math.min(1, Math.max(0, h.T / tMaxScale)) * ph;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#93a6ce';
+  ctx.font = '10px monospace';
+  ctx.fillText(`${tMaxScale.toFixed(0)}N`, 2, padT + 8);
+  ctx.fillText('0N', 10, zeroY);
+  ctx.fillText(mode === 'free' ? '当前 T = 0 (单边约束释放!)' : `当前 T = ${T.toFixed(1)} N`, padL + 6, padT + 10);
+
+  const rel0 = Math.max(0.1, 0.5 * MASS * G * LEN * launchU * launchU);
+  const relE = Math.max(0, E + MASS * G * LEN);
+  const lostE = Math.max(0, rel0 - relE);
+
+  scope.setMeta(mode === 'free' ? '松弛抛体 T=0' : `T=${T.toFixed(1)} N`);
+  scope.setEnergyBars([
+    { label: '剩余机械能 E*', value: relE, color: '#38bdf8' },
+    { label: '径向冲击损耗', value: lostE, color: '#ff857a' }
+  ], rel0);
+}
+
+const _up = new THREE.Vector3(0, 1, 0);
+const _segDir = new THREE.Vector3();
+const _quat = new THREE.Quaternion();
+const _rA = new THREE.Vector3();
+const _rB = new THREE.Vector3();
+
+function updateRopeLinks(bx, by) {
+  const rDist = Math.hypot(bx - PIVOT_X, by - PIVOT_Y);
+  const slackRatio = mode === 'free' ? Math.max(0.06, 1 - rDist / L_VIS) : 0;
+  const sagAmp = mode === 'free' ? Math.min(0.68, 0.18 + slackRatio * 1.15) : 0;
+
+  let prevX = PIVOT_X, prevY = PIVOT_Y, prevZ = 0;
+  for (let i = 0; i < ROPE_LINKS; i++) {
+    const u = (i + 1) / ROPE_LINKS;
+    const sag = sagAmp * 4 * u * (1 - u);
+    const curX = PIVOT_X + (bx - PIVOT_X) * u;
+    const curY = PIVOT_Y + (by - PIVOT_Y) * u - sag;
+    const curZ = mode === 'free' ? Math.sin(u * Math.PI) * 0.06 : 0;
+
+    _segDir.set(curX - prevX, curY - prevY, curZ - prevZ);
+    const len = Math.max(0.005, _segDir.length());
+    const link = ropeLinks[i];
+    link.position.set(0.5 * (prevX + curX), 0.5 * (prevY + curY), 0.5 * (prevZ + curZ));
+    link.scale.set(1, len * 1.05, 1);
+    _segDir.divideScalar(len);
+    _quat.setFromUnitVectors(_up, _segDir);
+    link.quaternion.copy(_quat);
+
+    prevX = curX; prevY = curY; prevZ = curZ;
+  }
+}
+
+function updateScene(viewW, viewH) {
+  const q = cartesian();
+  const T = currentTension();
+  const E = Phys.pendulumMechanical(q, MASS, G);
+
+  const bx = toWorldX(q[0]);
+  const by = toWorldY(q[1]);
+
+  bobGroup.position.set(bx, by, 0);
+  bobGroup.rotation.z = Math.atan2(q[0], -q[1]);
+  bobMat.color.setHex(mode === 'free' ? 0x6ef0c8 : 0x7fe0ff);
+  bobMat.emissive.setHex(mode === 'free' ? 0x1e9670 : 0x1d7ca8);
+  bobShadow.position.x = bx;
+  bobShadow.scale.setScalar(Math.max(0.42, 1.32 - by * 0.20));
+
+  if (mode === 'free' || T < 5) {
+    ropeMat.color.setHex(0xffd27a);
+    ropeMat.emissive.setHex(0x9c681c);
+  } else {
+    ropeMat.color.setHex(0x7fe0ff);
+    ropeMat.emissive.setHex(0x2496c8);
+  }
+  updateRopeLinks(bx, by);
+
+  if (flightPts.length >= 2) {
+    flightLine.visible = true;
+    const nF = Math.min(FLIGHT_MAX, flightPts.length);
+    for (let i = 0; i < nF; i++) {
+      flightBuf[i * 3]     = toWorldX(flightPts[i].x);
+      flightBuf[i * 3 + 1] = toWorldY(flightPts[i].y);
+      flightBuf[i * 3 + 2] = 0.03;
+    }
+    flightGeo.attributes.position.needsUpdate = true;
+    flightGeo.setDrawRange(0, nF);
+  } else {
+    flightLine.visible = false;
+  }
+
+  _rA.set(bx, by, 0.16);
+  if (mode === 'taut' && T > 1e-4) {
+    const rNorm = Math.max(1e-6, Math.hypot(PIVOT_X - bx, PIVOT_Y - by));
+    const ux = (PIVOT_X - bx) / rNorm;
+    const uy = (PIVOT_Y - by) / rNorm;
+    const tLen = Math.min(1.65, 0.28 + Math.sqrt(T) * 0.16);
+    _rB.set(bx + ux * tLen, by + uy * tLen, 0.16);
+    arrowTension.setEndpoints(_rA, _rB);
+  } else {
+    arrowTension.visible = false;
+  }
+
+  const vm = Math.hypot(q[2], q[3]);
+  if (vm > 0.05) {
+    const vLen = Math.min(1.45, 0.26 + vm * 0.16);
+    _rB.set(bx + (q[2] / vm) * vLen, by + (q[3] / vm) * vLen, 0.16);
+    arrowVel.setEndpoints(_rA, _rB);
+  } else {
+    arrowVel.visible = false;
+  }
+
+  if (lastImpact && simT - lastImpact.t < 0.85) {
+    const age = (simT - lastImpact.t) / 0.85;
+    impactRing.visible = true;
+    impactRing.position.set(toWorldX(lastImpact.x), toWorldY(lastImpact.y), 0.05);
+    impactRing.scale.setScalar(1 + age * 2.8);
+    impactRingMat.color.setHex(lastImpact.elastic ? 0x7fe0ff : 0xff857a);
+    impactRingMat.opacity = (1 - age) * 0.85;
+  } else {
+    impactRing.visible = false;
+  }
+
+  drawMiniScope(T, E);
+
+  labels.update(
+    'bob',
+    new THREE.Vector3(bx, by + 0.28, 0),
+    camera, viewW, viewH,
+    mode === 'free' ? 'T = 0 · 绳松弛自由抛体' : `T = ${T.toFixed(2)} N`,
+    mode === 'free' ? 'is-emerald' : 'is-cyan',
+    true
+  );
+  labels.update(
+    'slack',
+    new THREE.Vector3(slackBeacon.position.x + 0.26, slackBeacon.position.y + 0.22, 0),
+    camera, viewW, viewH,
+    predicted && predicted.slack ? `松弛点 θ_s = ${(predicted.slack.theta * 180 / Math.PI).toFixed(1)}°` : '',
+    'is-coral',
+    slackBeacon.visible
+  );
+  labels.update(
+    'rehit',
+    new THREE.Vector3(rehitBeacon.position.x - 0.35, rehitBeacon.position.y - 0.16, 0),
+    camera, viewW, viewH,
+    '再张紧撞圆界 r=l',
+    'is-emerald',
+    rehitBeacon.visible
+  );
+  labels.update(
+    'launchH',
+    new THREE.Vector3(launchKnob.position.x, launchKnob.position.y - 0.20, -0.06),
+    camera, viewW, viewH,
+    `拖拽发射手柄 u=${launchU.toFixed(2)}`,
+    'is-gold',
+    true
+  );
+
+  $('hudT').textContent = simT.toFixed(2);
+  const stEl = $('hudState');
+  stEl.textContent = mode === 'free' ? '松弛抛体 (T=0)' : '绳张紧 (r=l)';
+  stEl.className = mode === 'free' ? 'is-emerald' : '';
+  $('hudTension').textContent = T.toFixed(2);
+  $('hudEnergy').textContent  = E.toFixed(4);
+  $('hudLoss').textContent    = radialLoss.toFixed(4);
+}
+
+// ==================== Controls Wiring ====================
+$('u').addEventListener('input', resetSim);
+$('collision').addEventListener('change', resetSim);
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+$('reset').addEventListener('click', resetSim);
+
+$('presetOsc').addEventListener('click', () => { $('u').value = '1.100'; resetSim(); });
+$('presetSlack').addEventListener('click', () => { $('u').value = '1.850'; resetSim(); });
+$('presetLoop').addEventListener('click', () => { $('u').value = '2.350'; resetSim(); });
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const preset = CAM_PRESETS[key];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1, ST1–ST7) ====================
+function traceTautCheck(u, full) {
+  let y = [0, u * Math.sqrt(G / LEN)];
+  let minT = Infinity, maxAbs = 0;
+  for (let i = 0; i < 30000; i++) {
+    const yn = Phys.pendulumStepTautRK4(y, H_STEP, LEN, G);
+    minT = Math.min(minT, Phys.pendulumTension(y[0], y[1], MASS, LEN, G), Phys.pendulumTension(yn[0], yn[1], MASS, LEN, G));
+    maxAbs = Math.max(maxAbs, Math.abs(y[0]), Math.abs(yn[0]));
+    y = yn;
+    if (full && y[0] >= TAU) break;
+    if (!full && yn[1] <= 0) break;
+  }
+  return { minT, maxAbs, theta: y[0], omega: y[1] };
+}
+
+function traceFlightCheck(u) {
+  const sl = Phys.pendulumFindSlack(u, MASS, LEN, G, H_STEP);
+  if (!sl) return null;
+  let q = Phys.pendulumPolarToCart(sl.theta, sl.omega, LEN);
+  const eref = Phys.pendulumMechanical(q, MASS, G);
+  const pref = MASS * q[2];
+  let maxR = 0, maxdE = 0, maxdP = 0;
+  for (let i = 0; i < 20000; i++) {
+    const qn = Phys.pendulumStepProjectileRK4(q, H_STEP, G);
+    const r0 = Math.hypot(q[0], q[1]), rn = Math.hypot(qn[0], qn[1]);
+    maxdE = Math.max(maxdE, Math.abs(Phys.pendulumMechanical(q, MASS, G) - eref), Math.abs(Phys.pendulumMechanical(qn, MASS, G) - eref));
+    maxdP = Math.max(maxdP, Math.abs(MASS * q[2] - pref), Math.abs(MASS * qn[2] - pref));
+    if (r0 < LEN - 1e-12 && rn >= LEN) {
+      let lo = 0, hi = H_STEP;
+      for (let j = 0; j < 52; j++) {
+        const mid = 0.5 * (lo + hi);
+        const qr = Phys.pendulumStepProjectileRK4(q, mid, G);
+        if (Math.hypot(qr[0], qr[1]) < LEN) lo = mid;
+        else hi = mid;
+      }
+      const root = Phys.pendulumStepProjectileRK4(q, 0.5 * (lo + hi), G);
+      maxdE = Math.max(maxdE, Math.abs(Phys.pendulumMechanical(root, MASS, G) - eref));
+      maxdP = Math.max(maxdP, Math.abs(MASS * root[2] - pref));
+      return { q: root, E: eref, px: pref, maxR, maxdE, maxdP, slack: sl };
+    }
+    maxR = Math.max(maxR, rn);
+    q = qn;
+  }
+  return null;
+}
+
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function absLine(name, exp, act, tol, unit) {
+    const err = Math.abs(act - exp);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name} : expected=${exp.toExponential(6)} actual=${act.toExponential(6)} ${unit}=${err.toExponential(2)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+  function boolLine(name, ok, detail) {
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name} : ${detail}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const u = 1.85;
+  const sl = Phys.pendulumFindSlack(u, MASS, LEN, G, H_STEP);
+  const expected = Math.acos(Phys.pendulumAnalyticSlackCos(u));
+  absLine('ST1 u=1.85 数值松弛角对照解析式', expected, sl.theta, 1e-5, 'rad');
+  absLine('ST1b 松弛点张力归零', 0, Phys.pendulumTension(sl.theta, sl.omega, MASS, LEN, G), 1e-9, 'abs');
+
+  const uf = Math.sqrt(5) + 1e-3;
+  const loop = traceTautCheck(uf, true);
+  boolLine('ST2 u=√5+10⁻³ 完整圆周 min(T)>0', Number.isFinite(loop.minT) && loop.minT > 0, `min(T)=${loop.minT.toExponential(6)} N`);
+
+  const uo = Math.sqrt(2) - 1e-3;
+  const osc = traceTautCheck(uo, false);
+  boolLine('ST3 u=√2−10⁻³ 保持下半圆且不松弛', osc.maxAbs < Math.PI / 2 && osc.minT >= -1e-10, `max|θ|=${osc.maxAbs.toExponential(6)} min(T)=${osc.minT.toExponential(6)}`);
+
+  const flight = traceFlightCheck(u);
+  absLine('ST4 自由抛体段水平动量最大漂移', 0, flight.maxdP, 1e-9, 'abs');
+  absLine('ST4b 自由抛体段机械能最大漂移', 0, flight.maxdE, 1e-9, 'abs');
+  boolLine('ST4c 再张紧前自由轨迹严格位于 r<l', flight.maxR < LEN, `max r=${flight.maxR.toExponential(6)} m`);
+
+  const q = flight.q;
+  const r = Math.hypot(q[0], q[1]), ex = q[0] / r, ey = q[1] / r;
+  const vr = q[2] * ex + q[3] * ey;
+  const vtx = q[2] - vr * ex, vty = q[3] - vr * ey;
+  const eIn = Phys.pendulumMechanical([q[0], q[1], vtx, vty], MASS, G);
+  absLine('ST5 非弹性再张紧能量损失等于 ½mṙ²', 0, eIn - (flight.E - 0.5 * MASS * vr * vr), 1e-12, 'abs');
+
+  const eEl = Phys.pendulumMechanical([q[0], q[1], vtx - vr * ex, vty - vr * ey], MASS, G);
+  absLine('ST6 弹性再张紧机械能守恒残差', 0, eEl - flight.E, 1e-12, 'abs');
+  absLine('ST7 底部张力 T=mg(u²+1)', MASS * G * (u * u + 1), Phys.pendulumTension(0, u * Math.sqrt(G / LEN), MASS, LEN, G), 1e-12, 'abs');
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+resetSim();
+for (let i = 0; i < 12; i++) advanceSim(0.06);
+if (/[?&]selftest=1/.test(location.search)) {
+  try {
+    runSelfTest();
+  } catch (e) {
+    const pp = $('selftestPanel');
+    if (pp) { pp.hidden = false; pp.classList.add('fail'); pp.textContent = 'selftest 异常 : ' + (e && e.message); }
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !manip.isDragging()) advanceSim(dt);
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>最短路径 · 悬浮测地流形与弧长变分</title>
+<meta name="description" content="最短路径与弧长泛函 3D 悬浮几何流形实验：零底座微分度规流形、多控制点直接拖拽变分曲线、内嵌局部拉伸能带与梯度流松弛。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#050a17">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch2-variational-physics.js"></script>
+</head>
+<body data-tm-mx="M15" data-lab-theme="manifold">
+
+<div class="stage">
+  <canvas id="gl" aria-label="最短路径与弧长泛函 3D 悬浮微分流形"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>最短路径 · 弧长泛函与变分松弛</h1>
+      <span class="brand-meta">M15 · 弧长增耗 <b id="metaDelta">+0.000</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      在无底座悬浮度规流形上直接拖动<strong>端点 A / B</strong>、<strong>中点主拱手柄</strong>或<strong>1/4 反对称手柄</strong>：两枚等速粒子（<span class="c-cyan">v = 1</span>）同步竞速，曲线上方内嵌升起<strong>局部弧长拉伸密度带 $\Delta ds = (\sqrt{1+y'^2}-1)\,dx$</strong>；点击<strong>变分松弛</strong>看曲线沿梯度流自动绷直为测地线。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>弧长泛函：$L[y] = \int_A^B \sqrt{1 + y'^2}\,dx, \quad y(u) = y^*(u) + \varepsilon\sum_{n=1}^{3} c_n \sin(n\pi u)$</div>
+      <div>驻值与二阶变分：$\left.\dfrac{dL}{d\varepsilon}\right|_{\varepsilon=0} = 0, \quad \delta^2 L = \dfrac{\pi^2}{2L_0}(c_1^2 + 4c_2^2 + 9c_3^2) &gt; 0$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">悬浮流形</button>
+      <button type="button" data-cam="top" aria-pressed="false">俯视测地</button>
+      <button type="button" data-cam="bowl" aria-pressed="false">拉伸密度特写</button>
+      <button type="button" data-cam="side" aria-pressed="false">侧视剖面</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="group" style="display:none"><div class="row"><label for="sel-mode">实验场景</label></div><select id="sel-mode"><option value="shortest" selected>最短路径</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slEps">变分幅度 ε</label><span class="ctrl-val" id="valEps">+0.85</span></div>
+          <input id="slEps" type="range" min="-1.50" max="1.50" step="0.02" value="0.85">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slC1">基模 c₁ sin(πu)</label><span class="ctrl-val" id="valC1">1.00</span></div>
+          <input id="slC1" type="range" min="-1.20" max="1.20" step="0.05" value="1.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slC2">二阶模 c₂ sin(2πu)</label><span class="ctrl-val" id="valC2">0.35</span></div>
+          <input id="slC2" type="range" min="-1.20" max="1.20" step="0.05" value="0.35">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slC3">三阶模 c₃ sin(3πu)</label><span class="ctrl-val" id="valC3">0.00</span></div>
+          <input id="slC3" type="range" min="-0.80" max="0.80" step="0.05" value="0.00">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="btnRelax">变分松弛</button>
+          <button type="button" class="lab-btn" id="btnArch">单拱正弦</button>
+          <button type="button" class="lab-btn" id="btnS">S 型反对称</button>
+          <button type="button" class="lab-btn" id="btnWave">高频波纹</button>
+          <button type="button" class="lab-btn" id="btnPause">暂停</button>
+          <button type="button" class="lab-btn" id="btnReset">重置</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkCurtain" type="checkbox" checked> 内嵌拉伸密度带 Δds</label>
+          <a class="lab-doc-link" href="../../chapters/02-variational/manuscripts/book.html#平面最短路径与曲面测地线">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>测地线 L₀<b id="hudL0" class="is-cyan">6.453</b></span>
+    <span>变分弧长 L(ε)<b id="hudLeps" class="is-gold">7.240</b></span>
+    <span>一阶导 dL/dε<b id="hudD1">0.000</b></span>
+    <span>二阶变分 δ²L<b id="hudD2" class="is-emerald">0.000</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../58-fermat-refraction/index.html">‹ 上一章 · M14</a>
+    <a data-tm-nav="next" href="../37-catenary-min-energy/index.html">下一章 · M16 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/02-variational/index.html?ret=M15" title="退出模拟，返回变分法章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M15">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createMiniScope,
+  createDirectManipulator,
+  createLabelManager,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh2Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:  { pos: [0.4, 5.8, 9.4],  target: [0.0, 0.35, 0.0] },
+  top:  { pos: [0.0, 11.2, 0.6], target: [0.0, 0.15, 0.0] },
+  bowl: { pos: [1.8, 2.8, 6.2],  target: [0.0, 0.65, 0.2] },
+  side: { pos: [0.0, 1.9, 8.8],  target: [0.0, 0.55, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'manifold',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.2,
+    maxDistance: 26,
+    shadowExtent: 9.5
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials: mats, isSoftwareGl } = engine;
+
+// 1. Zero-Slab Floating Differential Manifold Reference Halo + Translucent Porcelain Metric Sheet
+const WIRE_Y = 0.22;
+const manifoldStage = createSpaceStage(engine, 'manifold', {
+  centerX: 0,
+  centerZ: 0,
+  radius: 4.35,
+  topY: 0
+});
+scene.add(manifoldStage);
+
+// Translucent circular porcelain Euclidean metric disc floating in deep space
+const metricSheet = new THREE.Mesh(
+  new THREE.CircleGeometry(4.32, 72),
+  new THREE.MeshPhysicalMaterial({
+    color: 0x9fc2ff,
+    metalness: 0.05,
+    roughness: 0.30,
+    clearcoat: 0.6,
+    transparent: true,
+    opacity: 0.12,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+metricSheet.rotation.x = -Math.PI * 0.5;
+metricSheet.position.y = -0.01;
+scene.add(metricSheet);
+
+// 2. Floating Gimbal Endpoint Nodes A & B + Two Curve Control Handles (Midpoint c₁ & Quarter-point c₂)
+function buildGimbalNode(accentMat, radius = 0.16) {
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.SphereGeometry(radius, 22, 16), accentMat);
+  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.55, 0.022, 10, 28), mats.satinSteel);
+  ring1.rotation.x = Math.PI * 0.5;
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.85, 0.014, 8, 28), mats.brass);
+  const dropPin = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, WIRE_Y, 10), mats.satinSteel);
+  dropPin.position.y = -WIRE_Y * 0.5;
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.48, 10, 10), new THREE.MeshBasicMaterial({ visible: false }));
+  g.add(core, ring1, ring2, dropPin, hit);
+  return g;
+}
+
+const postA = buildGimbalNode(mats.glowCyan, 0.16);
+const postB = buildGimbalNode(mats.glowGold, 0.16);
+const handleMid = buildGimbalNode(mats.glowCoral, 0.115); // u = 0.5 sculpts primary arch ε·c₁
+const handleQuarter = buildGimbalNode(mats.glowViolet, 0.095); // u = 0.25 sculpts S-mode c₂
+scene.add(postA, postB, handleMid, handleQuarter);
+
+// 3. Geodesic Straight Wire, Variational Cable & Embedded Local Stretch-Density Curtain Δds
+const SEGMENTS = 88;
+const straightGeo = new THREE.CylinderGeometry(0.034, 0.034, 1, 12);
+straightGeo.rotateZ(Math.PI / 2);
+const straightWire = new THREE.Mesh(straightGeo, mats.glowCyan);
+scene.add(straightWire);
+
+const varCurvePts = [];
+for (let i = 0; i <= SEGMENTS; i++) varCurvePts.push(new THREE.Vector3());
+let varTubeMesh = null;
+const varTubeMat = new THREE.MeshStandardMaterial({
+  color: 0xffd27a,
+  emissive: 0xff9f40,
+  emissiveIntensity: 0.65,
+  metalness: 0.55,
+  roughness: 0.24
+});
+
+// Embedded vertical stretch-density ribbon rising from variational cable
+const curtainGeo = new THREE.BufferGeometry();
+const curtainPos = new Float32Array((SEGMENTS + 1) * 2 * 3);
+const curtainCol = new Float32Array((SEGMENTS + 1) * 2 * 3);
+const curtainIdx = [];
+for (let i = 0; i < SEGMENTS; i++) {
+  const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+  curtainIdx.push(a, b, c, b, d, c);
+}
+curtainGeo.setIndex(curtainIdx);
+curtainGeo.setAttribute('position', new THREE.BufferAttribute(curtainPos, 3));
+curtainGeo.setAttribute('color', new THREE.BufferAttribute(curtainCol, 3));
+const curtainMesh = new THREE.Mesh(
+  curtainGeo,
+  new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.46,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+scene.add(curtainMesh);
+
+const curtainTopGeo = new THREE.BufferGeometry();
+const curtainTopPos = new Float32Array((SEGMENTS + 1) * 3);
+curtainTopGeo.setAttribute('position', new THREE.BufferAttribute(curtainTopPos, 3));
+const curtainTopLine = new THREE.Line(
+  curtainTopGeo,
+  new THREE.LineBasicMaterial({ color: 0xffb86b, transparent: true, opacity: 0.88 })
+);
+scene.add(curtainTopLine);
+
+// Normal deviation ribs connecting straight geodesic to deformed variational curve on the manifold!
+const RIB_COUNT = 15;
+const ribPos = new Float32Array(RIB_COUNT * 2 * 3);
+const ribGeo = new THREE.BufferGeometry();
+ribGeo.setAttribute('position', new THREE.BufferAttribute(ribPos, 3));
+const ribLines = new THREE.LineSegments(
+  ribGeo,
+  new THREE.LineBasicMaterial({ color: 0x7fb4ff, transparent: true, opacity: 0.34 })
+);
+scene.add(ribLines);
+
+// 4. Constant-Speed Racing Gliders (v = 1)
+function buildGlider(coreMat, ringMat) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.15, 22, 16), coreMat);
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.024, 10, 24), ringMat);
+  halo.rotation.x = Math.PI / 2;
+  g.add(body, halo);
+  return g;
+}
+const gliderGeo = buildGlider(mats.glowCyan, mats.satinSteel);
+const gliderVar = buildGlider(mats.glowCoral, mats.brass);
+scene.add(gliderGeo, gliderVar);
+
+// 5. Collapsible 2D Mini Scope HUD (2D Convex Functional Contours L(a₁, a₂) & Cross-Section L(ε))
+const scope = createMiniScope({
+  title: '弧长泛函等高域 L(a₁, a₂) 与松弛梯度',
+  meta: '唯一严格极小 (0, 0)',
+  defaultOpen: true,
+  height: 144
+});
+
+// ==================== 6. State & Physics Rebuild ====================
+const state = {
+  ax: -3.1, az: 0.9,
+  bx:  3.1, bz: -0.9,
+  eps: 0.85,
+  c1: 1.00,
+  c2: 0.35,
+  c3: 0.00,
+  showCurtain: true,
+  playing: true,
+  relaxing: false,
+  raceDist: 0
+};
+
+const cumArc = new Float64Array(SEGMENTS + 1);
+let cachedL0 = 6.453;
+let cachedLeps = 7.24;
+let cachedD1 = 0;
+let cachedD2 = 0;
+const midWorld = new THREE.Vector3();
+
+function getModes() {
+  return [state.eps * state.c1, state.eps * state.c2, state.eps * state.c3];
+}
+
+function getBasis() {
+  const dx = state.bx - state.ax;
+  const dz = state.bz - state.az;
+  const L0 = Math.max(0.5, Math.hypot(dx, dz));
+  const ux = dx / L0, uz = dz / L0;
+  const nx = -uz, nz = ux;
+  return { dx, dz, L0, ux, uz, nx, nz };
+}
+
+function rebuildGeometry() {
+  const { L0, ux, uz, nx, nz } = getBasis();
+  cachedL0 = L0;
+
+  postA.position.set(state.ax, WIRE_Y, state.az);
+  postB.position.set(state.bx, WIRE_Y, state.bz);
+
+  straightWire.position.set(0.5 * (state.ax + state.bx), WIRE_Y, 0.5 * (state.az + state.bz));
+  straightWire.scale.set(L0, 1, 1);
+  straightWire.rotation.y = -Math.atan2(state.bz - state.az, state.bx - state.ax);
+
+  const coeffs = [state.c1, state.c2, state.c3];
+  cachedLeps = Phys.shortestArcLength(L0, state.eps, coeffs, 240);
+  cachedD1 = Phys.shortestFirstVariationSlope(L0, state.eps, coeffs, 240);
+  cachedD2 = Phys.shortestSecondVariationAtZero(L0, coeffs);
+
+  const cCool = new THREE.Color(0x52e5b8);
+  const cWarm = new THREE.Color(0xffc966);
+  const cHot = new THREE.Color(0xff6b72);
+  const tmpC = new THREE.Color();
+
+  cumArc[0] = 0;
+  for (let i = 0; i <= SEGMENTS; i++) {
+    const u = i / SEGMENTS;
+    const eta = state.eps * Phys.shortestEta(u, coeffs);
+    const etap = state.eps * Phys.shortestEtaPrime(u, coeffs);
+
+    const bx = state.ax + ux * (L0 * u);
+    const bz = state.az + uz * (L0 * u);
+    const wx = bx + nx * eta;
+    const wz = bz + nz * eta;
+
+    varCurvePts[i].set(wx, WIRE_Y, wz);
+    if (i > 0) {
+      cumArc[i] = cumArc[i - 1] + varCurvePts[i].distanceTo(varCurvePts[i - 1]);
+    }
+
+    const slope = etap / L0;
+    const excess = Math.sqrt(1 + slope * slope) - 1;
+    const hCurt = Math.min(2.3, excess * 2.2);
+
+    const baseIdx = i * 2;
+    curtainPos[baseIdx * 3] = wx;
+    curtainPos[baseIdx * 3 + 1] = WIRE_Y;
+    curtainPos[baseIdx * 3 + 2] = wz;
+
+    curtainPos[(baseIdx + 1) * 3] = wx;
+    curtainPos[(baseIdx + 1) * 3 + 1] = WIRE_Y + hCurt;
+    curtainPos[(baseIdx + 1) * 3 + 2] = wz;
+
+    curtainTopPos[i * 3] = wx;
+    curtainTopPos[i * 3 + 1] = WIRE_Y + hCurt;
+    curtainTopPos[i * 3 + 2] = wz;
+
+    const heat = Math.min(1, excess * 1.5);
+    if (heat < 0.5) tmpC.copy(cCool).lerp(cWarm, heat * 2);
+    else tmpC.copy(cWarm).lerp(cHot, (heat - 0.5) * 2);
+
+    curtainCol[baseIdx * 3] = tmpC.r * 0.65;
+    curtainCol[baseIdx * 3 + 1] = tmpC.g * 0.65;
+    curtainCol[baseIdx * 3 + 2] = tmpC.b * 0.65;
+    curtainCol[(baseIdx + 1) * 3] = tmpC.r;
+    curtainCol[(baseIdx + 1) * 3 + 1] = tmpC.g;
+    curtainCol[(baseIdx + 1) * 3 + 2] = tmpC.b;
+  }
+
+  for (let r = 0; r < RIB_COUNT; r++) {
+    const u = (r + 1) / (RIB_COUNT + 1);
+    const eta = state.eps * Phys.shortestEta(u, coeffs);
+    const bx = state.ax + ux * (L0 * u);
+    const bz = state.az + uz * (L0 * u);
+    const k = r * 6;
+    ribPos[k] = bx; ribPos[k + 1] = WIRE_Y; ribPos[k + 2] = bz;
+    ribPos[k + 3] = bx + nx * eta; ribPos[k + 4] = WIRE_Y; ribPos[k + 5] = bz + nz * eta;
+  }
+  ribGeo.attributes.position.needsUpdate = true;
+
+  if (varTubeMesh) {
+    varTubeMesh.geometry.dispose();
+    scene.remove(varTubeMesh);
+  }
+  const curve = new THREE.CatmullRomCurve3(varCurvePts);
+  const tubeGeo = new THREE.TubeGeometry(curve, SEGMENTS, 0.046, isSoftwareGl ? 6 : 10, false);
+  varTubeMesh = new THREE.Mesh(tubeGeo, varTubeMat);
+  scene.add(varTubeMesh);
+
+  midWorld.copy(varCurvePts[Math.floor(SEGMENTS * 0.5)]);
+  handleMid.position.copy(midWorld);
+  handleQuarter.position.copy(varCurvePts[Math.floor(SEGMENTS * 0.25)]);
+
+  curtainGeo.attributes.position.needsUpdate = true;
+  curtainGeo.attributes.color.needsUpdate = true;
+  curtainTopGeo.attributes.position.needsUpdate = true;
+
+  curtainMesh.visible = state.showCurtain && Math.abs(cachedLeps - L0) > 0.002;
+  curtainTopLine.visible = curtainMesh.visible;
+
+  const dL = cachedLeps - cachedL0;
+  $('metaDelta').textContent = (dL >= 0 ? '+' : '') + dL.toFixed(3);
+  $('hudL0').textContent = cachedL0.toFixed(3);
+  $('hudLeps').textContent = cachedLeps.toFixed(3);
+  $('hudD1').textContent = (cachedD1 >= 0 ? '+' : '') + cachedD1.toFixed(3);
+  $('hudD2').textContent = cachedD2.toFixed(3);
+
+  $('valEps').textContent = (state.eps >= 0 ? '+' : '') + state.eps.toFixed(2);
+  $('valC1').textContent = state.c1.toFixed(2);
+  $('valC2').textContent = state.c2.toFixed(2);
+  $('valC3').textContent = state.c3.toFixed(2);
+}
+
+const _sampleOut = new THREE.Vector3();
+function sampleVarCurveByArc(dist) {
+  const total = cumArc[SEGMENTS];
+  if (dist <= 0 || total <= 1e-9) return varCurvePts[0];
+  if (dist >= total) return varCurvePts[SEGMENTS];
+  let lo = 0, hi = SEGMENTS;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (cumArc[mid] <= dist) lo = mid; else hi = mid;
+  }
+  const seg = cumArc[hi] - cumArc[lo];
+  const f = seg > 1e-9 ? (dist - cumArc[lo]) / seg : 0;
+  return _sampleOut.lerpVectors(varCurvePts[lo], varCurvePts[hi], f);
+}
+
+// ==================== 7. Direct 3D Manifold Manipulation ====================
+function syncSlidersFromState() {
+  $('slEps').value = state.eps.toFixed(2);
+  $('slC1').value = state.c1.toFixed(2);
+  $('slC2').value = state.c2.toFixed(2);
+  $('slC3').value = state.c3.toFixed(2);
+}
+
+createDirectManipulator(engine, {
+  tipText: '可在悬浮流形上直接拖动端点 A/B、中点主拱手柄（调 ε·c₁）或 1/4 紫罗兰手柄（调反对称 S 模 c₂） · 按 G 切换泛函示波窗',
+  getTargets: () => [
+    {
+      mesh: postA,
+      hint: '在度规流形水平面上自由拖动起点 A，实时改变测地距离 L₀',
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, WIRE_Y, 0),
+      onDrag: (hit) => {
+        state.relaxing = false;
+        state.ax = Phys.clamp(hit.x, -4.1, 3.5);
+        state.az = Phys.clamp(hit.z, -3.2, 3.2);
+        if (Math.hypot(state.bx - state.ax, state.bz - state.az) < 1.6) state.ax = state.bx - 1.6;
+        rebuildGeometry();
+      }
+    },
+    {
+      mesh: postB,
+      hint: '在度规流形水平面上自由拖动终点 B，实时改变测地距离 L₀',
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, WIRE_Y, 0),
+      onDrag: (hit) => {
+        state.relaxing = false;
+        state.bx = Phys.clamp(hit.x, -3.5, 4.1);
+        state.bz = Phys.clamp(hit.z, -3.2, 3.2);
+        if (Math.hypot(state.bx - state.ax, state.bz - state.az) < 1.6) state.bx = state.ax + 1.6;
+        rebuildGeometry();
+      }
+    },
+    {
+      mesh: handleMid,
+      hint: '横向拉扯中点珊瑚手柄改变一阶基模偏离 ε·c₁ sin(πu)',
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, WIRE_Y, 0),
+      onDrag: (hit) => {
+        state.relaxing = false;
+        const { nx, nz } = getBasis();
+        const mx = 0.5 * (state.ax + state.bx);
+        const mz = 0.5 * (state.az + state.bz);
+        const proj = (hit.x - mx) * nx + (hit.z - mz) * nz;
+        if (Math.abs(state.c1) < 0.2) state.c1 = 1.0;
+        state.eps = Phys.clamp(proj / state.c1, -1.5, 1.5);
+        syncSlidersFromState();
+        rebuildGeometry();
+      }
+    },
+    {
+      mesh: handleQuarter,
+      hint: '横向拉扯 1/4 紫罗兰手柄直接塑造二阶反对称 S 型变分模 c₂ sin(2πu)',
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, WIRE_Y, 0),
+      onDrag: (hit) => {
+        state.relaxing = false;
+        const { L0, ux, uz, nx, nz } = getBasis();
+        const qx = state.ax + ux * (0.25 * L0);
+        const qz = state.az + uz * (0.25 * L0);
+        const proj = (hit.x - qx) * nx + (hit.z - qz) * nz;
+        if (Math.abs(state.eps) < 0.25) state.eps = 0.85;
+        // At u=0.25: eta = eps * (c1*sin(pi/4) + c2*1 + c3*sin(3pi/4))
+        const rest = state.c1 * Math.SQRT1_2 + state.c3 * Math.SQRT1_2;
+        state.c2 = Phys.clamp(proj / state.eps - rest, -1.2, 1.2);
+        syncSlidersFromState();
+        rebuildGeometry();
+      }
+    }
+  ]
+});
+
+function drawMiniScope() {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Left half: 2D Iso-contour map of L(a1, a2) - L0 showing quadratic ellipses (a1^2 + 4 a2^2 = const)!
+  const cx = 68, cy = H * 0.5, rad = 52;
+  ctx.strokeStyle = 'rgba(130, 178, 255, 0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cx - rad - 6, cy); ctx.lineTo(cx + rad + 6, cy);
+  ctx.moveTo(cx, cy - rad - 6); ctx.lineTo(cx, cy + rad + 6);
+  ctx.stroke();
+
+  for (const rFrac of [0.32, 0.62, 0.92]) {
+    ctx.strokeStyle = rFrac < 0.4 ? 'rgba(110, 240, 200, 0.35)' : 'rgba(56, 189, 248, 0.26)';
+    ctx.beginPath();
+    // Since δ²L ∝ a₁² + 4a₂², iso-energy ellipses have semi-axis ratio 2:1 (a₂ stiffer by 2x!)
+    ctx.ellipse(cx, cy, rad * rFrac, rad * rFrac * 0.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  const [a1, a2] = getModes();
+  const px = cx + Phys.clamp(a1 / 1.6, -1, 1) * rad;
+  const py = cy - Phys.clamp(a2 / 1.6, -1, 1) * rad;
+
+  // Gradient descent arrow toward (0,0)
+  if (Math.hypot(px - cx, py - cy) > 3) {
+    ctx.strokeStyle = 'rgba(255, 210, 122, 0.65)';
+    ctx.setLineDash([2, 2]);
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(cx, cy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.fillStyle = '#6ef0c8';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#ffd27a';
+  ctx.beginPath();
+  ctx.arc(px, py, 4.0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Right half: 1D Cross-section parabola L(ε) - L₀
+  const gx0 = 142, gw = W - gx0 - 12, gy0 = 20, gh = H - 40;
+  ctx.strokeStyle = 'rgba(130, 178, 255, 0.20)';
+  ctx.beginPath();
+  ctx.moveTo(gx0, gy0 + gh); ctx.lineTo(gx0 + gw, gy0 + gh);
+  ctx.moveTo(gx0 + gw * 0.5, gy0); ctx.lineTo(gx0 + gw * 0.5, gy0 + gh);
+  ctx.stroke();
+
+  const coeffs = [state.c1, state.c2, state.c3];
+  const dMax = Math.max(0.25, Phys.shortestArcLength(cachedL0, 1.5, coeffs, 48) - cachedL0);
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let i = 0; i <= 36; i++) {
+    const ep = -1.5 + (3.0 * i) / 36;
+    const dl = Math.max(0, Phys.shortestArcLength(cachedL0, ep, coeffs, 36) - cachedL0);
+    const x = gx0 + (i / 36) * gw;
+    const y = gy0 + gh - Math.min(1, dl / dMax) * gh;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  const curX = gx0 + ((state.eps + 1.5) / 3.0) * gw;
+  const curDL = Math.max(0, cachedLeps - cachedL0);
+  const curY = gy0 + gh - Math.min(1, curDL / dMax) * gh;
+  ctx.fillStyle = '#ff857a';
+  ctx.beginPath();
+  ctx.arc(curX, curY, 3.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#93a6ce';
+  ctx.font = '10px monospace';
+  ctx.fillText('a₁-a₂ 等高椭圆', 24, H - 5);
+  ctx.fillText('L(ε)−L₀', gx0 + 32, H - 5);
+
+  scope.setMeta(`ΔL = +${curDL.toFixed(3)}`);
+  scope.setEnergyBars([
+    { label: '测地最短弧长 L₀', value: cachedL0, color: '#38bdf8' },
+    { label: '变分拉伸超耗 ΔL', value: curDL, color: '#ff857a' }
+  ], Math.max(1e-5, cachedLeps));
+}
+
+// ==================== 8. UI Controls & Camera Presets ====================
+$('slEps').addEventListener('input', (e) => { state.relaxing = false; state.eps = Number(e.target.value); rebuildGeometry(); });
+$('slC1').addEventListener('input', (e) => { state.relaxing = false; state.c1 = Number(e.target.value); rebuildGeometry(); });
+$('slC2').addEventListener('input', (e) => { state.relaxing = false; state.c2 = Number(e.target.value); rebuildGeometry(); });
+$('slC3').addEventListener('input', (e) => { state.relaxing = false; state.c3 = Number(e.target.value); rebuildGeometry(); });
+$('chkCurtain').addEventListener('change', (e) => { state.showCurtain = e.target.checked; rebuildGeometry(); });
+
+$('btnRelax').addEventListener('click', () => {
+  if (Math.abs(state.eps) < 0.02 && Math.hypot(state.c1, state.c2, state.c3) > 0.01) {
+    state.eps = 0.95;
+    syncSlidersFromState();
+    rebuildGeometry();
+  }
+  state.relaxing = true;
+  state.playing = true;
+  $('btnPause').textContent = '暂停';
+});
+
+$('btnArch').addEventListener('click', () => {
+  state.relaxing = false;
+  state.eps = 1.00; state.c1 = 1.00; state.c2 = 0.00; state.c3 = 0.00;
+  syncSlidersFromState();
+  rebuildGeometry();
+});
+
+$('btnS').addEventListener('click', () => {
+  state.relaxing = false;
+  state.eps = 0.80; state.c1 = 0.00; state.c2 = 0.85; state.c3 = 0.00;
+  syncSlidersFromState();
+  rebuildGeometry();
+});
+
+$('btnWave').addEventListener('click', () => {
+  state.relaxing = false;
+  state.eps = 0.70; state.c1 = 0.35; state.c2 = 0.30; state.c3 = 0.55;
+  syncSlidersFromState();
+  rebuildGeometry();
+});
+
+$('btnPause').addEventListener('click', () => {
+  state.playing = !state.playing;
+  $('btnPause').textContent = state.playing ? '暂停' : '继续';
+});
+
+$('btnReset').addEventListener('click', () => {
+  state.relaxing = false;
+  state.ax = -3.1; state.az = 0.9;
+  state.bx =  3.1; state.bz = -0.9;
+  state.eps = 0.85; state.c1 = 1.00; state.c2 = 0.35; state.c3 = 0.00;
+  state.raceDist = 0;
+  syncSlidersFromState();
+  rebuildGeometry();
+  engine.setCameraPreset(CAM_PRESETS.iso.pos, CAM_PRESETS.iso.target);
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const p = CAM_PRESETS[key];
+    if (!p) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+// ==================== 9. Animation Loop & 3D Labels ====================
+const lblPosA = new THREE.Vector3();
+const lblPosB = new THREE.Vector3();
+const lblPosMid = new THREE.Vector3();
+const lblPosQ = new THREE.Vector3();
+
+function updateScene(dt, w, h) {
+  if (state.relaxing) {
+    const modes = getModes();
+    const next = Phys.shortestGradientStep(cachedL0, modes, dt, 1.85);
+    const mag = Math.hypot(next[0], next[1], next[2]);
+    if (mag < 0.012) {
+      state.eps = 0;
+      state.relaxing = false;
+    } else {
+      const sign = state.eps < 0 ? -1 : 1;
+      const newEps = sign * Math.min(1.5, mag);
+      state.eps = newEps;
+      state.c1 = Phys.clamp(next[0] / newEps, -1.2, 1.2);
+      state.c2 = Phys.clamp(next[1] / newEps, -1.2, 1.2);
+      state.c3 = Phys.clamp(next[2] / newEps, -0.8, 0.8);
+    }
+    syncSlidersFromState();
+    rebuildGeometry();
+  }
+
+  if (state.playing) {
+    const speed = 2.25;
+    state.raceDist += dt * speed;
+    const cycle = cachedLeps + 1.1;
+    if (state.raceDist > cycle) state.raceDist = 0;
+  }
+
+  const { ux, uz } = getBasis();
+  const dGeo = Math.min(cachedL0, state.raceDist);
+  gliderGeo.position.set(state.ax + ux * dGeo, WIRE_Y, state.az + uz * dGeo);
+  gliderVar.position.copy(sampleVarCurveByArc(state.raceDist));
+
+  drawMiniScope();
+
+  lblPosA.set(state.ax, WIRE_Y + 0.48, state.az);
+  lblPosB.set(state.bx, WIRE_Y + 0.48, state.bz);
+  lblPosMid.set(midWorld.x, WIRE_Y + 0.68, midWorld.z);
+  lblPosQ.set(handleQuarter.position.x, WIRE_Y + 0.46, handleQuarter.position.z);
+
+  labels.update('A', lblPosA, camera, w, h, '起点 A（可拖）', 'is-cyan');
+  labels.update('B', lblPosB, camera, w, h, '终点 B（可拖）', 'is-gold');
+  const dL = cachedLeps - cachedL0;
+  labels.update('var', lblPosMid, camera, w, h, dL < 0.004 ? '已松弛至测地线 L₀' : `主拱手柄 ΔL = +${dL.toFixed(3)}`, dL < 0.004 ? 'is-emerald' : 'is-coral');
+  labels.update('qtr', lblPosQ, camera, w, h, 'S 模手柄 (c₂)', 'is-violet', dL >= 0.004);
+}
+
+// ==================== 10. Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, ok, detail) {
+    lines.push((ok ? '[PASS] ' : '[FAIL] ') + name + (detail ? ' : ' + detail : ''));
+    if (ok) passN++; else failN++;
+  }
+  const L0 = 6.0;
+  const Lzero = Phys.shortestArcLength(L0, 0, [1, 0.35, 0], 400);
+  check('ST1 ε=0 时弧长精确等于直线距离 L0', Math.abs(Lzero - L0) < 1e-12, `L(0)=${Lzero.toFixed(6)}`);
+
+  const Lpos = Phys.shortestArcLength(L0, 0.8, [1, 0, 0], 400);
+  const Lneg = Phys.shortestArcLength(L0, -0.8, [1, 0, 0], 400);
+  check('ST2 对称性与严格极小 L(±0.8) > L0', Lpos > L0 + 0.1 && Math.abs(Lpos - Lneg) < 1e-12, `L(+0.8)=${Lpos.toFixed(4)}`);
+
+  const d1Zero = Phys.shortestFirstVariationSlope(L0, 0, [1, 0.5, 0.2], 400);
+  check('ST3 一阶变分驻值条件 dL/dε|_{ε=0} = 0', Math.abs(d1Zero) < 1e-12, `d1=${d1Zero.toExponential(2)}`);
+
+  const h = 1e-4;
+  const d2Num = (Phys.shortestArcLength(L0, h, [1, 0.5, 0], 400) - 2 * L0 + Phys.shortestArcLength(L0, -h, [1, 0.5, 0], 400)) / (h * h);
+  const d2Ana = Phys.shortestSecondVariationAtZero(L0, [1, 0.5, 0]);
+  check('ST4 二阶变分 δ²L 解析与数值二阶差分一致', Math.abs(d2Num - d2Ana) / d2Ana < 1e-4, `ana=${d2Ana.toFixed(5)} num=${d2Num.toFixed(5)}`);
+
+  const Lc1 = Phys.shortestArcLength(L0, 0.5, [1, 0, 0], 400);
+  const Lc3 = Phys.shortestArcLength(L0, 0.5, [0, 0, 1], 400);
+  check('ST5 高频模式 c3 比基模 c1 弧长增耗更大', Lc3 > Lc1 + 0.5, `L(c3)=${Lc3.toFixed(3)} > L(c1)=${Lc1.toFixed(3)}`);
+
+  let m = [1.0, 0.5, 0.25];
+  const LStart = Phys.shortestArcLength(L0, 1, m, 200);
+  for (let k = 0; k < 25; k++) m = Phys.shortestGradientStep(L0, m, 0.04, 1.8);
+  const LEnd = Phys.shortestArcLength(L0, 1, m, 200);
+  check('ST6 变分梯度流松弛单调缩短弧长趋近 L0', LEnd < LStart && LEnd >= L0 - 1e-9, `start=${LStart.toFixed(3)} -> end=${LEnd.toFixed(3)}`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.className = failN ? 'selftest fail' : 'selftest';
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN}` + (failN ? ' ✗' : ' ✓');
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+rebuildGeometry();
+if (/[?&]selftest=1/.test(location.search)) runSelfTest();
+
+engine.startLoop((dt, w, h) => {
+  updateScene(dt, w, h);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

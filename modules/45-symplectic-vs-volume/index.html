@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>辛条件与正则变换 · 3D 四维共轭投影与含时自治化厅</title>
+<meta name="description" content="辛条件与正则变换 3D 实验室：在四维相空间双共轭投影台上直观对比真辛映射 M_symp 与保体积非辛反例 M_fake（det=1 但破坏庞加莱二形式），并用含时生成函数 F₂ 将阻尼谐振子变换为自治守恒椭球面。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#060613">
+<link rel="canonical" href="https://wck3069.github.io/Theoretical-Mechanics/modules/45-symplectic-vs-volume/index.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="理论力学：从质点到哈密顿">
+<meta property="og:title" content="辛条件与正则变换 · 3D 四维共轭投影与含时自治化厅">
+<meta property="og:description" content="三维双共轭投影柱体揭示四维相空间辛条件严于刘维尔保体积条件，含时生成函数 F₂ 实现阻尼振子哈密顿自治化。">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch6-hamiltonian-physics.js"></script>
+</head>
+<body data-tm-mx="M51" data-tm-chap="chapter-06-hamiltonian" data-lab-theme="sympwave">
+
+<div class="stage">
+  <canvas id="gl" aria-label="四维相空间辛映射对保体积非辛反例与含时生成函数自治化三维实验厅"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>辛条件与正则变换</h1>
+      <span class="brand-meta">M51 · 模式：<b id="metaMode">4D 保体积非辛反例</b> · 辛残差 <b id="metaRes">2.615</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      在 $n\ge 2$ 自由度（$4\mathrm{D}$ 相空间）中，<strong>保总体积 $\det M=1$ 绝不等于正则辛变换</strong>！直接拖拽左台<strong>金色拉伸手柄 $s$</strong>：<span class="c-cyan">青色真辛柱 $M_{\mathrm{symp}}=\mathrm{diag}(s,s^{-1},s^{-1},s)$</span> 在两对共轭平面 $(q_1,p_1)$ 与 $(q_2,p_2)$ 上均保持单位面积 $1.000$；而<span class="c-coral">珊瑚红伪映射 $M_{\mathrm{fake}}=\mathrm{diag}(s,s,s^{-1},s^{-1})$</span> 虽满足 $s^2\cdot s^{-2}=1$ 保四维总体积，却将平面 ① 膨胀为 $s^2$、平面 ② 压缩为 $s^{-2}$，严重违背辛矩阵恒等式 $M^{\mathsf T}JM=J$！
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>四维辛条件与庞加莱二形式守恒：$$M^{\mathsf T}JM=J,\qquad \omega^2=\mathrm{d}q_1\wedge\mathrm{d}p_1+\mathrm{d}q_2\wedge\mathrm{d}p_2,\qquad \|M_{\mathrm{fake}}^{\mathsf T}JM_{\mathrm{fake}}-J\|_F=\sqrt{2(s^2-1)^2+2(s^{-2}-1)^2}$$</div>
+      <div>含时生成函数 $F_2(q,P,t)=e^{\lambda t}qP$ 与阻尼振子自治化：$$Q=e^{\lambda t}q,\quad P=e^{-\lambda t}p,\qquad K(Q,P)=H+\frac{\partial F_2}{\partial t}=\frac{P^2}{2m}+\frac{1}{2}m\omega_0^2 Q^2+\lambda QP=\text{const}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="三维实验模式">
+      <button type="button" data-mode-tab="symp4d" aria-pressed="true">① 4D 保体积非辛反例</button>
+      <button type="button" data-mode-tab="f2damped" aria-pressed="false">② 含时 F₂ 阻尼自治化</button>
+    </div>
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">全景</button>
+      <button type="button" data-cam="front" aria-pressed="false">双柱正视</button>
+      <button type="button" data-cam="top" aria-pressed="false">共轭俯视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="paramS" id="lblS">拉伸因子 s</label><span class="ctrl-val" id="valS">1.55</span></div>
+          <input id="paramS" type="range" min="0.45" max="2.25" step="0.02" value="1.55">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="paramLam" id="lblLam">阻尼率 λ</label><span class="ctrl-val" id="valLam">0.28</span></div>
+          <input id="paramLam" type="range" min="0.05" max="0.85" step="0.02" value="0.28">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="paramW0" id="lblW0">固有频率 ω₀</label><span class="ctrl-val" id="valW0">1.60</span></div>
+          <input id="paramW0" type="range" min="1.00" max="2.50" step="0.05" value="1.60">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="paramQ0" id="lblQ0">初振幅 q₀</label><span class="ctrl-val" id="valQ0">1.15</span></div>
+          <input id="paramQ0" type="range" min="0.50" max="1.75" step="0.05" value="1.15">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">开启扫掠动画</button>
+          <button type="button" class="lab-btn" id="presetStretch">强非辛膨胀 s = 1.85</button>
+          <button type="button" class="lab-btn" id="presetIdentity">恒等基态 s = 1.00</button>
+          <button type="button" class="lab-btn" id="presetF2">含时 F₂ 阻尼自治化</button>
+          <button type="button" class="lab-btn" id="resetBtn">重置</button>
+        </div>
+        <div class="btn-group">
+          <a class="lab-doc-link" href="./note.html">推导讲义 →</a>
+          <a class="lab-doc-link" href="../../chapters/06-hamiltonian/manuscripts/book.html">本章书稿 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span id="hudK1">拉伸因子 s<b id="hudV1" class="is-gold">1.550</b></span>
+    <span id="hudK2">真辛面积 ①/②<b id="hudV2" class="is-cyan">1.000 / 1.000</b></span>
+    <span id="hudK3">伪映射面积 ①/②<b id="hudV3" class="is-coral">2.403 / 0.416</b></span>
+    <span id="hudK4">四维体积 det<b id="hudV4" class="is-emerald">1.000 / 1.000</b></span>
+    <span id="hudK5">伪映射辛残差<b id="hudV5" class="is-coral">2.144</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../43-action-angle-separatrix/index.html">‹ 上一模块 · M50</a>
+    <a data-tm-nav="next" href="../47-hamilton-jacobi-turning/index.html">下一模块 · M52 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/06-hamiltonian/index.html?ret=M51" title="退出模拟，返回哈密顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M51">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh6Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:   { pos: [0.20, 4.70, 8.35], target: [0.0, 0.35, 0.0] },
+  front: { pos: [0.0, 1.95, 8.95],  target: [0.0, 0.35, 0.0] },
+  top:   { pos: [0.0, 9.75, 0.35],  target: [0.0, 0.0, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'sympwave',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.2,
+    maxDistance: 24
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// Zero-floor-slab Dual Manifold Calibration Stage
+const stageGroup = createSpaceStage(engine, 'sympwave', { radius: 4.65, topY: -0.95 });
+scene.add(stageGroup);
+
+const groupSymp4D = new THREE.Group();
+const groupF2 = new THREE.Group();
+scene.add(groupSymp4D, groupF2);
+
+// ==================== MODE A: 4D Conjugate Projection Prisms (M_symp vs M_fake) ====================
+const LEFT_X = -2.45;
+const RIGHT_X = 2.45;
+const BASE_Y = -0.78;
+const R_UNIT = 0.86;
+const H_UNIT = 0.96;
+
+function buildConjugatePedestal(cx, accentHex) {
+  const g = new THREE.Group();
+  g.position.set(cx, BASE_Y, 0);
+
+  // Machined metallic calibration ring + inner unit reference ring (A0 = pi)
+  const outerRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.92, 0.024, 14, 72),
+    materials.darkTitanium
+  );
+  outerRing.rotation.x = Math.PI * 0.5;
+
+  const trimRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.96, 0.011, 10, 72),
+    new THREE.MeshBasicMaterial({ color: accentHex, transparent: true, opacity: 0.45 })
+  );
+  trimRing.rotation.x = Math.PI * 0.5;
+
+  const unitRing = new THREE.Mesh(
+    new THREE.TorusGeometry(R_UNIT, 0.014, 10, 64),
+    materials.glowGold
+  );
+  unitRing.rotation.x = Math.PI * 0.5;
+  unitRing.position.y = 0.012;
+
+  // Conjugate q_i and p_i axis crosshairs
+  const axPts = [
+    new THREE.Vector3(-1.86, 0.008, 0), new THREE.Vector3(1.86, 0.008, 0),
+    new THREE.Vector3(0, 0.008, -1.86), new THREE.Vector3(0, 0.008, 1.86)
+  ];
+  const axLines = new THREE.LineSegments(
+    new THREE.BufferGeometry().setFromPoints(axPts),
+    new THREE.LineBasicMaterial({ color: 0x9ab8ff, transparent: true, opacity: 0.34 })
+  );
+
+  // Unit height invariant halo at y = H_UNIT (marks 2-form flux = 1.000)
+  const invHalo = new THREE.Mesh(
+    new THREE.TorusGeometry(R_UNIT, 0.009, 8, 64),
+    new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.32 })
+  );
+  invHalo.rotation.x = Math.PI * 0.5;
+  invHalo.position.y = H_UNIT;
+
+  g.add(outerRing, trimRing, unitRing, axLines, invHalo);
+  return g;
+}
+
+groupSymp4D.add(
+  buildConjugatePedestal(LEFT_X, 0x7fe0ff),
+  buildConjugatePedestal(RIGHT_X, 0xb9a7ff)
+);
+
+// Composite 5-part 3D Projection Cylinder Builder (translucent body + top cap disc + bottom rim + top glowing torus + central flux spindle)
+function buildFluxPrism(colorHex, emissiveHex, opacityVal, renderOrd) {
+  const root = new THREE.Group();
+
+  const bodyMat = new THREE.MeshPhysicalMaterial({
+    color: colorHex,
+    emissive: emissiveHex,
+    emissiveIntensity: 0.25,
+    metalness: 0.08,
+    roughness: 0.22,
+    clearcoat: 0.6,
+    transparent: true,
+    opacity: opacityVal,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(R_UNIT, R_UNIT, 1.0, 48, 1, true), bodyMat);
+  body.position.y = 0.5;
+  body.renderOrder = renderOrd;
+
+  const capMat = new THREE.MeshPhysicalMaterial({
+    color: colorHex,
+    emissive: emissiveHex,
+    emissiveIntensity: 0.32,
+    transparent: true,
+    opacity: opacityVal * 0.85,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const topCap = new THREE.Mesh(new THREE.CircleGeometry(R_UNIT, 48), capMat);
+  topCap.rotation.x = -Math.PI * 0.5;
+  topCap.position.y = 1.0;
+  topCap.renderOrder = renderOrd;
+
+  const rimMat = new THREE.MeshStandardMaterial({
+    color: colorHex,
+    emissive: emissiveHex,
+    emissiveIntensity: 0.85,
+    metalness: 0.4,
+    roughness: 0.22
+  });
+  const topRim = new THREE.Mesh(new THREE.TorusGeometry(R_UNIT, 0.018, 10, 56), rimMat);
+  topRim.rotation.x = Math.PI * 0.5;
+  topRim.position.y = 1.0;
+
+  const botRim = new THREE.Mesh(new THREE.TorusGeometry(R_UNIT, 0.015, 10, 56), rimMat);
+  botRim.rotation.x = Math.PI * 0.5;
+  botRim.position.y = 0.018;
+
+  const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 1.0, 12), rimMat);
+  spindle.position.y = 0.5;
+
+  root.add(body, topCap, topRim, botRim, spindle);
+  return root;
+}
+
+// True Symplectic Prisms: cyan, height = H_UNIT * 1.000 on both conjugate planes
+const prismSymp1 = buildFluxPrism(0x56d8ff, 0x1a9ad6, 0.38, 2);
+const prismSymp2 = buildFluxPrism(0x56d8ff, 0x1a9ad6, 0.38, 2);
+prismSymp1.position.set(LEFT_X, BASE_Y, 0);
+prismSymp2.position.set(RIGHT_X, BASE_Y, 0);
+
+// Fake Volume-Preserving Non-Symplectic Prisms: coral, height = H_UNIT * Area_i / Area_0
+const prismFake1 = buildFluxPrism(0xff7b72, 0xd93830, 0.26, 3);
+const prismFake2 = buildFluxPrism(0xff7b72, 0xd93830, 0.26, 3);
+prismFake1.position.set(LEFT_X, BASE_Y, 0);
+prismFake2.position.set(RIGHT_X, BASE_Y, 0);
+
+groupSymp4D.add(prismSymp1, prismSymp2, prismFake1, prismFake2);
+
+// Overhead 4D Hyper-Volume Conservation Arch & Central Symplectic Residual Gauge Tower (7-part composite assembly)
+const bridgeGroup = new THREE.Group();
+const archCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(LEFT_X, BASE_Y + H_UNIT + 0.35, -0.35),
+  new THREE.Vector3(-1.15, 1.65, -0.25),
+  new THREE.Vector3(0.0, 1.85, -0.20),
+  new THREE.Vector3(1.15, 1.65, -0.25),
+  new THREE.Vector3(RIGHT_X, BASE_Y + H_UNIT + 0.35, -0.35)
+]);
+const archTube = new THREE.Mesh(
+  new THREE.TubeGeometry(archCurve, 48, 0.022, 10, false),
+  materials.brushedSteel
+);
+bridgeGroup.add(archTube);
+
+// Central 4D Invariant Core & Symplectic Residual Column at X = 0
+const resHub = new THREE.Group();
+resHub.position.set(0, -0.35, -0.20);
+const hubPed = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.14, 24), materials.darkTitanium);
+const hubBezel = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.022, 12, 36), materials.brass);
+hubBezel.rotation.x = Math.PI * 0.5;
+hubBezel.position.y = 0.06;
+const detCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), materials.glowEmerald);
+detCrystal.position.y = 0.26;
+const resGlassTube = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.14, 0.14, 1.75, 20, 1, true),
+  materials.opticalGlass
+);
+resGlassTube.position.y = 1.05;
+const resPillar = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.085, 0.085, 1.0, 20),
+  materials.glowCoral
+);
+resPillar.position.y = 0.20;
+const resCapRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.016, 10, 28), materials.glowCoral);
+resCapRing.rotation.x = Math.PI * 0.5;
+resHub.add(hubPed, hubBezel, detCrystal, resGlassTube, resPillar, resCapRing);
+bridgeGroup.add(resHub);
+groupSymp4D.add(bridgeGroup);
+
+// 5-part Draggable Golden Squeeze Handle on Conjugate Plane ① (+q1 rim)
+const squeezeHandle = new THREE.Group();
+const sqStem = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.42, 14), materials.brass);
+sqStem.position.y = 0.21;
+const sqOrb = new THREE.Mesh(new THREE.SphereGeometry(0.105, 22, 16), materials.glowGold);
+sqOrb.position.y = 0.44;
+const sqHalo = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.018, 12, 32), materials.brass);
+sqHalo.rotation.x = Math.PI * 0.5;
+sqHalo.position.y = 0.44;
+const sqConeL = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.12, 12), materials.glowGold);
+sqConeL.rotation.z = Math.PI * 0.5;
+sqConeL.position.set(-0.22, 0.44, 0);
+const sqConeR = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.12, 12), materials.glowGold);
+sqConeR.rotation.z = -Math.PI * 0.5;
+sqConeR.position.set(0.22, 0.44, 0);
+squeezeHandle.add(sqStem, sqOrb, sqHalo, sqConeL, sqConeR);
+groupSymp4D.add(squeezeHandle);
+
+// ==================== MODE B: Time-Dependent F2(q,P,t) & Caldirola-Kanai Autonomization ====================
+// Left (X = -2.45): Non-autonomous (q, p, t) 3D Time-Helix Spindle (q shrinks ~ e^{-lt}, p grows ~ e^{+lt})
+// Right (X = +2.45): Canonical Autonomous (Q, P) 3D Quadratic Bowl K(Q, P) = const!
+const CK_SCALE_Q = 0.72;
+const CK_SCALE_P = 0.42;
+const CK_T_MAX = 7.5;
+const CK_H_SPAN = 2.15;
+
+const ckLeftBase = buildConjugatePedestal(LEFT_X, 0xff857a);
+const ckTimeAxis = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.016, 0.016, CK_H_SPAN + 0.25, 12),
+  materials.darkTitanium
+);
+ckTimeAxis.position.set(LEFT_X, BASE_Y + (CK_H_SPAN + 0.25) * 0.5, 0);
+const ckTimeTip = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.15, 14), materials.brass);
+ckTimeTip.position.set(LEFT_X, BASE_Y + CK_H_SPAN + 0.30, 0);
+groupF2.add(ckLeftBase, ckTimeAxis, ckTimeTip);
+
+const CK_PTS = 220;
+const ckHelixBuf = new Float32Array((CK_PTS + 1) * 3);
+const ckShadowBuf = new Float32Array((CK_PTS + 1) * 3);
+const ckHelixGeo = new THREE.BufferGeometry();
+ckHelixGeo.setAttribute('position', new THREE.BufferAttribute(ckHelixBuf, 3));
+const ckShadowGeo = new THREE.BufferGeometry();
+ckShadowGeo.setAttribute('position', new THREE.BufferAttribute(ckShadowBuf, 3));
+
+const ckHelixLine = new THREE.Line(
+  ckHelixGeo,
+  new THREE.LineBasicMaterial({ color: 0xff857a })
+);
+const ckShadowLine = new THREE.Line(
+  ckShadowGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.42 })
+);
+groupF2.add(ckHelixLine, ckShadowLine);
+
+// Right Autonomous Bowl K(Q, P) Surface
+const KB_N = 40;
+const KB_CNT = (KB_N + 1) * (KB_N + 1);
+const kbPos = new Float32Array(KB_CNT * 3);
+const kbCol = new Float32Array(KB_CNT * 3);
+const kbIdx = [];
+for (let j = 0; j < KB_N; j++) {
+  for (let i = 0; i < KB_N; i++) {
+    const a = j * (KB_N + 1) + i;
+    const b = a + 1, c = a + KB_N + 1, d = c + 1;
+    kbIdx.push(a, c, b, b, c, d);
+  }
+}
+const kbGeo = new THREE.BufferGeometry();
+kbGeo.setAttribute('position', new THREE.BufferAttribute(kbPos, 3));
+kbGeo.setAttribute('color', new THREE.BufferAttribute(kbCol, 3));
+kbGeo.setIndex(kbIdx);
+const kbMat = new THREE.MeshPhysicalMaterial({
+  vertexColors: true,
+  metalness: 0.08,
+  roughness: 0.26,
+  clearcoat: 0.52,
+  transparent: true,
+  opacity: 0.72,
+  side: THREE.DoubleSide
+});
+const kbMesh = new THREE.Mesh(kbGeo, kbMat);
+groupF2.add(kbMesh, buildConjugatePedestal(RIGHT_X, 0x6ef0c8));
+
+// Closed Invariant Ellipse Contour on K(Q, P) = K0
+const KB_RING_PTS = 128;
+const kbContourBuf = new Float32Array((KB_RING_PTS + 1) * 3);
+const kbContourGeo = new THREE.BufferGeometry();
+kbContourGeo.setAttribute('position', new THREE.BufferAttribute(kbContourBuf, 3));
+const kbContourLine = new THREE.Line(
+  kbContourGeo,
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8 })
+);
+groupF2.add(kbContourLine);
+
+// Composite 5-part Beacons for Left (q,p,t), Right Autonomous (Q,P), and Draggable q0 Handle
+function buildStateBeacon(glowMat, trimMat) {
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.095, 20, 16), glowMat);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.017, 10, 28), trimMat);
+  collar.rotation.x = Math.PI * 0.5;
+  const spire = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.13, 12), glowMat);
+  spire.position.y = 0.14;
+  const baseDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.03, 16), materials.darkTitanium);
+  baseDisc.position.y = -0.07;
+  g.add(core, collar, spire, baseDisc);
+  return g;
+}
+
+const ckRawBeacon = buildStateBeacon(materials.glowCoral, materials.brass);
+const ckAutoBeacon = buildStateBeacon(materials.glowEmerald, materials.brushedSteel);
+const ckQ0Handle = buildStateBeacon(materials.glowGold, materials.brass);
+groupF2.add(ckRawBeacon, ckAutoBeacon, ckQ0Handle);
+
+// Golden F2(q, P, t) = e^{lambda t} q P Transformation Bridge Line connecting Left Beacon -> Right Beacon
+const f2BridgeBuf = new Float32Array(30 * 3);
+const f2BridgeGeo = new THREE.BufferGeometry();
+f2BridgeGeo.setAttribute('position', new THREE.BufferAttribute(f2BridgeBuf, 3));
+const f2BridgeLine = new THREE.Line(
+  f2BridgeGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.78 })
+);
+groupF2.add(f2BridgeLine);
+
+// ==================== Collapsible Mini-Scope ('G') ====================
+const scope = createMiniScope({
+  title: '共轭面积 / 自治不变量 K(Q,P)',
+  meta: '辛判据与含时变换示波',
+  width: 288,
+  height: 148
+});
+
+// ==================== Simulation State ====================
+let activeMode = 'symp4d'; // 'symp4d' | 'f2damped'
+let playing = false;
+
+const state = {
+  s: 1.55,
+  sweepPhase: 0.55,
+  lambda: 0.28,
+  w0: 1.60,
+  m: 1.00,
+  q0: 1.15,
+  t: 0.0,
+  Qnum: 1.15,
+  Pnum: 0.0,
+  K0: 0.0,
+  maxDeltaK: 0.0,
+  hist: []
+};
+
+function bowlY(Kval) {
+  return BASE_Y + 0.08 + Math.min(2.35, Kval * 0.44);
+}
+
+function rebuildAutonomousSurface() {
+  const cLow = new THREE.Color(0x102c44);
+  const cHigh = new THREE.Color(0x4be3b5);
+  const tmp = new THREE.Color();
+  const spanQ = 2.15;
+  const spanP = 3.25;
+  const p = { m: state.m, w0: state.w0, lambda: state.lambda };
+
+  for (let j = 0; j <= KB_N; j++) {
+    const P = -spanP + (2 * spanP * j) / KB_N;
+    for (let i = 0; i <= KB_N; i++) {
+      const Q = -spanQ + (2 * spanQ * i) / KB_N;
+      const K = Phys.caldirolaKanaiEnergyK(Q, P, p);
+      const idx = (j * (KB_N + 1) + i) * 3;
+      kbPos[idx] = RIGHT_X + Q * CK_SCALE_Q;
+      kbPos[idx + 1] = bowlY(K);
+      kbPos[idx + 2] = -P * CK_SCALE_P;
+
+      const u = Phys.clamp(K / 4.8, 0, 1);
+      tmp.copy(cLow).lerp(cHigh, Math.pow(u, 0.72));
+      kbCol[idx] = tmp.r;
+      kbCol[idx + 1] = tmp.g;
+      kbCol[idx + 2] = tmp.b;
+    }
+  }
+  kbGeo.attributes.position.needsUpdate = true;
+  kbGeo.attributes.color.needsUpdate = true;
+  kbGeo.computeVertexNormals();
+  kbGeo.computeBoundingSphere();
+
+  // Rebuild reference helices & closed K0 contour for current (w0, lambda, q0)
+  const pAnalytic = { m: state.m, w0: state.w0, lambda: state.lambda, q0: state.q0 };
+  const om = Math.max(0.08, Phys.caldirolaKanaiOmega(pAnalytic));
+  const Tperiod = (Math.PI * 2) / om;
+
+  for (let i = 0; i <= KB_RING_PTS; i++) {
+    const tt = (Tperiod * i) / KB_RING_PTS;
+    const st = Phys.caldirolaKanaiAnalytic(tt, pAnalytic);
+    kbContourBuf[i * 3] = RIGHT_X + st.Q * CK_SCALE_Q;
+    kbContourBuf[i * 3 + 1] = bowlY(st.K) + 0.022;
+    kbContourBuf[i * 3 + 2] = -st.P * CK_SCALE_P;
+  }
+  kbContourGeo.attributes.position.needsUpdate = true;
+
+  for (let i = 0; i <= CK_PTS; i++) {
+    const tt = (CK_T_MAX * i) / CK_PTS;
+    const st = Phys.caldirolaKanaiAnalytic(tt, pAnalytic);
+    const xRaw = LEFT_X + Phys.clamp(st.q, -2.5, 2.5) * CK_SCALE_Q;
+    const zRaw = -Phys.clamp(st.p, -4.2, 4.2) * (CK_SCALE_P * 0.52);
+    const yRaw = BASE_Y + 0.05 + (tt / CK_T_MAX) * CK_H_SPAN;
+    ckHelixBuf[i * 3] = xRaw;
+    ckHelixBuf[i * 3 + 1] = yRaw;
+    ckHelixBuf[i * 3 + 2] = zRaw;
+
+    ckShadowBuf[i * 3] = xRaw;
+    ckShadowBuf[i * 3 + 1] = BASE_Y + 0.018;
+    ckShadowBuf[i * 3 + 2] = zRaw;
+  }
+  ckHelixGeo.attributes.position.needsUpdate = true;
+  ckShadowGeo.attributes.position.needsUpdate = true;
+}
+
+function resetF2State() {
+  // Enforce underdamped regime w0 > lambda + 0.15
+  if (state.lambda >= state.w0 - 0.15) {
+    state.lambda = Math.max(0.05, Number((state.w0 - 0.20).toFixed(2)));
+    $('paramLam').value = state.lambda.toFixed(2);
+  }
+  state.t = 0;
+  state.Qnum = state.q0;
+  state.Pnum = 0;
+  const p = { m: state.m, w0: state.w0, lambda: state.lambda };
+  state.K0 = Phys.caldirolaKanaiEnergyK(state.Qnum, state.Pnum, p);
+  state.maxDeltaK = 0;
+  state.hist.length = 0;
+  rebuildAutonomousSurface();
+}
+
+resetF2State();
+
+function switchMode(next) {
+  activeMode = next;
+  groupSymp4D.visible = next === 'symp4d';
+  groupF2.visible = next === 'f2damped';
+
+  document.querySelectorAll('[data-mode-tab]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.modeTab === next));
+  });
+
+  if (next === 'symp4d') {
+    $('metaMode').textContent = '4D 保体积非辛反例';
+    $('insightBox').innerHTML = '在 $n\\ge 2$ 自由度（$4\\mathrm{D}$ 相空间）中，<strong>保总体积 $\\det M=1$ 绝不等于正则辛变换</strong>！直接拖拽左台<strong>金色拉伸手柄 $s$</strong>：<span class="c-cyan">青色真辛柱 $M_{\\mathrm{symp}}=\\mathrm{diag}(s,s^{-1},s^{-1},s)$</span> 在两对共轭平面 $(q_1,p_1)$ 与 $(q_2,p_2)$ 上均保持单位面积 $1.000$；而<span class="c-coral">珊瑚红伪映射 $M_{\\mathrm{fake}}=\\mathrm{diag}(s,s,s^{-1},s^{-1})$</span> 虽满足 $s^2\\cdot s^{-2}=1$ 保四维总体积，却将平面 ① 膨胀为 $s^2$、平面 ② 压缩为 $s^{-2}$，违背 $M^{\\mathsf T}JM=J$！';
+  } else {
+    $('metaMode').textContent = '含时 F₂ 阻尼自治化';
+    playing = true;
+    $('insightBox').innerHTML = '左台原坐标 $(q,p,t)$ 中，阻尼谐振子振幅 $q(t)\\sim e^{-\\lambda t}$ 衰减而正则动量 $p(t)=me^{2\\lambda t}\\dot q\\sim e^{+\\lambda t}$ 反向发散（显含时间非自治）；经<strong>含时生成函数 $F_2(q,P,t)=e^{\\lambda t}qP$</strong> 映射至右台新坐标 $(Q,P)$ 后，新哈密顿量 <span class="c-emerald">$K(Q,P)=\\frac{P^2}{2m}+\\frac{1}{2}m\\omega_0^2 Q^2+\\lambda QP$</span> 消去全部显式时间并严格守恒在闭合椭圆等高线上！';
+  }
+  if (window.MathJax && window.MathJax.typesetPromise) {
+    window.MathJax.typesetPromise([$('insightBox')]).catch(() => {});
+  }
+  syncControlsText();
+}
+
+function syncControlsText() {
+  $('valS').textContent = state.s.toFixed(2);
+  $('valLam').textContent = state.lambda.toFixed(2);
+  $('valW0').textContent = state.w0.toFixed(2);
+  $('valQ0').textContent = state.q0.toFixed(2);
+  $('playBtn').textContent = playing ? '暂停' : (activeMode === 'symp4d' ? '开启扫掠动画' : '继续演化');
+}
+
+// Pre-allocated 3D label anchor vectors
+const _vL1 = new THREE.Vector3();
+const _vL2 = new THREE.Vector3();
+const _vL3 = new THREE.Vector3();
+const _vL4 = new THREE.Vector3();
+
+function updateVisuals(width, height) {
+  if (activeMode === 'symp4d') {
+    const cmp = Phys.symplectic4DCompare(state.s);
+    const s = cmp.s;
+    const invS = 1 / s;
+
+    // True Symplectic: Plane 1 scaled (s, 1/s) with unit height H_UNIT; Plane 2 scaled (1/s, s) with unit height H_UNIT
+    prismSymp1.scale.set(s, H_UNIT, invS);
+    prismSymp2.scale.set(invS, H_UNIT, s);
+
+    // Fake Volume-Preserving: Plane 1 scaled (s, s) with height proportional to area s^2; Plane 2 scaled (1/s, 1/s) with height proportional to 1/s^2
+    const hFake1 = H_UNIT * Phys.clamp(cmp.areaFake1, 0.16, 2.75);
+    const hFake2 = H_UNIT * Phys.clamp(cmp.areaFake2, 0.16, 2.75);
+    prismFake1.scale.set(s, hFake1, s);
+    prismFake2.scale.set(invS, hFake2, invS);
+
+    // Central Residual Gauge Pillar
+    const hRes = Math.max(0.03, Math.min(1.65, cmp.resFake * 0.28));
+    resPillar.scale.y = hRes;
+    resPillar.position.y = 0.28 + hRes * 0.5;
+    resCapRing.position.y = 0.28 + hRes;
+
+    // Squeeze Handle sits on +q1 edge of Conjugate Plane 1
+    squeezeHandle.position.set(LEFT_X + s * R_UNIT, BASE_Y, 0);
+
+    _vL1.set(LEFT_X, BASE_Y + Math.max(H_UNIT, hFake1) + 0.26, 0);
+    _vL2.set(RIGHT_X, BASE_Y + Math.max(H_UNIT, hFake2) + 0.26, 0);
+    _vL3.set(0, -0.35 + 0.36 + hRes + 0.22, -0.20);
+    _vL4.copy(squeezeHandle.position).y += 0.62;
+
+    labels.update('m1', _vL1, camera, width, height, `共轭面 ① (q₁,p₁) · 辛=1.00 / 伪=${cmp.areaFake1.toFixed(2)}`, 'is-cyan', true);
+    labels.update('m2', _vL2, camera, width, height, `共轭面 ② (q₂,p₂) · 辛=1.00 / 伪=${cmp.areaFake2.toFixed(2)}`, 'is-violet', true);
+    labels.update('m3', _vL3, camera, width, height, `det=1.000 · 辛残差 ||MᵀJM−J||=${cmp.resFake.toFixed(2)}`, cmp.resFake < 0.02 ? 'is-emerald' : 'is-coral', true);
+    labels.update('m4', _vL4, camera, width, height, `拖拽拉伸 s=${s.toFixed(2)}`, 'is-gold', true);
+
+    $('metaRes').textContent = cmp.resFake.toFixed(3);
+    $('hudK1').innerHTML = `拉伸因子 s<b class="is-gold">${s.toFixed(3)}</b>`;
+    $('hudK2').innerHTML = `真辛面积 ①/②<b class="is-cyan">${cmp.areaSymp1.toFixed(3)} / ${cmp.areaSymp2.toFixed(3)}</b>`;
+    $('hudK3').innerHTML = `伪映射面积 ①/②<b class="is-coral">${cmp.areaFake1.toFixed(3)} / ${cmp.areaFake2.toFixed(3)}</b>`;
+    $('hudK4').innerHTML = `四维体积 det<b class="is-emerald">${cmp.detSymp.toFixed(3)} / ${cmp.detFake.toFixed(3)}</b>`;
+    $('hudK5').innerHTML = `伪映射辛残差<b class="is-coral">${cmp.resFake.toFixed(3)}</b>`;
+
+    drawSymp4DScope(cmp);
+  } else {
+    const p = { m: state.m, w0: state.w0, lambda: state.lambda, q0: state.q0 };
+    const ana = Phys.caldirolaKanaiAnalytic(state.t, p);
+    const Knum = Phys.caldirolaKanaiEnergyK(state.Qnum, state.Pnum, p);
+
+    const xRaw = LEFT_X + Phys.clamp(ana.q, -2.5, 2.5) * CK_SCALE_Q;
+    const zRaw = -Phys.clamp(ana.p, -4.2, 4.2) * (CK_SCALE_P * 0.52);
+    const yRaw = BASE_Y + 0.05 + (Phys.clamp(state.t, 0, CK_T_MAX) / CK_T_MAX) * CK_H_SPAN;
+    ckRawBeacon.position.set(xRaw, yRaw, zRaw);
+
+    const xAuto = RIGHT_X + state.Qnum * CK_SCALE_Q;
+    const zAuto = -state.Pnum * CK_SCALE_P;
+    const yAuto = bowlY(Knum) + 0.03;
+    ckAutoBeacon.position.set(xAuto, yAuto, zAuto);
+
+    ckQ0Handle.position.set(RIGHT_X + state.q0 * CK_SCALE_Q, bowlY(state.K0) + 0.04, 0);
+
+    // Update arched F2 transformation bridge between ckRawBeacon and ckAutoBeacon
+    for (let i = 0; i < 30; i++) {
+      const u = i / 29;
+      const bx = THREE.MathUtils.lerp(xRaw, xAuto, u);
+      const bz = THREE.MathUtils.lerp(zRaw, zAuto, u);
+      const by = THREE.MathUtils.lerp(yRaw, yAuto, u) + Math.sin(Math.PI * u) * 0.65;
+      f2BridgeBuf[i * 3] = bx;
+      f2BridgeBuf[i * 3 + 1] = by;
+      f2BridgeBuf[i * 3 + 2] = bz;
+    }
+    f2BridgeGeo.attributes.position.needsUpdate = true;
+
+    _vL1.copy(ckRawBeacon.position).y += 0.24;
+    _vL2.copy(ckAutoBeacon.position).y += 0.24;
+    _vL3.set(0, Math.max(yRaw, yAuto) + 0.72, 0);
+    _vL4.copy(ckQ0Handle.position).y += 0.24;
+
+    labels.update('m1', _vL1, camera, width, height, `原空间 (q,p,t) · q=${ana.q.toFixed(2)}, p=${ana.p.toFixed(2)}`, 'is-coral', true);
+    labels.update('m2', _vL2, camera, width, height, `自治闭合轨 (Q,P) · K=${Knum.toFixed(3)}`, 'is-emerald', true);
+    labels.update('m3', _vL3, camera, width, height, `F₂(q,P,t)=e^{λt}qP 正则自治化`, 'is-gold', true);
+    labels.update('m4', _vL4, camera, width, height, `拖拽初幅 q₀=${state.q0.toFixed(2)}`, 'is-gold', true);
+
+    $('metaRes').textContent = state.maxDeltaK.toExponential(2);
+    $('hudK1').innerHTML = `演化时间 t<b class="is-gold">${state.t.toFixed(2)} s</b>`;
+    $('hudK2').innerHTML = `衰减位移 q(t)<b class="is-coral">${ana.q.toFixed(3)}</b>`;
+    $('hudK3').innerHTML = `发散动量 p(t)<b class="is-coral">${ana.p.toFixed(3)}</b>`;
+    $('hudK4').innerHTML = `自治不变量 K<b class="is-emerald">${Knum.toFixed(4)}</b>`;
+    $('hudK5').innerHTML = `守恒漂移 |ΔK|<b class="is-emerald">${state.maxDeltaK.toExponential(2)}</b>`;
+
+    drawF2Scope(ana, Knum);
+  }
+}
+
+function drawSymp4DScope(cmp) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx, W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#93a6ce';
+  ctx.font = '10px monospace';
+  ctx.fillText('青: 真辛残差≡0 · 红: 伪映射残差 ||MᵀJM−J||_F(s)', 6, 11);
+
+  const pL = 30, pR = 10, pT = 18, pB = 16;
+  const pW = W - pL - pR, pH = H - pT - pB;
+  const sMin = 0.45, sMax = 2.25, yMax = 6.2;
+  const X = (sv) => pL + ((sv - sMin) / (sMax - sMin)) * pW;
+  const Y = (rv) => pT + (1 - Phys.clamp(rv / yMax, 0, 1)) * pH;
+
+  // s = 1 vertical reference
+  ctx.strokeStyle = 'rgba(255, 210, 122, 0.25)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(X(1.0), pT); ctx.lineTo(X(1.0), pT + pH);
+  ctx.stroke();
+
+  // True symplectic residual === 0 flat cyan line
+  ctx.strokeStyle = '#56d8ff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(pL, Y(0)); ctx.lineTo(pL + pW, Y(0));
+  ctx.stroke();
+
+  // Fake volume-preserving residual curve
+  ctx.strokeStyle = '#ff7b72';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i <= 64; i++) {
+    const sv = sMin + ((sMax - sMin) * i) / 64;
+    const rv = Phys.symplectic4DCompare(sv).resFake;
+    if (i === 0) ctx.moveTo(X(sv), Y(rv)); else ctx.lineTo(X(sv), Y(rv));
+  }
+  ctx.stroke();
+
+  // Current s dots
+  ctx.fillStyle = '#56d8ff';
+  ctx.beginPath(); ctx.arc(X(cmp.s), Y(0), 3.6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffd27a';
+  ctx.beginPath(); ctx.arc(X(cmp.s), Y(cmp.resFake), 4.2, 0, Math.PI * 2); ctx.fill();
+
+  scope.setEnergyBars([
+    { label: '辛面 ①/②', value: 1.0, color: '#56d8ff', text: '1.00 / 1.00' },
+    { label: '伪面 ① s²', value: Math.min(3.5, cmp.areaFake1) / 3.5, color: '#ff7b72', text: `${cmp.areaFake1.toFixed(2)}` },
+    { label: '4D 体积 det', value: 1.0, color: '#6ef0c8', text: '1.000' }
+  ]);
+}
+
+function drawF2Scope(ana, Knum) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx, W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#93a6ce';
+  ctx.font = '10px monospace';
+  ctx.fillText('红: 衰减 q(t) · 紫: 发散 p(t)/3 · 绿: 守恒 K(Q,P)', 6, 11);
+
+  const pL = 28, pR = 10, pT = 18, pB = 14;
+  const pW = W - pL - pR, pH = H - pT - pB;
+  const yMin = -2.2, yMax = 2.6;
+  const Y = (v) => pT + (1 - Phys.clamp((v - yMin) / (yMax - yMin), 0, 1)) * pH;
+
+  ctx.strokeStyle = 'rgba(146, 182, 255, 0.2)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pL, Y(0)); ctx.lineTo(pL + pW, Y(0));
+  ctx.stroke();
+
+  if (state.hist.length > 1) {
+    const drawSeries = (color, getter) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let i = 0; i < state.hist.length; i++) {
+        const x = pL + (i / Math.max(1, state.hist.length - 1)) * pW;
+        const y = Y(getter(state.hist[i]));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    };
+    drawSeries('#ff7b72', (d) => d.q);
+    drawSeries('#b9a7ff', (d) => d.p * 0.33);
+    drawSeries('#6ef0c8', (d) => d.K);
+  }
+
+  scope.setEnergyBars([
+    { label: '|q(t)| 衰减', value: Math.min(1, Math.abs(ana.q) / Math.max(0.2, state.q0)), color: '#ff7b72', text: `${ana.q.toFixed(2)}` },
+    { label: '|Q(t)| 稳幅', value: Math.min(1, Math.abs(state.Qnum) / Math.max(0.2, state.q0 * 1.2)), color: '#56d8ff', text: `${state.Qnum.toFixed(2)}` },
+    { label: '守恒量 K', value: Math.min(1, Knum / Math.max(0.5, state.K0 * 1.4)), color: '#6ef0c8', text: `${Knum.toFixed(3)}` }
+  ]);
+}
+
+// ==================== Direct 3D Raycast Manipulation ====================
+const _horizNormal = new THREE.Vector3(0, 1, 0);
+const _dragOrigin = new THREE.Vector3();
+
+createDirectManipulator(engine, {
+  tipText: '在三维共轭投影台上直接拖拽金色手柄调节拉伸因子 s 或阻尼振子初振幅 q₀',
+  getTargets: () => {
+    if (activeMode === 'symp4d') {
+      return [{
+        mesh: squeezeHandle,
+        hint: '沿共轭平面 ① 的 q₁ 轴拖拽金色手柄改变拉伸因子 s，实时对比真辛柱与保体积非辛柱',
+        planeNormal: _horizNormal,
+        planeOrigin: _dragOrigin.set(0, BASE_Y + 0.44, 0),
+        onDrag: (hit) => {
+          playing = false;
+          state.s = Phys.clamp((hit.x - LEFT_X) / R_UNIT, 0.45, 2.25);
+          $('paramS').value = state.s.toFixed(2);
+          syncControlsText();
+        }
+      }];
+    }
+    return [{
+      mesh: ckQ0Handle,
+      hint: '在右台自治曲面 K(Q,P) 上拖拽金色初幅信标改变 q₀',
+      planeNormal: _horizNormal,
+      planeOrigin: _dragOrigin.set(0, ckQ0Handle.position.y, 0),
+      onDrag: (hit) => {
+        state.q0 = Phys.clamp((hit.x - RIGHT_X) / CK_SCALE_Q, 0.50, 1.75);
+        $('paramQ0').value = state.q0.toFixed(2);
+        resetF2State();
+        syncControlsText();
+      }
+    }];
+  }
+});
+
+// ==================== UI Controls Wiring ====================
+document.querySelectorAll('[data-mode-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => switchMode(btn.dataset.modeTab));
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+$('paramS').addEventListener('input', (e) => {
+  state.s = Number(e.target.value);
+  if (activeMode !== 'symp4d') switchMode('symp4d');
+  playing = false;
+  syncControlsText();
+});
+
+$('paramLam').addEventListener('input', (e) => {
+  state.lambda = Number(e.target.value);
+  if (activeMode !== 'f2damped') switchMode('f2damped');
+  resetF2State();
+  syncControlsText();
+});
+
+$('paramW0').addEventListener('input', (e) => {
+  state.w0 = Number(e.target.value);
+  if (activeMode !== 'f2damped') switchMode('f2damped');
+  resetF2State();
+  syncControlsText();
+});
+
+$('paramQ0').addEventListener('input', (e) => {
+  state.q0 = Number(e.target.value);
+  if (activeMode !== 'f2damped') switchMode('f2damped');
+  resetF2State();
+  syncControlsText();
+});
+
+$('playBtn').addEventListener('click', () => {
+  playing = !playing;
+  syncControlsText();
+});
+
+$('presetStretch').addEventListener('click', () => {
+  playing = false;
+  state.s = 1.85;
+  $('paramS').value = '1.85';
+  switchMode('symp4d');
+});
+
+$('presetIdentity').addEventListener('click', () => {
+  playing = false;
+  state.s = 1.00;
+  $('paramS').value = '1.00';
+  switchMode('symp4d');
+});
+
+$('presetF2').addEventListener('click', () => {
+  state.lambda = 0.28;
+  state.w0 = 1.65;
+  state.q0 = 1.25;
+  $('paramLam').value = '0.28';
+  $('paramW0').value = '1.65';
+  $('paramQ0').value = '1.25';
+  resetF2State();
+  switchMode('f2damped');
+});
+
+$('resetBtn').addEventListener('click', () => {
+  if (activeMode === 'symp4d') {
+    playing = false;
+    state.s = 1.55;
+    $('paramS').value = '1.55';
+  } else {
+    state.lambda = 0.28;
+    state.w0 = 1.60;
+    state.q0 = 1.15;
+    $('paramLam').value = '0.28';
+    $('paramW0').value = '1.60';
+    $('paramQ0').value = '1.15';
+    resetF2State();
+  }
+  syncControlsText();
+});
+
+syncControlsText();
+
+// ==================== Main Simulation Loop ====================
+let sampleAcc = 0;
+engine.startLoop((dt, width, height) => {
+  if (playing) {
+    const dtCap = Math.min(dt, 0.04);
+    if (activeMode === 'symp4d') {
+      state.sweepPhase += dtCap * 1.25;
+      state.s = Number((1.28 + 0.72 * Math.sin(state.sweepPhase)).toFixed(3));
+      $('paramS').value = state.s.toFixed(2);
+      syncControlsText();
+    } else {
+      const p = { m: state.m, w0: state.w0, lambda: state.lambda, q0: state.q0 };
+      const sub = 8;
+      const h = (dtCap * 1.15) / sub;
+      for (let i = 0; i < sub; i++) {
+        const nxt = Phys.caldirolaKanaiStepRK4(state.Qnum, state.Pnum, p, h);
+        state.Qnum = nxt.Q;
+        state.Pnum = nxt.P;
+        state.t += h;
+      }
+      if (state.t >= CK_T_MAX) {
+        resetF2State();
+      } else {
+        const Kcur = Phys.caldirolaKanaiEnergyK(state.Qnum, state.Pnum, p);
+        state.maxDeltaK = Math.max(state.maxDeltaK, Math.abs(Kcur - state.K0));
+        sampleAcc += dtCap;
+        if (sampleAcc >= 0.04) {
+          sampleAcc = 0;
+          const ana = Phys.caldirolaKanaiAnalytic(state.t, p);
+          state.hist.push({ q: ana.q, p: ana.p, K: Kcur });
+          if (state.hist.length > 160) state.hist.shift();
+        }
+      }
+    }
+  }
+  updateVisuals(width, height);
+});
+
+// ==================== Automated Self-Test (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, cond, detail) {
+    if (cond) { passed++; lines.push(`[PASS] ${name} (${detail})`); }
+    else { failed++; lines.push(`[FAIL] ${name} (${detail})`); }
+  }
+
+  const c1 = Phys.symplectic4DCompare(1.75);
+  check(
+    'ST1 4D 真辛映射保双共轭面面积且残差为零',
+    Math.abs(c1.detSymp - 1) < 1e-12 && c1.resSymp < 1e-12 && Math.abs(c1.areaSymp1 - 1) < 1e-12 && Math.abs(c1.areaSymp2 - 1) < 1e-12,
+    `det=${c1.detSymp.toFixed(4)}, resSymp=${c1.resSymp.toExponential(2)}`
+  );
+
+  check(
+    'ST2 4D 保体积伪映射 det=1 但辛残差严格大于零',
+    Math.abs(c1.detFake - 1) < 1e-12 && Math.abs(c1.resFake - c1.closedFakeRes) < 1e-12 && c1.resFake > 2.5,
+    `detFake=${c1.detFake.toFixed(4)}, resFake=${c1.resFake.toFixed(4)}`
+  );
+
+  const pCK = { m: 1.1, w0: 1.7, lambda: 0.3, q0: 1.2 };
+  let Q = pCK.q0, P = 0;
+  const K0 = Phys.caldirolaKanaiEnergyK(Q, P, pCK);
+  let maxDK = 0, maxErrAna = 0;
+  for (let i = 1; i <= 500; i++) {
+    const st = Phys.caldirolaKanaiStepRK4(Q, P, pCK, 0.005);
+    Q = st.Q; P = st.P;
+    maxDK = Math.max(maxDK, Math.abs(Phys.caldirolaKanaiEnergyK(Q, P, pCK) - K0));
+    const ana = Phys.caldirolaKanaiAnalytic(i * 0.005, pCK);
+    maxErrAna = Math.max(maxErrAna, Math.abs(Q - ana.Q), Math.abs(P - ana.P));
+  }
+  check(
+    'ST3 含时生成函数 F₂ 阻尼振子自治哈密顿量 K(Q,P) 守恒',
+    maxDK < 1e-9 && maxErrAna < 1e-8,
+    `max|ΔK|=${maxDK.toExponential(2)}, max|ΔQ|=${maxErrAna.toExponential(2)}`
+  );
+
+  const summary = `M51 自检完成：通过 ${passed} / ${passed + failed}`;
+  lines.unshift(summary);
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n');
+  window.__selftest = { passed, failed, lines };
+}
+
+if (new URLSearchParams(location.search).get('selftest') === '1') {
+  setTimeout(runSelfTest, 120);
+}
+</script>
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

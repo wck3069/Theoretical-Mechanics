@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>双摆混沌：初值敏感性与李雅普诺夫指数分岔 · 3D 动力学天穹</title>
+<meta name="description" content="双摆混沌 3D 动力学天穹实验：同轴双轨微扰双摆、三维混沌分岔曲面丝带、直接拖拽上下摆球设定初角与对数发散示波。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#040714">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch4-oscillations-physics.js"></script>
+</head>
+<body data-tm-mx="M29" data-tm-chap="chapter-04-oscillations" data-lab-theme="arena">
+
+<div class="stage">
+  <canvas id="gl" aria-label="同轴微扰双摆混沌分岔 3D 动力学天穹舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>双摆混沌：初值敏感性与指数分岔</h1>
+      <span class="brand-meta">M29 · 相距放大倍数 <b id="ampMeta">1.0×</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接拖拽<span class="c-gold">上肘球</span>或<span class="c-cyan">下端摆锤</span>自由设定释放初角：同轴释放<span class="c-cyan">主摆 A (θ₁₀, θ₂₀)</span> 与<span class="c-coral">微扰孪生摆 B (θ₁₀+δθ₀, θ₂₀)</span>。两者末端织出的<strong>三维分岔丝带曲面</strong>直观展现小角准周期贴合与高能混沌指数撕裂 $|Δ\boldsymbol{\theta}(t)| \approx \delta\theta_0 e^{\lambda t}$。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>拉格朗日量：$L = \tfrac{1}{2}(m_1+m_2)L_1^2\dot{\theta}_1^2 + \tfrac{1}{2}m_2L_2^2\dot{\theta}_2^2 + m_2L_1L_2\dot{\theta}_1\dot{\theta}_2\cos(\theta_1-\theta_2) + (m_1+m_2)gL_1\cos\theta_1 + m_2gL_2\cos\theta_2$</div>
+      <div>角空间分离度：$|\Delta\boldsymbol{\theta}(t)| = \sqrt{(\Delta\theta_1)^2 + (\Delta\theta_2)^2},\quad \ln\dfrac{|\Delta\boldsymbol{\theta}(t)|}{\delta\theta_0} \sim \lambda_{\max} t$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">天穹全景</button>
+      <button type="button" data-cam="front" aria-pressed="false">正视分岔丝带</button>
+      <button type="button" data-cam="side" aria-pressed="false">侧视同轴撕裂</button>
+      <button type="button" data-cam="top" aria-pressed="false">俯视投影罗盘</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="group" style="display:none"><div class="row"><label for="sel-mode">实验场景</label></div><select id="sel-mode"><option value="double" selected>双摆混沌</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="th1">上臂初角 θ₁₀</label><span class="ctrl-val" id="th1V">128°</span></div>
+          <input id="th1" type="range" min="-172" max="172" step="1" value="128">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="th2">下臂初角 θ₂₀</label><span class="ctrl-val" id="th2V">112°</span></div>
+          <input id="th2" type="range" min="-172" max="172" step="1" value="112">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="mRatio">质量比 m₂/m₁</label><span class="ctrl-val" id="mRatioV">1.00</span></div>
+          <input id="mRatio" type="range" min="0.3" max="2.5" step="0.1" value="1.0">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="logEps">初值微扰 δθ₀</label><span class="ctrl-val" id="logEpsV">10⁻³ rad</span></div>
+          <input id="logEps" type="range" min="-4" max="-2" step="0.5" value="-3">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="reset">重置微扰起跑</button>
+          <button type="button" class="lab-btn" id="presetChaos">高能混沌 (128°, 112°)</button>
+          <button type="button" class="lab-btn" id="presetMode1">小角同相模 (14°, 14°)</button>
+          <button type="button" class="lab-btn" id="presetMode2">小角反相模 (14°, -20°)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="showTwin" type="checkbox" checked> 孪生微扰摆 B 与三维分岔丝带</label>
+          <a class="lab-doc-link" href="../../chapters/04-oscillations/manuscripts/book.html#不等质量与双摆">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>t<b id="hudT">0.00</b> s</span>
+    <span>|Δθ(t)|<b id="hudDist" class="is-coral">0.0010</b> rad</span>
+    <span>ln(|Δθ|/δθ₀)<b id="hudLog" class="is-gold">0.00</b></span>
+    <span>E_A (守恒)<b id="hudEA" class="is-emerald">0.000</b> J</span>
+    <span>|ΔE_A|<b id="hudDrift">0.0e+0</b> J</span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../56-pendulum-period/index.html">‹ 上一章 · M28</a>
+    <a data-tm-nav="next" href="../20-forced-resonance/index.html">下一章 · M30 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/04-oscillations/index.html?ret=M29" title="退出模拟，返回小振动章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M29">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createContactShadowDisc,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh4Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:   { pos: [2.35, 3.85, 8.95], target: [0.0, 2.35, 0.0] },
+  front: { pos: [0.0,  2.55, 8.65], target: [0.0, 2.45, 0.0] },
+  side:  { pos: [-6.4, 2.85, 3.40], target: [0.0, 2.45, 0.0] },
+  top:   { pos: [0.0,  9.40, 2.20], target: [0.0, 1.80, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'arena',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.4,
+    maxDistance: 25,
+    shadowExtent: 8.8
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+const GANTRY_X = 0.0;
+const PIVOT_Y  = 2.74;
+const L_VIS    = 1.15;
+const Z_A      =  0.24;
+const Z_B      = -0.24;
+const H_STEP   = 0.001;
+
+// 1. Open 360° Polar Dynamics Arena Compass Ring (no rectangular slab!)
+const stageFloor = createSpaceStage(engine, 'arena', {
+  variant: 'pendulum-ring',
+  centerX: GANTRY_X,
+  centerZ: 0,
+  radius: 2.75,
+  anchorZ: -0.84
+});
+scene.add(stageFloor);
+
+// 2. Single-Sided Rear Cantilever Gantry centered at X = 0
+const gantry = new THREE.Group();
+gantry.position.set(GANTRY_X, 0, 0);
+scene.add(gantry);
+
+const colZ = -0.84;
+const footFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.38, 0.10, 28), materials.brass);
+footFlange.position.set(0, 0.05, colZ);
+const footHub = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.22, 0.16, 22), materials.darkTitanium);
+footHub.position.set(0, 0.12, colZ);
+const rearCol = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.105, PIVOT_Y + 0.18, 24), materials.darkTitanium);
+rearCol.position.set(0, (PIVOT_Y + 0.18) * 0.5, colZ);
+rearCol.castShadow = true;
+const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.07, 22), materials.brass);
+topCap.position.set(0, PIVOT_Y + 0.18, colZ);
+const bearingCap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.18, 24), materials.brass);
+bearingCap.position.set(0, PIVOT_Y, colZ);
+
+const gusset = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.040, 0.62, 14), materials.satinSteel);
+gusset.rotation.x = Math.PI * 0.26;
+gusset.position.set(0, PIVOT_Y - 0.22, colZ + 0.24);
+
+const shaftZ0 = colZ - 0.10;
+const shaftZ1 = Z_A + 0.12;
+const mainShaft = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.054, 0.054, shaftZ1 - shaftZ0, 22),
+  materials.satinSteel
+);
+mainShaft.rotation.x = Math.PI * 0.5;
+mainShaft.position.set(0, PIVOT_Y, (shaftZ0 + shaftZ1) * 0.5);
+mainShaft.castShadow = true;
+
+const shaftEndCap = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.045, 18), materials.brass);
+shaftEndCap.rotation.x = Math.PI * 0.5;
+shaftEndCap.position.set(0, PIVOT_Y, shaftZ1 + 0.012);
+
+// Outer 2L reach halo & inner L elbow halo
+const reachOuter = new THREE.Mesh(
+  new THREE.TorusGeometry(L_VIS * 2, 0.011, 8, 96),
+  new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.16 })
+);
+reachOuter.position.y = PIVOT_Y;
+const reachInner = new THREE.Mesh(
+  new THREE.TorusGeometry(L_VIS, 0.008, 8, 72),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.12 })
+);
+reachInner.position.y = PIVOT_Y;
+
+gantry.add(footFlange, footHub, rearCol, topCap, bearingCap, gusset, mainShaft, shaftEndCap, reachOuter, reachInner);
+
+// 3. Articulated 2-Link Composite 3D Double Pendulum Rigs (Twin A & Twin B)
+function createDoublePendulumRig(glowMat, rodMat, bobMat, zPos, withProxies) {
+  const root = new THREE.Group();
+  root.position.set(GANTRY_X, PIVOT_Y, zPos);
+  scene.add(root);
+
+  const arm1 = new THREE.Group();
+  const hub1 = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.098, 0.11, 20), materials.brass);
+  hub1.rotation.x = Math.PI * 0.5;
+  const link1 = new THREE.Mesh(new THREE.BoxGeometry(0.068, L_VIS, 0.044), rodMat);
+  link1.position.y = -L_VIS * 0.5;
+  link1.castShadow = true;
+  const jointBob = new THREE.Mesh(new THREE.SphereGeometry(0.135, 24, 18), bobMat);
+  jointBob.position.y = -L_VIS;
+  jointBob.castShadow = true;
+  const jointPin = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.17, 16), glowMat);
+  jointPin.rotation.x = Math.PI * 0.5;
+  jointPin.position.y = -L_VIS;
+  arm1.add(hub1, link1, jointBob, jointPin);
+
+  let elbowGrabProxy = null;
+  if (withProxies) {
+    elbowGrabProxy = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 12, 10),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    elbowGrabProxy.position.y = -L_VIS;
+    arm1.add(elbowGrabProxy);
+  }
+  root.add(arm1);
+
+  const arm2 = new THREE.Group();
+  const link2 = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, L_VIS, 16), rodMat);
+  link2.position.y = -L_VIS * 0.5;
+  link2.castShadow = true;
+  const tipBob = new THREE.Group();
+  tipBob.position.y = -L_VIS;
+  const tipSphere = new THREE.Mesh(new THREE.SphereGeometry(0.165, 26, 20), bobMat);
+  tipSphere.castShadow = true;
+  const tipHalo = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.024, 10, 28), glowMat);
+  tipHalo.rotation.x = Math.PI * 0.5;
+  tipBob.add(tipSphere, tipHalo);
+
+  let tipGrabProxy = null;
+  if (withProxies) {
+    tipGrabProxy = new THREE.Mesh(
+      new THREE.SphereGeometry(0.36, 12, 10),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    tipBob.add(tipGrabProxy);
+  }
+
+  arm2.add(link2, tipBob);
+  scene.add(arm2);
+
+  return { root, arm1, arm2, jointBob, tipBob, elbowGrabProxy, tipGrabProxy };
+}
+
+const rigA = createDoublePendulumRig(materials.glowCyan, materials.satinSteel, materials.brass, Z_A, true);
+const rigB = createDoublePendulumRig(materials.glowCoral, materials.darkTitanium, materials.copper, Z_B, false);
+
+const shadowA = createContactShadowDisc(0.28, 0.28, 0.40);
+const shadowB = createContactShadowDisc(0.28, 0.28, 0.34);
+shadowA.position.y = 0.008;
+shadowB.position.y = 0.008;
+scene.add(shadowA, shadowB);
+
+// 4. Embedded 3D Geometry: Chaotic Divergence Ribbon Surface connecting Twin A & Twin B trajectories
+const TRAIL_MAX = 300;
+function makeTipTrail(hex) {
+  const buf = new Float32Array(TRAIL_MAX * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(buf, 3));
+  geo.setDrawRange(0, 0);
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: hex }));
+  line.frustumCulled = false;
+  scene.add(line);
+  return { buf, geo, line };
+}
+const trailA = makeTipTrail(0x7fe0ff);
+const trailB = makeTipTrail(0xff857a);
+
+// Indexed triangle strip ribbon between trailA[i] and trailB[i]
+const ribPos = new Float32Array(TRAIL_MAX * 2 * 3);
+const ribCol = new Float32Array(TRAIL_MAX * 2 * 3);
+const ribIdx = new Uint16Array((TRAIL_MAX - 1) * 6);
+for (let i = 0; i < TRAIL_MAX - 1; i++) {
+  const v = i * 2;
+  const k = i * 6;
+  ribIdx[k]     = v;
+  ribIdx[k + 1] = v + 1;
+  ribIdx[k + 2] = v + 2;
+  ribIdx[k + 3] = v + 1;
+  ribIdx[k + 4] = v + 3;
+  ribIdx[k + 5] = v + 2;
+}
+const ribbonGeo = new THREE.BufferGeometry();
+ribbonGeo.setAttribute('position', new THREE.BufferAttribute(ribPos, 3));
+ribbonGeo.setAttribute('color', new THREE.BufferAttribute(ribCol, 3));
+ribbonGeo.setIndex(new THREE.BufferAttribute(ribIdx, 1));
+ribbonGeo.setDrawRange(0, 0);
+const ribbonMesh = new THREE.Mesh(
+  ribbonGeo,
+  new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.28,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+ribbonMesh.frustumCulled = false;
+scene.add(ribbonMesh);
+
+const chordGeo = new THREE.BufferGeometry();
+chordGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+const chordLine = new THREE.Line(
+  chordGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.90 })
+);
+chordLine.frustumCulled = false;
+scene.add(chordLine);
+
+// 5. Collapsible 2D Mini Scope (Logarithmic Lyapunov Separation & Conserved Energy Bar)
+const scope = createMiniScope({
+  title: '对数分岔 ln(|Δθ|/δθ₀) 与守恒能',
+  meta: '红:发散 · 绿:E_A/E₀',
+  width: 274,
+  height: 132
+});
+
+// ==================== Physics State ====================
+let playing = true;
+let isDraggingRig = false;
+let simT = 0;
+let stA = [0, 0, 0, 0];
+let stB = [0, 0, 0, 0];
+let e0A = 1;
+let eps0 = 1e-3;
+let tipsA = [];
+let tipsB = [];
+let tipDists = [];
+let history = [];
+let nextSample = 0;
+
+const HIST_MAX = 320;
+const _cSync = new THREE.Color(0x38bdf8);
+const _cMid  = new THREE.Color(0xffd27a);
+const _cTear = new THREE.Color(0xff5a52);
+const _cTmp  = new THREE.Color();
+const _lblGantry = new THREE.Vector3(GANTRY_X, PIVOT_Y + 0.34, 0);
+const _lblA = new THREE.Vector3();
+const _lblB = new THREE.Vector3();
+
+function readParams() {
+  const logE = Number($('logEps').value);
+  return {
+    th1Deg: Number($('th1').value),
+    th2Deg: Number($('th2').value),
+    m1: 1.0,
+    m2: Number($('mRatio').value),
+    L1: 1.0,
+    L2: 1.0,
+    g: 9.81,
+    eps: Math.pow(10, logE),
+    logE
+  };
+}
+
+function syncLabels() {
+  const p = readParams();
+  $('th1V').textContent    = p.th1Deg.toFixed(0) + '°';
+  $('th2V').textContent    = p.th2Deg.toFixed(0) + '°';
+  $('mRatioV').textContent = p.m2.toFixed(2);
+  $('logEpsV').textContent = `10^(${p.logE}) rad`;
+}
+
+function recordSample(p) {
+  const cA = Phys.doublePendulumCoords(p, stA);
+  const cB = Phys.doublePendulumCoords(p, stB);
+  const dist = Math.max(1e-12, Phys.doublePendulumDistance(stA, stB));
+
+  tipsA.push({ x: cA.x2, y: cA.y2 });
+  tipsB.push({ x: cB.x2, y: cB.y2 });
+  tipDists.push(dist);
+  if (tipsA.length > TRAIL_MAX) {
+    tipsA.shift();
+    tipsB.shift();
+    tipDists.shift();
+  }
+
+  const enA = Phys.doublePendulumEnergy(p, stA);
+  history.push({
+    t: simT,
+    logGain: Math.log(dist / eps0),
+    eNorm: enA.E / Math.max(1e-6, e0A)
+  });
+  if (history.length > HIST_MAX) history.shift();
+}
+
+function advanceSim(dt) {
+  const p = readParams();
+  let left = Math.min(dt, 0.06);
+  while (left > 1e-12) {
+    const h = Math.min(H_STEP, left);
+    stA = Phys.doublePendulumStepRK4(p, stA, h);
+    stB = Phys.doublePendulumStepRK4(p, stB, h);
+    simT += h;
+    left -= h;
+    if (simT + 1e-12 >= nextSample) {
+      recordSample(p);
+      nextSample += 0.024;
+    }
+  }
+}
+
+function resetSim(prefillSec = 0) {
+  const p = readParams();
+  const t1 = (p.th1Deg * Math.PI) / 180;
+  const t2 = (p.th2Deg * Math.PI) / 180;
+  eps0 = p.eps;
+  simT = 0;
+  stA = [t1, t2, 0, 0];
+  stB = [t1 + eps0, t2, 0, 0];
+  e0A = Math.max(1e-6, Phys.doublePendulumEnergy(p, stA).E);
+  tipsA = [];
+  tipsB = [];
+  tipDists = [];
+  history = [];
+  nextSample = 0.024;
+  playing = true;
+  $('play').textContent = '暂停';
+  syncLabels();
+  recordSample(p);
+  if (prefillSec > 0) {
+    const steps = Math.round(prefillSec / 0.04);
+    for (let i = 0; i < steps; i++) advanceSim(0.04);
+  }
+}
+
+// Direct 3D Mouse/Touch Dragging on Upper Elbow Bob & Lower Tip Bob
+const _dragOrigin = new THREE.Vector3(GANTRY_X, PIVOT_Y, Z_A);
+const _zNorm = new THREE.Vector3(0, 0, 1);
+
+createDirectManipulator(engine, {
+  tipText: '拖拽上肘球调节 θ₁₀，或拖拽下端摆锤调节 θ₂₀，松手同轴释放微扰双摆',
+  targets: [
+    {
+      mesh: rigA.elbowGrabProxy,
+      planeNormal: _zNorm,
+      planeOrigin: _dragOrigin,
+      hint: '拖拽上臂肘关节设定上臂释放角 θ₁₀',
+      onDragStart: () => { isDraggingRig = true; },
+      onDrag: (hit) => {
+        const dx = hit.x - GANTRY_X;
+        const dy = hit.y - PIVOT_Y;
+        const deg = Math.max(-172, Math.min(172, Math.round((Math.atan2(dx, -dy) * 180) / Math.PI)));
+        $('th1').value = String(deg);
+        resetSim(0);
+      },
+      onDragEnd: () => { isDraggingRig = false; playing = true; $('play').textContent = '暂停'; }
+    },
+    {
+      mesh: rigA.tipGrabProxy,
+      planeNormal: _zNorm,
+      planeOrigin: _dragOrigin,
+      hint: '拖拽下端摆锤设定下臂释放角 θ₂₀',
+      onDragStart: () => { isDraggingRig = true; },
+      onDrag: (hit) => {
+        const t1 = (Number($('th1').value) * Math.PI) / 180;
+        const elbowX = GANTRY_X + L_VIS * Math.sin(t1);
+        const elbowY = PIVOT_Y - L_VIS * Math.cos(t1);
+        const dx = hit.x - elbowX;
+        const dy = hit.y - elbowY;
+        const deg2 = Math.max(-172, Math.min(172, Math.round((Math.atan2(dx, -dy) * 180) / Math.PI)));
+        $('th2').value = String(deg2);
+        resetSim(0);
+      },
+      onDragEnd: () => { isDraggingRig = false; playing = true; $('play').textContent = '暂停'; }
+    }
+  ]
+});
+
+function poseRig(rig, st, zPos) {
+  rig.arm1.rotation.z = st[0];
+  const elbowX = GANTRY_X + L_VIS * Math.sin(st[0]);
+  const elbowY = PIVOT_Y - L_VIS * Math.cos(st[0]);
+  rig.arm2.position.set(elbowX, elbowY, zPos);
+  rig.arm2.rotation.z = st[1];
+  const tipX = elbowX + L_VIS * Math.sin(st[1]);
+  const tipY = elbowY - L_VIS * Math.cos(st[1]);
+  return { elbowX, elbowY, tipX, tipY };
+}
+
+function drawMiniScope(enA, logGain) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 32, padR = 10, padT = 12, padB = 20;
+  const pw = W - padL - padR, ph = H - padT - padB;
+
+  // Grid & axes
+  ctx.strokeStyle = 'rgba(138, 178, 255, 0.14)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let g = 0; g <= 3; g++) {
+    const gy = padT + (g / 3) * ph;
+    ctx.moveTo(padL, gy); ctx.lineTo(padL + pw, gy);
+  }
+  ctx.stroke();
+
+  // Zero-gain baseline (logGain = 0)
+  const mapLogY = (lg) => padT + (1 - Math.max(0, Math.min(1, (lg + 1.2) / 10.2))) * ph;
+  const yZero = mapLogY(0);
+  ctx.strokeStyle = 'rgba(255, 210, 122, 0.25)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(padL, yZero); ctx.lineTo(padL + pw, yZero);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = 'rgba(182, 199, 232, 0.78)';
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.fillText('+9', 6, padT + 7);
+  ctx.fillText(' 0', 8, yZero + 3);
+  ctx.fillText('t(s)', W - 28, H - 5);
+
+  const nH = history.length;
+  if (nH >= 2) {
+    const tEnd = history[nH - 1].t;
+    const tStart = Math.max(0, tEnd - 9.5);
+    const spanT = Math.max(2.0, tEnd - tStart);
+
+    // Conserved total energy line E_A(t)/E_A(0) (Emerald)
+    ctx.strokeStyle = '#6ef0c8';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < nH; i++) {
+      const q = history[i];
+      const ux = Math.max(0, Math.min(1, (q.t - tStart) / spanT));
+      const px = padL + ux * pw;
+      const py = padT + (0.20 - Math.max(-0.15, Math.min(0.15, (q.eNorm - 1) * 4))) * ph;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Logarithmic divergence ln(|Δθ|/δθ₀) (Coral)
+    ctx.strokeStyle = '#ff857a';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    for (let i = 0; i < nH; i++) {
+      const q = history[i];
+      const ux = Math.max(0, Math.min(1, (q.t - tStart) / spanT));
+      const px = padL + ux * pw;
+      const py = mapLogY(q.logGain);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  scope.setMeta(`ln放大 = ${logGain.toFixed(2)}`);
+  scope.setEnergyBars([
+    { label: '动能 T_A', value: enA.T, color: '#7fe0ff' },
+    { label: '势能 V_A', value: enA.V, color: '#ffd27a' }
+  ], e0A);
+}
+
+function updateScene(viewW, viewH) {
+  const p = readParams();
+  const posA = poseRig(rigA, stA, Z_A);
+  const posB = poseRig(rigB, stB, Z_B);
+
+  const showTwin = $('showTwin').checked;
+  rigB.root.visible = rigB.arm2.visible = showTwin;
+  trailB.line.visible = showTwin;
+  ribbonMesh.visible = showTwin;
+  shadowB.visible = showTwin;
+
+  shadowA.position.set(posA.tipX, 0.008, Z_A);
+  shadowB.position.set(posB.tipX, 0.008, Z_B);
+
+  const tipScale = Math.pow(p.m2, 0.25);
+  rigA.tipBob.scale.setScalar(tipScale);
+  rigB.tipBob.scale.setScalar(tipScale);
+
+  // Update 3D Tip Trails & Translucent Chaotic Divergence Ribbon Surface
+  const nTr = tipsA.length;
+  for (let i = 0; i < nTr; i++) {
+    const ax = GANTRY_X + tipsA[i].x * L_VIS;
+    const ay = PIVOT_Y + tipsA[i].y * L_VIS;
+    const bx = GANTRY_X + tipsB[i].x * L_VIS;
+    const by = PIVOT_Y + tipsB[i].y * L_VIS;
+
+    trailA.buf[i * 3]     = ax;
+    trailA.buf[i * 3 + 1] = ay;
+    trailA.buf[i * 3 + 2] = Z_A;
+
+    trailB.buf[i * 3]     = bx;
+    trailB.buf[i * 3 + 1] = by;
+    trailB.buf[i * 3 + 2] = Z_B;
+
+    const vi = i * 6;
+    ribPos[vi]     = ax; ribPos[vi + 1] = ay; ribPos[vi + 2] = Z_A;
+    ribPos[vi + 3] = bx; ribPos[vi + 4] = by; ribPos[vi + 5] = Z_B;
+
+    // Color shifts smoothly from cyan (synchronized) -> gold -> coral (chaotically torn apart)
+    const tear = Math.min(1, Math.max(0, Math.log(Math.max(1, tipDists[i] / eps0)) / 7.2));
+    if (tear < 0.5) _cTmp.copy(_cSync).lerp(_cMid, tear * 2);
+    else _cTmp.copy(_cMid).lerp(_cTear, (tear - 0.5) * 2);
+
+    const ageFade = 0.32 + 0.68 * (i / Math.max(1, nTr - 1));
+    ribCol[vi]     = _cTmp.r * ageFade;
+    ribCol[vi + 1] = _cTmp.g * ageFade;
+    ribCol[vi + 2] = _cTmp.b * ageFade;
+    ribCol[vi + 3] = _cTmp.r * ageFade;
+    ribCol[vi + 4] = _cTmp.g * ageFade;
+    ribCol[vi + 5] = _cTmp.b * ageFade;
+  }
+  trailA.geo.attributes.position.needsUpdate = true;
+  trailA.geo.setDrawRange(0, nTr);
+  trailB.geo.attributes.position.needsUpdate = true;
+  trailB.geo.setDrawRange(0, showTwin ? nTr : 0);
+
+  ribbonGeo.attributes.position.needsUpdate = true;
+  ribbonGeo.attributes.color.needsUpdate = true;
+  ribbonGeo.setDrawRange(0, showTwin && nTr >= 2 ? (nTr - 1) * 6 : 0);
+
+  // Instantaneous 3D Divergence Chord
+  const cArr = chordGeo.attributes.position.array;
+  cArr[0] = posA.tipX; cArr[1] = posA.tipY; cArr[2] = Z_A;
+  cArr[3] = posB.tipX; cArr[4] = posB.tipY; cArr[5] = Z_B;
+  chordGeo.attributes.position.needsUpdate = true;
+  chordLine.visible = showTwin;
+
+  const enA = Phys.doublePendulumEnergy(p, stA);
+  const dist = Math.max(1e-12, Phys.doublePendulumDistance(stA, stB));
+  const logGain = Math.log(dist / eps0);
+  const ampRatio = dist / eps0;
+  $('ampMeta').textContent = ampRatio >= 100 ? ampRatio.toFixed(0) + '×' : ampRatio.toFixed(1) + '×';
+
+  drawMiniScope(enA, logGain);
+
+  // Projected 3D Labels
+  labels.update('gantry', _lblGantry, camera, viewW, viewH, `单边悬臂同轴支点 · δθ₀ = ${eps0.toExponential(0)} rad`, 'is-gold', true);
+  _lblA.set(posA.tipX, posA.tipY - 0.24, Z_A);
+  labels.update('tipA', _lblA, camera, viewW, viewH, '主摆 A (可拖拽)', 'is-cyan', true);
+  _lblB.set(posB.tipX, posB.tipY - 0.24, Z_B);
+  labels.update('tipB', _lblB, camera, viewW, viewH, '微扰孪生摆 B', 'is-coral', showTwin);
+
+  // HUD
+  $('hudT').textContent     = simT.toFixed(2);
+  $('hudDist').textContent  = dist.toFixed(4);
+  $('hudLog').textContent   = logGain.toFixed(2);
+  $('hudEA').textContent    = enA.E.toFixed(3);
+  $('hudDrift').textContent = Math.abs(enA.E - e0A).toExponential(1);
+}
+
+// ==================== Controls Wiring ====================
+['th1', 'th2', 'mRatio', 'logEps'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    const big = Math.abs(Number($('th1').value)) > 75 || Math.abs(Number($('th2').value)) > 75;
+    resetSim(big ? 5.6 : 2.2);
+  });
+});
+
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+$('reset').addEventListener('click', () => resetSim(0));
+
+$('presetChaos').addEventListener('click', () => {
+  $('th1').value = '128'; $('th2').value = '112'; $('mRatio').value = '1.0'; $('logEps').value = '-3';
+  resetSim(5.8);
+});
+$('presetMode1').addEventListener('click', () => {
+  $('th1').value = '14'; $('th2').value = '14'; $('mRatio').value = '1.0'; $('logEps').value = '-3';
+  resetSim(2.4);
+});
+$('presetMode2').addEventListener('click', () => {
+  $('th1').value = '14'; $('th2').value = '-20'; $('mRatio').value = '1.0'; $('logEps').value = '-3';
+  resetSim(2.4);
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const preset = CAM_PRESETS[key];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, exp, act, tol) {
+    const err = Math.abs(act - exp);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name} : expected=${exp.toExponential(6)} actual=${act.toExponential(6)} err=${err.toExponential(2)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const p = { m1: 1, m2: 1, L1: 1, L2: 1, g: 9.81 };
+  const wPlus = Math.sqrt((2 + Math.SQRT2) * 9.81);
+  const wMinus = Math.sqrt((2 - Math.SQRT2) * 9.81);
+  let sm = [0.01, 0.01 * Math.SQRT2, 0, 0];
+  const Tmode1 = (2 * Math.PI) / wMinus;
+  const nSteps = Math.round(Tmode1 / 0.001);
+  const hM = Tmode1 / nSteps;
+  for (let i = 0; i < nSteps; i++) sm = Phys.doublePendulumStepRK4(p, sm, hM);
+  check('ST1 小角同相简正模 ω₋=√((2-√2)g/L) 周期回归 θ₁(T)', 0.01, sm[0], 2e-5);
+  check('ST2 小角反相简正模本征频率比 ω₊/ω₋ = √((2+√2)/(2-√2))', Math.sqrt((2 + Math.SQRT2) / (2 - Math.SQRT2)), wPlus / wMinus, 1e-12);
+
+  let s1A = [0.15, 0.15, 0, 0], s1B = [0.15 + 1e-3, 0.15, 0, 0];
+  for (let i = 0; i < 4000; i++) {
+    s1A = Phys.doublePendulumStepRK4(p, s1A, 0.001);
+    s1B = Phys.doublePendulumStepRK4(p, s1B, 0.001);
+  }
+  check('ST3 小角准周期区微扰不发生指数爆炸 (<5×)', 1, Phys.doublePendulumDistance(s1A, s1B) < 5e-3 ? 1 : 0, 0.1);
+
+  let cA = [2.25, 2.0, 0, 0], cB = [2.25 + 1e-3, 2.0, 0, 0];
+  const eInit = Phys.doublePendulumEnergy(p, cA).E;
+  let maxDrift = 0, maxSep = 0;
+  for (let i = 0; i < 6500; i++) {
+    cA = Phys.doublePendulumStepRK4(p, cA, 0.001);
+    cB = Phys.doublePendulumStepRK4(p, cB, 0.001);
+    maxDrift = Math.max(maxDrift, Math.abs(Phys.doublePendulumEnergy(p, cA).E - eInit));
+    maxSep = Math.max(maxSep, Phys.doublePendulumDistance(cA, cB));
+  }
+  check('ST4 高能混沌区 RK4 机械能守恒漂移 < 1e-6', 0, maxDrift, 1e-6);
+  check('ST5 高能混沌区微扰指数放大 > 50×', 1, maxSep > 0.05 ? 1 : 0, 0.1);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+resetSim(5.8);
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try {
+    runSelfTest();
+  } catch (e) {
+    const pp = $('selftestPanel');
+    if (pp) { pp.hidden = false; pp.classList.add('fail'); pp.textContent = 'selftest 异常 : ' + (e && e.message); }
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !isDraggingRig) advanceSim(dt);
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

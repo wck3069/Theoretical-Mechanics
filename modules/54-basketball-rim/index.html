@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>篮球沿球筐的无滑滚动：Morin 稳态旋筐条件、大圆纯滚接触与角动量进动 · 3D 接触动力学空间</title>
+<meta name="description" content="篮球在圆形铁筐内侧稳定无滑滚动（Morin Classical Mechanics 9.21）3D 接触动力学实验：8 瓣橘皮纹理篮球与钢化玻璃篮板球筐、球体大圆接触带逐点纯滚啮合、角动量水平分量进动与 Ω²=3g/(5R tanθ-3r sinθ) 临界渐近线。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#040815">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch5-rigid-body-physics.js"></script>
+</head>
+<body data-tm-mx="M44" data-tm-chap="chapter-05-rigid-body" data-lab-theme="contact">
+
+<div class="stage">
+  <canvas id="gl" aria-label="篮球沿球筐无滑滚动与角动量进动 3D 接触动力学舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>篮球沿球筐无滑滚动：Morin 稳态旋筐动力学</h1>
+      <span class="brand-meta">M44 · 公转角速率 Ω = <b id="metaOmega">5.95</b> rad/s · 单圈周期 = <b id="metaPeriod">1.06</b> s</span>
+    </div>
+    <div class="insight" id="insightBox">
+      投篮“涮筐”（Rim-Out / Swirl）时，薄球壳篮球（$I=\tfrac{2}{3}mr^2$）沿球筐内缘以接触仰角 $\theta$ 做稳态<strong>大圆无滑纯滚</strong>：球上发光<span class="c-cyan">接触大圆</span>与橙色铁筐逐点零滑移吻合，自旋令总角动量 $\vec L=\vec L_z+\vec L_\perp$ 倾斜并以速率 $\Omega$ 水平进动；接触点支持力与重力关于质心的力矩恰满足 $\tau_{\mathrm{net}}=\Omega L_\perp$，给出 Morin 精确解 $\Omega^2=3g/(5R\tan\theta-3r\sin\theta)$！可直接上下拖拽篮球调节接触仰角 $\theta$。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>大圆无滑滚动运动学与自旋比：$$\rho=R-r\cos\theta,\quad h=r\sin\theta,\quad \vec\omega=\Omega\hat k-\omega_0\hat t,\quad \omega_0=\frac{R}{r}\Omega\implies \vec v_P\equiv\vec 0$$</div>
+      <div>Morin 稳态旋筐角速度方程（薄球壳 $I=\tfrac{2}{3}mr^2$）：$$\Omega^2=\frac{3g}{5R\tan\theta-3r\sin\theta},\qquad \text{稳态存在条件：}\;R>r\cos\theta\;\text{且}\;5R\tan\theta>3r\sin\theta$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">篮筐三维斜视</button>
+      <button type="button" data-cam="top" aria-pressed="false">筐口正上方俯视</button>
+      <button type="button" data-cam="contact" aria-pressed="false">切触大圆平视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="thetaDeg">球心接触仰角 θ</label><span class="ctrl-val" id="thetaDegV">45.0°</span></div>
+          <input id="thetaDeg" type="range" min="10.0" max="84.0" step="0.5" value="45.0">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="ballR">篮球半径 r</label><span class="ctrl-val" id="ballRV">0.120 m</span></div>
+          <input id="ballR" type="range" min="0.070" max="0.210" step="0.005" value="0.120">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="rimR">铁筐内半径 R</label><span class="ctrl-val" id="rimRV">0.225 m</span></div>
+          <input id="rimR" type="range" min="0.150" max="0.320" step="0.005" value="0.225">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="speedMul">慢动作倍率</label><span class="ctrl-val" id="speedMulV">0.55×</span></div>
+          <input id="speedMul" type="range" min="0.15" max="1.50" step="0.05" value="0.55">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="presetNBA">标准 NBA 涮筐 (r=0.12, R=0.225, θ=45°)</button>
+          <button type="button" class="lab-btn" id="presetFastLip">低仰角高速飞旋 (θ=22°)</button>
+          <button type="button" class="lab-btn" id="presetHighSlow">高仰角慢速欲坠 (θ=74°)</button>
+          <button type="button" class="lab-btn" id="presetLargeBall">大球临界渐近态 (r=0.19, R=0.21)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="showVectors" type="checkbox" checked> 角动量进动锥与力矩矢量</label>
+          <a class="lab-doc-link" href="./note.html">阅读推导笔记 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>公转 Ω<b id="hudOmega" class="is-gold">5.95 rad/s</b></span>
+    <span>自旋 ω₀<b id="hudSpin" class="is-cyan">11.16 rad/s</b></span>
+    <span>质心轨道半径 ρ<b id="hudRho">0.140 m</b></span>
+    <span>需静摩擦 μ<sub>req</sub><b id="hudMu" class="is-emerald">0.21</b></span>
+    <span>动力学状态<b id="hudStatus" class="is-emerald">稳态纯滚 ✓</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../53-earth-precession/index.html">‹ 上一章 · M43</a>
+    <a data-tm-nav="next" href="../11-rotation-and-field/index.html">下一章 · M45 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/05-rigid-body/index.html?ret=M44" title="退出模拟，返回刚体力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M44">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createBasketballTextureSet,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh5Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:     { pos: [3.65, 3.15, 5.40], target: [0.0, 0.45, -0.35] },
+  top:     { pos: [0.05, 6.95, 1.25], target: [0.0, 0.15, -0.15] },
+  contact: { pos: [3.45, 0.92, 2.35], target: [0.0, 0.38, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'contact',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.3,
+    maxDistance: 18
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, renderer, materials } = engine;
+const SCALE = 8.0; // 0.225m NBA rim -> 1.80 Three.js units; 0.120m ball -> 0.96 units
+const RIM_TUBE = 0.046;
+
+// 1. Court Air-Space Reference Halo Stage below elevated rim (floorY = -1.75)
+const courtStage = createSpaceStage(engine, 'contact', { variant: 'hoop-court', radius: 3.15, floorY: -1.75 });
+scene.add(courtStage);
+
+function physVecToThree(v, out) {
+  return out.set(v[0], v[2], -v[1]);
+}
+function physQuatToThree(q, outQ) {
+  return outQ.set(q[1], q[3], -q[2], q[0]);
+}
+
+// 2. Composite 9-Part Arena Basketball Hoop, Breakaway Bracket, Net & Tempered-Glass Backboard Rig!
+const hoopRig = new THREE.Group();
+scene.add(hoopRig);
+
+const rimOrangeMat = new THREE.MeshStandardMaterial({
+  color: 0xf96316,
+  metalness: 0.58,
+  roughness: 0.32,
+  bumpMap: materials.brushedBump,
+  bumpScale: 0.004
+});
+
+// Dynamic Rim Torus + 12 Net Hooks + Woven Cord Net Crown (rebuilt cleanly when rimR slider changes)
+let rimTorusMesh = new THREE.Mesh(new THREE.BufferGeometry(), rimOrangeMat);
+rimTorusMesh.castShadow = true;
+hoopRig.add(rimTorusMesh);
+
+const hookGeo = new THREE.TorusGeometry(0.036, 0.009, 8, 16, Math.PI);
+const netHooks = new THREE.InstancedMesh(hookGeo, materials.satinSteel, 12);
+hoopRig.add(netHooks);
+
+let netLines = new THREE.LineSegments(
+  new THREE.BufferGeometry(),
+  new THREE.LineBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.52 })
+);
+hoopRig.add(netLines);
+
+// Rear Breakaway Spring-Box Assembly + Tempered-Glass Backboard (shifted along -Z behind rim outer edge)
+const backboardGroup = new THREE.Group();
+hoopRig.add(backboardGroup);
+
+const breakawayBox = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.26, 0.42), rimOrangeMat);
+breakawayBox.position.set(0, -0.11, 0.22);
+const gussetPlate = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.05), rimOrangeMat);
+gussetPlate.position.set(0, -0.22, 0.06);
+gussetPlate.rotation.x = 0.48;
+for (const sx of [-0.12, 0.12]) {
+  const spring = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.22, 14), materials.brass);
+  spring.rotation.x = Math.PI * 0.5;
+  spring.position.set(sx, -0.14, 0.18);
+  backboardGroup.add(spring);
+}
+const mountFlange = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.46, 0.045), materials.satinSteel);
+mountFlange.position.set(0, -0.10, 0.02);
+
+// Tempered Optical Glass Backboard + Anodized Titanium Frame + White Shooter's Target Square
+const glassBoard = new THREE.Mesh(new THREE.BoxGeometry(4.30, 2.65, 0.07), materials.opticalGlass);
+glassBoard.position.set(0, 0.88, -0.04);
+
+const frameMat = materials.darkTitanium;
+const frameTop = new THREE.Mesh(new THREE.BoxGeometry(4.42, 0.08, 0.11), frameMat);
+frameTop.position.set(0, 2.22, -0.04);
+const frameBot = frameTop.clone();
+frameBot.position.set(0, -0.46, -0.04);
+const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.76, 0.11), frameMat);
+frameL.position.set(-2.17, 0.88, -0.04);
+const frameR = frameL.clone();
+frameR.position.set(2.17, 0.88, -0.04);
+
+// White shooter's target square above rim
+const sqW = 1.44, sqH = 1.08, sqY = 0.62;
+const targetPts = [
+  new THREE.Vector3(-sqW * 0.5, sqY - sqH * 0.5, 0.005),
+  new THREE.Vector3( sqW * 0.5, sqY - sqH * 0.5, 0.005),
+  new THREE.Vector3( sqW * 0.5, sqY + sqH * 0.5, 0.005),
+  new THREE.Vector3(-sqW * 0.5, sqY + sqH * 0.5, 0.005)
+];
+const shooterSquare = new THREE.LineLoop(
+  new THREE.BufferGeometry().setFromPoints(targetPts),
+  new THREE.LineBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.82 })
+);
+
+// Cantilevered rear arena stanchion boom arm behind backboard
+const rearBoom = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 1.85), materials.castIron);
+rearBoom.position.set(0, 0.45, -1.02);
+
+backboardGroup.add(
+  breakawayBox, gussetPlate, mountFlange,
+  glassBoard, frameTop, frameBot, frameL, frameR,
+  shooterSquare, rearBoom
+);
+
+let cachedRimR = -1;
+function updateHoopGeometry(Rmeters, thetaRad) {
+  // Offset steel rim torus slightly outward/downward by RIM_TUBE so the basketball surface at r*SCALE
+  // kisses the inner upper lip of the orange steel tube at exact mathematical contact circle radius R*SCALE!
+  const rInner = Rmeters * SCALE;
+  const torusMajor = rInner + RIM_TUBE * Math.cos(thetaRad);
+  const torusY     = -RIM_TUBE * Math.sin(thetaRad);
+
+  if (Math.abs(Rmeters - cachedRimR) > 1e-6) {
+    cachedRimR = Rmeters;
+    const newTorus = new THREE.TorusGeometry(torusMajor, RIM_TUBE, 20, 84);
+    newTorus.rotateX(Math.PI * 0.5);
+    rimTorusMesh.geometry.dispose();
+    rimTorusMesh.geometry = newTorus;
+
+    // Update 12 instanced net hooks & tapered woven basketball net
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      dummy.position.set(Math.cos(a) * torusMajor, -RIM_TUBE - 0.01, Math.sin(a) * torusMajor);
+      dummy.rotation.set(Math.PI, -a, 0);
+      dummy.updateMatrix();
+      netHooks.setMatrixAt(i, dummy.matrix);
+    }
+    netHooks.instanceMatrix.needsUpdate = true;
+    netHooks.computeBoundingSphere();
+
+    // Multi-tier diamond basketball net cords hanging gracefully below rim
+    const netPts = [];
+    const tiers = 5;
+    const netDepth = 1.48;
+    for (let t = 0; t < tiers; t++) {
+      const v0 = t / tiers, v1 = (t + 1) / tiers;
+      const y0 = -RIM_TUBE - 0.02 - v0 * netDepth;
+      const y1 = -RIM_TUBE - 0.02 - v1 * netDepth;
+      const rad0 = torusMajor * (1 - 0.34 * Math.sin(v0 * Math.PI * 0.78));
+      const rad1 = torusMajor * (1 - 0.34 * Math.sin(v1 * Math.PI * 0.78));
+      const twist0 = (t % 2) * (Math.PI / 12);
+      const twist1 = ((t + 1) % 2) * (Math.PI / 12);
+      for (let i = 0; i < 12; i++) {
+        const aBase = (i / 12) * Math.PI * 2;
+        const pTop = new THREE.Vector3(Math.cos(aBase + twist0) * rad0, y0, Math.sin(aBase + twist0) * rad0);
+        const pL   = new THREE.Vector3(Math.cos(aBase + twist1) * rad1, y1, Math.sin(aBase + twist1) * rad1);
+        const pR   = new THREE.Vector3(Math.cos(aBase + twist1 - Math.PI / 6) * rad1, y1, Math.sin(aBase + twist1 - Math.PI / 6) * rad1);
+        netPts.push(pTop, pL, pTop, pR);
+      }
+    }
+    netLines.geometry.dispose();
+    netLines.geometry = new THREE.BufferGeometry().setFromPoints(netPts);
+
+    backboardGroup.position.set(0, torusY, -(torusMajor + RIM_TUBE + 0.42));
+  }
+  rimTorusMesh.position.y = torusY;
+}
+
+// 3. Composite 4-Part 8-Panel Pebble-Leather 3D Basketball + Glowing Great-Circle Contact Band!
+const ballGroup = new THREE.Group();
+scene.add(ballGroup);
+
+const bballTex = createBasketballTextureSet(renderer);
+const bballMat = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  map: bballTex.map,
+  bumpMap: bballTex.bumpMap,
+  bumpScale: 0.016,
+  roughness: 0.56,
+  metalness: 0.04
+});
+const bballSphere = new THREE.Mesh(new THREE.SphereGeometry(1, 52, 38), bballMat);
+bballSphere.castShadow = true;
+
+// Rubber inflation valve nib at pole
+const valveNib = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.02, 12), materials.matteBlackAlum);
+valveNib.position.y = 0.995;
+
+// Body-fixed Great-Circle Contact Band (in local XZ plane, perpendicular to body spin axis t_hat = +Y_local!):
+// Guaranteed by basketballRimAttitudeAt() to kiss the hoop rim at the exact contact point with zero slip!
+const greatCircleBand = new THREE.Mesh(
+  new THREE.TorusGeometry(1.006, 0.016, 12, 72),
+  materials.glowCyan
+);
+greatCircleBand.rotation.x = Math.PI * 0.5;
+
+// Spin axis spindle rod t_hat (+Y_local) through basketball
+const spinAxisSpindle = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.016, 0.016, 2.38, 12),
+  materials.brass
+);
+ballGroup.add(bballSphere, valveNib, greatCircleBand, spinAxisSpindle);
+
+// Grab proxy on basketball for direct 3D contact-angle theta drag
+const ballGrabProxy = new THREE.Mesh(
+  new THREE.SphereGeometry(1.22, 16, 12),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+ballGroup.add(ballGrabProxy);
+
+// 4. Kinematic Orbit Ring, Contact Point Jewel, Contact Angle Strut & Angular Momentum Precession Cone!
+const cmOrbitRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1, 0.012, 10, 84),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.55 })
+);
+cmOrbitRing.rotation.x = Math.PI * 0.5;
+scene.add(cmOrbitRing);
+
+const contactJewel = new THREE.Mesh(new THREE.SphereGeometry(0.062, 16, 12), materials.glowEmerald);
+scene.add(contactJewel);
+
+// Radial strut connecting Rim Contact Point P -> Ball CM C (visually shows contact elevation angle theta!)
+const contactStrutGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const contactStrut = new THREE.Line(
+  contactStrutGeo,
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.82 })
+);
+scene.add(contactStrut);
+
+// Precessing Angular Momentum Vectors anchored at Ball CM: Total L (Gold), L_perp (Emerald), Net Torque tau = dL/dt (Coral)
+const arrowL     = createVectorArrow3D(0xffd27a, 0.032);
+const arrowLz    = createVectorArrow3D(0x7fe0ff, 0.024);
+const arrowLperp = createVectorArrow3D(0x6ef0c8, 0.024);
+const arrowTau   = createVectorArrow3D(0xff857a, 0.028);
+scene.add(arrowL, arrowLz, arrowLperp, arrowTau);
+
+// 5. Collapsible 2D Mini Scope: Morin Theoretical Curve Omega(theta) & Critical Asymptote theta_min
+const scope = createMiniScope({
+  title: 'Morin 旋筐曲线 Ω(θ) (金) · 临界渐近角 θ_min (红)',
+  meta: 'τ = Ω L_⊥',
+  width: 286,
+  height: 148
+});
+
+// ==================== Physics State ====================
+let playing = true;
+let dragging = false;
+let orbitalPhi = 0.35;
+
+const _cmThree = new THREE.Vector3();
+const _contactThree = new THREE.Vector3();
+const _qThree = new THREE.Quaternion();
+const _lEnd = new THREE.Vector3();
+const _lzEnd = new THREE.Vector3();
+const _lpEnd = new THREE.Vector3();
+const _tauEnd = new THREE.Vector3();
+
+function readParams() {
+  return {
+    thetaDeg: Number($('thetaDeg').value),
+    r: Number($('ballR').value),
+    R: Number($('rimR').value),
+    speedMul: Number($('speedMul').value),
+    showVec: $('showVectors').checked
+  };
+}
+
+function advanceSim(dt) {
+  const p = readParams();
+  const met = Phys.basketballRimMetrics(p);
+  if (met.valid && Number.isFinite(met.Omega)) {
+    // Cap visual angular step so super-fast near-asymptote states remain smooth and readable
+    const omEff = Math.min(28.0, met.Omega);
+    orbitalPhi += omEff * dt * p.speedMul;
+  }
+}
+
+function drawMiniScope(p, met) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 34, padR = 12, padT = 12, padB = 20;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const omCap = 22.0;
+
+  ctx.strokeStyle = 'rgba(148, 178, 235, 0.20)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, padT + ph);
+  ctx.lineTo(padL + pw, padT + ph);
+  ctx.stroke();
+
+  // Shade invalid cutoff region theta <= thetaMinValidDeg if > 1 deg
+  if (met.thetaMinValidDeg > 1.0) {
+    const xAsym = padL + (met.thetaMinValidDeg / 88) * pw;
+    ctx.fillStyle = 'rgba(255, 133, 122, 0.14)';
+    ctx.fillRect(padL, padT, Math.max(0, xAsym - padL), ph);
+
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = '#ff857a';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(xAsym, padT); ctx.lineTo(xAsym, padT + ph); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Plot theoretical Omega(theta) across valid domain
+  ctx.strokeStyle = '#ffd27a';
+  ctx.lineWidth = 2.1;
+  ctx.beginPath();
+  let penDown = false;
+  for (let i = 1; i <= 88; i++) {
+    const thSample = i;
+    const ms = Phys.basketballRimMetrics({ r: p.r, R: p.R, thetaDeg: thSample });
+    if (!ms.valid || ms.Omega > omCap * 1.15) {
+      penDown = false;
+      continue;
+    }
+    const px = padL + (thSample / 88) * pw;
+    const py = padT + ph - Math.min(1, ms.Omega / omCap) * ph;
+    if (!penDown) { ctx.moveTo(px, py); penDown = true; }
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Live operating point marker
+  if (met.valid) {
+    const dx = padL + (p.thetaDeg / 88) * pw;
+    const dy = padT + ph - Math.min(1, met.Omega / omCap) * ph;
+    ctx.fillStyle = '#6ef0c8';
+    ctx.beginPath(); ctx.arc(dx, dy, 4.3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.fillStyle = 'rgba(196, 210, 238, 0.86)';
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.fillText('22', 10, padT + 8);
+  ctx.fillText('0', 16, padT + ph);
+  ctx.fillText('θ=0°', padL, H - 4);
+  ctx.fillText('45°', padL + (45 / 88) * pw - 8, H - 4);
+  ctx.fillText('88°', padL + pw - 18, H - 4);
+
+  if (met.valid) {
+    const Ktrans = 0.5 * met.m * met.vCm * met.vCm;
+    const wx = -met.omega0 * Math.sin(met.theta);
+    const wz = met.Omega - met.omega0 * Math.cos(met.theta);
+    const Krot = 0.5 * met.I * (wx * wx + wz * wz);
+    scope.setEnergyBars([
+      { label: '质心平动 K_cm', value: Ktrans, color: '#ffd27a' },
+      { label: '球壳转动 K_rot', value: Krot, color: '#7fe0ff' }
+    ], Math.max(1e-5, Ktrans + Krot));
+  } else {
+    scope.setEnergyBars([]);
+  }
+}
+
+function updateScene(viewW, viewH) {
+  const p = readParams();
+  const met = Phys.basketballRimMetrics(p);
+
+  $('thetaDegV').textContent = `${p.thetaDeg.toFixed(1)}°`;
+  $('ballRV').textContent    = `${p.r.toFixed(3)} m`;
+  $('rimRV').textContent     = `${p.R.toFixed(3)} m`;
+  $('speedMulV').textContent = `${p.speedMul.toFixed(2)}×`;
+
+  updateHoopGeometry(p.R, met.theta);
+
+  // Scale & orient Basketball via exact no-slip great-circle quaternion attitude!
+  const att = Phys.basketballRimAttitudeAt(met, orbitalPhi);
+  const ballScale = p.r * SCALE;
+  ballGroup.scale.setScalar(ballScale);
+
+  // Clamp visual rho >= 0 only if geometrically overlapping so mesh stays visible with warning colour
+  physVecToThree(att.cmPos, _cmThree).multiplyScalar(SCALE);
+  ballGroup.position.copy(_cmThree);
+  physQuatToThree(att.q, _qThree);
+  ballGroup.quaternion.copy(_qThree);
+
+  bballMat.emissive.setHex(met.valid ? 0x000000 : 0x551111);
+
+  physVecToThree(att.contactPos, _contactThree).multiplyScalar(SCALE);
+  contactJewel.position.copy(_contactThree);
+
+  const strutAttr = contactStrutGeo.attributes.position;
+  strutAttr.setXYZ(0, _contactThree.x, _contactThree.y, _contactThree.z);
+  strutAttr.setXYZ(1, _cmThree.x, _cmThree.y, _cmThree.z);
+  strutAttr.needsUpdate = true;
+
+  // CM Circular Orbit Ring
+  cmOrbitRing.visible = met.rho > 0.004;
+  if (cmOrbitRing.visible) {
+    const rOrb = met.rho * SCALE;
+    cmOrbitRing.scale.set(rOrb, rOrb, 1);
+    cmOrbitRing.position.y = met.h * SCALE;
+  }
+
+  // 3D Angular Momentum Decomposition & Gyroscopic Torque Vectors
+  if (met.valid && p.showVec) {
+    // In Z-up physics: e_rho = (cos Phi, sin Phi, 0), e_Phi = (-sin Phi, cos Phi, 0).
+    // L = -L_perp e_rho + L_z k_hat (since omega = -omega0 sin(theta) e_rho + (Omega - omega0 cos(theta)) k_hat!)
+    const cP = Math.cos(orbitalPhi), sP = Math.sin(orbitalPhi);
+    const lVisScale = 1.25 / Math.max(0.015, met.Lmag);
+
+    const lxPhys = -met.Lperp * cP * lVisScale;
+    const lyPhys = -met.Lperp * sP * lVisScale;
+    const lzPhys = met.Lz * lVisScale;
+
+    physVecToThree([lxPhys, lyPhys, lzPhys], _lEnd).add(_cmThree);
+    physVecToThree([0, 0, lzPhys], _lzEnd).add(_cmThree);
+    physVecToThree([lxPhys, lyPhys, 0], _lpEnd).add(_cmThree);
+
+    arrowL.setEndpoints(_cmThree, _lEnd);
+    arrowLz.setEndpoints(_cmThree, _lzEnd);
+    arrowLperp.setEndpoints(_cmThree, _lpEnd);
+
+    // Torque tau = dL/dt = Omega k_hat x (-L_perp e_rho) = -Omega L_perp e_Phi!
+    const tauPhys = [-sP * (-0.92), cP * (-0.92), 0];
+    physVecToThree(tauPhys, _tauEnd).add(_lEnd);
+    arrowTau.setEndpoints(_lEnd, _tauEnd);
+  } else {
+    arrowL.visible = arrowLz.visible = arrowLperp.visible = arrowTau.visible = false;
+  }
+
+  drawMiniScope(p, met);
+
+  // HUD & Telemetry
+  if (met.valid) {
+    $('metaOmega').textContent  = met.Omega.toFixed(2);
+    $('metaPeriod').textContent = met.period.toFixed(2);
+    $('hudOmega').textContent   = `${met.Omega.toFixed(2)} rad/s`;
+    $('hudSpin').textContent    = `${met.omega0.toFixed(2)} rad/s`;
+    $('hudRho').textContent     = `${met.rho.toFixed(3)} m`;
+    $('hudMu').textContent      = met.muReq.toFixed(2);
+    $('hudStatus').textContent  = met.muReq <= 0.85 ? '稳态纯滚 ✓' : '高摩擦临界 ▲';
+    $('hudStatus').className    = met.muReq <= 0.85 ? 'is-emerald' : 'is-gold';
+  } else {
+    $('metaOmega').textContent  = '—';
+    $('metaPeriod').textContent = '—';
+    $('hudOmega').textContent   = '无实根';
+    $('hudSpin').textContent    = '—';
+    $('hudRho').textContent     = `${met.rho.toFixed(3)} m`;
+    $('hudMu').textContent      = '—';
+    $('hudStatus').textContent  = met.reason;
+    $('hudStatus').className    = 'is-coral';
+  }
+
+  // 3D Projected Labels
+  labels.update('contact', _contactThree, camera, viewW, viewH, `纯滚切触点 P (θ=${p.thetaDeg.toFixed(1)}°, v_P=0)`, 'is-emerald', true);
+  if (met.valid && p.showVec) {
+    labels.update('L', _lEnd, camera, viewW, viewH, '进动角动量 L = L_z + L_⊥', 'is-gold', true);
+    labels.update('tau', _tauEnd, camera, viewW, viewH, '合力矩 τ = dL/dt', 'is-coral', true);
+  } else {
+    labels.hide('L');
+    labels.hide('tau');
+  }
+}
+
+// Direct 3D Drag on Basketball to raise/lower contact elevation angle theta!
+createDirectManipulator(engine, {
+  tipText: '直接上下拖拽篮球改变接触仰角 θ，感受低仰角高速飞旋与高仰角慢速欲坠的角动量平衡',
+  targets: [
+    {
+      mesh: ballGrabProxy,
+      hint: '上下拨动篮球调节接触仰角 θ ∈ [10°, 84°]：观察 Ω(θ) 沿 Morin 曲线滑动',
+      onDragStart: () => { dragging = true; },
+      onDrag: (hit) => {
+        const p = readParams();
+        const sinTh = Phys.clamp(hit.y / Math.max(0.25, p.r * SCALE), 0.174, 0.994);
+        const deg = Math.round(Math.asin(sinTh) * Phys.RAD2DEG * 2) / 2;
+        $('thetaDeg').value = Phys.clamp(deg, 10, 84).toFixed(1);
+      },
+      onDragEnd: () => {
+        dragging = false;
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    }
+  ]
+});
+
+['thetaDeg', 'ballR', 'rimR', 'speedMul'].forEach((id) => {
+  $(id).addEventListener('input', () => engine.requestRender());
+});
+$('showVectors').addEventListener('change', () => engine.requestRender());
+
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+
+$('presetNBA').addEventListener('click', () => {
+  $('ballR').value = '0.120';
+  $('rimR').value = '0.225';
+  $('thetaDeg').value = '45.0';
+  $('speedMul').value = '0.55';
+  playing = true; $('play').textContent = '暂停';
+});
+$('presetFastLip').addEventListener('click', () => {
+  $('ballR').value = '0.120';
+  $('rimR').value = '0.225';
+  $('thetaDeg').value = '22.0';
+  $('speedMul').value = '0.45';
+  playing = true; $('play').textContent = '暂停';
+});
+$('presetHighSlow').addEventListener('click', () => {
+  $('ballR').value = '0.120';
+  $('rimR').value = '0.225';
+  $('thetaDeg').value = '74.0';
+  $('speedMul').value = '0.85';
+  playing = true; $('play').textContent = '暂停';
+});
+$('presetLargeBall').addEventListener('click', () => {
+  $('ballR').value = '0.190';
+  $('rimR').value = '0.210';
+  $('thetaDeg').value = '34.0';
+  $('speedMul').value = '0.35';
+  playing = true; $('play').textContent = '暂停';
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const preset = CAM_PRESETS[btn.getAttribute('data-cam')];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, ok, detail) {
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name}: ${detail}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const mStd = Phys.basketballRimMetrics({ r: 0.12, R: 0.225, thetaDeg: 45, g: 9.81 });
+  const expectedOm = Math.sqrt((3 * 9.81) / (5 * 0.225 * Math.tan(Math.PI / 4) - 3 * 0.12 * Math.sin(Math.PI / 4)));
+  check('ST1 标准 NBA 球筐 θ=45° 精确匹配 Morin 解析公式 Ω²=3g/(5R tanθ-3r sinθ)',
+    mStd.valid && Math.abs(mStd.Omega - expectedOm) < 1e-12,
+    `Ω=${mStd.Omega.toFixed(6)} rad/s, ω₀=${mStd.omega0.toFixed(6)} rad/s`);
+
+  const mHigh = Phys.basketballRimMetrics({ r: 0.12, R: 0.225, thetaDeg: 88.5, g: 9.81 });
+  check('ST2 高仰角极限 θ → 90° 时公转角速率 Ω → 0',
+    mHigh.valid && mHigh.Omega < 0.85,
+    `Ω(88.5°)=${mHigh.Omega.toFixed(4)} rad/s`);
+
+  const mInvalid = Phys.basketballRimMetrics({ r: 0.16, R: 0.12, thetaDeg: 20, g: 9.81 });
+  check('ST3 球心越过筐心 R < r cosθ 时正确触发几何/动力学截止判据',
+    !mInvalid.valid && Number.isNaN(mStd.Omega) === false && Number.isNaN(mInvalid.Omega),
+    `valid=${mInvalid.valid}, reason=${mInvalid.reason}`);
+
+  check('ST4 进动角动量定理恒等式 τ_net = Ω |L_⊥| 精确闭合',
+    Math.abs(mStd.torqueMag - mStd.Omega * mStd.Lperp) < 1e-12,
+    `τ=${mStd.torqueMag.toFixed(6)}, ΩL_⊥=${(mStd.Omega * mStd.Lperp).toFixed(6)}`);
+
+  // Finite-difference check on exact no-slip contact velocity of material point on basketball surface!
+  const Phi0 = 0.72, dPhi = 1e-6;
+  const dt = dPhi / mStd.Omega;
+  const att0 = Phys.basketballRimAttitudeAt(mStd, Phi0);
+  const att1 = Phys.basketballRimAttitudeAt(mStd, Phi0 + dPhi);
+  // Material point currently touching rim at att0.contactPos in body coordinates:
+  const rWorld0 = [
+    att0.contactPos[0] - att0.cmPos[0],
+    att0.contactPos[1] - att0.cmPos[1],
+    att0.contactPos[2] - att0.cmPos[2]
+  ];
+  const rBodyMat = Phys.quatRotateVecInv(att0.q, rWorld0);
+  // Same material point's world position at t + dt:
+  const rWorld1 = Phys.quatRotateVec(att1.q, rBodyMat);
+  const pMat1 = [att1.cmPos[0] + rWorld1[0], att1.cmPos[1] + rWorld1[1], att1.cmPos[2] + rWorld1[2]];
+  const vContactMag = Math.hypot(
+    (pMat1[0] - att0.contactPos[0]) / dt,
+    (pMat1[1] - att0.contactPos[1]) / dt,
+    (pMat1[2] - att0.contactPos[2]) / dt
+  );
+  check('ST5 四元数大圆纯滚姿态在接触点瞬时物质点滑移速度 |v_P| ≡ 0',
+    vContactMag < 1e-4,
+    `|v_P|=${vContactMag.toExponential(2)} m/s`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try { runSelfTest(); } catch (e) {
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !dragging) advanceSim(dt);
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

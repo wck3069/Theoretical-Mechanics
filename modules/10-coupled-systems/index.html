@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>斜面上的滑块：劈块反冲与质心守恒 · 古典机械工坊</title>
+<meta name="description" content="斜面上的滑块 3D 交互实验：铸铁工字梁导轨、可动青铜劈块水平动量守恒 p_X=0、质心不动激光环 X_cm=const、三维轨迹陡化扇区与滑块/倾角直接拖拽。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#0a0d13">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script>
+if (!/[?&]selftest=1/.test(location.search)) {
+  var _sc = new URLSearchParams(location.search).get('scene');
+  if (_sc === 'spring') location.replace('../60-spring-pendulum/index.html');
+  else if (_sc === 'cart') location.replace('../61-cart-pendulum/index.html');
+}
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch4-oscillations-physics.js"></script>
+</head>
+<body data-tm-mx="M25" data-tm-chap="chapter-04-oscillations" data-lab-theme="workshop">
+
+<div class="stage">
+  <canvas id="gl" aria-label="斜面上的滑块与劈块反冲 3D 机械工坊舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>斜面上的滑块：劈块反冲与质心守恒</h1>
+      <span class="brand-meta">M25 · 反冲能量份额 η = <b id="etaMeta">18.4%</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接<strong>沿斜面拖拽红铜滑块</strong>检验任意滑程处的质心锁死，或<strong>上下拉动劈顶黄铜提手</strong>调节倾角 α：水平外力为零使 <span class="c-emerald">p_X = M Ẋ + m ẋ_b ≡ 0</span>，劈块左退把滑块实验室轨迹从 <span class="c-gold">α</span> 陡化为 <span class="c-cyan">tan β = (1+m/M) tan α</span>。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>拉格朗日量：$L = \tfrac{1}{2}(M+m)\dot{X}^2 + m\dot{X}\dot{s}\cos\alpha + \tfrac{1}{2}m\dot{s}^2 + mgs\sin\alpha$</div>
+      <div>循环坐标 $X \implies p_X = (M+m)\dot{X} + m\dot{s}\cos\alpha = 0,\quad a_{\text{rel}} = \dfrac{g\sin\alpha(M+m)}{M+m\sin^2\alpha},\quad a_X = -\dfrac{mg\sin\alpha\cos\alpha}{M+m\sin^2\alpha}$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">铸铁梁工坊</button>
+      <button type="button" data-cam="front" aria-pressed="false">正视陡化角 β&gt;α</button>
+      <button type="button" data-cam="cm" aria-pressed="false">质心守恒环</button>
+      <button type="button" data-cam="top" aria-pressed="false">俯视反冲对消</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="group" style="display:none"><div class="row"><label for="sel-mode">实验场景</label></div><select id="sel-mode"><option value="wedge" selected>斜面上的滑块</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="ratio">质量比 M/m</label><span class="ctrl-val" id="ratioV">2.50</span></div>
+          <input id="ratio" type="range" min="0.4" max="12.0" step="0.1" value="2.5">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="alpha">斜面倾角 α</label><span class="ctrl-val" id="alphaV">36°</span></div>
+          <input id="alpha" type="range" min="15" max="68" step="1" value="36">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slopeLen">斜面滑程 s_max</label><span class="ctrl-val" id="slopeLenV">2.20 m</span></div>
+          <input id="slopeLen" type="range" min="1.2" max="2.8" step="0.1" value="2.2">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="speed">时间流速</label><span class="ctrl-val" id="speedV">0.75×</span></div>
+          <input id="speed" type="range" min="0.25" max="1.6" step="0.05" value="0.75">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="reset">重置起点</button>
+          <button type="button" class="lab-btn" id="presetLight">轻劈强反冲 (M/m=0.8)</button>
+          <button type="button" class="lab-btn" id="presetBal">标准耦合 (M/m=2.5)</button>
+          <button type="button" class="lab-btn" id="presetHeavy">准固定重劈 (M/m=12)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="showGhost" type="checkbox" checked> 初始残影与陡化角扇区</label>
+          <label class="lab-check"><input id="showVectors" type="checkbox" checked> 动量与法向力矢量</label>
+          <a class="lab-doc-link" href="./note.html">推导讲义 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>t<b id="hudT">0.00</b> s</span>
+    <span>反冲 ΔX<b id="hudX" class="is-gold">0.000</b> m</span>
+    <span>a_rel<b id="hudARel">0.000</b> m/s²</span>
+    <span>p_X<b id="hudPX" class="is-emerald">0.000</b> kg·m/s</span>
+    <span>η = K_M/mgh<b id="hudEta" class="is-gold">0.000</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../49-pendulum-slack-constraint/index.html">‹ 上一章 · M24</a>
+    <a data-tm-nav="next" href="../60-spring-pendulum/index.html">下一章 · M26 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/04-oscillations/index.html?ret=M25" title="退出模拟，返回小振动章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M25">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  createLabelManager,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh4Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:   { pos: [1.45, 3.85, 8.40], target: [-0.15, 1.35, 0.0] },
+  front: { pos: [-0.15, 1.85, 8.10], target: [-0.15, 1.35, 0.0] },
+  cm:    { pos: [-0.25, 4.95, 5.80], target: [-0.10, 1.30, 0.0] },
+  top:   { pos: [-0.15, 8.60, 2.20], target: [-0.15, 1.00, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'workshop',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.0,
+    maxDistance: 22,
+    shadowExtent: 8.8
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Centered Narrow Cast-Iron I-Beam Foundry Girder (NO uniform blue optical slab!)
+const girderStage = createSpaceStage(engine, 'workshop', {
+  variant: 'beam',
+  centerX: -0.25,
+  span: 7.4,
+  depth: 1.62,
+  topY: 0
+});
+scene.add(girderStage);
+
+const STAGE_X = -1.05; // Initial back face of wedge centered over cast-iron girder
+const RAIL_Y  = 0.12;
+const DECK_Y  = 0.31;
+const WEDGE_DEPTH = 1.18;
+const BLOCK_LEN = 0.42;
+const BLOCK_H   = 0.25;
+const BLOCK_D   = 0.62;
+const SCALE     = 1.14;
+
+// 2. Twin Satin-Steel Linear Guide Rails Mounted Flush on the Cast-Iron I-Beam
+const railSpan = 6.9;
+const railGeo = new THREE.CylinderGeometry(0.038, 0.038, railSpan, 16);
+railGeo.rotateZ(Math.PI * 0.5);
+for (const rz of [-0.46, 0.46]) {
+  const rail = new THREE.Mesh(railGeo, materials.satinSteel);
+  rail.position.set(-0.25, RAIL_Y, rz);
+  rail.castShadow = true;
+  scene.add(rail);
+
+  for (let sx = -3.45; sx <= 2.95; sx += 1.6) {
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.11, 0.15), materials.agedBronze);
+    pillow.position.set(sx, 0.055, rz);
+    scene.add(pillow);
+  }
+}
+
+// 3. Movable Composite Cast-Iron & Aged-Bronze Wedge Assembly (M) + Interactive Crown Knob
+const wedgeGroup = new THREE.Group();
+scene.add(wedgeGroup);
+
+const sledPlate = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.09, WEDGE_DEPTH + 0.14), materials.castIron);
+sledPlate.position.y = DECK_Y - 0.045;
+sledPlate.castShadow = true;
+wedgeGroup.add(sledPlate);
+
+const rollers = [];
+const rollerGeo = new THREE.CylinderGeometry(0.082, 0.082, 0.14, 20);
+rollerGeo.rotateX(Math.PI * 0.5);
+const hubGeo = new THREE.CylinderGeometry(0.034, 0.034, 0.17, 12);
+hubGeo.rotateX(Math.PI * 0.5);
+for (let i = 0; i < 3; i++) {
+  for (const rz of [-0.46, 0.46]) {
+    const rUnit = new THREE.Group();
+    rUnit.position.set(0.35 + i * 0.85, RAIL_Y + 0.082, rz);
+    const wheel = new THREE.Mesh(rollerGeo, materials.satinSteel);
+    const hub = new THREE.Mesh(hubGeo, materials.copper);
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.02, 0.16), materials.castIron);
+    rUnit.add(wheel, hub, spoke);
+    wedgeGroup.add(rUnit);
+    rollers.push({ group: rUnit, idx: i });
+  }
+}
+
+const wedgeBodyMat = new THREE.MeshStandardMaterial({
+  color: 0x333844,
+  metalness: 0.64,
+  roughness: 0.46,
+  bumpMap: materials.foundryBump,
+  bumpScale: 0.011
+});
+
+let wedgePrismMesh = null;
+let wedgeTrimMesh  = null;
+let ghostPrismMesh = null;
+let lastGeoKey = '';
+
+// Interactive peak handle to sculpt incline angle α directly in 3D
+const peakHandle = new THREE.Group();
+const peakBar = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.48, 14), materials.brass);
+peakBar.rotation.x = Math.PI * 0.5;
+const peakOrb = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 12), materials.glowGold);
+peakOrb.position.z = 0.26;
+peakHandle.add(peakBar, peakOrb);
+wedgeGroup.add(peakHandle);
+
+const ghostGroup = new THREE.Group();
+scene.add(ghostGroup);
+
+function rebuildWedgeGeometry(alphaRad, slopeVisLen) {
+  const key = alphaRad.toFixed(4) + ':' + slopeVisLen.toFixed(4);
+  if (key === lastGeoKey) return;
+  lastGeoKey = key;
+
+  const baseW = slopeVisLen * Math.cos(alphaRad);
+  const topH  = slopeVisLen * Math.sin(alphaRad);
+
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(baseW, 0);
+  shape.lineTo(0, topH);
+  shape.closePath();
+
+  const prismGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: WEDGE_DEPTH,
+    bevelEnabled: true,
+    bevelThickness: 0.024,
+    bevelSize: 0.02,
+    bevelSegments: 2
+  });
+  prismGeo.translate(0, DECK_Y, -WEDGE_DEPTH * 0.5);
+
+  if (wedgePrismMesh) {
+    wedgeGroup.remove(wedgePrismMesh);
+    wedgePrismMesh.geometry.dispose();
+  }
+  wedgePrismMesh = new THREE.Mesh(prismGeo, wedgeBodyMat);
+  wedgePrismMesh.castShadow = true;
+  wedgePrismMesh.receiveShadow = true;
+  wedgeGroup.add(wedgePrismMesh);
+
+  if (wedgeTrimMesh) {
+    wedgeGroup.remove(wedgeTrimMesh);
+    wedgeTrimMesh.traverse((c) => { if (c.geometry) c.geometry.dispose(); });
+  }
+  wedgeTrimMesh = new THREE.Group();
+  const slopeRailGeo = new THREE.BoxGeometry(slopeVisLen, 0.042, 0.052);
+  for (const sz of [-0.36, 0.36]) {
+    const sr = new THREE.Mesh(slopeRailGeo, materials.agedBronze);
+    sr.position.set(baseW * 0.5, DECK_Y + topH * 0.5 + 0.02, sz);
+    sr.rotation.z = -alphaRad;
+    wedgeTrimMesh.add(sr);
+  }
+  const backPost = new THREE.Mesh(new THREE.BoxGeometry(0.055, topH, WEDGE_DEPTH + 0.03), materials.agedBronze);
+  backPost.position.set(-0.02, DECK_Y + topH * 0.5, 0);
+  wedgeTrimMesh.add(backPost);
+  wedgeGroup.add(wedgeTrimMesh);
+
+  peakHandle.position.set(0.0, DECK_Y + topH + 0.05, 0);
+
+  const sledW = Math.max(1.2, baseW + 0.28);
+  sledPlate.scale.x = sledW / 2.4;
+  sledPlate.position.x = baseW * 0.5;
+  for (const r of rollers) {
+    r.group.position.x = 0.14 + (r.idx / 2) * Math.max(0.75, baseW - 0.28);
+  }
+
+  if (ghostPrismMesh) {
+    ghostGroup.remove(ghostPrismMesh);
+    ghostPrismMesh.geometry.dispose();
+  }
+  const ghostEdges = new THREE.EdgesGeometry(prismGeo.clone());
+  ghostPrismMesh = new THREE.LineSegments(
+    ghostEdges,
+    new THREE.LineBasicMaterial({ color: 0xebb36c, transparent: true, opacity: 0.38 })
+  );
+  ghostGroup.add(ghostPrismMesh);
+  ghostGroup.position.set(STAGE_X, 0, 0);
+}
+
+// 4. Composite 5-Part Red-Copper Sliding Block (m)
+const blockGroup = new THREE.Group();
+const blockMain = new THREE.Mesh(new THREE.BoxGeometry(BLOCK_LEN, BLOCK_H, BLOCK_D), materials.copper);
+blockMain.position.y = BLOCK_H * 0.5 + 0.024;
+blockMain.castShadow = true;
+const blockCap = new THREE.Mesh(new THREE.BoxGeometry(BLOCK_LEN * 0.72, 0.042, BLOCK_D * 0.72), materials.castIron);
+blockCap.position.y = BLOCK_H + 0.042;
+const blockBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.060, 16, 12), materials.glowCyan);
+blockBeacon.position.y = BLOCK_H + 0.082;
+const skidL = new THREE.Mesh(new THREE.BoxGeometry(BLOCK_LEN * 0.92, 0.026, 0.075), materials.satinSteel);
+skidL.position.set(0, 0.013, -0.23);
+const skidR = skidL.clone();
+skidR.position.z = 0.23;
+blockGroup.add(blockMain, blockCap, blockBeacon, skidL, skidR);
+scene.add(blockGroup);
+
+// 5. Embedded 3D Recoil-Steepening Wedge Sector (Angle β > α between Fixed Slope & Actual Lab Path!)
+const sectorGeo = new THREE.BufferGeometry();
+const sectorPos = new Float32Array(9);
+sectorGeo.setAttribute('position', new THREE.BufferAttribute(sectorPos, 3));
+const sectorMesh = new THREE.Mesh(
+  sectorGeo,
+  new THREE.MeshBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.16,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+scene.add(sectorMesh);
+
+const fixedLineGeo = new THREE.BufferGeometry();
+fixedLineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+const fixedLine = new THREE.Line(
+  fixedLineGeo,
+  new THREE.LineBasicMaterial({ color: 0xebb36c, transparent: true, opacity: 0.65 })
+);
+scene.add(fixedLine);
+
+const labFullLineGeo = new THREE.BufferGeometry();
+labFullLineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+const labFullLine = new THREE.Line(
+  labFullLineGeo,
+  new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42 })
+);
+scene.add(labFullLine);
+
+const TRAIL_MAX = 180;
+const trailBuf = new Float32Array(TRAIL_MAX * 3);
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailBuf, 3));
+trailGeo.setDrawRange(0, 0);
+const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0x7fe0ff }));
+trailLine.frustumCulled = false;
+scene.add(trailLine);
+
+// 6. Conserved Center-of-Mass Vertical Laser Ring Frame (X_cm = const)
+const cmDatumGroup = new THREE.Group();
+const cmRingFrame = new THREE.Mesh(new THREE.TorusGeometry(1.58, 0.015, 10, 64), materials.glowEmerald);
+cmRingFrame.rotation.y = Math.PI * 0.5;
+cmRingFrame.position.y = 1.52;
+const cmBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 3.05, 12), materials.glowEmerald);
+cmBeam.position.y = 1.52;
+const cmOrb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), materials.glowEmerald);
+cmDatumGroup.add(cmRingFrame, cmBeam, cmOrb);
+scene.add(cmDatumGroup);
+
+// 3D Vectors: Wedge Horizontal Momentum M Ẋ (Coral), Block Horizontal Momentum m ẋ_b (Cyan), Normal N (Gold)
+const arrowPWedge = createVectorArrow3D(0xff857a, 0.032);
+const arrowPBlock = createVectorArrow3D(0x7fe0ff, 0.032);
+const arrowNormal = createVectorArrow3D(0xebb36c, 0.034);
+scene.add(arrowPWedge, arrowPBlock, arrowNormal);
+
+// 7. Collapsible 2D Mini Scope (Analytical Recoil Share η(α) Curve + Live Energy Partition Bar)
+const scope = createMiniScope({
+  title: '反冲能量份额谱 η(α) = K_劈 / mgh',
+  meta: 'η = 18.4%',
+  defaultOpen: true
+});
+
+// ==================== Simulation State ====================
+let playing = true;
+let simT = 0;
+let holdEndTimer = 0;
+let trail = [];
+const etaCurveCache = new Float32Array(91);
+
+function readParams() {
+  return {
+    m: 1.0,
+    ratio: Number($('ratio').value),
+    alphaDeg: Number($('alpha').value),
+    slopeLen: Number($('slopeLen').value),
+    g: 9.81
+  };
+}
+
+function rebuildEtaCache(ratio) {
+  for (let deg = 0; deg <= 90; deg++) {
+    etaCurveCache[deg] = Phys.wedgeMetrics({ ratio, alphaDeg: Math.max(0.5, deg), slopeLen: 2.0 }).eta;
+  }
+}
+
+function syncLabels() {
+  const p = readParams();
+  const met = Phys.wedgeMetrics(p);
+  $('ratioV').textContent    = p.ratio.toFixed(2);
+  $('alphaV').textContent    = p.alphaDeg.toFixed(0) + '°';
+  $('slopeLenV').textContent = p.slopeLen.toFixed(2) + ' m';
+  $('speedV').textContent    = Number($('speed').value).toFixed(2) + '×';
+  $('etaMeta').textContent   = (met.eta * 100).toFixed(1) + '%';
+  rebuildEtaCache(p.ratio);
+}
+
+function rebuildTrailUpTo(p, tNow) {
+  trail = [];
+  const steps = 64;
+  for (let i = 0; i <= steps; i++) {
+    const ti = (tNow * i) / steps;
+    trail.push(Phys.wedgeStateAt(p, ti));
+  }
+}
+
+function resetToStart(prefillFrac = 0) {
+  const p = readParams();
+  const met = Phys.wedgeMetrics(p);
+  simT = met.tEnd * prefillFrac;
+  holdEndTimer = 0;
+  playing = true;
+  $('play').textContent = '暂停';
+  syncLabels();
+  rebuildTrailUpTo(p, simT);
+}
+
+// ==================== Direct 3D Manipulation ====================
+const manip = createDirectManipulator(engine, {
+  tipText: '可直接沿斜面拖动红铜滑块检验任意滑程反冲，或拉动劈顶金球改变倾角 α · 按 G 切换示波窗',
+  getTargets: () => [
+    {
+      mesh: blockGroup,
+      hint: '沿斜面拖动红铜滑块：劈块实时反冲，总质心严格锁在绿环平面上',
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(0, 1.2, 0),
+      onDragStart: () => {
+        playing = false;
+        $('play').textContent = '继续';
+      },
+      onDrag: (hit) => {
+        const p = readParams();
+        const met = Phys.wedgeMetrics(p);
+        const slopeVis = p.slopeLen * SCALE;
+        const fullSlope = slopeVis + BLOCK_LEN * 0.35;
+        const topY = DECK_Y + fullSlope * Math.sin(met.alpha);
+        const usableSlopeVis = Math.max(0.5, slopeVis - BLOCK_LEN * 0.95);
+        // Project vertical drop from topY into slide fraction u ∈ [0, 1]
+        const startCenterY = topY - (BLOCK_LEN * 0.48) * Math.sin(met.alpha) + BLOCK_H * 0.5;
+        const dropSpanY = usableSlopeVis * Math.sin(met.alpha);
+        const u = Math.max(0, Math.min(1, (startCenterY - hit.y) / Math.max(0.15, dropSpanY)));
+        // s(t) = ½ a_rel t² => t / tEnd = √u
+        simT = met.tEnd * Math.sqrt(u);
+        holdEndTimer = 0;
+        rebuildTrailUpTo(p, simT);
+      },
+      onDragEnd: () => {
+        const p = readParams();
+        const met = Phys.wedgeMetrics(p);
+        if (simT < met.tEnd - 1e-4) {
+          playing = true;
+          $('play').textContent = '暂停';
+        }
+      }
+    },
+    {
+      mesh: peakHandle,
+      hint: '上下拖动劈顶黄铜提手，直接改变斜面倾角 α (15°–68°)',
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(STAGE_X, 1.5, 0),
+      onDragStart: () => {
+        playing = false;
+        $('play').textContent = '继续';
+      },
+      onDrag: (hit) => {
+        const p = readParams();
+        const fullSlope = p.slopeLen * SCALE + BLOCK_LEN * 0.35;
+        const sinA = Math.max(0.2588, Math.min(0.9272, (hit.y - DECK_Y) / Math.max(0.5, fullSlope)));
+        const deg = Math.max(15, Math.min(68, Math.round((Math.asin(sinA) * 180) / Math.PI)));
+        $('alpha').value = String(deg);
+        syncLabels();
+        const pNew = readParams();
+        const metNew = Phys.wedgeMetrics(pNew);
+        simT = metNew.tEnd * 0.52;
+        rebuildTrailUpTo(pNew, simT);
+      },
+      onDragEnd: () => {
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    }
+  ]
+});
+
+function drawMiniScope(p, st) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const met = st.metrics;
+  const padL = 30, padR = 12, padT = 14, padB = 20;
+  const pw = W - padL - padR, ph = H - padT - padB;
+
+  ctx.strokeStyle = 'rgba(218, 172, 118, 0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, padT + ph);
+  ctx.lineTo(padL + pw, padT + ph);
+  ctx.stroke();
+
+  let maxEta = 0.25;
+  for (let d = 0; d <= 90; d++) if (etaCurveCache[d] > maxEta) maxEta = etaCurveCache[d];
+  maxEta = Math.min(0.8, maxEta * 1.15);
+
+  ctx.strokeStyle = '#ebb36c';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let d = 0; d <= 90; d++) {
+    const x = padL + (d / 90) * pw;
+    const y = padT + ph - (etaCurveCache[d] / maxEta) * ph;
+    if (d === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  const curX = padL + (p.alphaDeg / 90) * pw;
+  const curY = padT + ph - (met.eta / maxEta) * ph;
+  ctx.strokeStyle = 'rgba(127, 224, 255, 0.45)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(curX, padT + ph);
+  ctx.lineTo(curX, curY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#7fe0ff';
+  ctx.beginPath();
+  ctx.arc(curX, curY, 4.0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#a8a49c';
+  ctx.font = '10px monospace';
+  ctx.fillText(`α=${p.alphaDeg}°`, Math.min(W - 52, Math.max(padL + 4, curX - 18)), padT + ph + 13);
+  ctx.fillText('0°', padL - 2, padT + ph + 13);
+  ctx.fillText('90°', padL + pw - 16, padT + ph + 13);
+  ctx.fillText(`${(maxEta * 100).toFixed(0)}%`, 2, padT + 8);
+
+  scope.setMeta(`η = ${(met.eta * 100).toFixed(1)}%`);
+  scope.setEnergyBars([
+    { label: 'K_劈', value: st.Kwedge, color: '#ebb36c' },
+    { label: 'K_块', value: st.Kblock, color: '#38bdf8' },
+    { label: 'U_g',  value: st.U,      color: '#a78bfa' }
+  ], Math.max(1e-5, st.E0));
+}
+
+const _v0 = new THREE.Vector3();
+const _v1 = new THREE.Vector3();
+
+function updateScene(viewW, viewH) {
+  const p = readParams();
+  const st = Phys.wedgeStateAt(p, simT);
+  const met = st.metrics;
+
+  const slopeVis = p.slopeLen * SCALE;
+  const usableSlopeVis = Math.max(0.5, slopeVis - BLOCK_LEN * 0.95);
+  const sRatio = p.slopeLen > 1e-6 ? (st.s / p.slopeLen) : 0;
+  const sVis = BLOCK_LEN * 0.48 + sRatio * usableSlopeVis;
+
+  const fullSlope = slopeVis + BLOCK_LEN * 0.35;
+  rebuildWedgeGeometry(met.alpha, fullSlope);
+
+  const ca = Math.cos(met.alpha);
+  const sa = Math.sin(met.alpha);
+  const topY = DECK_Y + fullSlope * sa;
+
+  const wedgeWX = STAGE_X + st.X * SCALE;
+  wedgeGroup.position.set(wedgeWX, 0, 0);
+
+  const rollAng = (st.X * SCALE) / 0.082;
+  for (const r of rollers) r.group.rotation.z = -rollAng;
+
+  const bx = wedgeWX + sVis * ca;
+  const by = topY - sVis * sa;
+  blockGroup.position.set(bx, by, 0);
+  blockGroup.rotation.z = -met.alpha;
+
+  const wedgeLocalCmX = (fullSlope * ca) / 3;
+  const blockStartWX = STAGE_X + (BLOCK_LEN * 0.48) * ca;
+  const blockStartWY = topY - (BLOCK_LEN * 0.48) * sa;
+  const cmWX = (met.M * (STAGE_X + wedgeLocalCmX) + met.m * blockStartWX) / (met.M + met.m);
+  const cmWY = (met.M * (DECK_Y + (fullSlope * sa) / 3) + met.m * (by + BLOCK_H * 0.5)) / (met.M + met.m);
+
+  const showGhost = $('showGhost').checked;
+  ghostGroup.visible = showGhost;
+  cmDatumGroup.visible = showGhost;
+  cmDatumGroup.position.set(cmWX, 0, 0);
+  cmOrb.position.set(0, cmWY, 0);
+
+  // Embedded 3D Steepening Sector: Fixed-Wedge Slope (α) vs Actual Steeper Lab Trajectory (β > α)
+  const apexX = blockStartWX;
+  const apexY = blockStartWY + BLOCK_H * 0.55;
+  const endFixedX = apexX + usableSlopeVis * ca;
+  const endY      = apexY - usableSlopeVis * sa;
+  const stEnd = Phys.wedgeStateAt(p, met.tEnd);
+  const endLabX   = STAGE_X + stEnd.X * SCALE + (BLOCK_LEN * 0.48 + usableSlopeVis) * ca;
+  const zFront    = WEDGE_DEPTH * 0.5 + 0.06;
+
+  const flArr = fixedLineGeo.attributes.position.array;
+  flArr[0] = apexX;     flArr[1] = apexY; flArr[2] = zFront;
+  flArr[3] = endFixedX; flArr[4] = endY;  flArr[5] = zFront;
+  fixedLineGeo.attributes.position.needsUpdate = true;
+  fixedLine.visible = showGhost;
+
+  const lfArr = labFullLineGeo.attributes.position.array;
+  lfArr[0] = apexX;   lfArr[1] = apexY; lfArr[2] = zFront;
+  lfArr[3] = endLabX; lfArr[4] = endY;  lfArr[5] = zFront;
+  labFullLineGeo.attributes.position.needsUpdate = true;
+  labFullLine.visible = showGhost;
+
+  sectorPos[0] = apexX;     sectorPos[1] = apexY; sectorPos[2] = zFront - 0.004;
+  sectorPos[3] = endFixedX; sectorPos[4] = endY;  sectorPos[5] = zFront - 0.004;
+  sectorPos[6] = endLabX;   sectorPos[7] = endY;  sectorPos[8] = zFront - 0.004;
+  sectorGeo.attributes.position.needsUpdate = true;
+  sectorMesh.visible = showGhost;
+
+  const nTr = Math.min(TRAIL_MAX, trail.length);
+  for (let i = 0; i < nTr; i++) {
+    const q = trail[i];
+    const sr = p.slopeLen > 1e-6 ? (q.s / p.slopeLen) : 0;
+    const sv = BLOCK_LEN * 0.48 + sr * usableSlopeVis;
+    trailBuf[i * 3]     = STAGE_X + q.X * SCALE + sv * ca;
+    trailBuf[i * 3 + 1] = topY - sv * sa + BLOCK_H * 0.55;
+    trailBuf[i * 3 + 2] = zFront + 0.008;
+  }
+  trailGeo.attributes.position.needsUpdate = true;
+  trailGeo.setDrawRange(0, nTr);
+
+  // Equal-and-opposite horizontal momenta M Ẋ vs m ẋ_b + Normal N
+  const showVec = $('showVectors').checked;
+  const pWedge = met.M * st.vX;
+  const pBlockX = met.m * (st.vX + st.vs * ca);
+  if (showVec) {
+    if (Math.abs(pWedge) > 0.04) {
+      const pLen = Math.min(1.55, 0.26 + Math.abs(pWedge) * 0.36);
+      const sg = Math.sign(pWedge);
+      _v0.set(wedgeWX + (fullSlope * ca) * 0.32, DECK_Y + 0.14, zFront + 0.08);
+      _v1.set(_v0.x + sg * pLen, DECK_Y + 0.14, zFront + 0.08);
+      arrowPWedge.setEndpoints(_v0, _v1);
+
+      _v0.set(bx, by + BLOCK_H * 0.55, zFront + 0.08);
+      _v1.set(bx - sg * pLen, by + BLOCK_H * 0.55, zFront + 0.08);
+      arrowPBlock.setEndpoints(_v0, _v1);
+    } else {
+      arrowPWedge.visible = arrowPBlock.visible = false;
+    }
+
+    const bcX = bx + sa * (BLOCK_H * 0.58);
+    const bcY = by + ca * (BLOCK_H * 0.58);
+    const nLen = Math.min(1.32, 0.36 + (met.N / (met.m * 9.81)) * 0.80);
+    _v0.set(bcX, bcY, 0);
+    _v1.set(bcX + sa * nLen, bcY + ca * nLen, 0);
+    arrowNormal.setEndpoints(_v0, _v1);
+  } else {
+    arrowPWedge.visible = arrowPBlock.visible = arrowNormal.visible = false;
+  }
+
+  const betaDeg = (Math.atan(((met.M + met.m) / met.M) * Math.tan(met.alpha)) * 180) / Math.PI;
+  labels.update('cm', new THREE.Vector3(cmWX, 3.16, 0), camera, viewW, viewH, 'X_cm = const (p_X ≡ 0)', 'is-emerald', showGhost);
+  labels.update('steep', new THREE.Vector3(0.5 * (endFixedX + endLabX) + 0.35, endY + 0.22, zFront), camera, viewW, viewH, `实验室轨角 β=${betaDeg.toFixed(1)}° > α=${p.alphaDeg}°`, 'is-cyan', showGhost);
+  labels.update('pw', new THREE.Vector3(wedgeWX - 0.55, DECK_Y + 0.28, zFront + 0.08), camera, viewW, viewH, `M Ẋ = ${pWedge.toFixed(2)}`, 'is-coral', arrowPWedge.visible);
+  labels.update('pb', new THREE.Vector3(bx + 0.55, by + BLOCK_H * 0.55 - 0.18, zFront + 0.08), camera, viewW, viewH, `m ẋ_b = +${Math.abs(pBlockX).toFixed(2)}`, 'is-cyan', arrowPBlock.visible);
+  labels.update('norm', new THREE.Vector3(bx + sa * 0.92, by + ca * 0.92 + 0.18, 0), camera, viewW, viewH, `N = ${met.N.toFixed(2)} N`, 'is-gold', arrowNormal.visible);
+
+  drawMiniScope(p, st);
+
+  $('hudT').textContent    = st.t.toFixed(2);
+  $('hudX').textContent    = st.X.toFixed(3);
+  $('hudARel').textContent = met.aRel.toFixed(3);
+  $('hudPX').textContent   = Math.abs(st.pX).toFixed(4);
+  $('hudEta').textContent  = met.eta.toFixed(3);
+}
+
+// ==================== Controls Wiring ====================
+['ratio', 'alpha', 'slopeLen'].forEach((id) => {
+  $(id).addEventListener('input', () => resetToStart(0.45));
+});
+$('speed').addEventListener('input', syncLabels);
+
+$('play').addEventListener('click', () => {
+  const p = readParams();
+  const met = Phys.wedgeMetrics(p);
+  if (!playing && simT >= met.tEnd - 1e-6) {
+    resetToStart(0);
+    return;
+  }
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+
+$('reset').addEventListener('click', () => resetToStart(0));
+
+$('presetLight').addEventListener('click', () => {
+  $('ratio').value = '0.8'; $('alpha').value = '38'; $('slopeLen').value = '2.2';
+  resetToStart(0.48);
+});
+$('presetBal').addEventListener('click', () => {
+  $('ratio').value = '2.5'; $('alpha').value = '36'; $('slopeLen').value = '2.2';
+  resetToStart(0.48);
+});
+$('presetHeavy').addEventListener('click', () => {
+  $('ratio').value = '12.0'; $('alpha').value = '36'; $('slopeLen').value = '2.2';
+  resetToStart(0.48);
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const preset = CAM_PRESETS[key];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, exp, act, tol) {
+    const err = Math.abs(act - exp);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name} : expected=${exp.toExponential(6)} actual=${act.toExponential(6)} err=${err.toExponential(2)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const p = { m: 1.0, ratio: 2.5, alphaDeg: 36, slopeLen: 2.2, g: 9.81 };
+  const met = Phys.wedgeMetrics(p);
+  const a = p.alphaDeg * Math.PI / 180;
+  check('ST1 相对加速度 a_rel = g sinα(M+m)/(M+m sin²α)', (9.81 * Math.sin(a) * 3.5) / (2.5 + Math.sin(a) ** 2), met.aRel, 1e-12);
+  check('ST2 反冲加速度 a_X = -mg sinα cosα/(M+m sin²α)', -(9.81 * Math.sin(a) * Math.cos(a)) / (2.5 + Math.sin(a) ** 2), met.aX, 1e-12);
+  check('ST3 水平动量率 (M+m)a_X + m a_rel cosα = 0', 0, (met.M + met.m) * met.aX + met.m * met.aRel * Math.cos(a), 1e-12);
+
+  const s0 = Phys.wedgeStateAt(p, 0);
+  const sm = Phys.wedgeStateAt(p, met.tEnd * 0.62);
+  const se = Phys.wedgeStateAt(p, met.tEnd);
+  check('ST4 中途水平总动量 p_X(t) = 0', 0, sm.pX, 1e-12);
+  check('ST5 水平总质心位移 ΔX_cm = 0', 0, se.Xcm - s0.Xcm, 1e-12);
+  check('ST6 机械能守恒 K_wedge + K_block + U = E0', se.E0, sm.Etotal, 1e-12);
+  check('ST7 终点劈块反冲动能比 K_wedge/E0 = η', met.eta, se.Kwedge / se.E0, 1e-12);
+
+  const metHeavy = Phys.wedgeMetrics({ m: 1, ratio: 1e6, alphaDeg: 30, slopeLen: 2, g: 9.81 });
+  check('ST8 M→∞ 固定斜面极限 a_rel → g sin30°', 9.81 * 0.5, metHeavy.aRel, 1e-4);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+resetToStart(0.52);
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try {
+    runSelfTest();
+  } catch (e) {
+    const pp = $('selftestPanel');
+    if (pp) { pp.hidden = false; pp.classList.add('fail'); pp.textContent = 'selftest 异常 : ' + (e && e.message); }
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !manip.isDragging()) {
+    const p = readParams();
+    const met = Phys.wedgeMetrics(p);
+    const spd = Number($('speed').value);
+    if (simT < met.tEnd) {
+      simT = Math.min(met.tEnd, simT + dt * spd);
+      trail.push(Phys.wedgeStateAt(p, simT));
+      if (trail.length > TRAIL_MAX) trail.shift();
+    } else {
+      holdEndTimer += dt;
+      if (holdEndTimer >= 1.15) {
+        simT = 0;
+        holdEndTimer = 0;
+        trail = [Phys.wedgeStateAt(p, 0)];
+      }
+    }
+  }
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

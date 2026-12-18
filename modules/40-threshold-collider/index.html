@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>固定靶阈能与对撞机：二次标度浪费与线性对撞效率 · 3D 双腔加速器实验室</title>
+<meta name="description" content="狭义相对论固定靶阈能与对撞机效率对比原生 3D 双束流腔实验室：同台并列对比固定靶质心前冲动能浪费 (T_lab ∝ M²) 与对撞机质心静止 100% 质量转化 (T_coll = M-m_a-m_b ∝ M)，重现反质子产生阈能 6m_p vs 2m_p 经典结论。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#070b16">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch7-relativity-physics.js"></script>
+</head>
+<body data-tm-mx="M58" data-tm-chap="chapter-07-relativity" data-lab-theme="beamline">
+
+<div class="stage">
+  <canvas id="gl" aria-label="固定靶阈能与对撞机三维双束流加速腔与阈能标度对比实验台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>固定靶阈能与对撞机：质心浪费 vs 线性标度</h1>
+      <span class="brand-meta">M58 · 产生阈值 M = <b id="metaM">4.0</b> · 动能代价 T_lab / T_coll = <b id="metaRatio">3.00×</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      前景束流管模拟<strong>固定靶轰击</strong>：入射粒子携带巨大动量，碰撞后末态总质量 $M$ 必须以 $v_{\mathrm{CM}}&gt;0$ 继续前冲，<span class="c-coral">绝大部分动能被质心平动浪费</span>，导致所需动能呈二次爆炸 $T_{\mathrm{lab}}\propto M^2/(2m_b)$（反质子产生 $p+p\to 3p+\bar p,\ M=4m_p$ 需 $T_{\mathrm{lab}}=6m_p$）；后景<strong>双束对撞腔</strong>中两束反向对冲使 $P_{\mathrm{tot}}=0$，末态 $M$ 在顶点静止创生，<span class="c-emerald">动能 $100\%$ 转化为新粒子静质量</span>（$T_{\mathrm{coll}}=M-m_a-m_b=2m_p$）！可直接上下拖拽中央阈值质量环 $M$。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>四动量平方不变量 $s=(P_a+P_b)^2=M^2$（$c=1,\ M\ge m_a+m_b$）：$$E_{a,\mathrm{lab}}=\frac{M^2-m_a^2-m_b^2}{2m_b},\qquad T_{\mathrm{lab}}=\frac{M^2-(m_a+m_b)^2}{2m_b}\propto M^2$$</div>
+      <div>对撞机质心静止条件（$p_a+p_b=0$）与效率比：$$T_{\mathrm{coll}}=M-m_a-m_b\propto M,\qquad \frac{T_{\mathrm{lab}}}{T_{\mathrm{coll}}}=\frac{M+m_a+m_b}{2m_b}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">双腔同台全景</button>
+      <button type="button" data-cam="top" aria-pressed="false">双束流俯视对比</button>
+      <button type="button" data-cam="pillars" aria-pressed="false">能量代价柱特写</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slM">末态产生总质量 M</label><span class="ctrl-val" id="slMV">4.0 (反质子阈)</span></div>
+          <input id="slM" type="range" min="1.0" max="120.0" step="0.5" value="4.0">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slMa">入射束静质量 m_a</label><span class="ctrl-val" id="slMaV">1.0</span></div>
+          <input id="slMa" type="range" min="0.5" max="10.0" step="0.5" value="1.0">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slMb">靶核/对撞束质量 m_b</label><span class="ctrl-val" id="slMbV">1.0</span></div>
+          <input id="slMb" type="range" min="0.5" max="30.0" step="0.5" value="1.0">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">暂停</button>
+          <button type="button" class="lab-btn" id="presetAntip">反质子阈能 M=4 (6m_p vs 2m_p)</button>
+          <button type="button" class="lab-btn" id="presetHighM">高能新粒子 M=100 (51× 差距)</button>
+          <button type="button" class="lab-btn" id="presetHeavy">重靶核 (m_a=1, m_b=20, M=22)</button>
+          <button type="button" class="lab-btn" id="resetBtn">重放对撞</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkLogPlot" type="checkbox"> 示波窗对数纵轴</label>
+          <a class="lab-doc-link" href="../../chapters/07-relativity/manuscripts/book.html#固定靶反应的阈能">阅读书稿推导 →</a>
+          <a class="lab-doc-link" href="../../chapters/07-relativity/manuscripts/book.html">本章书稿 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>固定靶阈动能 T_lab<b id="hudTlab" class="is-coral">6.00</b></span>
+    <span>对撞机总动能 T_coll<b id="hudTcoll" class="is-emerald">2.00</b></span>
+    <span>固定靶浪费动能<b id="hudWaste" class="is-gold">4.00 (66.7%)</b></span>
+    <span>束流 γ (固定靶 / 对撞)<b id="hudGamma" class="is-cyan">7.00 / 2.00</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../34-compton-scattering/index.html">‹ 上一模块 · M57</a>
+    <a data-tm-nav="next" href="../../manuscript/index.html">全书书稿 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/07-relativity/index.html?ret=M58" title="退出模拟，返回狭义相对论章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M58">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh7Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const FLOOR_Y = -1.35;
+const BEAM_Y = FLOOR_Y + 0.52; // -0.83
+const Z_FIXED = 1.65;          // Front chamber: Fixed-Target
+const Z_COLL = -1.65;          // Rear chamber: Collider
+
+const CAM_PRESETS = {
+  iso:     { pos: [0.65, 3.85, 11.60], target: [0.0, 0.15, 0.0] },
+  top:     { pos: [0.0, 12.40, 0.45],  target: [0.0, -0.40, 0.0] },
+  pillars: { pos: [3.90, 2.40, 7.20],  target: [0.0, 0.85, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'beamline',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 4.2,
+    maxDistance: 26
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Twin Parallel Beamline Chambers Stage (Fixed-Target at Z=+1.65, Collider at Z=-1.65)
+const stageGroup = createSpaceStage(engine, 'beamline', {
+  variant: 'dual-beamline',
+  spanX: 8.4,
+  zFixed: Z_FIXED,
+  zColl: Z_COLL,
+  topY: FLOOR_Y
+});
+scene.add(stageGroup);
+
+function buildBunch(coreMat, ringMat) {
+  const g = new THREE.Group();
+  const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.18, 22, 16), coreMat);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.020, 10, 28), ringMat);
+  collar.rotation.y = Math.PI * 0.5;
+  g.add(sphere, collar);
+  return g;
+}
+
+// Front Chamber Actors (Fixed-Target: fast bunch A hits stationary target B -> fast forward composite M + coral wasted wake!)
+const ftBeamA = buildBunch(materials.glowCyan, materials.satinSteel);
+const ftTargetB = buildBunch(materials.glowGold, materials.brass);
+const ftCompositeM = buildBunch(materials.glowCoral, materials.brass);
+const ftWakeArrow = createVectorArrow3D(0xff857a, 0.032);
+const ftFlash = new THREE.Mesh(
+  new THREE.TorusGeometry(0.40, 0.026, 10, 36),
+  new THREE.MeshBasicMaterial({ color: 0xff857a, transparent: true, opacity: 0 })
+);
+ftFlash.rotation.y = Math.PI * 0.5;
+ftFlash.position.set(0, BEAM_Y, Z_FIXED);
+scene.add(ftBeamA, ftTargetB, ftCompositeM, ftWakeArrow, ftFlash);
+
+// Rear Chamber Actors (Collider: counter-propagating A & B collide head-on -> stationary composite M at X=0!)
+const colBeamA = buildBunch(materials.glowCyan, materials.satinSteel);
+const colBeamB = buildBunch(materials.glowGold, materials.brass);
+const colCompositeM = buildBunch(materials.glowEmerald, materials.brass);
+const colResonanceHalo = new THREE.Mesh(
+  new THREE.TorusGeometry(0.36, 0.024, 12, 36),
+  new THREE.MeshBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.85 })
+);
+colCompositeM.add(colResonanceHalo);
+const colFlash = new THREE.Mesh(
+  new THREE.TorusGeometry(0.40, 0.026, 10, 36),
+  new THREE.MeshBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0 })
+);
+colFlash.rotation.y = Math.PI * 0.5;
+colFlash.position.set(0, BEAM_Y, Z_COLL);
+scene.add(colBeamA, colBeamB, colCompositeM, colFlash);
+
+// 2. Center 3D Comparative Energy Gauge Pillars & Draggable Threshold Mass Ring Handle M (at X=0, Z=0)
+const centerDeck = new THREE.Group();
+const COL_BASE_Y = FLOOR_Y + 0.06;
+
+// Vertical Vernier Mast for Draggable Threshold Mass M (Y in [0.15 .. 2.85])
+const mastRail = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.022, 0.022, 2.95, 14),
+  materials.satinSteel
+);
+mastRail.position.set(0, COL_BASE_Y + 1.48, 0);
+const mastFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.10, 24), materials.darkTitanium);
+mastFoot.position.set(0, COL_BASE_Y + 0.05, 0);
+centerDeck.add(mastRail, mastFoot);
+
+// Draggable 3D Threshold Mass Ring Handle M riding along the central mast
+const mHandle = new THREE.Group();
+const mhCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), materials.glowGold);
+const mhTorus = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.032, 14, 42), materials.brass);
+mhTorus.rotation.x = Math.PI * 0.5;
+const mhHit = new THREE.Mesh(new THREE.SphereGeometry(0.50, 14, 12), new THREE.MeshBasicMaterial({ visible: false }));
+mHandle.add(mhCore, mhTorus, mhHit);
+centerDeck.add(mHandle);
+
+// Flanking 3D Energy Budget Columns:
+// (A) Fixed-Target Column at (X=0.85, Z=+0.65): Useful segment (emerald) + Wasted CM kinetic segment (coral)
+const ftPed = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.08, 24), materials.darkTitanium);
+ftPed.position.set(0.85, COL_BASE_Y + 0.04, 0.68);
+const ftColUseful = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 1, 24), materials.glowEmerald);
+const ftColWasted = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 1, 24), materials.glowCoral);
+centerDeck.add(ftPed, ftColUseful, ftColWasted);
+
+// (B) Collider Column at (X=-0.85, Z=-0.65): 100% Useful kinetic segment (emerald)
+const colPed = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.08, 24), materials.darkTitanium);
+colPed.position.set(-0.85, COL_BASE_Y + 0.04, -0.68);
+const colColUseful = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 1, 24), materials.glowEmerald);
+centerDeck.add(colPed, colColUseful);
+
+scene.add(centerDeck);
+
+// 3. Collapsible Mini-Scope ('G'): Threshold Scaling T_lab(M) ~ M^2 vs T_coll(M) ~ M
+const scope = createMiniScope({
+  title: '产生阈动能标度 T_lab(M) ∝ M² vs T_coll(M) ∝ M',
+  meta: '红: 固定靶 T_lab / 绿: 对撞机 T_coll',
+  width: 300,
+  height: 148
+});
+
+// 4. State
+const state = {
+  ma: 1.0,
+  mb: 1.0,
+  M: 4.0, // Default classic Antiproton production threshold M = 4 m_p (p + p -> p + p + p + pbar)
+  playing: true,
+  phase: -1.0 // [-1.0 .. +1.15], 0 = vertex collision
+};
+
+// Map M in [mMin, 120] <-> mast height Y in [COL_BASE_Y + 0.35 .. COL_BASE_Y + 2.75] (smooth log scale)
+function mToMastY(M, mMin) {
+  const u = Math.log(Math.max(1, M / mMin)) / Math.log(Math.max(1.05, 120 / mMin));
+  return COL_BASE_Y + 0.35 + Phys.clamp(u, 0, 1) * 2.40;
+}
+function mastYToM(yWorld, mMin) {
+  const u = Phys.clamp((yWorld - (COL_BASE_Y + 0.35)) / 2.40, 0, 1);
+  const raw = mMin * Math.pow(Math.max(1.05, 120 / mMin), u);
+  return Math.round(Phys.clamp(raw, mMin, 120) * 2) / 2;
+}
+
+// Smooth compressed height gauge for 3D energy pillars so both T=2 and T=5000 fit gracefully inside 2.7 units
+function energyToPillarH(T) {
+  if (T <= 1e-5) return 0.02;
+  return Math.min(2.70, 0.36 * Math.log2(1 + T));
+}
+
+function enforceThresholdClamp() {
+  const mMin = state.ma + state.mb;
+  if (state.M < mMin) state.M = mMin;
+}
+
+function updateScene(width, height) {
+  enforceThresholdClamp();
+  const cmp = Phys.colliderThresholdCompare(state.ma, state.mb, state.M);
+
+  // 1. Update Central Threshold Mass Handle M & 3D Energy Pillars
+  const mhY = mToMastY(cmp.M, cmp.mMin);
+  mHandle.position.set(0, mhY, 0);
+  const ringScale = 0.72 + 0.22 * Math.log2(1 + cmp.M);
+  mhTorus.scale.set(ringScale, ringScale, 1);
+
+  const hTotalFixed = energyToPillarH(cmp.Tlab);
+  const usefulShare = cmp.Tlab > 1e-6 ? cmp.Tcoll / cmp.Tlab : 1;
+  const hFixedUseful = Math.max(0.015, hTotalFixed * usefulShare);
+  const hFixedWasted = Math.max(0.005, hTotalFixed - hFixedUseful);
+
+  ftColUseful.scale.set(1, hFixedUseful, 1);
+  ftColUseful.position.set(0.85, COL_BASE_Y + 0.08 + hFixedUseful * 0.5, 0.68);
+  ftColWasted.visible = cmp.wasted > 0.01;
+  ftColWasted.scale.set(1, hFixedWasted, 1);
+  ftColWasted.position.set(0.85, COL_BASE_Y + 0.08 + hFixedUseful + hFixedWasted * 0.5, 0.68);
+
+  const hColl = energyToPillarH(cmp.Tcoll);
+  colColUseful.scale.set(1, Math.max(0.02, hColl), 1);
+  colColUseful.position.set(-0.85, COL_BASE_Y + 0.08 + Math.max(0.02, hColl) * 0.5, -0.68);
+
+  // 2. Animate Twin Beamline Chambers (phase < 0: approach; phase >= 0: threshold production!)
+  const rA = 0.78 * Math.cbrt(cmp.ma);
+  const rB = 0.78 * Math.cbrt(cmp.mb);
+  const rM = 0.78 * Math.cbrt(cmp.M);
+  // Lorentz pancake contraction factor clamped visually at 0.16 so ultra-high gamma=5000 stays visible as a razor disc!
+  const pancakeFixedA = Math.max(0.15, 1 / cmp.gammaLab);
+  const pancakeCollA = Math.max(0.18, 1 / cmp.gammaCollA);
+  const pancakeCollB = Math.max(0.18, 1 / cmp.gammaCollB);
+
+  if (state.phase < 0) {
+    const u = 1 + state.phase; // 0 -> 1 approach
+    // Fixed-target front chamber: A approaches from -3.8 -> 0; target B sits stationary at X = 0
+    ftBeamA.visible = true;
+    ftTargetB.visible = true;
+    ftCompositeM.visible = false;
+    ftWakeArrow.visible = false;
+    ftFlash.material.opacity = 0;
+
+    ftBeamA.position.set(-3.8 * (1 - u), BEAM_Y, Z_FIXED);
+    ftBeamA.scale.set(rA * pancakeFixedA, rA, rA);
+    ftTargetB.position.set(0, BEAM_Y, Z_FIXED);
+    ftTargetB.scale.set(rB, rB, rB);
+
+    // Collider rear chamber: A approaches from -3.8 -> 0, B approaches from +3.8 -> 0
+    colBeamA.visible = true;
+    colBeamB.visible = true;
+    colCompositeM.visible = false;
+    colFlash.material.opacity = 0;
+
+    colBeamA.position.set(-3.8 * (1 - u), BEAM_Y, Z_COLL);
+    colBeamA.scale.set(rA * pancakeCollA, rA, rA);
+    colBeamB.position.set(3.8 * (1 - u), BEAM_Y, Z_COLL);
+    colBeamB.scale.set(rB * pancakeCollB, rB, rB);
+  } else {
+    const postU = state.phase; // 0 -> 1.15
+    const flashFade = Math.max(0, 1 - postU * 3.0);
+
+    // Fixed-target post-impact: composite M rushes forward at v_CM carrying wasted CM kinetic energy!
+    ftBeamA.visible = false;
+    ftTargetB.visible = false;
+    ftCompositeM.visible = true;
+    ftFlash.material.opacity = flashFade * 0.85;
+    ftFlash.scale.setScalar(0.6 + (1 - flashFade) * 1.4);
+
+    const xFixedM = Math.min(3.85, cmp.vCmFixed * postU * 3.8);
+    const pancakeCmFixed = Math.max(0.22, 1 / cmp.gammaCmFixed);
+    ftCompositeM.position.set(xFixedM, BEAM_Y, Z_FIXED);
+    ftCompositeM.scale.set(rM * pancakeCmFixed, rM, rM);
+
+    if (xFixedM > 0.28 && cmp.wasted > 0.02) {
+      ftWakeArrow.setEndpoints(
+        new THREE.Vector3(0, BEAM_Y, Z_FIXED),
+        new THREE.Vector3(xFixedM, BEAM_Y, Z_FIXED)
+      );
+    } else {
+      ftWakeArrow.visible = false;
+    }
+
+    // Collider post-impact: v_CM = 0! Composite M sits completely at rest at vertex X = 0!
+    colBeamA.visible = false;
+    colBeamB.visible = false;
+    colCompositeM.visible = true;
+    colFlash.material.opacity = flashFade * 0.90;
+    colFlash.scale.setScalar(0.6 + (1 - flashFade) * 1.5);
+
+    colCompositeM.position.set(0, BEAM_Y, Z_COLL);
+    const breath = 1 + 0.04 * Math.sin(postU * 12);
+    colCompositeM.scale.set(rM * breath, rM * breath, rM * breath);
+  }
+
+  // 3. 3D Projected Labels
+  labels.update(
+    'mHandle',
+    mHandle.position.clone().add(new THREE.Vector3(-0.35, 0.52, -0.25)),
+    camera,
+    width,
+    height,
+    `拖拽产生阈值 M = ${cmp.M.toFixed(1)} (≥ m_a+m_b=${cmp.mMin.toFixed(1)})`,
+    'is-gold',
+    true
+  );
+  labels.update(
+    'ftChamber',
+    new THREE.Vector3(-2.65, BEAM_Y + 0.48, Z_FIXED),
+    camera,
+    width,
+    height,
+    `固定靶腔：T_lab=${cmp.Tlab.toFixed(1)} · 质心前冲 v_CM=${cmp.vCmFixed.toFixed(3)}c`,
+    'is-coral',
+    true
+  );
+  labels.update(
+    'colChamber',
+    new THREE.Vector3(-2.65, BEAM_Y + 0.48, Z_COLL),
+    camera,
+    width,
+    height,
+    `对撞机腔：T_coll=${cmp.Tcoll.toFixed(1)} · 质心静止 v_CM=0 (100% 转化)`,
+    'is-emerald',
+    true
+  );
+  labels.update(
+    'ftPillar',
+    new THREE.Vector3(1.18, COL_BASE_Y + 0.24 + hTotalFixed, 0.88),
+    camera,
+    width,
+    height,
+    `固定靶代价 ${cmp.ratio.toFixed(1)}× (红=平动浪费)`,
+    'is-coral',
+    cmp.Tlab > 0.05
+  );
+
+  // 4. Header & HUD Readouts
+  const wastePct = cmp.Tlab > 1e-6 ? (cmp.wasted / cmp.Tlab) * 100 : 0;
+  $('metaM').textContent = cmp.M.toFixed(1);
+  $('metaRatio').textContent = `${cmp.ratio.toFixed(2)}×`;
+  $('hudTlab').textContent = cmp.Tlab >= 100 ? cmp.Tlab.toFixed(1) : cmp.Tlab.toFixed(2);
+  $('hudTcoll').textContent = cmp.Tcoll.toFixed(2);
+  $('hudWaste').textContent = `${cmp.wasted >= 100 ? cmp.wasted.toFixed(1) : cmp.wasted.toFixed(2)} (${wastePct.toFixed(1)}%)`;
+  $('hudGamma').textContent = `${cmp.gammaLab >= 100 ? cmp.gammaLab.toFixed(0) : cmp.gammaLab.toFixed(2)} / ${cmp.gammaCollA.toFixed(2)}`;
+
+  drawMiniScope(cmp);
+}
+
+function drawMiniScope(cmp) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const pL = 40, pR = 12, pT = 18, pB = 18;
+  const pW = W - pL - pR, pH = H - pT - pB;
+
+  const mMin = cmp.mMin;
+  const mMax = Math.max(mMin + 12, Math.min(120, Math.max(28, cmp.M * 1.18)));
+  const topCmp = Phys.colliderThresholdCompare(cmp.ma, cmp.mb, mMax);
+  const useLog = $('chkLogPlot').checked;
+
+  const X = (m) => pL + ((m - mMin) / Math.max(0.1, mMax - mMin)) * pW;
+  const Y = (T) => {
+    if (useLog) {
+      const lMin = -0.3; // ~0.5
+      const lMax = Math.log10(Math.max(10, topCmp.Tlab * 1.1));
+      const lv = Math.log10(Math.max(0.5, T));
+      return pT + (1 - Phys.clamp((lv - lMin) / (lMax - lMin), 0, 1)) * pH;
+    }
+    return pT + (1 - Phys.clamp(T / Math.max(1, topCmp.Tlab * 1.05), 0, 1)) * pH;
+  };
+
+  ctx.fillStyle = '#98abc9';
+  ctx.font = '10px monospace';
+  ctx.fillText(`${useLog ? '[对数轴]' : '[线性轴]'} 红: T_lab∝M² · 绿: T_coll∝M · 比=${cmp.ratio.toFixed(1)}×`, 8, 12);
+
+  // Fixed-target curve T_lab(M) (coral)
+  ctx.strokeStyle = '#ff857a';
+  ctx.lineWidth = 2.1;
+  ctx.beginPath();
+  for (let i = 0; i <= 72; i++) {
+    const m = mMin + ((mMax - mMin) * i) / 72;
+    const c = Phys.colliderThresholdCompare(cmp.ma, cmp.mb, m);
+    const sx = X(m), sy = Y(c.Tlab);
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+
+  // Collider curve T_coll(M) (emerald)
+  ctx.strokeStyle = '#6ef0c8';
+  ctx.lineWidth = 2.1;
+  ctx.beginPath();
+  for (let i = 0; i <= 72; i++) {
+    const m = mMin + ((mMax - mMin) * i) / 72;
+    const c = Phys.colliderThresholdCompare(cmp.ma, cmp.mb, m);
+    const sx = X(m), sy = Y(c.Tcoll);
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+
+  // Current M markers
+  ctx.strokeStyle = 'rgba(255, 210, 122, 0.34)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(X(cmp.M), pT); ctx.lineTo(X(cmp.M), pT + pH);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#ff857a';
+  ctx.beginPath();
+  ctx.arc(X(cmp.M), Y(cmp.Tlab), 3.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#6ef0c8';
+  ctx.beginPath();
+  ctx.arc(X(cmp.M), Y(cmp.Tcoll), 3.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#98abc9';
+  ctx.fillText(topCmp.Tlab >= 1000 ? `${(topCmp.Tlab / 1000).toFixed(1)}k` : topCmp.Tlab.toFixed(0), 4, pT + 8);
+  ctx.fillText(useLog ? '0.5' : '0', 10, pT + pH);
+  ctx.fillText(`M=${mMin.toFixed(0)}`, pL, H - 4);
+  ctx.fillText(`M=${mMax.toFixed(0)}`, pL + pW - 36, H - 4);
+
+  scope.setEnergyBars([
+    { label: '有效新质量动能', value: Math.max(0.01, cmp.Tcoll), color: '#6ef0c8', text: `有效 T_coll=${cmp.Tcoll.toFixed(1)}` },
+    { label: '固定靶平动浪费', value: cmp.wasted, color: '#ff857a', text: `浪费=${cmp.wasted.toFixed(1)}` }
+  ], Math.max(0.02, cmp.Tlab));
+}
+
+// 5. Direct 3D Raycast Manipulation on Central Threshold Mass Ring Handle M
+function syncUI() {
+  enforceThresholdClamp();
+  const mMin = state.ma + state.mb;
+  $('slMa').value = state.ma.toFixed(1);
+  $('slMaV').textContent = state.ma.toFixed(1);
+  $('slMb').value = state.mb.toFixed(1);
+  $('slMbV').textContent = state.mb.toFixed(1);
+  $('slM').min = mMin.toFixed(1);
+  $('slM').value = state.M.toFixed(1);
+  const tag = (Math.abs(state.ma - 1) < 0.01 && Math.abs(state.mb - 1) < 0.01 && Math.abs(state.M - 4) < 0.01)
+    ? ' (反质子阈)'
+    : '';
+  $('slMV').textContent = `${state.M.toFixed(1)}${tag}`;
+  $('playBtn').textContent = state.playing ? '暂停' : '继续';
+}
+
+createDirectManipulator(engine, {
+  tipText: '在两座束流腔之间直接上下拖拽金色产生阈值环 M，实时对比固定靶二次浪费柱与对撞机 100% 转化柱',
+  getTargets: () => [
+    {
+      mesh: mHandle,
+      hint: '上下拖拽目标产生总质量 M (自动钳位强制 M ≥ m_a + m_b)，观察 T_lab ∝ M² 与 T_coll ∝ M 分道扬镳',
+      getPlane: (plane, hitPt, cam) => {
+        // Camera-facing vertical plane passing through central mast (0, Y, 0)
+        const dir = new THREE.Vector3();
+        cam.getWorldDirection(dir);
+        dir.y = 0;
+        if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1);
+        dir.normalize().negate();
+        plane.setFromNormalAndCoplanarPoint(dir, new THREE.Vector3(0, hitPt.y, 0));
+      },
+      onDrag: (hit) => {
+        state.M = mastYToM(hit.y, state.ma + state.mb);
+        syncUI();
+      }
+    }
+  ]
+});
+
+// 6. UI Controls & 3 Classic Presets
+$('slM').addEventListener('input', (e) => { state.M = Number(e.target.value); syncUI(); });
+$('slMa').addEventListener('input', (e) => { state.ma = Number(e.target.value); syncUI(); });
+$('slMb').addEventListener('input', (e) => { state.mb = Number(e.target.value); syncUI(); });
+$('playBtn').addEventListener('click', () => { state.playing = !state.playing; syncUI(); });
+$('resetBtn').addEventListener('click', () => { state.phase = -1.0; state.playing = true; syncUI(); });
+
+$('presetAntip').addEventListener('click', () => {
+  state.ma = 1.0; state.mb = 1.0; state.M = 4.0;
+  $('chkLogPlot').checked = false;
+  state.phase = -1.0; state.playing = true; syncUI();
+});
+$('presetHighM').addEventListener('click', () => {
+  state.ma = 1.0; state.mb = 1.0; state.M = 100.0;
+  $('chkLogPlot').checked = true;
+  scope.setOpen(true);
+  state.phase = -1.0; state.playing = true; syncUI();
+});
+$('presetHeavy').addEventListener('click', () => {
+  state.ma = 1.0; state.mb = 20.0; state.M = 22.0;
+  $('chkLogPlot').checked = false;
+  state.phase = -1.0; state.playing = true; syncUI();
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+syncUI();
+
+// 7. Continuous Loop
+engine.startLoop((dt, width, height) => {
+  if (state.playing) {
+    state.phase += dt * 0.65;
+    if (state.phase > 1.15) state.phase = -1.0;
+  }
+  updateScene(width, height);
+});
+
+// 8. Built-in Automated Self-Test (?selftest=1)
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, cond, detail) {
+    if (cond) { passed++; lines.push(`[PASS] ${name} (${detail})`); }
+    else { failed++; lines.push(`[FAIL] ${name} (${detail})`); }
+  }
+
+  const anti = Phys.colliderThresholdCompare(1, 1, 4);
+  check(
+    'ST1 反质子产生阈能 (p+p → 3p+p̄, M=4m_p)：T_lab=6m_p, T_coll=2m_p, 比值=3×',
+    Math.abs(anti.Tlab - 6) < 1e-12 && Math.abs(anti.Tcoll - 2) < 1e-12 && Math.abs(anti.ratio - 3) < 1e-12,
+    `T_lab=${anti.Tlab.toFixed(2)}, T_coll=${anti.Tcoll.toFixed(2)}`
+  );
+
+  const hi = Phys.colliderThresholdCompare(1, 1, 100);
+  check(
+    'ST2 高能渐近标度 (1, 1, M=100)：T_lab=4998 vs T_coll=98 (差距 51× ≈ M/2m_b)',
+    Math.abs(hi.Tlab - 4998) < 1e-9 && Math.abs(hi.Tcoll - 98) < 1e-9 && Math.abs(hi.ratio - 51) < 1e-12,
+    `ratio=${hi.ratio.toFixed(2)}×`
+  );
+
+  const heavy = Phys.colliderThresholdCompare(1, 20, 22);
+  check(
+    'ST3 重靶极限 (m_b=20 ≫ m_a=1, M=22)：固定靶浪费比例显著降低 (比值=1.075×)',
+    Math.abs(heavy.ratio - (22 + 21) / 40) < 1e-12,
+    `T_lab=${heavy.Tlab.toFixed(3)}, T_coll=${heavy.Tcoll.toFixed(3)}, ratio=${heavy.ratio.toFixed(3)}×`
+  );
+
+  const cl = Phys.colliderThresholdCompare(3, 5, 2);
+  check(
+    'ST4 非物理阈值 M < m_a+m_b 自动安全钳位且零奇点',
+    cl.clamped && cl.M === 8 && cl.Tlab === 0 && cl.Tcoll === 0 && Number.isFinite(cl.ratio),
+    `clamped M=${cl.M}, ratio=${cl.ratio.toFixed(3)}`
+  );
+
+  const summary = `M58 自检完成：通过 ${passed} / ${passed + failed}`;
+  lines.unshift(summary);
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n');
+  window.__selftest = { passed, failed, lines };
+}
+
+if (new URLSearchParams(location.search).get('selftest') === '1') {
+  setTimeout(runSelfTest, 120);
+}
+</script>
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

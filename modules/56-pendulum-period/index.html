@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>单摆周期修正：大摆角椭圆积分与三维圆柱相空间 · 动力学天穹</title>
+<meta name="description" content="单摆周期修正 3D 交互实验：大摆角单摆与线性等时摆竞速、真实三维圆柱相空间流形 (θ∈S¹, θ̇/ω₀) 异宿分界线与鼠标直接拉摆至倒立鞍点。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#040714">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch4-oscillations-physics.js"></script>
+</head>
+<body data-tm-mx="M28" data-tm-chap="chapter-04-oscillations" data-lab-theme="arena">
+
+<div class="stage">
+  <canvas id="gl" aria-label="单摆大摆角周期修正与三维圆柱相空间流形物理实验舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>单摆周期修正：等时性破缺与圆柱相空间</h1>
+      <span class="brand-meta">M28 · 周期膨胀 T/T₀ = <b id="tRatioMeta">1.3014</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接<strong>拉起金色摆球绕悬点旋转至任意大角度</strong>：单摆自然相空间是<strong>三维圆柱面 $(\theta\in S^1,\dot\theta/\omega_0)$</strong>——振荡闭轨包在圆筒正面，当 $\theta_0\to 180^\circ$ 时轨道贴近圆筒背面的 <span class="c-coral">异宿分界线鞍点 (±π, 0)</span>，周期按椭圆积分 $K(\sin\frac{\theta_0}{2})$ 发散。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>精确完全椭圆积分：$T(\theta_0) = 4\sqrt{\dfrac{L}{g}}\,K\!\left(\sin\tfrac{\theta_0}{2}\right) = \dfrac{T_0}{\operatorname{agm}(1,\cos\frac{\theta_0}{2})}$</div>
+      <div>Lindstedt-Poincaré 展开：$\dfrac{T(\theta_0)}{T_0} = 1 + \dfrac{\theta_0^2}{16} + \dfrac{11\,\theta_0^4}{3072} + \mathcal{O}(\theta_0^6)$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">双场全景</button>
+      <button type="button" data-cam="race" aria-pressed="false">正视双摆相位差</button>
+      <button type="button" data-cam="cylFront" aria-pressed="false">圆柱相空间正面</button>
+      <button type="button" data-cam="cylSaddle" aria-pressed="false">圆筒背面±π鞍点</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="group" style="display:none"><div class="row"><label for="sel-mode">实验场景</label></div><select id="sel-mode"><option value="pendulum" selected>单摆周期修正</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="theta0">初始摆幅 θ₀</label><span class="ctrl-val" id="theta0V">112°</span></div>
+          <input id="theta0" type="range" min="5" max="174" step="1" value="112">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="lenL">摆长 L</label><span class="ctrl-val" id="lenLV">1.00 m</span></div>
+          <input id="lenL" type="range" min="0.5" max="1.6" step="0.05" value="1.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="gravG">重力加速度 g</label><span class="ctrl-val" id="gravGV">9.81 m/s²</span></div>
+          <input id="gravG" type="range" min="2.0" max="19.6" step="0.01" value="9.81">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="speed">时间流速</label><span class="ctrl-val" id="speedV">1.00×</span></div>
+          <input id="speed" type="range" min="0.25" max="2.0" step="0.05" value="1.00">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="reset">重置同步起跑</button>
+          <button type="button" class="lab-btn" id="presetSmall">等时小角 (15°)</button>
+          <button type="button" class="lab-btn" id="preset90">直角摆幅 (90° · +18%)</button>
+          <button type="button" class="lab-btn" id="preset165">逼近鞍点 (165° · +112%)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="showLinear" type="checkbox" checked> 线性等时参考摆 (T₀)</label>
+          <label class="lab-check"><input id="showSeparatrix" type="checkbox" checked> 圆柱异宿分界线与旋转轨</label>
+          <a class="lab-doc-link" href="../../chapters/04-oscillations/manuscripts/book.html#幅频移动与组合频率">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>t<b id="hudT">0.00</b> s</span>
+    <span>T₀ (谐振)<b id="hudT0">2.006</b> s</span>
+    <span>T_摄动4阶<b id="hudTp4" class="is-emerald">2.532</b> s</span>
+    <span>T_精确AGM<b id="hudTex" class="is-gold">2.611</b> s</span>
+    <span>相位滞后 ΔT<b id="hudLag" class="is-coral">+0.605</b> s</span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../61-cart-pendulum/index.html">‹ 上一章 · M27</a>
+    <a data-tm-nav="next" href="../57-double-pendulum/index.html">下一章 · M29 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/04-oscillations/index.html?ret=M28" title="退出模拟，返回小振动章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M28">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createMiniScope,
+  createDirectManipulator,
+  createContactShadowDisc,
+  createLabelManager,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh4Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const RACE_X  = -1.85;
+const PIVOT_Y =  2.58;
+const CYL_X   =  2.05;
+const CYL_Y   =  2.25;
+const CYL_R   =  1.18;
+const CYL_H   =  3.30; // u = θ̇/ω₀ ∈ [-2.6, +2.6]
+
+const CAM_PRESETS = {
+  iso:       { pos: [0.25, 3.85, 9.65],  target: [0.10, 2.05, 0.0] },
+  race:      { pos: [RACE_X, 2.45, 7.6], target: [RACE_X, 2.25, 0.0] },
+  cylFront:  { pos: [CYL_X + 0.6, 2.9, 5.9], target: [CYL_X, CYL_Y, 0.0] },
+  cylSaddle: { pos: [CYL_X + 1.4, 3.1, -5.4], target: [CYL_X, CYL_Y, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'arena',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.2,
+    maxDistance: 24,
+    shadowExtent: 9.5
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Open Polar Compass Stage under Pendulum Race (ZERO rectangular blue slab!)
+const arenaStage = createSpaceStage(engine, 'arena', {
+  variant: 'pendulum-ring',
+  centerX: RACE_X,
+  radius: 2.15,
+  anchorZ: -0.76
+});
+scene.add(arenaStage);
+
+const Z_NL   =  0.26;
+const Z_LIN  = -0.26;
+const H_STEP = 0.0015;
+
+// 2. Single-Sided Rear Cantilever Clockmaker Race Gantry
+const gantry = new THREE.Group();
+gantry.position.set(RACE_X, 0, 0);
+scene.add(gantry);
+
+const colZ = -0.76;
+const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 0.09, 24), materials.satinSteel);
+foot.position.set(0, 0.045, colZ);
+const col = new THREE.Mesh(new THREE.CylinderGeometry(0.084, 0.095, PIVOT_Y + 0.16, 22), materials.darkTitanium);
+col.position.set(0, (PIVOT_Y + 0.16) * 0.5, colZ);
+col.castShadow = true;
+const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.16, 20), materials.brass);
+cap.position.set(0, PIVOT_Y, colZ);
+const gusset = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.56, 14), materials.satinSteel);
+gusset.rotation.x = Math.PI * 0.26;
+gusset.position.set(0, PIVOT_Y - 0.20, colZ + 0.22);
+
+const arborZ0 = colZ - 0.10;
+const arborZ1 = Z_NL + 0.10;
+const arbor = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.052, 0.052, arborZ1 - arborZ0, 20),
+  materials.satinSteel
+);
+arbor.rotation.x = Math.PI * 0.5;
+arbor.position.set(0, PIVOT_Y, (arborZ0 + arborZ1) * 0.5);
+const arborTip = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.04, 18), materials.brass);
+arborTip.rotation.x = Math.PI * 0.5;
+arborTip.position.set(0, PIVOT_Y, arborZ1 + 0.01);
+
+const protractorRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1.75, 0.012, 10, 84),
+  new THREE.MeshBasicMaterial({ color: 0x8fb8ff, transparent: true, opacity: 0.25 })
+);
+protractorRing.position.y = PIVOT_Y;
+const saddleBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.056, 14, 12), materials.glowCoral);
+saddleBeacon.position.set(0, PIVOT_Y + 1.75, 0);
+
+const gateBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.25, 10), materials.glowEmerald);
+gateBeam.rotation.x = Math.PI * 0.5;
+gateBeam.position.y = 0.14;
+gantry.add(foot, col, cap, gusset, arbor, arborTip, protractorRing, saddleBeacon, gateBeam);
+
+function buildPendulumArm(bobMat, ringMat, zPos) {
+  const arm = new THREE.Group();
+  arm.position.set(RACE_X, PIVOT_Y, zPos);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.092, 0.12, 18), materials.brass);
+  hub.rotation.x = Math.PI * 0.5;
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 14), materials.satinSteel);
+  rod.castShadow = true;
+  const bob = new THREE.Group();
+  const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.18, 26, 20), bobMat);
+  sphere.castShadow = true;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.02, 10, 28), ringMat);
+  ring.rotation.x = Math.PI * 0.5;
+  bob.add(sphere, ring);
+  arm.add(hub, rod, bob);
+  scene.add(arm);
+  return { arm, rod, bob };
+}
+const nlPend  = buildPendulumArm(materials.brass, materials.glowGold, Z_NL);
+const linPend = buildPendulumArm(materials.satinSteel, materials.glowCyan, Z_LIN);
+
+const nlShadow  = createContactShadowDisc(0.28, 0.28, 0.42);
+const linShadow = createContactShadowDisc(0.24, 0.24, 0.30);
+nlShadow.position.y = 0.006;
+linShadow.position.y = 0.006;
+scene.add(nlShadow, linShadow);
+
+const LAG_PTS = 48;
+const lagBuf = new Float32Array(LAG_PTS * 3);
+const lagGeo = new THREE.BufferGeometry();
+lagGeo.setAttribute('position', new THREE.BufferAttribute(lagBuf, 3));
+const lagLine = new THREE.Line(lagGeo, new THREE.LineBasicMaterial({ color: 0xff857a }));
+lagLine.frustumCulled = false;
+scene.add(lagLine);
+
+// ==================== 3. True Embedded 3D Cylindrical Phase Space (θ ∈ S¹, u = θ̇/ω₀) ====================
+// θ = 0 faces +Z (front of cylinder), θ = +π/2 faces +X (right), θ = ±π meets seamlessly at -Z (back saddle)!
+const cylGroup = new THREE.Group();
+cylGroup.position.set(CYL_X, CYL_Y, 0);
+scene.add(cylGroup);
+
+function cylPoint(th, u, rOffset = 0.015) {
+  const r = CYL_R + rOffset;
+  return new THREE.Vector3(
+    r * Math.sin(th),
+    (u / 2.65) * (CYL_H * 0.5),
+    r * Math.cos(th)
+  );
+}
+
+const cylShell = new THREE.Mesh(
+  new THREE.CylinderGeometry(CYL_R, CYL_R, CYL_H, 64, 1, true),
+  new THREE.MeshPhysicalMaterial({
+    color: 0x3b82f6,
+    metalness: 0.05,
+    roughness: 0.22,
+    transparent: true,
+    opacity: 0.13,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+cylGroup.add(cylShell);
+
+// Equator u = 0 ring (θ ∈ S¹) + Top/Bottom cylinder rims + Front θ=0 and Rear θ=±π meridian lines
+const eqRing = new THREE.Mesh(
+  new THREE.TorusGeometry(CYL_R + 0.006, 0.010, 8, 72),
+  new THREE.MeshBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.36 })
+);
+eqRing.rotation.x = Math.PI * 0.5;
+const topRim = eqRing.clone(); topRim.position.y = CYL_H * 0.5;
+const botRim = eqRing.clone(); botRim.position.y = -CYL_H * 0.5;
+cylGroup.add(eqRing, topRim, botRim);
+
+// Stable center (0, 0) front emerald node & Unstable saddle (±π, 0) rear coral node!
+const centerNode = new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 12), materials.glowEmerald);
+centerNode.position.copy(cylPoint(0, 0, 0.01));
+const saddleNode = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 12), materials.glowCoral);
+saddleNode.position.copy(cylPoint(Math.PI, 0, 0.02));
+cylGroup.add(centerNode, saddleNode);
+
+// Heteroclinic Separatrix wrapped around the 3D cylinder: u = ±2 cos(θ/2), meeting at rear saddle (±π, 0)!
+function buildCylCurve(fnU, hex, opacity = 0.85) {
+  const N = 145;
+  const pts = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const th = -Math.PI + (2 * Math.PI * i) / (N - 1);
+    const p = cylPoint(th, fnU(th), 0.018);
+    pts[i * 3] = p.x; pts[i * 3 + 1] = p.y; pts[i * 3 + 2] = p.z;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+  const ln = new THREE.Line(g, new THREE.LineBasicMaterial({ color: hex, transparent: opacity < 1, opacity }));
+  cylGroup.add(ln);
+  return ln;
+}
+const sepTop = buildCylCurve((th) =>  2 * Math.cos(0.5 * th), 0xff857a, 0.88);
+const sepBot = buildCylCurve((th) => -2 * Math.cos(0.5 * th), 0xff857a, 0.88);
+// Whirling / Over-the-top rotation trajectories wrapping full 360° around cylinder (E > 2mgL): u = ±√(2 cos θ + 2.7)
+const rotTop = buildCylCurve((th) =>  Math.sqrt(2 * Math.cos(th) + 2.75), 0xa78bfa, 0.42);
+const rotBot = buildCylCurve((th) => -Math.sqrt(2 * Math.cos(th) + 2.75), 0xa78bfa, 0.42);
+
+// Dynamic Libration Closed Orbits on 3D Cylinder: Exact Nonlinear (Gold) vs Linear Ellipse wrapped (Cyan)
+const ORB_N = 161;
+function makeCylOrbit(hex) {
+  const buf = new Float32Array(ORB_N * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(buf, 3));
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: hex }));
+  cylGroup.add(line);
+  return { buf, geo, line };
+}
+const orbNL  = makeCylOrbit(0xffd27a);
+const orbLin = makeCylOrbit(0x38bdf8);
+
+const dotPhaseNL  = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 12), materials.glowGold);
+const dotPhaseLin = new THREE.Mesh(new THREE.SphereGeometry(0.058, 16, 12), materials.glowCyan);
+cylGroup.add(dotPhaseNL, dotPhaseLin);
+
+// 4. Collapsible 2D Mini Scope HUD (T(θ₀)/T₀ Exact Elliptic AGM vs 4th/2nd-order Lindstedt Series)
+const scope = createMiniScope({
+  title: '周期膨胀比 T(θ₀)/T₀ (AGM vs 摄动)',
+  meta: 'T/T₀ = 1.3014',
+  defaultOpen: true
+});
+
+// ==================== Simulation State ====================
+let playing = true;
+let simT = 0;
+let nlState = [112 * Math.PI / 180, 0];
+
+function readParams() {
+  return {
+    theta0Deg: Number($('theta0').value),
+    L: Number($('lenL').value),
+    g: Number($('gravG').value)
+  };
+}
+
+function updateCylindricalOrbits(th0) {
+  for (let i = 0; i < ORB_N; i++) {
+    const a = (2 * Math.PI * i) / (ORB_N - 1);
+    const thNL = th0 * Math.cos(a);
+    const uMag = Math.sqrt(Math.max(0, 2 * (Math.cos(thNL) - Math.cos(th0))));
+    const uNL = (Math.sin(a) >= 0 ? -1 : 1) * uMag;
+    const pNL = cylPoint(thNL, uNL, 0.028);
+    orbNL.buf[i * 3] = pNL.x; orbNL.buf[i * 3 + 1] = pNL.y; orbNL.buf[i * 3 + 2] = pNL.z;
+
+    const pLin = cylPoint(th0 * Math.cos(a), -th0 * Math.sin(a), 0.020);
+    orbLin.buf[i * 3] = pLin.x; orbLin.buf[i * 3 + 1] = pLin.y; orbLin.buf[i * 3 + 2] = pLin.z;
+  }
+  orbNL.geo.attributes.position.needsUpdate = true;
+  orbLin.geo.attributes.position.needsUpdate = true;
+}
+
+function syncLabels() {
+  const p = readParams();
+  const th0 = (p.theta0Deg * Math.PI) / 180;
+  const T0  = Phys.pendulumSmallPeriod(p.L, p.g);
+  const Tex = Phys.pendulumExactPeriodAGM(p.L, p.g, th0);
+  $('theta0V').textContent = p.theta0Deg.toFixed(0) + '°';
+  $('lenLV').textContent   = p.L.toFixed(2) + ' m';
+  $('gravGV').textContent  = p.g.toFixed(2) + ' m/s²';
+  $('speedV').textContent  = Number($('speed').value).toFixed(2) + '×';
+  $('tRatioMeta').textContent = (Tex / T0).toFixed(4);
+  updateCylindricalOrbits(th0);
+}
+
+function advanceSim(dt) {
+  const p = readParams();
+  let left = Math.min(dt, 0.08);
+  while (left > 1e-12) {
+    const h = Math.min(H_STEP, left);
+    nlState = Phys.nlPendulumStepRK4(p, nlState, h);
+    simT += h;
+    left -= h;
+  }
+}
+
+function resetSim(prefillPeriods = 0) {
+  const p = readParams();
+  const th0 = (p.theta0Deg * Math.PI) / 180;
+  simT = 0;
+  nlState = [th0, 0];
+  playing = true;
+  $('play').textContent = '暂停';
+  syncLabels();
+  if (prefillPeriods > 0) {
+    const T0 = Phys.pendulumSmallPeriod(p.L, p.g);
+    const total = T0 * prefillPeriods;
+    const chunks = Math.round(total / 0.05);
+    for (let i = 0; i < chunks; i++) advanceSim(0.05);
+  }
+}
+
+// ==================== Direct 3D Pendulum Bob Dragging (up to ±174° near inverted saddle!) ====================
+const manip = createDirectManipulator(engine, {
+  tipText: '可直接抓取金色摆球绕悬点拉至 174° 观察三维圆柱相空间闭轨逼近背面鞍点 · 按 G 切换示波窗',
+  getTargets: () => [
+    {
+      mesh: nlPend.bob,
+      hint: '绕悬点拖拽摆球设定大摆角 θ₀，实时观察圆柱相空间轨道变形',
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(RACE_X, PIVOT_Y, Z_NL),
+      onDragStart: () => {
+        playing = false;
+        $('play').textContent = '继续';
+      },
+      onDrag: (hit) => {
+        const dx = hit.x - RACE_X;
+        const dy = PIVOT_Y - hit.y;
+        let thRad = Math.atan2(dx, dy);
+        const maxRad = (174 * Math.PI) / 180;
+        thRad = Math.max(-maxRad, Math.min(maxRad, thRad));
+        const degAbs = Math.max(5, Math.min(174, Math.round(Math.abs((thRad * 180) / Math.PI))));
+        $('theta0').value = String(degAbs);
+        syncLabels();
+
+        simT = 0;
+        nlState = [Math.sign(thRad || 1) * ((degAbs * Math.PI) / 180), 0];
+      },
+      onDragEnd: () => {
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    }
+  ]
+});
+
+function drawMiniScope(p, T0, Tp4, Tex, showSep) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 32, padR = 10, padT = 12, padB = 20;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const yMax = 2.65; // T/T0 in [1.0, 2.65]
+
+  ctx.strokeStyle = 'rgba(138, 176, 255, 0.16)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph);
+  ctx.stroke();
+
+  const mapX = (deg) => padL + (deg / 174) * pw;
+  const mapY = (rat) => padT + ph - (Math.min(yMax, Math.max(1, rat)) - 1) / (yMax - 1) * ph;
+
+  const plotFn = (fn, col, dashed = false) => {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = dashed ? 1.4 : 2.0;
+    if (dashed) ctx.setLineDash([3, 3]); else ctx.setLineDash([]);
+    ctx.beginPath();
+    for (let d = 0; d <= 174; d += 2) {
+      const r = (d * Math.PI) / 180;
+      const x = mapX(d), y = mapY(fn(r));
+      if (d === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+
+  if (showSep) {
+    plotFn((r) => 1 + (r * r) / 16, '#38bdf8', true);
+    plotFn((r) => 1 + (r * r) / 16 + (11 * r ** 4) / 3072, '#34d399', true);
+  }
+  plotFn((r) => Phys.pendulumExactPeriodAGM(1, 9.81, r) / Phys.pendulumSmallPeriod(1, 9.81), '#ffd27a', false);
+
+  const ox = mapX(p.theta0Deg), oy = mapY(Tex / T0);
+  ctx.fillStyle = '#ffd27a';
+  ctx.beginPath();
+  ctx.arc(ox, oy, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#93a6ce';
+  ctx.font = '10px monospace';
+  ctx.fillText('1.0', 6, padT + ph + 3);
+  ctx.fillText('2.6', 6, padT + 9);
+  ctx.fillText('0°', padL - 2, padT + ph + 14);
+  ctx.fillText('90°', mapX(90) - 8, padT + ph + 14);
+  ctx.fillText('174°', padL + pw - 22, padT + ph + 14);
+  ctx.fillText('AGM(金) · 4阶(绿) · 2阶(青)', padL + 4, padT + 10);
+
+  scope.setMeta(`T/T₀ = ${(Tex / T0).toFixed(4)}`);
+  const enNow = Phys.nlPendulumEnergy(p, nlState);
+  const potNow = p.g * p.L * (1 - Math.cos(nlState[0]));
+  const kinNow = Math.max(0, enNow - potNow);
+  scope.setEnergyBars([
+    { label: '动能 T', value: kinNow, color: '#38bdf8' },
+    { label: '势能 V', value: potNow, color: '#ffd27a' }
+  ], Math.max(1e-5, kinNow + potNow));
+}
+
+function updateScene(viewW, viewH) {
+  const p = readParams();
+  const th0 = (p.theta0Deg * Math.PI) / 180;
+  const w0 = Math.sqrt(p.g / p.L);
+  const T0 = Phys.pendulumSmallPeriod(p.L, p.g);
+  const Tp4 = Phys.pendulumPerturbPeriod(p.L, p.g, th0, 4);
+  const Tex = Phys.pendulumExactPeriodAGM(p.L, p.g, th0);
+
+  const rVis = 1.05 + (p.L - 0.5) * 0.65;
+  protractorRing.scale.setScalar(rVis / 1.75);
+  saddleBeacon.position.y = PIVOT_Y + rVis;
+
+  const thNL = nlState[0];
+  const wNL  = nlState[1];
+  const signInit = Math.sign(nlState[0] === 0 && simT === 0 ? 1 : 1);
+  const thLin = th0 * Math.cos(w0 * simT) * signInit;
+  const wLin  = -th0 * w0 * Math.sin(w0 * simT) * signInit;
+
+  nlPend.arm.rotation.z = thNL;
+  nlPend.rod.scale.y = rVis;
+  nlPend.rod.position.y = -rVis * 0.5;
+  nlPend.bob.position.y = -rVis;
+  nlShadow.position.set(RACE_X + rVis * Math.sin(thNL), 0.006, Z_NL);
+
+  const showLin = $('showLinear').checked;
+  linPend.arm.visible = showLin;
+  linShadow.visible = showLin;
+  orbLin.line.visible = showLin;
+  dotPhaseLin.visible = showLin;
+  if (showLin) {
+    linPend.arm.rotation.z = thLin;
+    linPend.rod.scale.y = rVis;
+    linPend.rod.position.y = -rVis * 0.5;
+    linPend.bob.position.y = -rVis;
+    linShadow.position.set(RACE_X + rVis * Math.sin(thLin), 0.006, Z_LIN);
+  }
+
+  lagLine.visible = showLin && Math.abs(thNL - thLin) > 0.02;
+  if (lagLine.visible) {
+    for (let i = 0; i < LAG_PTS; i++) {
+      const f = i / (LAG_PTS - 1);
+      const a = thLin + (thNL - thLin) * f;
+      lagBuf[i * 3]     = RACE_X + rVis * Math.sin(a);
+      lagBuf[i * 3 + 1] = PIVOT_Y - rVis * Math.cos(a);
+      lagBuf[i * 3 + 2] = Z_LIN + (Z_NL - Z_LIN) * f;
+    }
+    lagGeo.attributes.position.needsUpdate = true;
+  }
+
+  const showSep = $('showSeparatrix').checked;
+  sepTop.visible = sepBot.visible = showSep;
+  rotTop.visible = rotBot.visible = showSep;
+  saddleNode.visible = showSep;
+
+  dotPhaseNL.position.copy(cylPoint(thNL, wNL / w0, 0.032));
+  dotPhaseLin.position.copy(cylPoint(thLin, wLin / w0, 0.024));
+
+  labels.update('saddleTop', new THREE.Vector3(RACE_X, PIVOT_Y + rVis + 0.22, 0), camera, viewW, viewH, '倒立不稳定鞍点 θ = ±180°', 'is-coral', true);
+  labels.update('nlBob', new THREE.Vector3(RACE_X + rVis * Math.sin(thNL), PIVOT_Y - rVis * Math.cos(thNL) - 0.24, Z_NL), camera, viewW, viewH, `真实摆 ${(thNL * 180 / Math.PI).toFixed(0)}°`, 'is-gold', true);
+  labels.update('cylCap', new THREE.Vector3(CYL_X, CYL_Y + CYL_H * 0.5 + 0.26, 0), camera, viewW, viewH, '三维圆柱相空间 (θ∈S¹, θ̇/ω₀)', 'is-cyan', true);
+  labels.update('cylSaddle', new THREE.Vector3(CYL_X, CYL_Y + 0.16, -CYL_R - 0.06), camera, viewW, viewH, '背面重合鞍点 (±π, 0)', 'is-coral', showSep);
+
+  drawMiniScope(p, T0, Tp4, Tex, showSep);
+
+  $('hudT').textContent   = simT.toFixed(2);
+  $('hudT0').textContent  = T0.toFixed(3);
+  $('hudTp4').textContent = Tp4.toFixed(3);
+  $('hudTex').textContent = Tex.toFixed(3);
+  $('hudLag').textContent = '+' + (Tex - T0).toFixed(3);
+}
+
+// ==================== Controls Wiring ====================
+['theta0', 'lenL', 'gravG'].forEach((id) => {
+  $(id).addEventListener('input', () => resetSim(1.32));
+});
+$('speed').addEventListener('input', syncLabels);
+
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+$('reset').addEventListener('click', () => resetSim(0));
+
+$('presetSmall').addEventListener('click', () => {
+  $('theta0').value = '15'; resetSim(1.35);
+});
+$('preset90').addEventListener('click', () => {
+  $('theta0').value = '90'; resetSim(1.35);
+});
+$('preset165').addEventListener('click', () => {
+  $('theta0').value = '165'; resetSim(1.35);
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const preset = CAM_PRESETS[key];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, exp, act, tol) {
+    const err = Math.abs(act - exp);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name} : expected=${exp.toExponential(6)} actual=${act.toExponential(6)} err=${err.toExponential(2)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const L = 1.0, g = 9.81;
+  const T0 = Phys.pendulumSmallPeriod(L, g);
+  check('ST1 小角等时周期 T₀ = 2π√(L/g)', 2 * Math.PI / Math.sqrt(9.81), T0, 1e-12);
+
+  const Tex90 = Phys.pendulumExactPeriodAGM(L, g, Math.PI / 2);
+  check('ST2 θ₀=90° 完全椭圆积分 T/T₀ = 1.1803406', 1.180340599016, Tex90 / T0, 1e-11);
+
+  const Trk90 = Phys.nlPendulumMeasurePeriodRK4({ L, g }, Math.PI / 2, 0.001);
+  check('ST3 RK4 过零实测周期对照 AGM 椭圆积分 (90°)', Tex90, Trk90, 1e-6);
+
+  const Tex30 = Phys.pendulumExactPeriodAGM(L, g, Math.PI / 6);
+  const Tp4_30 = Phys.pendulumPerturbPeriod(L, g, Math.PI / 6, 4);
+  check('ST4 θ₀=30° 4阶 Lindstedt 摄动与椭圆积分一致', Tex30, Tp4_30, 1.5e-5);
+
+  let s = [2.4, 0];
+  const e0 = Phys.nlPendulumEnergy({ L, g }, s);
+  let maxDrift = 0;
+  for (let i = 0; i < 3000; i++) {
+    s = Phys.nlPendulumStepRK4({ L, g }, s, 0.001);
+    maxDrift = Math.max(maxDrift, Math.abs(Phys.nlPendulumEnergy({ L, g }, s) - e0));
+  }
+  check('ST5 大摆角 (137.5°) RK4 机械能守恒漂移 < 1e-9', 0, maxDrift, 1e-9);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+resetSim(1.32);
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try {
+    runSelfTest();
+  } catch (e) {
+    const pp = $('selftestPanel');
+    if (pp) { pp.hidden = false; pp.classList.add('fail'); pp.textContent = 'selftest 异常 : ' + (e && e.message); }
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !manip.isDragging()) advanceSim(dt * Number($('speed').value));
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

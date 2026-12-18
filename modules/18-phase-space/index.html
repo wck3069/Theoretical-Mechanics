@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>相空间与刘维尔 · 3D 哈密顿能量地形与相流剧场</title>
+<meta name="description" content="相空间与刘维尔定理 3D 哈密顿能量地形实验室：在三维单摆能量曲面 H(q,p) 上实时演化可变形相流体云团，对比保守哈密顿流严格保面积 A(t)/A₀=1 与耗散阻尼流的相体积指数收缩。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#050816">
+<link rel="canonical" href="https://wck3069.github.io/Theoretical-Mechanics/modules/18-phase-space/index.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="理论力学：从质点到哈密顿">
+<meta property="og:title" content="相空间与刘维尔 · 3D 哈密顿能量地形与相流剧场">
+<meta property="og:description" content="在三维单摆能量曲面 H(q,p) 上直接拖拽相云团初值，直观检验刘维尔相面积守恒与分离线拉伸剪切。">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script>
+(function () {
+  var sp = new URLSearchParams(location.search);
+  if (sp.get('scene') === 'integrator' && sp.get('selftest') !== '1') {
+    location.replace('../65-symplectic-integrator/index.html');
+  }
+})();
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch6-hamiltonian-physics.js"></script>
+</head>
+<body data-tm-mx="M47" data-tm-chap="chapter-06-hamiltonian" data-lab-theme="phaseland">
+
+<div class="stage">
+  <canvas id="gl" aria-label="相空间与刘维尔定理三维哈密顿能量地形与相流体剪切剧场"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>相空间与刘维尔</h1>
+      <span class="brand-meta">M47 · 相面积比 A(t)/A₀ = <b id="metaArea">1.0000</b> · 质心能量 H = <b id="metaH">1.120</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      在三维单摆哈密顿能量地形 $H(q,p)=\tfrac{1}{2}p^2+\omega_0^2(1-\cos q)$ 上，即便<span class="c-violet">相流体云团</span>掠过<span class="c-gold">双曲鞍点分离线脊 ($H_c=2\omega_0^2$)</span> 被强烈拉伸剪切成细长旋臂，由于哈密顿相流散度 $\nabla\cdot\vec v=(\partial_{qp}H-\partial_{pq}H)\equiv 0$，其投影相面积 <span class="c-emerald">$A(t)/A_0\equiv 1.0000$</span> 严格守恒！调大阻尼 $\gamma&gt;0$ 即可对比非哈密顿流的 $e^{-\gamma t}$ 相面积坍缩。可直接拖拽金色云团质心改变初值 $(q_0,p_0)$。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>单摆哈密顿流：$$H(q,p)=\frac{1}{2}p^2+\omega_0^2(1-\cos q),\qquad \dot q=\frac{\partial H}{\partial p}=p,\quad \dot p=-\frac{\partial H}{\partial q}=-\omega_0^2\sin q-\gamma p$$</div>
+      <div>刘维尔定理与耗散收缩率：$$\nabla_{q,p}\cdot(\dot q,\dot p)=\frac{\partial^2 H}{\partial q\partial p}-\frac{\partial^2 H}{\partial p\partial q}-\gamma=-\gamma\implies A(t)=A_0\,e^{-\gamma t}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">能量地形全景</button>
+      <button type="button" data-cam="top" aria-pressed="false">相平面正交俯视</button>
+      <button type="button" data-cam="saddle" aria-pressed="false">分离线鞍点特写</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="scene-select" style="display:none"><div class="row"><label for="sel-scene">场景</label></div><select id="sel-scene" aria-label="场景"><option value="liouville" selected>相空间与刘维尔</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="omega0">固有频率 ω₀</label><span class="ctrl-val" id="omega0V">1.00 rad/s</span></div>
+          <input id="omega0" type="range" min="0.60" max="1.50" step="0.05" value="1.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="cloudR">初始云团半径 r₀</label><span class="ctrl-val" id="cloudRV">0.36</span></div>
+          <input id="cloudR" type="range" min="0.16" max="0.62" step="0.02" value="0.36">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="dampGam">耗散对比阻尼 γ</label><span class="ctrl-val" id="dampGamV">0.00 (保守)</span></div>
+          <input id="dampGam" type="range" min="0.00" max="0.45" step="0.01" value="0.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="simSpd">演化倍速</label><span class="ctrl-val" id="simSpdV">1.0×</span></div>
+          <input id="simSpd" type="range" min="0.3" max="2.2" step="0.1" value="1.0">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">暂停</button>
+          <button type="button" class="lab-btn" id="presetShear">分离线剪切旋臂 (保面积)</button>
+          <button type="button" class="lab-btn" id="presetLibration">势阱内小幅摆动</button>
+          <button type="button" class="lab-btn" id="presetSaddle">双曲鞍点双向拉伸</button>
+          <button type="button" class="lab-btn" id="presetDissip">开启阻尼坍缩对比 (γ=0.22)</button>
+          <button type="button" class="lab-btn" id="resetBtn">重置云团</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkPendRig" type="checkbox" checked> 显示联动实体单摆</label>
+          <a class="lab-doc-link" href="../../chapters/06-hamiltonian/manuscripts/book.html#散度流映射与密度">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>时间 t<b id="hudT">0.00</b> s</span>
+    <span>质心 (q, p)<b id="hudQP" class="is-gold">(1.35, 0.72)</b></span>
+    <span>面积比 A/A₀<b id="hudArea" class="is-emerald">1.0000</b></span>
+    <span>理论 exp(−γt)<b id="hudTheory" class="is-cyan">1.0000</b></span>
+    <span>分离线阈值 H_c<b id="hudHc" class="is-violet">2.000</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../64-cyclotron-field/index.html">‹ 上一模块 · M46</a>
+    <a data-tm-nav="next" href="../65-symplectic-integrator/index.html">下一模块 · M48 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/06-hamiltonian/index.html?ret=M47" title="退出模拟，返回哈密顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M47">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh6Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:    { pos: [0.35, 5.25, 7.65], target: [-0.25, 0.35, 0.0] },
+  top:    { pos: [0.0, 9.60, 0.25],  target: [0.0, 0.0, 0.0] },
+  saddle: { pos: [3.85, 3.35, 4.55], target: [1.95, 0.35, -0.35] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'phaseland',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.0,
+    maxDistance: 22
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// Coordinate mapping for 3D Phase Landscape:
+// q in [-PI, PI] -> X = q * Q_SCALE
+// p in [-3.2, 3.2] -> Z = -p * P_SCALE
+// H(q, p) -> Y = BASE_Y + H * H_SCALE
+const Q_MAX = Math.PI;
+const P_MAX = 3.2;
+const Q_SCALE = 1.02;
+const P_SCALE = 0.82;
+const BASE_Y = -0.78;
+const H_SCALE = 0.36;
+
+function surfaceY(q, p, w0) {
+  return BASE_Y + Phys.pendulumHamiltonian(q, p, w0) * H_SCALE;
+}
+
+function qpToWorld(q, p, w0, out, yLift = 0) {
+  return out.set(q * Q_SCALE, surfaceY(q, p, w0) + yLift, -p * P_SCALE);
+}
+
+// 1. Zero-Slab Optical Phase-Datum Grid Stage
+const stageGroup = createSpaceStage(engine, 'phaseland', {
+  spanQ: 2 * Q_MAX * Q_SCALE,
+  spanP: 2 * P_MAX * P_SCALE,
+  topY: BASE_Y - 0.05
+});
+scene.add(stageGroup);
+
+// 2. 3D Hamiltonian Energy Landscape Surface Mesh H(q, p)
+const NQ = 72, NP = 48;
+const surfVertCount = (NQ + 1) * (NP + 1);
+const surfPos = new Float32Array(surfVertCount * 3);
+const surfCol = new Float32Array(surfVertCount * 3);
+const surfIndices = [];
+for (let j = 0; j < NP; j++) {
+  for (let i = 0; i < NQ; i++) {
+    const a = j * (NQ + 1) + i;
+    const b = a + 1;
+    const c = a + (NQ + 1);
+    const d = c + 1;
+    surfIndices.push(a, c, b, b, c, d);
+  }
+}
+const surfGeo = new THREE.BufferGeometry();
+surfGeo.setAttribute('position', new THREE.BufferAttribute(surfPos, 3));
+surfGeo.setAttribute('color', new THREE.BufferAttribute(surfCol, 3));
+surfGeo.setIndex(surfIndices);
+
+const surfMat = engine.isSoftwareGl ? new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  metalness: 0.14,
+  roughness: 0.34,
+  transparent: true,
+  opacity: 0.80,
+  side: THREE.DoubleSide
+}) : new THREE.MeshPhysicalMaterial({
+  vertexColors: true,
+  metalness: 0.12,
+  roughness: 0.28,
+  clearcoat: 0.45,
+  clearcoatRoughness: 0.22,
+  transparent: true,
+  opacity: 0.78,
+  side: THREE.DoubleSide
+});
+const surfMesh = new THREE.Mesh(surfGeo, surfMat);
+scene.add(surfMesh);
+
+// Glowing Golden Separatrix Ridge Curve (H_c = 2 w0^2: p = +- 2 w0 cos(q/2)) + Iso-Energy Contours
+const SEP_SEG = 120;
+const sepUpperPts = new Float32Array((SEP_SEG + 1) * 3);
+const sepLowerPts = new Float32Array((SEP_SEG + 1) * 3);
+const sepUpperGeo = new THREE.BufferGeometry();
+sepUpperGeo.setAttribute('position', new THREE.BufferAttribute(sepUpperPts, 3));
+const sepLowerGeo = new THREE.BufferGeometry();
+sepLowerGeo.setAttribute('position', new THREE.BufferAttribute(sepLowerPts, 3));
+const sepMat = new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.94 });
+const sepUpperLine = new THREE.Line(sepUpperGeo, sepMat);
+const sepLowerLine = new THREE.Line(sepLowerGeo, sepMat);
+scene.add(sepUpperLine, sepLowerLine);
+
+// Saddle Point Beacons at (-PI, 0) and (+PI, 0) + Potential Minimum Beacon at (0, 0)
+const minBeacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.065, 0), materials.glowCyan);
+const saddleBeaconL = new THREE.Mesh(new THREE.OctahedronGeometry(0.072, 0), materials.glowCoral);
+const saddleBeaconR = new THREE.Mesh(new THREE.OctahedronGeometry(0.072, 0), materials.glowCoral);
+scene.add(minBeacon, saddleBeaconL, saddleBeaconR);
+
+// Iso-energy contour lines group
+const contourGroup = new THREE.Group();
+scene.add(contourGroup);
+const contourMat = new THREE.LineBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.30 });
+
+const _cLow = new THREE.Color(0x0f2752);
+const _cMid = new THREE.Color(0x1f5591);
+const _cSep = new THREE.Color(0x6b539c);
+const _cHigh = new THREE.Color(0xc28a52);
+const _cTmp = new THREE.Color();
+
+function rebuildEnergySurface(w0) {
+  const Hc = 2 * w0 * w0;
+  const HmaxRef = 0.5 * P_MAX * P_MAX + Hc;
+  let idx = 0;
+  for (let j = 0; j <= NP; j++) {
+    const p = -P_MAX + (2 * P_MAX * j) / NP;
+    for (let i = 0; i <= NQ; i++) {
+      const q = -Q_MAX + (2 * Q_MAX * i) / NQ;
+      const H = Phys.pendulumHamiltonian(q, p, w0);
+      const y = BASE_Y + H * H_SCALE;
+      surfPos[idx * 3] = q * Q_SCALE;
+      surfPos[idx * 3 + 1] = y;
+      surfPos[idx * 3 + 2] = -p * P_SCALE;
+
+      const u = Phys.clamp(H / Math.max(0.5, HmaxRef), 0, 1);
+      if (H < Hc * 0.55) {
+        _cTmp.lerpColors(_cLow, _cMid, H / Math.max(1e-4, Hc * 0.55));
+      } else if (H <= Hc * 1.15) {
+        _cTmp.lerpColors(_cMid, _cSep, (H - Hc * 0.55) / Math.max(1e-4, Hc * 0.60));
+      } else {
+        _cTmp.lerpColors(_cSep, _cHigh, Phys.clamp((u - 0.35) / 0.65, 0, 1));
+      }
+      surfCol[idx * 3] = _cTmp.r;
+      surfCol[idx * 3 + 1] = _cTmp.g;
+      surfCol[idx * 3 + 2] = _cTmp.b;
+      idx++;
+    }
+  }
+  surfGeo.attributes.position.needsUpdate = true;
+  surfGeo.attributes.color.needsUpdate = true;
+  surfGeo.computeVertexNormals();
+  surfGeo.computeBoundingSphere();
+
+  // Update separatrix ridges
+  for (let i = 0; i <= SEP_SEG; i++) {
+    const q = -Q_MAX + (2 * Q_MAX * i) / SEP_SEG;
+    const pSep = 2 * w0 * Math.cos(0.5 * q);
+    const y = surfaceY(q, pSep, w0) + 0.018;
+    sepUpperPts[i * 3] = q * Q_SCALE;
+    sepUpperPts[i * 3 + 1] = y;
+    sepUpperPts[i * 3 + 2] = -pSep * P_SCALE;
+
+    sepLowerPts[i * 3] = q * Q_SCALE;
+    sepLowerPts[i * 3 + 1] = y;
+    sepLowerPts[i * 3 + 2] = pSep * P_SCALE;
+  }
+  sepUpperGeo.attributes.position.needsUpdate = true;
+  sepLowerGeo.attributes.position.needsUpdate = true;
+
+  minBeacon.position.set(0, surfaceY(0, 0, w0) + 0.05, 0);
+  saddleBeaconL.position.set(-Q_MAX * Q_SCALE, surfaceY(-Q_MAX, 0, w0) + 0.05, 0);
+  saddleBeaconR.position.set(Q_MAX * Q_SCALE, surfaceY(Q_MAX, 0, w0) + 0.05, 0);
+
+  // Rebuild clean iso-energy contours
+  while (contourGroup.children.length > 0) {
+    const ch = contourGroup.children.pop();
+    ch.geometry.dispose();
+  }
+  const libRatios = [0.25, 0.55, 0.85];
+  for (const r of libRatios) {
+    const E = r * Hc;
+    const qMax = Math.acos(Phys.clamp(1 - E / (w0 * w0), -1, 1));
+    const pts = [];
+    const N = 84;
+    for (let k = 0; k <= N; k++) {
+      const q = -qMax + (2 * qMax * k) / N;
+      const p = Math.sqrt(Math.max(0, 2 * (E - w0 * w0 * (1 - Math.cos(q)))));
+      pts.push(new THREE.Vector3(q * Q_SCALE, BASE_Y + E * H_SCALE + 0.012, -p * P_SCALE));
+    }
+    for (let k = N; k >= 0; k--) {
+      const q = -qMax + (2 * qMax * k) / N;
+      const p = -Math.sqrt(Math.max(0, 2 * (E - w0 * w0 * (1 - Math.cos(q)))));
+      pts.push(new THREE.Vector3(q * Q_SCALE, BASE_Y + E * H_SCALE + 0.012, -p * P_SCALE));
+    }
+    contourGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), contourMat));
+  }
+  for (const r of [1.35, 1.85]) {
+    const E = r * Hc;
+    for (const sgn of [1, -1]) {
+      const pts = [];
+      for (let k = 0; k <= 84; k++) {
+        const q = -Q_MAX + (2 * Q_MAX * k) / 84;
+        const p = sgn * Math.sqrt(Math.max(0, 2 * (E - w0 * w0 * (1 - Math.cos(q)))));
+        if (Math.abs(p) <= P_MAX) {
+          pts.push(new THREE.Vector3(q * Q_SCALE, BASE_Y + E * H_SCALE + 0.012, -p * P_SCALE));
+        }
+      }
+      if (pts.length > 2) {
+        contourGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), contourMat));
+      }
+    }
+  }
+}
+
+// 3. Deformable 3D Liouville Phase-Fluid Cloud (Adaptive 96→1024 Boundary Droplets + Surface Fluid Sheet + Datum Shadow Sheet)
+const CLOUD_N = 96;
+const MAX_CLOUD_N = 1024;
+const dropletGeo = new THREE.SphereGeometry(0.030, 10, 8);
+const dropletMat = new THREE.MeshStandardMaterial({
+  color: 0xd8b4fe,
+  emissive: 0x9333ea,
+  emissiveIntensity: 0.78,
+  metalness: 0.25,
+  roughness: 0.24
+});
+const cloudDroplets = new THREE.InstancedMesh(dropletGeo, dropletMat, MAX_CLOUD_N);
+cloudDroplets.count = CLOUD_N;
+cloudDroplets.frustumCulled = false;
+scene.add(cloudDroplets);
+
+// 3D Draped Phase-Fluid Membrane + Datum-Plane Projected Area Patch (fan around centroid when compact & unsplit across +-PI)
+const sheetVerts = new Float32Array((MAX_CLOUD_N + 1) * 3);
+const shadowVerts = new Float32Array((MAX_CLOUD_N + 1) * 3);
+const fanIndices = new Uint16Array(MAX_CLOUD_N * 3);
+const sheetGeo = new THREE.BufferGeometry();
+sheetGeo.setAttribute('position', new THREE.BufferAttribute(sheetVerts, 3));
+sheetGeo.setIndex(new THREE.BufferAttribute(fanIndices, 1));
+const sheetMat = new THREE.MeshStandardMaterial({
+  color: 0xc084fc,
+  emissive: 0x7e22ce,
+  emissiveIntensity: 0.55,
+  transparent: true,
+  opacity: 0.44,
+  depthWrite: false,
+  side: THREE.DoubleSide,
+  polygonOffset: true,
+  polygonOffsetFactor: -2,
+  polygonOffsetUnits: -2
+});
+const cloudSheetMesh = new THREE.Mesh(sheetGeo, sheetMat);
+cloudSheetMesh.frustumCulled = false;
+scene.add(cloudSheetMesh);
+
+const shadowGeo = new THREE.BufferGeometry();
+shadowGeo.setAttribute('position', new THREE.BufferAttribute(shadowVerts, 3));
+shadowGeo.setIndex(new THREE.BufferAttribute(fanIndices, 1));
+const shadowMat = new THREE.MeshBasicMaterial({
+  color: 0x6ef0c8,
+  transparent: true,
+  opacity: 0.24,
+  depthWrite: false,
+  side: THREE.DoubleSide
+});
+const datumShadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+datumShadowMesh.frustumCulled = false;
+scene.add(datumShadowMesh);
+
+// Boundary Segment Lines (skips segments that jump across -PI <-> +PI seam!)
+const loopSegBuf = new Float32Array(MAX_CLOUD_N * 2 * 3);
+const loopSegGeo = new THREE.BufferGeometry();
+loopSegGeo.setAttribute('position', new THREE.BufferAttribute(loopSegBuf, 3));
+const loopSegLines = new THREE.LineSegments(
+  loopSegGeo,
+  new THREE.LineBasicMaterial({ color: 0xe9d5ff, transparent: true, opacity: 0.92 })
+);
+loopSegLines.frustumCulled = false;
+scene.add(loopSegLines);
+
+const datumSegBuf = new Float32Array(MAX_CLOUD_N * 2 * 3);
+const datumSegGeo = new THREE.BufferGeometry();
+datumSegGeo.setAttribute('position', new THREE.BufferAttribute(datumSegBuf, 3));
+const datumSegLines = new THREE.LineSegments(
+  datumSegGeo,
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.72 })
+);
+datumSegLines.frustumCulled = false;
+scene.add(datumSegLines);
+
+// Draggable 5-Part Golden Centroid Handle on 3D Surface
+const centroidGroup = new THREE.Group();
+const centCore = new THREE.Mesh(new THREE.SphereGeometry(0.095, 22, 16), materials.glowGold);
+const centCollar = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.018, 10, 32), materials.brass);
+centCollar.rotation.x = Math.PI * 0.5;
+const centPin = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.11, 14), materials.satinSteel);
+centPin.position.y = 0.12;
+const centStem = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.010, 0.010, 1.0, 8),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.36 })
+);
+const centHit = new THREE.Mesh(
+  new THREE.SphereGeometry(0.30, 12, 10),
+  new THREE.MeshBasicMaterial({ visible: false })
+);
+centroidGroup.add(centCore, centCollar, centPin, centStem, centHit);
+scene.add(centroidGroup);
+
+// Phase-Velocity Vector Arrow (qDot, pDot) tangent to energy contour
+const flowVelArrow = createVectorArrow3D(0x7fe0ff, 0.024);
+scene.add(flowVelArrow);
+
+// 4. Co-Mounted 7-Part Composite Physical Pendulum Rig (Synchronized with Centroid q(t), p(t))
+const pendStandGroup = new THREE.Group();
+pendStandGroup.position.set(-4.35, BASE_Y + 1.55, -1.55);
+scene.add(pendStandGroup);
+
+const standPlinth = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.12, 0.78), materials.castIron);
+standPlinth.position.set(0, -1.52, -0.22);
+const standPost = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.072, 1.56, 18), materials.castIron);
+standPost.position.set(0, -0.72, -0.26);
+const standArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.11, 0.34), materials.agedBronze);
+standArm.position.set(0, 0.02, -0.13);
+const standAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.24, 16), materials.satinSteel);
+standAxle.rotation.x = Math.PI * 0.5;
+standAxle.position.set(0, 0, -0.02);
+const pendPivotGroup = new THREE.Group();
+const pendHub = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.08, 20), materials.brass);
+pendHub.rotation.x = Math.PI * 0.5;
+const PEND_L = 1.15;
+const pendRod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, PEND_L, 14), materials.satinSteel);
+pendRod.position.y = -PEND_L * 0.5;
+const pendBobCore = new THREE.Mesh(new THREE.SphereGeometry(0.135, 24, 18), materials.brass);
+pendBobCore.position.y = -PEND_L;
+const pendBobBelt = new THREE.Mesh(new THREE.TorusGeometry(0.138, 0.022, 10, 28), materials.glowGold);
+pendBobBelt.rotation.x = Math.PI * 0.5;
+pendBobBelt.position.y = -PEND_L;
+pendPivotGroup.add(pendHub, pendRod, pendBobCore, pendBobBelt);
+pendStandGroup.add(standPlinth, standPost, standArm, standAxle, pendPivotGroup);
+
+// 5. Collapsible Mini-Scope ('G'): Liouville Area Ratio A(t)/A0 vs exp(-gamma t) & Energy H(t)
+const scope = createMiniScope({
+  title: '刘维尔相面积比 A(t)/A₀ 与能量监测',
+  meta: '绿: 实测 A/A₀ · 青虚: e^{-γt}',
+  width: 286,
+  height: 146
+});
+
+// 6. State & Physics Evolution
+const params = {
+  omega0: 1.00,
+  cloudR: 0.36,
+  damping: 0.00,
+  speed: 1.0
+};
+
+let launchQP = { q: 1.35, p: 0.72 };
+let centroid = { q: launchQP.q, p: launchQP.p };
+let cloudPts = [];
+let area0 = 1;
+let simTime = 0;
+let playing = true;
+const histSeries = []; // { t, ratio, theory, H }
+
+function initCloud() {
+  centroid = { q: launchQP.q, p: launchQP.p };
+  cloudPts = Phys.createLiouvilleCloudLoop(launchQP.q, launchQP.p, params.cloudR, CLOUD_N);
+  area0 = Math.max(1e-8, Phys.polygonAreaAbs(cloudPts));
+  simTime = 0;
+  histSeries.length = 0;
+  const H0 = Phys.pendulumHamiltonian(centroid.q, centroid.p, params.omega0);
+  histSeries.push({ t: 0, ratio: 1, theory: 1, H: H0 });
+}
+
+const _dummy = new THREE.Object3D();
+const _vCent = new THREE.Vector3();
+const _vFlowEnd = new THREE.Vector3();
+const _vSaddleLbl = new THREE.Vector3();
+const _vPendLbl = new THREE.Vector3();
+
+function updateVisuals(width, height) {
+  const w0 = params.omega0;
+  const areaNow = Phys.polygonAreaAbs(cloudPts);
+  const areaRatio = areaNow / area0;
+  const theoryRatio = Math.exp(-params.damping * simTime);
+  const Hnow = Phys.pendulumHamiltonian(centroid.q, centroid.p, w0);
+  const Hc = 2 * w0 * w0;
+
+  const qWrapC = Phys.wrapAnglePi(centroid.q);
+  const pClampedC = Phys.clamp(centroid.p, -P_MAX, P_MAX);
+  qpToWorld(qWrapC, pClampedC, w0, _vCent, 0.045);
+  centroidGroup.position.set(_vCent.x, _vCent.y, _vCent.z);
+  const stemH = Math.max(0.05, _vCent.y - (BASE_Y - 0.04));
+  centStem.scale.set(1, stemH, 1);
+  centStem.position.y = -stemH * 0.5;
+
+  // Flow velocity vector (dq/dt = p, dp/dt = -w0^2 sin q - gamma p)
+  const dq = centroid.p;
+  const dp = -w0 * w0 * Math.sin(centroid.q) - params.damping * centroid.p;
+  const fMag = Math.hypot(dq, dp);
+  if (fMag > 0.04) {
+    const s = Math.min(0.85, 0.34 * fMag) / fMag;
+    const qTip = Phys.clamp(qWrapC + dq * s, -Q_MAX, Q_MAX);
+    const pTip = Phys.clamp(pClampedC + dp * s, -P_MAX, P_MAX);
+    qpToWorld(qTip, pTip, w0, _vFlowEnd, 0.055);
+    flowVelArrow.setEndpoints(_vCent, _vFlowEnd);
+  } else {
+    flowVelArrow.visible = false;
+  }
+
+  // Co-mounted physical pendulum rig
+  pendStandGroup.visible = $('chkPendRig').checked;
+  pendPivotGroup.rotation.z = qWrapC;
+
+  // Cloud droplets, boundary segments & draped fluid sheet
+  sheetVerts[0] = _vCent.x;
+  sheetVerts[1] = _vCent.y - 0.012;
+  sheetVerts[2] = _vCent.z;
+  shadowVerts[0] = _vCent.x;
+  shadowVerts[1] = BASE_Y - 0.032;
+  shadowVerts[2] = _vCent.z;
+
+  const curN = Math.min(cloudPts.length, MAX_CLOUD_N);
+  cloudDroplets.count = curN;
+  let hasSeamJump = false;
+  let segCount = 0;
+  const wrappedPts = new Array(curN);
+  for (let i = 0; i < curN; i++) {
+    const qw = Phys.wrapAnglePi(cloudPts[i].q);
+    const pw = Phys.clamp(cloudPts[i].p, -P_MAX, P_MAX);
+    wrappedPts[i] = { q: qw, p: pw };
+    const x = qw * Q_SCALE;
+    const y = surfaceY(qw, pw, w0) + 0.032;
+    const z = -pw * P_SCALE;
+
+    _dummy.position.set(x, y, z);
+    _dummy.scale.setScalar(curN > 280 ? 0.72 : 1);
+    _dummy.updateMatrix();
+    cloudDroplets.setMatrixAt(i, _dummy.matrix);
+
+    const vi = (i + 1) * 3;
+    sheetVerts[vi] = x;
+    sheetVerts[vi + 1] = y - 0.004;
+    sheetVerts[vi + 2] = z;
+
+    shadowVerts[vi] = x;
+    shadowVerts[vi + 1] = BASE_Y - 0.032;
+    shadowVerts[vi + 2] = z;
+  }
+  cloudDroplets.instanceMatrix.needsUpdate = true;
+
+  for (let i = 0; i < curN; i++) {
+    const a = wrappedPts[i];
+    const b = wrappedPts[(i + 1) % curN];
+    if (Math.abs(a.q - b.q) > 1.8) {
+      hasSeamJump = true;
+      continue;
+    }
+    const ay = surfaceY(a.q, a.p, w0) + 0.034;
+    const by = surfaceY(b.q, b.p, w0) + 0.034;
+    const base = segCount * 6;
+    loopSegBuf[base] = a.q * Q_SCALE; loopSegBuf[base + 1] = ay; loopSegBuf[base + 2] = -a.p * P_SCALE;
+    loopSegBuf[base + 3] = b.q * Q_SCALE; loopSegBuf[base + 4] = by; loopSegBuf[base + 5] = -b.p * P_SCALE;
+
+    datumSegBuf[base] = a.q * Q_SCALE; datumSegBuf[base + 1] = BASE_Y - 0.028; datumSegBuf[base + 2] = -a.p * P_SCALE;
+    datumSegBuf[base + 3] = b.q * Q_SCALE; datumSegBuf[base + 4] = BASE_Y - 0.028; datumSegBuf[base + 5] = -b.p * P_SCALE;
+    segCount++;
+  }
+  loopSegGeo.attributes.position.needsUpdate = true;
+  loopSegGeo.setDrawRange(0, segCount * 2);
+  datumSegGeo.attributes.position.needsUpdate = true;
+  datumSegGeo.setDrawRange(0, segCount * 2);
+
+  // Show filled fan sheet when cloud is still compact & contiguous on [-PI, PI]; hide fan once deeply filamented
+  const isFilamented = curN > CLOUD_N * 2.2;
+  const showFan = !hasSeamJump && !isFilamented;
+  cloudSheetMesh.visible = showFan;
+  datumShadowMesh.visible = showFan;
+  if (showFan) {
+    for (let i = 0; i < curN; i++) {
+      fanIndices[i * 3] = 0;
+      fanIndices[i * 3 + 1] = i + 1;
+      fanIndices[i * 3 + 2] = ((i + 1) % curN) + 1;
+    }
+    sheetGeo.index.needsUpdate = true;
+    sheetGeo.setDrawRange(0, curN * 3);
+    sheetGeo.attributes.position.needsUpdate = true;
+    sheetGeo.computeVertexNormals();
+    shadowGeo.index.needsUpdate = true;
+    shadowGeo.setDrawRange(0, curN * 3);
+    shadowGeo.attributes.position.needsUpdate = true;
+  }
+
+  // Labels
+  const cloudTag = isFilamented
+    ? `相流细丝化 (N=${curN}) A/A₀=${areaRatio.toFixed(5)}`
+    : `相云团 (N=${curN}) A/A₀=${areaRatio.toFixed(5)}`;
+  labels.update(
+    'cloud',
+    _vCent,
+    camera,
+    width,
+    height,
+    cloudTag,
+    params.damping > 0.005 ? 'is-coral' : 'is-emerald',
+    true
+  );
+  _vSaddleLbl.set(Q_MAX * Q_SCALE, surfaceY(Q_MAX, 0, w0) + 0.20, 0);
+  labels.update('sep', _vSaddleLbl, camera, width, height, `分离线鞍点 H_c=${Hc.toFixed(2)}`, 'is-gold', true);
+
+  if (pendStandGroup.visible) {
+    _vPendLbl.set(pendStandGroup.position.x, pendStandGroup.position.y + 0.22, pendStandGroup.position.z);
+    labels.update('pend', _vPendLbl, camera, width, height, `实体单摆 q=${qWrapC.toFixed(2)} rad`, 'is-cyan', true);
+  } else {
+    labels.update('pend', _vPendLbl, camera, width, height, '', '', false);
+  }
+
+  // Header & HUD
+  $('metaArea').textContent = areaRatio.toFixed(4);
+  $('metaH').textContent = Hnow.toFixed(3);
+  $('hudT').textContent = simTime.toFixed(2);
+  $('hudQP').textContent = `(${qWrapC.toFixed(2)}, ${centroid.p.toFixed(2)})`;
+  $('hudArea').textContent = areaRatio.toFixed(4);
+  $('hudArea').className = params.damping > 0.005 ? 'is-coral' : 'is-emerald';
+  $('hudTheory').textContent = theoryRatio.toFixed(4);
+  $('hudHc').textContent = Hc.toFixed(3);
+
+  drawMiniScope(areaRatio, theoryRatio, Hnow);
+}
+
+function drawMiniScope(areaRatio, theoryRatio, Hnow) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const pL = 32, pR = 10, pT = 16, pB = 14;
+  const pW = W - pL - pR, pH = H - pT - pB;
+
+  ctx.fillStyle = '#93a6ce';
+  ctx.font = '10px monospace';
+  ctx.fillText('绿: A(t)/A₀ 实测 · 青虚: e^{-γt} · 金: H/H₀', 8, 11);
+
+  const yMin = 0.0, yMax = 1.25;
+  const Y = (v) => pT + (1 - Phys.clamp((v - yMin) / (yMax - yMin), 0, 1)) * pH;
+
+  // Reference line A/A0 = 1.0
+  ctx.strokeStyle = 'rgba(110, 240, 200, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pL, Y(1.0)); ctx.lineTo(pL + pW, Y(1.0));
+  ctx.stroke();
+
+  if (histSeries.length > 1) {
+    const H0 = Math.max(1e-4, histSeries[0].H);
+    const drawCurve = (fn, col, lw, dash = []) => {
+      ctx.save();
+      ctx.setLineDash(dash);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      for (let i = 0; i < histSeries.length; i++) {
+        const x = pL + (i / (histSeries.length - 1)) * pW;
+        const y = Y(fn(histSeries[i], H0));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    drawCurve((s, h0) => s.H / h0, '#ffd27a', 1.3);
+    drawCurve((s) => s.theory, '#7fe0ff', 1.5, [3, 3]);
+    drawCurve((s) => s.ratio, params.damping > 0.005 ? '#ff857a' : '#6ef0c8', 2.1);
+  }
+
+  ctx.fillStyle = '#93a6ce';
+  ctx.fillText('1.0', 6, Y(1.0) + 3);
+  ctx.fillText('0.0', 6, pT + pH);
+
+  const Tkin = 0.5 * centroid.p * centroid.p;
+  const Vpot = Math.max(0, Hnow - Tkin);
+  scope.setEnergyBars([
+    { label: '动能 T', value: Tkin, color: '#ffd27a', text: `T=${Tkin.toFixed(2)}` },
+    { label: '势能 V', value: Vpot, color: '#7fe0ff', text: `V=${Vpot.toFixed(2)}` },
+    { label: 'A/A₀', value: areaRatio, color: params.damping > 0.005 ? '#ff857a' : '#6ef0c8', text: `A/A₀=${areaRatio.toFixed(3)}` }
+  ]);
+}
+
+// 7. Direct 3D Manipulation: Drag Golden Phase-Cloud Centroid Across 3D Energy Surface
+const _horizNormal = new THREE.Vector3(0, 1, 0);
+const _dragOrigin = new THREE.Vector3(0, 0, 0);
+
+createDirectManipulator(engine, {
+  tipText: '在三维能量地形上直接拖拽金色相云团质心，可自由放置于势阱内部、分离线脊或高能转动区',
+  getTargets: () => [
+    {
+      mesh: centroidGroup,
+      hint: '拖拽金色质心调整初始相坐标 (q₀, p₀)，立即释放全新刘维尔相流体云团',
+      planeNormal: _horizNormal,
+      planeOrigin: _dragOrigin.set(0, centroidGroup.position.y, 0),
+      onDrag: (hit) => {
+        const nq = Phys.clamp(hit.x / Q_SCALE, -2.85, 2.85);
+        const np = Phys.clamp(-hit.z / P_SCALE, -2.75, 2.75);
+        launchQP = { q: nq, p: np };
+        initCloud();
+      }
+    }
+  ]
+});
+
+// 8. UI Controls & Presets
+function syncUI() {
+  $('omega0V').textContent = `${params.omega0.toFixed(2)} rad/s`;
+  $('cloudRV').textContent = params.cloudR.toFixed(2);
+  $('dampGamV').textContent = params.damping < 0.005 ? '0.00 (保守)' : `${params.damping.toFixed(2)} s⁻¹`;
+  $('simSpdV').textContent = `${params.speed.toFixed(1)}×`;
+  $('playBtn').textContent = playing ? '暂停' : '继续';
+}
+
+$('omega0').addEventListener('input', (e) => {
+  params.omega0 = Number(e.target.value);
+  rebuildEnergySurface(params.omega0);
+  syncUI();
+  initCloud();
+});
+$('cloudR').addEventListener('input', (e) => {
+  params.cloudR = Number(e.target.value);
+  syncUI();
+  initCloud();
+});
+$('dampGam').addEventListener('input', (e) => {
+  params.damping = Number(e.target.value);
+  syncUI();
+  initCloud();
+});
+$('simSpd').addEventListener('input', (e) => {
+  params.speed = Number(e.target.value);
+  syncUI();
+});
+$('playBtn').addEventListener('click', () => {
+  playing = !playing;
+  syncUI();
+});
+
+$('presetShear').addEventListener('click', () => {
+  params.omega0 = 1.00; params.cloudR = 0.38; params.damping = 0.00;
+  launchQP = { q: 1.55, p: 1.38 };
+  $('omega0').value = '1.00'; $('cloudR').value = '0.38'; $('dampGam').value = '0.00';
+  rebuildEnergySurface(params.omega0);
+  playing = true; syncUI(); initCloud();
+});
+$('presetLibration').addEventListener('click', () => {
+  params.omega0 = 1.00; params.cloudR = 0.34; params.damping = 0.00;
+  launchQP = { q: 1.05, p: 0.35 };
+  $('omega0').value = '1.00'; $('cloudR').value = '0.34'; $('dampGam').value = '0.00';
+  rebuildEnergySurface(params.omega0);
+  playing = true; syncUI(); initCloud();
+});
+$('presetSaddle').addEventListener('click', () => {
+  params.omega0 = 1.00; params.cloudR = 0.32; params.damping = 0.00;
+  launchQP = { q: 2.68, p: 0.24 };
+  $('omega0').value = '1.00'; $('cloudR').value = '0.32'; $('dampGam').value = '0.00';
+  rebuildEnergySurface(params.omega0);
+  playing = true; syncUI(); initCloud();
+});
+$('presetDissip').addEventListener('click', () => {
+  params.omega0 = 1.00; params.cloudR = 0.42; params.damping = 0.22;
+  launchQP = { q: 1.65, p: 1.10 };
+  $('omega0').value = '1.00'; $('cloudR').value = '0.42'; $('dampGam').value = '0.22';
+  rebuildEnergySurface(params.omega0);
+  playing = true; syncUI(); initCloud();
+});
+$('resetBtn').addEventListener('click', () => {
+  initCloud();
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+rebuildEnergySurface(params.omega0);
+syncUI();
+initCloud();
+
+// 9. Continuous Simulation Loop
+let sampleAcc = 0;
+engine.startLoop((dt, width, height) => {
+  if (playing) {
+    const dtScaled = Math.min(dt, 0.04) * params.speed;
+    const sub = 5;
+    const h = dtScaled / sub;
+    for (let s = 0; s < sub; s++) {
+      centroid = Phys.pendulumStepSymplectic(centroid.q, centroid.p, h, params.omega0, params.damping);
+      cloudPts = Phys.stepLiouvilleCloud(cloudPts, h, params.omega0, params.damping, { maxEdge: 0.045, maxPts: MAX_CLOUD_N });
+      simTime += h;
+    }
+
+    sampleAcc += dtScaled;
+    if (sampleAcc >= 0.06) {
+      sampleAcc = 0;
+      const ratio = Phys.polygonAreaAbs(cloudPts) / area0;
+      const theory = Math.exp(-params.damping * simTime);
+      const Hnow = Phys.pendulumHamiltonian(centroid.q, centroid.p, params.omega0);
+      histSeries.push({ t: simTime, ratio, theory, H: Hnow });
+      if (histSeries.length > 220) histSeries.shift();
+    }
+  }
+  updateVisuals(width, height);
+});
+
+// 10. Automated Self-Test (?selftest=1)
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, cond, detail) {
+    if (cond) { passed++; lines.push(`[PASS] ${name} (${detail})`); }
+    else { failed++; lines.push(`[FAIL] ${name} (${detail})`); }
+  }
+
+  let loop = Phys.createLiouvilleCloudLoop(1.35, 1.05, 0.28, 144);
+  const a0 = Phys.polygonAreaAbs(loop);
+  for (let i = 0; i < 600; i++) {
+    loop = Phys.stepLiouvilleCloud(loop, 0.005, 1.0, 0.0, { maxEdge: 0.03, maxPts: 1024 });
+  }
+  const aEnd = Phys.polygonAreaAbs(loop);
+  check(
+    'ST1 保守哈密顿流（辛蛙跳+自适应加密）跨分离线相面积守恒',
+    Math.abs(aEnd / a0 - 1.0) < 2e-5,
+    `A(T)/A₀=${(aEnd / a0).toFixed(7)}, N=${loop.length}`
+  );
+
+  let st = { q: 1.3, p: 0.9 };
+  const h0 = Phys.pendulumHamiltonian(st.q, st.p, 1.1);
+  for (let i = 0; i < 600; i++) st = Phys.pendulumStepRK4(st.q, st.p, 0.01, 1.1, 0.0);
+  const h1 = Phys.pendulumHamiltonian(st.q, st.p, 1.1);
+  check(
+    'ST2 哈密顿能量曲面等高线守恒',
+    Math.abs(h1 - h0) < 1e-7,
+    `|ΔH|=${Math.abs(h1 - h0).toExponential(2)}`
+  );
+
+  let dLoop = Phys.createLiouvilleCloudLoop(1.1, 0.6, 0.30, 64);
+  const da0 = Phys.polygonAreaAbs(dLoop);
+  const gam = 0.25, T = 2.0, N = 200;
+  for (let i = 0; i < N; i++) dLoop = Phys.stepLiouvilleCloud(dLoop, T / N, 1.0, gam);
+  const da1 = Phys.polygonAreaAbs(dLoop);
+  const expected = Math.exp(-gam * T);
+  check(
+    'ST3 耗散流相体积按 A(t)/A₀ = exp(−γt) 收缩',
+    Math.abs(da1 / da0 - expected) < 2e-3,
+    `实测=${(da1 / da0).toFixed(5)} vs 理论=${expected.toFixed(5)}`
+  );
+
+  check(
+    'ST4 隐藏分拆选择器与三维能量曲面顶点数就绪',
+    Boolean($('sel-scene')) && surfGeo.attributes.position.count > 1000,
+    `verts=${surfGeo.attributes.position.count}`
+  );
+
+  const summary = `M47 自检完成：通过 ${passed} / ${passed + failed}`;
+  lines.unshift(summary);
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n');
+  window.__selftest = { passed, failed, lines };
+}
+
+if (new URLSearchParams(location.search).get('selftest') === '1') {
+  setTimeout(runSelfTest, 120);
+}
+</script>
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

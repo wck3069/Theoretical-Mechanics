@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>有限转动不可交换、万向节死锁与四元数双覆盖：Dirac 4π 扭带拓扑 · 3D 姿态流形空间</title>
+<meta name="description" content="SO(3) 与 SU(2) 姿态几何三大核心现象 3D 流形实验室：双航天飞行器有限转动不可交换性（90°×90° 测地偏差 120°）、可直接拖拽拨转的三轴欧拉万向节死锁（θ=±90° 雅可比奇异共线）、以及三维 Dirac 4π 扭带连续解结演示单位四元数双覆盖 q(2π)=-1, q(4π)=+1。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#050a17">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch5-rigid-body-physics.js"></script>
+</head>
+<body data-tm-mx="M40" data-tm-chap="chapter-05-rigid-body" data-lab-theme="attitude">
+
+<div class="stage">
+  <canvas id="gl" aria-label="SO(3) 有限转动不可交换、三轴万向节死锁与 SU(2) Dirac 4π 扭带双覆盖 3D 舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>有限转动不可交换、万向节死锁与四元数双覆盖</h1>
+      <span class="brand-meta">M40 · <span id="metaLead">SO(3) 测地偏差 ΔΦ</span> = <b id="metaVal">120.0°</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      在 $SO(3)$ 李群流形上切换三大姿态拓扑实验：① <strong>有限转动不可交换</strong>：$R_y(90^\circ)R_x(90^\circ)$ 与 $R_x(90^\circ)R_y(90^\circ)$ 终态相差 $120^\circ$ 测地角，而微转动 $[R_x(\epsilon),R_y(\epsilon)]=O(\epsilon^2)$ 渐近可交换；② <strong>万向节死锁</strong>：直接拖拽中层俯仰环至 $\theta=\pm 90^\circ$，外环偏航轴与内环滚转轴<strong>共线锁死</strong>（$\det J=\cos\theta=0$）；③ <strong>四元数双覆盖</strong>：观察连接转子的 4 条三维 <strong>Dirac 拓扑彩带</strong>——转满 $360^\circ$ ($q=-1$) 彩带缠绕打结，继续同向转至 $720^\circ$ ($q=+1$) 无需反转即可在三维空间连续解开！
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>不可交换群与李括号：$$R_y(\beta)R_x(\alpha)\neq R_x(\alpha)R_y(\beta),\qquad \Delta\Phi=\arccos\frac{\mathrm{tr}(R_{AB}R_{BA}^{\mathsf T})-1}{2},\qquad [J_x,J_y]=J_z$$</div>
+      <div>万向节奇异性与 $SU(2)\xrightarrow{2:1}SO(3)$ 双覆盖：$$\det J_{\mathrm{ZYX}}=\cos\theta\xrightarrow{\theta\to\pm 90^\circ}0,\qquad q(\hat n,\Phi)=\cos\frac{\Phi}{2}+\hat n\sin\frac{\Phi}{2}\implies q(2\pi)=-1,\ q(4\pi)=+1$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="拓扑专题">
+      <button type="button" data-topic="commute" aria-pressed="true">1. 有限转动不可交换</button>
+      <button type="button" data-topic="gimbal" aria-pressed="false">2. 三轴万向节死锁</button>
+      <button type="button" data-topic="doublecover" aria-pressed="false">3. Dirac 4π 双覆盖扭带</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="p1" id="lblP1">绕 X 轴转角 α</label><span class="ctrl-val" id="p1V">90.0°</span></div>
+          <input id="p1" type="range" min="-180" max="180" step="1" value="90">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="p2" id="lblP2">绕 Y 轴转角 β</label><span class="ctrl-val" id="p2V">90.0°</span></div>
+          <input id="p2" type="range" min="-180" max="180" step="1" value="90">
+        </div>
+        <div class="ctrl" id="ctrlP3">
+          <div class="ctrl-head"><label for="p3" id="lblP3">分步演示进度 u</label><span class="ctrl-val" id="p3V">1.00 (终态)</span></div>
+          <input id="p3" type="range" min="0" max="1" step="0.01" value="1">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">自动演示</button>
+          <button type="button" class="lab-btn" id="presetMain">经典 90°×90° (ΔΦ=120°)</button>
+          <button type="button" class="lab-btn" id="presetSub">微转动可交换极限 (8°×8°)</button>
+          <button type="button" class="lab-btn" id="presetLock">触发 θ=90° 万向节死锁</button>
+          <button type="button" class="lab-btn" id="preset2Pi">定格 2π 扭结 (q = -1)</button>
+          <button type="button" class="lab-btn" id="preset4Pi">定格 4π 复原 (q = +1)</button>
+        </div>
+        <div class="btn-group">
+          <a class="lab-doc-link" href="./note.html">推导讲义 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>专题<b id="hudMode">有限转动不可交换</b></span>
+    <span>四元数 q<b id="hudQuat" class="is-cyan">(0.50, 0.50, 0.50, -0.50)</b></span>
+    <span>核心判据<b id="hudMetric" class="is-gold">ΔΦ = 120.0°</b></span>
+    <span>雅可比 / 拓扑叶<b id="hudExtra" class="is-coral">||[R_x, R_y]||_F = 2.449</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../39-physical-pendulum-period/index.html">‹ 上一章 · M39</a>
+    <a data-tm-nav="next" href="../51-spinning-egg/index.html">下一章 · M41 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/05-rigid-body/index.html?ret=M40" title="退出模拟，返回刚体力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M40">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh5Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'attitude',
+    cameraPos: [0.0, 3.45, 7.95],
+    cameraTarget: [0.0, 0.15, 0.0],
+    minDistance: 2.8,
+    maxDistance: 22
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Suspended SO(3) Geodesic Great Circles Stage
+const attitudeStage = createSpaceStage(engine, 'attitude', { radius: 4.15 });
+scene.add(attitudeStage);
+
+function physQuatToThree(q, out) {
+  return out.set(q[1], q[3], -q[2], q[0]);
+}
+function physVecToThree(v, out) {
+  return out.set(v[0], v[2], -v[1]);
+}
+
+// Asymmetric 8-Part Aerospace Attitude Test Craft Builder (unambiguous 3D handedness: Gold Nose +X_phys, Port Wing Coral, Starboard Wing Cyan, Dorsal Tail Fin +Z_phys!)
+function createAerospaceCraft(scale = 1.0) {
+  const g = new THREE.Group();
+  g.scale.setScalar(scale);
+
+  // Fuselage along +X (physics +X -> Three +X)
+  const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.19, 1.35, 20), materials.satinSteel);
+  hull.rotation.z = -Math.PI * 0.5;
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.48, 20), materials.glowGold);
+  nose.rotation.z = -Math.PI * 0.5;
+  nose.position.x = 0.91;
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), materials.darkTitanium);
+  canopy.scale.set(1.9, 0.85, 0.85);
+  canopy.position.set(0.24, 0.14, 0);
+
+  // Swept wings along Three Z (physics Y) with distinct Port (-Z = +Y_phys, Cyan) and Starboard (+Z = -Y_phys, Coral) beacons!
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.045, 1.82), materials.brass);
+  wing.position.set(-0.08, 0, 0);
+  const tipPort = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.10), materials.glowCyan);
+  tipPort.position.set(-0.12, 0, -0.94);
+  const tipStar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.10), materials.glowCoral);
+  tipStar.position.set(-0.12, 0, 0.94);
+
+  // Dorsal vertical tail fin along +Y_three (physics +Z)
+  const tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.48, 0.048), materials.copper);
+  tailFin.position.set(-0.48, 0.28, 0);
+  const tailBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), materials.glowEmerald);
+  tailBeacon.position.set(-0.52, 0.54, 0);
+
+  g.add(hull, nose, canopy, wing, tipPort, tipStar, tailFin, tailBeacon);
+  return g;
+}
+
+// ==================== GROUP 1: Finite Rotation Non-Commutativity ====================
+const commuteGroup = new THREE.Group();
+scene.add(commuteGroup);
+
+const craftAB = createAerospaceCraft(0.95);
+craftAB.position.set(-1.95, 0, 0);
+const haloAB = new THREE.Mesh(
+  new THREE.TorusGeometry(1.38, 0.012, 8, 64),
+  new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.28 })
+);
+haloAB.position.copy(craftAB.position);
+
+const craftBA = createAerospaceCraft(0.95);
+craftBA.position.set(1.95, 0, 0);
+const haloBA = new THREE.Mesh(
+  new THREE.TorusGeometry(1.38, 0.012, 8, 64),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.28 })
+);
+haloBA.position.copy(craftBA.position);
+
+// Central Geodesic Comparison Compass overlaying nose vectors n_AB and n_BA!
+const noseArrowAB = createVectorArrow3D(0x7fe0ff, 0.028);
+const noseArrowBA = createVectorArrow3D(0xffd27a, 0.028);
+const devArcGeo = new THREE.BufferGeometry();
+const devArcPts = new Float32Array(33 * 3);
+devArcGeo.setAttribute('position', new THREE.BufferAttribute(devArcPts, 3));
+const devArcLine = new THREE.Line(
+  devArcGeo,
+  new THREE.LineBasicMaterial({ color: 0xff857a })
+);
+const commuteGrabProxy = new THREE.Mesh(
+  new THREE.BoxGeometry(5.6, 2.4, 2.2),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+commuteGroup.add(craftAB, haloAB, craftBA, haloBA, noseArrowAB, noseArrowBA, devArcLine, commuteGrabProxy);
+
+// ==================== GROUP 2: 3-Axis ZYX Gimbal Lock Assembly ====================
+const gimbalRoot = new THREE.Group();
+scene.add(gimbalRoot);
+
+// Stationary Outer Pedestal Frame
+const fixedCradle = new THREE.Mesh(new THREE.TorusGeometry(2.38, 0.042, 14, 84, Math.PI * 1.15), materials.castIron);
+fixedCradle.rotation.z = Math.PI * 0.925;
+const fixedTopPin = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.28, 16), materials.satinSteel);
+fixedTopPin.position.y = 2.34;
+const fixedBotPin = fixedTopPin.clone();
+fixedBotPin.position.y = -2.34;
+gimbalRoot.add(fixedCradle, fixedTopPin, fixedBotPin);
+
+// Outer Gimbal Ring: Yaw psi around physics +Z (Three +Y)
+const gimbalOuter = new THREE.Group();
+const ringOuterMesh = new THREE.Mesh(new THREE.TorusGeometry(2.08, 0.052, 16, 84), materials.brass);
+// Ring lies in vertical plane containing Y axis so its top/bottom trunnions align with Y, and side trunnions along Three Z (physics -Y)!
+const trunMidL = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.28, 14), materials.satinSteel);
+trunMidL.rotation.x = Math.PI * 0.5;
+trunMidL.position.z = 1.92;
+const trunMidR = trunMidL.clone();
+trunMidR.position.z = -1.92;
+ringOuterMesh.rotation.y = Math.PI * 0.5;
+gimbalOuter.add(ringOuterMesh, trunMidL, trunMidR);
+gimbalRoot.add(gimbalOuter);
+
+// Middle Gimbal Ring: Pitch theta around physics +Y (Three -Z -> rotation.z = -theta!)
+const gimbalMiddle = new THREE.Group();
+const ringMiddleMat = new THREE.MeshStandardMaterial({
+  color: 0x38bdf8,
+  metalness: 0.82,
+  roughness: 0.24
+});
+const ringMiddleMesh = new THREE.Mesh(new THREE.TorusGeometry(1.74, 0.048, 16, 80), ringMiddleMat);
+ringMiddleMesh.rotation.x = Math.PI * 0.5;
+const trunInF = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.26, 14), materials.satinSteel);
+trunInF.rotation.z = Math.PI * 0.5;
+trunInF.position.x = 1.58;
+const trunInB = trunInF.clone();
+trunInB.position.x = -1.58;
+gimbalMiddle.add(ringMiddleMesh, trunInF, trunInB);
+gimbalOuter.add(gimbalMiddle);
+
+// Inner Gimbal Ring: Roll phi around physics +X (Three +X -> rotation.x = +phi!)
+const gimbalInner = new THREE.Group();
+const ringInnerMat = new THREE.MeshStandardMaterial({
+  color: 0xa78bfa,
+  metalness: 0.84,
+  roughness: 0.24
+});
+const ringInnerMesh = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.044, 16, 76), ringInnerMat);
+const gimbalCraft = createAerospaceCraft(0.78);
+gimbalInner.add(ringInnerMesh, gimbalCraft);
+gimbalMiddle.add(gimbalInner);
+
+// Collinearity Lock Laser Line (lights up coral along Y when |theta| -> 90° and Outer & Inner axes merge!)
+const lockLaser = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.026, 0.026, 5.2, 14),
+  materials.glowCoral
+);
+gimbalRoot.add(lockLaser);
+
+const gimbalGrabProxy = new THREE.Mesh(
+  new THREE.SphereGeometry(2.15, 18, 14),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+gimbalRoot.add(gimbalGrabProxy);
+
+// ==================== GROUP 3: SU(2) -> SO(3) Dirac 4π Belt Trick Double Cover ====================
+const diracGroup = new THREE.Group();
+scene.add(diracGroup);
+
+const diracOuterRing = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.055, 16, 96), materials.darkTitanium);
+diracOuterRing.rotation.x = Math.PI * 0.5;
+for (let k = 0; k < 4; k++) {
+  const a = (k * Math.PI) / 2;
+  const clampPost = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.22), materials.brass);
+  clampPost.position.set(Math.cos(a) * 2.52, 0, Math.sin(a) * 2.52);
+  diracGroup.add(clampPost);
+}
+diracGroup.add(diracOuterRing);
+
+// Central Spinning Rotor Core (rotates around +Y by totalAngle Phi!)
+const diracRotor = new THREE.Group();
+const rotorSphere = new THREE.Mesh(new THREE.SphereGeometry(0.54, 28, 22), materials.brass);
+const rotorEquat = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.032, 12, 48), materials.darkTitanium);
+rotorEquat.rotation.x = Math.PI * 0.5;
+const rotorPointer = createAerospaceCraft(0.54);
+rotorPointer.position.y = 0.52;
+const diracGrabProxy = new THREE.Mesh(
+  new THREE.CylinderGeometry(2.5, 2.5, 1.4, 24),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+diracRotor.add(rotorSphere, rotorEquat, rotorPointer, diracGrabProxy);
+diracGroup.add(diracRotor);
+
+// 4 Procedurally Deformed 3D Dirac Topological Ribbons connecting r_in = 0.56 to r_out = 2.50!
+// Mathematical SU(2) 4π belt-untangling homotopy for Phi in [0, 4π]:
+// Every concentric shell at s in [0, 1] (from inner rotor s=0 to outer fixed ring s=1) undergoes an SU(2) rotation:
+// - During 0 <= Phi <= 2π: each shell rotates around Y by (1 - s) * Phi => pure twist buildup of 2π!
+// - During 2π < Phi <= 4π: by rotating the intermediate shells around a tilted horizontal axis that sweeps over the pole (Dirac's plate/belt homotopy: R_y((1-s)*2π) composed with sweeping over S^2!), at Phi = 4π every shell s returns to exact identity I while inner s=0 has rotated continuously by +4π around +Y and outer s=1 stayed strictly fixed at I!
+// Let's double-check this exact continuous 4π SU(2) homotopy formula for shell s in [0, 1] at parameter Phi in [0, 4π]:
+// Let u = Phi / (4π) in [0, 1] (or periodic mod 4π!).
+// Consider the closed loop gamma_u(s) in SO(3):
+// At any Phi, inner boundary s=0 MUST equal R_y(Phi), and outer boundary s=1 MUST equal Identity I!
+// Construct explicitly:
+// Let alpha(s, Phi) = (1 - s) * Phi. Notice at s=0, alpha = Phi; at s=1, alpha = 0!
+// If we simply rotate around Y by alpha, at Phi = 4π inner is 4π, outer is 0, wait — then intermediate shells s have twisted by 4π*(1-s) rather than untangling!
+// How does Dirac's belt untangle at Phi = 4π so EVERY shell s in [0,1] returns to Identity I at Phi = 4π, while s=0 equals R_y(Phi) and s=1 equals I for ALL Phi?
+// Exact explicit formula on S^3 (unit quaternions!):
+// For any Phi in [0, 4π]:
+// At s=0 (rotor): q(0, Phi) = (cos(Phi/2), 0, sin(Phi/2), 0). Note at Phi = 4π, q(0, 4π) = (+1, 0, 0, 0) = +1!
+// At s=1 (outer frame): q(1, Phi) = (+1, 0, 0, 0) = +1!
+// At Phi = 2π, q(0, 2π) = (-1, 0, 0, 0) = -1, while q(1, 2π) = (+1, 0, 0, 0) = +1, so the path s in [0, 1] MUST traverse from -1 to +1 along a meridian of S^3 (length π => 2π twist in SO(3))!
+// At Phi = 4π, BOTH endpoints q(0, 4π) = +1 and q(1, 4π) = +1 are at the North Pole +1 of S^3!
+// So if for each Phi we connect q_0(Phi) = (cos(Phi/2), 0, sin(Phi/2), 0) to q_1 = (1, 0, 0, 0) via the **shortest S^3 spherical geodesic (SLERP on S^3)** nudged slightly into the q_x > 0 hemisphere when Phi passes 2π:
+// Specifically, let v_start(Phi) = [cos(Phi/2), eps_homotopy * sin(Phi/2)^2, sin(Phi/2), 0] normalized on S^3? Wait: if q_x != 0 at s=0 then s=0 wouldn't be pure Y rotation!
+// Instead, put the hemisphere bulge in the INTERIOR s*(1-s):
+// Define unnormalized 4-vector on R^4 \ {0}:
+//   Q(s, Phi) = (1 - s) * [cos(Phi/2), 0, sin(Phi/2), 0]  +  s * [1, 0, 0, 0]  +  1.15 * s * (1 - s) * (1 - cos(Phi/2)) * [0, 1, 0, 0] !
+// CHECK ALL BOUNDARY & TOPOLOGICAL INVARIANTS OF Q(s, Phi):
+// 1) At s = 0 (inner rotor, for ALL Phi): Q(0, Phi) = [cos(Phi/2), 0, sin(Phi/2), 0] -> pure rotation around +Y by exact angle Phi!
+// 2) At s = 1 (outer clamp, for ALL Phi): Q(1, Phi) = [1, 0, 0, 0] -> strictly stationary Identity!
+// 3) Norm ||Q(s, Phi)||: Could Q ever hit (0,0,0,0)? The first two terms vanish ONLY if (1-s)cos(Phi/2) + s = 0 AND (1-s)sin(Phi/2) = 0, which happens ONLY when Phi = 2π (cos=-1, sin=0) and s = 1/2. At that exact point (Phi=2π, s=1/2), 1 - cos(Phi/2) = 2, so the third term equals +0.575 * [0, 1, 0, 0] != 0! Thus ||Q(s, Phi)|| >= 0.45 > 0 EVERYWHERE for all s in [0,1] and all Phi!
+// 4) At Phi = 0 AND at Phi = 4π (cos(2π) = +1, sin(2π) = 0!): 1 - cos(Phi/2) = 0, so Q(s, 4π) = ((1-s)+s) * [1, 0, 0, 0] = [1, 0, 0, 0] = EXACT UNTWISTED FLAT IDENTITY FOR EVERY s IN [0, 1]!
+// 5) At Phi = 2π (360°): Q(s, 2π) normalized sweeps from [-1, 0, 0, 0] through [0, +1, 0, 0] to [+1, 0, 0, 0] — a full 2π twisted ribbon!
+// That explicit S^3 homotopy formula is 5 lines of pure algebra, 100% singularity-free, exact at both boundaries, twisted at 2π, and completely untangled flat at 4π!
+
+const RIBBON_U = 44; // radial segments s in [0, 1]
+const RIBBON_W = 0.13; // half-width of ribbon
+const RIBBON_COLORS = [0xffd27a, 0x7fe0ff, 0xff857a, 0x6ef0c8];
+const ribbons = [];
+
+for (let k = 0; k < 4; k++) {
+  const baseAz = (k * Math.PI) / 2;
+  const vertCount = (RIBBON_U + 1) * 2;
+  const positions = new Float32Array(vertCount * 3);
+  const indices = [];
+  for (let i = 0; i < RIBBON_U; i++) {
+    const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+    indices.push(a, b, c, b, d, c);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+
+  const mat = new THREE.MeshStandardMaterial({
+    color: RIBBON_COLORS[k],
+    metalness: 0.45,
+    roughness: 0.32,
+    side: THREE.DoubleSide
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  diracGroup.add(mesh);
+  ribbons.push({ mesh, geo, positions, baseAz });
+}
+
+const _rQuat = new THREE.Quaternion();
+const _rPtL = new THREE.Vector3();
+const _rPtR = new THREE.Vector3();
+
+function updateDiracRibbons(totalPhiRad) {
+  // Wrap smoothly modulo 4π for ribbon homotopy while preserving continuous sign
+  const fourPi = Math.PI * 4;
+  const phiMod = ((totalPhiRad % fourPi) + fourPi) % fourPi;
+  const half = phiMod * 0.5;
+  const ch = Math.cos(half), sh = Math.sin(half);
+  const bulgeAmp = 1.25 * (1 - ch);
+
+  const rIn = 0.54, rOut = 2.48;
+  for (const rb of ribbons) {
+    const ca = Math.cos(rb.baseAz), sa = Math.sin(rb.baseAz);
+    // Base radial & tangential directions in Three XZ plane
+    const rx = ca, rz = sa;
+    const tx = -sa, tz = ca;
+
+    for (let i = 0; i <= RIBBON_U; i++) {
+      const s = i / RIBBON_U;
+      // Smooth Hermite radial blend so tangents meet clamps cleanly
+      const sherm = s * s * (3 - 2 * s);
+      const om = 1 - sherm;
+      // S^3 quaternion in Three.js Y-up coords: pure +Y rotation by phiMod is (w=cos(half), x=0, y=sin(half), z=0)
+      let qw = om * ch + sherm;
+      let qx = bulgeAmp * sherm * om * ca;
+      let qy = om * sh;
+      let qz = bulgeAmp * sherm * om * sa;
+      const invN = 1 / Math.max(1e-9, Math.hypot(qw, qx, qy, qz));
+      _rQuat.set(qx * invN, qy * invN, qz * invN, qw * invN);
+
+      const rad = rIn + (rOut - rIn) * s;
+      _rPtL.set(rx * rad + tx * RIBBON_W, 0, rz * rad + tz * RIBBON_W).applyQuaternion(_rQuat);
+      _rPtR.set(rx * rad - tx * RIBBON_W, 0, rz * rad - tz * RIBBON_W).applyQuaternion(_rQuat);
+
+      const idx = i * 6;
+      rb.positions[idx]     = _rPtL.x; rb.positions[idx + 1] = _rPtL.y; rb.positions[idx + 2] = _rPtL.z;
+      rb.positions[idx + 3] = _rPtR.x; rb.positions[idx + 4] = _rPtR.y; rb.positions[idx + 5] = _rPtR.z;
+    }
+    rb.geo.attributes.position.needsUpdate = true;
+    rb.geo.computeVertexNormals();
+  }
+}
+
+// 4. Collapsible 2D Mini Scope
+const scope = createMiniScope({
+  title: 'SO(3) 测地偏差 / 雅可比 det J / S³ 双覆盖',
+  meta: 'SU(2) → SO(3)',
+  width: 286,
+  height: 152
+});
+
+// ==================== Topic State & Controls ====================
+let topic = 'commute'; // 'commute' | 'gimbal' | 'doublecover'
+let autoPlaying = false;
+let dragging = false;
+
+function configureTopicUI(nextTopic) {
+  topic = nextTopic;
+  document.querySelectorAll('[data-topic]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.getAttribute('data-topic') === topic));
+  });
+
+  const p1 = $('p1'), p2 = $('p2'), p3 = $('p3');
+  if (topic === 'commute') {
+    $('lblP1').textContent = '绕 X 轴转角 α';
+    p1.min = '-180'; p1.max = '180'; p1.step = '1'; p1.value = '90';
+    $('lblP2').textContent = '绕 Y 轴转角 β';
+    p2.min = '-180'; p2.max = '180'; p2.step = '1'; p2.value = '90';
+    $('ctrlP3').style.display = '';
+    $('lblP3').textContent = '两步旋转进度 u';
+    p3.min = '0'; p3.max = '1'; p3.step = '0.01'; p3.value = '1';
+    engine.setCameraPreset([0.0, 3.25, 8.15], [0.0, 0.15, 0.0]);
+  } else if (topic === 'gimbal') {
+    $('lblP1').textContent = '外环偏航角 ψ (Z)';
+    p1.min = '-180'; p1.max = '180'; p1.step = '1'; p1.value = '35';
+    $('lblP2').textContent = '中环俯仰角 θ (Y · 90°死锁)';
+    p2.min = '-90'; p2.max = '90'; p2.step = '0.5'; p2.value = '30';
+    $('ctrlP3').style.display = '';
+    $('lblP3').textContent = '内环滚转角 φ (X)';
+    p3.min = '-180'; p3.max = '180'; p3.step = '1'; p3.value = '25';
+    engine.setCameraPreset([3.85, 2.75, 5.45], [0.0, 0.0, 0.0]);
+  } else {
+    $('lblP1').textContent = '累积自旋总转角 Φ (0° ~ 720°)';
+    p1.min = '0'; p1.max = '720'; p1.step = '2'; p1.value = '360';
+    $('lblP2').textContent = '自旋角速率';
+    p2.min = '30'; p2.max = '240'; p2.step = '5'; p2.value = '110';
+    $('ctrlP3').style.display = 'none';
+    autoPlaying = true;
+    $('play').textContent = '暂停演示';
+    engine.setCameraPreset([0.0, 4.35, 5.75], [0.0, 0.0, 0.0]);
+  }
+}
+
+const _qTmp = new THREE.Quaternion();
+const _vA = new THREE.Vector3();
+const _vB = new THREE.Vector3();
+const _orig = new THREE.Vector3(0, 0, 0);
+const _lbl1 = new THREE.Vector3();
+const _lbl2 = new THREE.Vector3();
+const _lbl3 = new THREE.Vector3();
+
+function drawMiniScope(data) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+  const padL = 32, padR = 12, padT = 14, padB = 22;
+  const pw = W - padL - padR, ph = H - padT - padB;
+
+  if (topic === 'commute') {
+    // Plot geodesic commutator deviation Delta Phi(theta) when alpha = beta = theta in [0, 180°]
+    const mapX = (d) => padL + (d / 180) * pw;
+    const mapY = (dev) => padT + ph * (1 - dev / 180);
+    ctx.strokeStyle = 'rgba(148, 178, 235, 0.18)';
+    ctx.beginPath(); ctx.moveTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
+
+    ctx.strokeStyle = '#ffd27a';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    for (let i = 0; i <= 90; i++) {
+      const d = i * 2;
+      const cmp = Phys.finiteRotationCompare(d, d);
+      const px = mapX(d), py = mapY(cmp.geodesicDeg);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    const curX = mapX(Math.min(180, (Math.abs(data.alpha) + Math.abs(data.beta)) * 0.5));
+    ctx.fillStyle = '#ff857a';
+    ctx.beginPath(); ctx.arc(curX, mapY(data.cmp.geodesicDeg), 4.2, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = 'rgba(196, 210, 238, 0.84)';
+    ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.fillText('180°', 2, padT + 8);
+    ctx.fillText('120°', 2, mapY(120) + 3);
+    ctx.fillText('θ=0°', padL, H - 4);
+    ctx.fillText('90°', mapX(90) - 8, H - 4);
+    ctx.fillText('180°', padL + pw - 24, H - 4);
+    scope.setTitle('对易子测地偏差 ΔΦ(α, β)');
+    scope.setMeta(`ΔΦ = ${data.cmp.geodesicDeg.toFixed(1)}°`);
+    scope.setEnergyBars([]);
+  } else if (topic === 'gimbal') {
+    // Plot |det J| = cos(theta) on [-90°, 90°] showing collapse to 0 at +-90°
+    const mapX = (th) => padL + ((th + 90) / 180) * pw;
+    const mapY = (v) => padT + ph * (1 - v);
+    ctx.strokeStyle = 'rgba(255, 133, 122, 0.25)';
+    ctx.fillStyle = 'rgba(255, 133, 122, 0.14)';
+    ctx.fillRect(padL, padT, 14, ph);
+    ctx.fillRect(padL + pw - 14, padT, 14, ph);
+
+    ctx.strokeStyle = '#7fe0ff';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    for (let i = 0; i <= 90; i++) {
+      const th = -90 + i * 2;
+      const px = mapX(th), py = mapY(Math.cos(th * Phys.DEG2RAD));
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = data.gm.rankDeficient ? '#ff857a' : '#6ef0c8';
+    ctx.beginPath(); ctx.arc(mapX(data.theta), mapY(data.gm.absDetJ), 4.4, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = 'rgba(196, 210, 238, 0.84)';
+    ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.fillText('1.0', 6, padT + 8);
+    ctx.fillText('0.0', 6, padT + ph);
+    ctx.fillText('-90°死锁', padL, H - 4);
+    ctx.fillText('0°', mapX(0) - 6, H - 4);
+    ctx.fillText('+90°死锁', padL + pw - 44, H - 4);
+    scope.setTitle('欧拉角雅可比行列式 |det J| = cosθ');
+    scope.setMeta(data.gm.rankDeficient ? '秩亏死锁!' : `det J = ${data.gm.detJ.toFixed(3)}`);
+    scope.setEnergyBars([]);
+  } else {
+    // Plot q_w = cos(Phi/2) (Gold, period 4π) vs SO(3) trace distance from I (Cyan, period 2π)!
+    const mapX = (deg) => padL + (deg / 720) * pw;
+    const midY = padT + ph * 0.5;
+    ctx.strokeStyle = 'rgba(148, 178, 235, 0.18)';
+    ctx.beginPath();
+    ctx.moveTo(padL, midY); ctx.lineTo(padL + pw, midY);
+    ctx.moveTo(mapX(360), padT); ctx.lineTo(mapX(360), padT + ph);
+    ctx.stroke();
+
+    // SO(3) angle / 180 in [0, 1] (Cyan, returns to 0 at 360° AND 720°!)
+    ctx.strokeStyle = 'rgba(127, 224, 255, 0.78)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const d = i * 6;
+      const ds = Phys.doubleCoverState(d * Phys.DEG2RAD);
+      const px = mapX(d), py = midY - (ds.so3AngleFromIdentityDeg / 180) * (ph * 0.44);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // SU(2) scalar part q_w = cos(Phi/2) (Gold, hits -1 at 360° and +1 at 720°!)
+    ctx.strokeStyle = '#ffd27a';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const d = i * 6;
+      const qw = Math.cos((d * Phys.DEG2RAD) * 0.5);
+      const px = mapX(d), py = midY - qw * (ph * 0.44);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    const curDeg = ((data.phiDeg % 720) + 720) % 720;
+    ctx.fillStyle = data.dc.q[0] < 0 ? '#ff857a' : '#6ef0c8';
+    ctx.beginPath(); ctx.arc(mapX(curDeg), midY - data.dc.q[0] * (ph * 0.44), 4.4, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = 'rgba(196, 210, 238, 0.84)';
+    ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.fillText('+1', 8, padT + 8);
+    ctx.fillText('-1', 8, padT + ph);
+    ctx.fillText('0°', padL, H - 4);
+    ctx.fillText('2π(q=-1)', mapX(360) - 22, H - 4);
+    ctx.fillText('4π(+1)', padL + pw - 36, H - 4);
+    scope.setTitle('SU(2) 标量部 q_w=cos(Φ/2) [金] 与 SO(3) 角 [青]');
+    scope.setMeta(`Φ = ${curDeg.toFixed(0)}°`);
+    scope.setEnergyBars([]);
+  }
+}
+
+function updateScene(viewW, viewH) {
+  commuteGroup.visible = topic === 'commute';
+  gimbalRoot.visible   = topic === 'gimbal';
+  diracGroup.visible   = topic === 'doublecover';
+
+  labels.hide('c1'); labels.hide('c2'); labels.hide('c3');
+
+  if (topic === 'commute') {
+    const alpha = Number($('p1').value);
+    const beta  = Number($('p2').value);
+    const u     = Number($('p3').value);
+    $('p1V').textContent = `${alpha.toFixed(0)}°`;
+    $('p2V').textContent = `${beta.toFixed(0)}°`;
+    $('p3V').textContent = u < 0.5 ? `第1步 ${(u * 200).toFixed(0)}%` : `第2步 ${((u - 0.5) * 200).toFixed(0)}%`;
+
+    const s1 = Math.min(1, u * 2);
+    const s2 = Math.max(0, (u - 0.5) * 2);
+
+    // Craft AB: first fixed X by alpha*s1, then fixed Y by beta*s2 => q_AB(u) = q_y(beta*s2) * q_x(alpha*s1)
+    const qABu = Phys.quatMul(
+      Phys.quatFromAxisAngle([0, 1, 0], beta * s2 * Phys.DEG2RAD),
+      Phys.quatFromAxisAngle([1, 0, 0], alpha * s1 * Phys.DEG2RAD)
+    );
+    // Craft BA: first fixed Y by beta*s1, then fixed X by alpha*s2 => q_BA(u) = q_x(alpha*s2) * q_y(beta*s1)
+    const qBAu = Phys.quatMul(
+      Phys.quatFromAxisAngle([1, 0, 0], alpha * s2 * Phys.DEG2RAD),
+      Phys.quatFromAxisAngle([0, 1, 0], beta * s1 * Phys.DEG2RAD)
+    );
+
+    physQuatToThree(qABu, _qTmp); craftAB.quaternion.copy(_qTmp);
+    physQuatToThree(qBAu, _qTmp); craftBA.quaternion.copy(_qTmp);
+
+    // Central nose vector comparison & geodesic arc
+    const nAB = Phys.quatRotateVec(qABu, [1, 0, 0]);
+    const nBA = Phys.quatRotateVec(qBAu, [1, 0, 0]);
+    physVecToThree(nAB, _vA).multiplyScalar(1.18);
+    physVecToThree(nBA, _vB).multiplyScalar(1.18);
+    noseArrowAB.setEndpoints(_orig, _vA);
+    noseArrowBA.setEndpoints(_orig, _vB);
+
+    for (let i = 0; i <= 32; i++) {
+      const f = i / 32;
+      const vx = _vA.x * (1 - f) + _vB.x * f;
+      const vy = _vA.y * (1 - f) + _vB.y * f;
+      const vz = _vA.z * (1 - f) + _vB.z * f;
+      const len = Math.max(1e-6, Math.hypot(vx, vy, vz));
+      devArcPts[i * 3]     = (vx / len) * 1.05;
+      devArcPts[i * 3 + 1] = (vy / len) * 1.05;
+      devArcPts[i * 3 + 2] = (vz / len) * 1.05;
+    }
+    devArcGeo.attributes.position.needsUpdate = true;
+
+    const cmp = Phys.finiteRotationCompare(alpha * s1, beta * (u >= 0.5 ? s2 : s1));
+    const cmpFull = Phys.finiteRotationCompare(alpha, beta);
+    $('metaLead').textContent  = 'SO(3) 测地偏差 ΔΦ';
+    $('metaVal').textContent   = `${cmpFull.geodesicDeg.toFixed(1)}°`;
+    $('hudMode').textContent   = '有限转动不可交换';
+    $('hudQuat').textContent   = `q_AB=(${qABu[0].toFixed(2)},${qABu[1].toFixed(2)},${qABu[2].toFixed(2)},${qABu[3].toFixed(2)})`;
+    $('hudMetric').textContent = `终态测地角 ΔΦ = ${cmpFull.geodesicDeg.toFixed(2)}°`;
+    $('hudExtra').textContent  = `||R_AB - R_BA||_F = ${cmpFull.commutatorNorm.toFixed(3)}`;
+
+    _lbl1.set(-1.95, 1.32, 0);
+    labels.update('c1', _lbl1, camera, viewW, viewH, `次序 A→B: 先 Rx(${alpha}°) 再 Ry(${beta}°)`, 'is-cyan', true);
+    _lbl2.set(1.95, 1.32, 0);
+    labels.update('c2', _lbl2, camera, viewW, viewH, `次序 B→A: 先 Ry(${beta}°) 再 Rx(${alpha}°)`, 'is-gold', true);
+    _lbl3.set(0, -1.25, 0);
+    labels.update('c3', _lbl3, camera, viewW, viewH, `机头指向夹角与测地偏差 ΔΦ = ${cmpFull.geodesicDeg.toFixed(1)}°`, 'is-coral', true);
+
+    drawMiniScope({ alpha, beta, cmp: cmpFull });
+  } else if (topic === 'gimbal') {
+    const psi   = Number($('p1').value);
+    const theta = Number($('p2').value);
+    const phi   = Number($('p3').value);
+    $('p1V').textContent = `${psi.toFixed(0)}°`;
+    $('p2V').textContent = `${theta.toFixed(1)}°`;
+    $('p3V').textContent = `${phi.toFixed(0)}°`;
+
+    const gm = Phys.gimbalZYXMetrics(psi, theta, phi);
+
+    // Apply ZYX gimbal ring angles in Three.js Y-up coords:
+    // Physics Z (+Y_three): rotation.y = +psi
+    // Physics Y (-Z_three): rotation.z = -theta
+    // Physics X (+X_three): rotation.x = +phi
+    gimbalOuter.rotation.y  = psi * Phys.DEG2RAD;
+    gimbalMiddle.rotation.z = -theta * Phys.DEG2RAD;
+    gimbalInner.rotation.x  = phi * Phys.DEG2RAD;
+
+    lockLaser.visible = gm.rankDeficient;
+    ringInnerMat.color.setHex(gm.rankDeficient ? 0xff6b6b : 0xa78bfa);
+    ringMiddleMat.color.setHex(gm.rankDeficient ? 0xffa94d : 0x38bdf8);
+
+    $('metaLead').textContent  = '雅可比行列式 det J = cosθ';
+    $('metaVal').textContent   = gm.detJ.toFixed(3);
+    $('hudMode').textContent   = gm.rankDeficient ? '万向节死锁 (秩亏为 2!)' : '三轴欧拉万向节正常';
+    $('hudQuat').textContent   = `q=(${gm.q[0].toFixed(2)},${gm.q[1].toFixed(2)},${gm.q[2].toFixed(2)},${gm.q[3].toFixed(2)})`;
+    $('hudMetric').textContent = `det J = ${gm.detJ.toFixed(4)}`;
+    $('hudExtra').textContent  = `外轴/内轴夹角 = ${gm.axisAlignDeg.toFixed(1)}°`;
+
+    _lbl1.set(0, 2.52, 0);
+    labels.update(
+      'c1',
+      _lbl1,
+      camera,
+      viewW,
+      viewH,
+      gm.rankDeficient ? '万向节死锁: 外环偏航轴 ∥ 内环滚转轴 (丢失俯仰旁侧自由度!)' : '直接拖拽万向节环调节 ψ / θ (推至 ±90° 触发死锁)',
+      gm.rankDeficient ? 'is-coral' : 'is-gold',
+      true
+    );
+
+    drawMiniScope({ psi, theta, phi, gm });
+  } else {
+    const phiDeg = Number($('p1').value);
+    const speed  = Number($('p2').value);
+    $('p1V').textContent = `${phiDeg.toFixed(0)}° (${(phiDeg / 360).toFixed(2)} 圈)`;
+    $('p2V').textContent = `${speed.toFixed(0)} °/s`;
+
+    const phiRad = phiDeg * Phys.DEG2RAD;
+    const dc = Phys.doubleCoverState(phiRad, [0, 0, 1]);
+
+    diracRotor.rotation.y = phiRad;
+    updateDiracRibbons(phiRad);
+
+    $('metaLead').textContent  = 'SU(2) 标量部 q_w = cos(Φ/2)';
+    $('metaVal').textContent   = dc.q[0].toFixed(3);
+    $('hudMode').textContent   = 'Dirac 4π 扭带双覆盖';
+    $('hudQuat').textContent   = `q=(${dc.q[0].toFixed(3)}, 0, 0, ${dc.q[3].toFixed(3)})`;
+    $('hudMetric').textContent = `SO(3) 偏离恒等角 = ${dc.so3AngleFromIdentityDeg.toFixed(1)}°`;
+    $('hudExtra').textContent  = dc.q[0] < -0.85
+      ? '2π 奇偶扭结叶 (q → -1, R → I)'
+      : (dc.q[0] > 0.85 && phiDeg > 180 ? '4π 同伦完全解结 (q → +1, R → I)' : `SU(2) 覆盖叶 sgn(q_w)=${dc.sheetSign > 0 ? '+1' : '-1'}`);
+
+    _lbl1.set(0, 1.38, 0);
+    labels.update(
+      'c1',
+      _lbl1,
+      camera,
+      viewW,
+      viewH,
+      `中心转子 Φ=${phiDeg.toFixed(0)}° · q_w=${dc.q[0].toFixed(2)} (可拖拽旋转)`,
+      dc.q[0] < 0 ? 'is-coral' : 'is-emerald',
+      true
+    );
+    _lbl2.set(1.85, 0.35, 1.45);
+    labels.update('c2', _lbl2, camera, viewW, viewH, 'Dirac 拓扑彩带 (360°缠结 / 720°连续解开)', 'is-gold', true);
+
+    drawMiniScope({ phiDeg, dc });
+  }
+}
+
+// Direct 3D Raycast Manipulation across all 3 topics!
+createDirectManipulator(engine, {
+  tipText: '直接拖拽三维万向节环、双对比飞行器或 Dirac 扭带转子，亲手触碰 SO(3)/SU(2) 拓扑奇点',
+  targets: [
+    {
+      mesh: gimbalGrabProxy,
+      hint: '水平拖动转外环偏航 ψ，上下拖动转中环俯仰 θ（推至顶部/底部 ±90° 即刻触发万向节死锁！）',
+      onDragStart: () => { dragging = true; autoPlaying = false; $('play').textContent = '自动演示'; },
+      onDrag: (hit) => {
+        if (topic !== 'gimbal') return;
+        const psiNext = Math.max(-180, Math.min(180, Math.round(Math.atan2(-hit.z, hit.x) * Phys.RAD2DEG)));
+        const thNext  = Math.max(-90, Math.min(90, Math.round(Phys.clamp(hit.y / 1.85, -1, 1) * 90 * 2) / 2));
+        $('p1').value = String(psiNext);
+        $('p2').value = String(thNext);
+      },
+      onDragEnd: () => { dragging = false; }
+    },
+    {
+      mesh: diracGrabProxy,
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, 0, 0),
+      hint: '绕中心连续拨转 Dirac 转子：亲手转满 1 圈 (360° 扭结) 再继续转满第 2 圈 (720° 自动解开)',
+      onDragStart: () => { dragging = true; autoPlaying = false; $('play').textContent = '自动演示'; },
+      onDrag: (hit) => {
+        if (topic !== 'doublecover') return;
+        const curDeg = Number($('p1').value);
+        const curAz = ((curDeg % 360) + 360) % 360;
+        const nextAz = ((Math.atan2(-hit.z, hit.x) * Phys.RAD2DEG) % 360 + 360) % 360;
+        let diff = nextAz - curAz;
+        if (diff > 180) diff -= 360;
+        if (diff < -180) diff += 360;
+        $('p1').value = String(Math.max(0, Math.min(720, Math.round(curDeg + diff))));
+      },
+      onDragEnd: () => { dragging = false; }
+    },
+    {
+      mesh: commuteGrabProxy,
+      hint: '左右/上下拖动连续改变两轴有限转角 (α, β)，观察对易子测地角从 O(ε²) 增长到 120°',
+      onDragStart: () => { dragging = true; autoPlaying = false; $('play').textContent = '自动演示'; },
+      onDrag: (hit) => {
+        if (topic !== 'commute') return;
+        $('p1').value = String(Math.max(-180, Math.min(180, Math.round(hit.y * 55))));
+        $('p2').value = String(Math.max(-180, Math.min(180, Math.round(hit.x * 45))));
+        $('p3').value = '1';
+      },
+      onDragEnd: () => { dragging = false; }
+    }
+  ]
+});
+
+document.querySelectorAll('[data-topic]').forEach((btn) => {
+  btn.addEventListener('click', () => configureTopicUI(btn.getAttribute('data-topic')));
+});
+
+$('play').addEventListener('click', () => {
+  autoPlaying = !autoPlaying;
+  $('play').textContent = autoPlaying ? '暂停演示' : '自动演示';
+});
+
+$('presetMain').addEventListener('click', () => {
+  configureTopicUI('commute');
+  $('p1').value = '90'; $('p2').value = '90'; $('p3').value = '0';
+  autoPlaying = true; $('play').textContent = '暂停演示';
+});
+$('presetSub').addEventListener('click', () => {
+  configureTopicUI('commute');
+  $('p1').value = '8'; $('p2').value = '8'; $('p3').value = '1';
+  autoPlaying = false; $('play').textContent = '自动演示';
+});
+$('presetLock').addEventListener('click', () => {
+  configureTopicUI('gimbal');
+  $('p1').value = '40'; $('p2').value = '90'; $('p3').value = '25';
+  autoPlaying = true; $('play').textContent = '暂停演示';
+});
+$('preset2Pi').addEventListener('click', () => {
+  configureTopicUI('doublecover');
+  $('p1').value = '360';
+  autoPlaying = false; $('play').textContent = '自动演示';
+});
+$('preset4Pi').addEventListener('click', () => {
+  configureTopicUI('doublecover');
+  $('p1').value = '720';
+  autoPlaying = false; $('play').textContent = '自动演示';
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, exp, act, tol) {
+    const err = Math.abs(act - exp);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name}: exp=${exp.toFixed(6)} act=${act.toFixed(6)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const c90 = Phys.finiteRotationCompare(90, 90);
+  check('ST1 90°×90° 有限转动不可交换测地偏差 ΔΦ = 120°', 120, c90.geodesicDeg, 1e-9);
+
+  const cSmall = Phys.finiteRotationCompare(0.5, 0.5);
+  check('ST2 微小转动 O(ε²) 渐近可交换', 0, cSmall.geodesicRad, 1e-4);
+
+  const gLock = Phys.gimbalZYXMetrics(35, 90, 20);
+  check('ST3 万向节死锁 θ=90° 雅可比行列式 det J = 0', 0, gLock.detJ, 1e-12);
+  check('ST4 万向节死锁外环轴与内环轴夹角 = 0°', 0, gLock.axisAlignDeg, 1e-6);
+
+  const d2 = Phys.doubleCoverState(Math.PI * 2, [0, 0, 1]);
+  const d4 = Phys.doubleCoverState(Math.PI * 4, [0, 0, 1]);
+  check('ST5 SU(2) 转满 2π 变号 q_w(2π) = -1 (而 R=I)', -1, d2.q[0], 1e-12);
+  check('ST6 SU(2) 转满 4π 复原 q_w(4π) = +1 (且 R=I)', 1, d4.q[0], 1e-12);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try { runSelfTest(); } catch (e) {
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (autoPlaying && !dragging) {
+    if (topic === 'commute') {
+      let u = Number($('p3').value) + dt * 0.36;
+      if (u > 1.28) u = 0;
+      $('p3').value = String(Math.min(1, u));
+    } else if (topic === 'gimbal') {
+      // Sweep yaw & roll in opposite directions during gimbal lock to prove onlypsi - phi acts!
+      let psi = Number($('p1').value) + dt * 48;
+      if (psi > 180) psi -= 360;
+      $('p1').value = String(psi);
+    } else {
+      const spd = Number($('p2').value);
+      let deg = Number($('p1').value) + spd * dt;
+      if (deg > 720) deg -= 720;
+      $('p1').value = String(deg);
+    }
+  }
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

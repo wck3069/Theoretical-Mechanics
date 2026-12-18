@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Newton 球壳定理与引力势漏斗：壳内零引力对消与实心球谐振势 · 3D 深空天象厅</title>
+<meta name="description" content="Newton 球壳定理与引力势 3D 深空天象厅实验：直接拖拽三维检验质点穿越球壳或均匀实心球内外，嵌入三维引力势漏斗曲面与近远立体角环带引力对消矢量，对比壳内恒定势平台与实心球抛物势阱。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#030613">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch5-rigid-body-physics.js"></script>
+</head>
+<body data-tm-mx="M35" data-tm-chap="chapter-05-rigid-body" data-lab-theme="observatory">
+
+<div class="stage">
+  <canvas id="gl" aria-label="Newton 球壳定理与三维引力势漏斗 3D 天象厅舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>Newton 球壳定理与三维引力势漏斗</h1>
+      <span class="brand-meta">M35 · 径向比 r/R = <b id="metaRR">0.55</b> · 场强 g(r) = <b id="metaG">0.000</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接沿径向导轨拖拽<span class="c-gold">检验质点探针</span>穿越球面 $r=R$：在均匀球壳内部 ($r<R$)，近侧小面积球冠的强吸力与远侧大面积球缺的吸力<strong>立体角平方反比精确抵消</strong>（$g\equiv 0$，下方引力势曲面呈水平等势台地 $V=-GM/R$）；切换<strong>均匀实心球</strong>后，内部变为线性恢复力 $g\propto r$ 与抛物谐振势阱！
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>均匀球壳定理：$$g_{\mathrm{shell}}(r)=\begin{cases}0,&r<R\\[2pt]\dfrac{GM}{r^2},&r>R\end{cases},\qquad V_{\mathrm{shell}}(r)=\begin{cases}-\dfrac{GM}{R},&r\le R\\[2pt]-\dfrac{GM}{r},&r>R\end{cases}$$</div>
+      <div>均匀实心球（包络质量 $M_{\mathrm{enc}}=M(r/R)^3$）：$$g_{\mathrm{solid}}(r)=\frac{GM}{R^3}r,\qquad V_{\mathrm{solid}}(r)=-\frac{GM}{2R}\!\left(3-\frac{r^2}{R^2}\right)\quad (r\le R)$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">天象厅全景</button>
+      <button type="button" data-cam="funnel" aria-pressed="false">引力势漏斗剖面</button>
+      <button type="button" data-cam="inside" aria-pressed="false">壳内对消特写</button>
+      <button type="button" data-cam="top" aria-pressed="false">极轴俯视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="group" style="display:none"><div class="row"><label for="sel-mode">模式</label></div><select id="sel-mode" aria-label="模式"><option value="shell" selected>球壳定理</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="bodyType">源质量分布</label><span class="ctrl-val" id="bodyTypeV">均匀薄球壳</span></div>
+          <select id="bodyType">
+            <option value="shell" selected>均匀薄球壳 (壳内 g=0 平顶势)</option>
+            <option value="solid">均匀实心球 (球内 g∝r 谐振势阱)</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="probeR">探针径向位置 r / R</label><span class="ctrl-val" id="probeRV">0.55 R</span></div>
+          <input id="probeR" type="range" min="0.00" max="2.80" step="0.02" value="0.55">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="shellR">天体半径 R</label><span class="ctrl-val" id="shellRV">1.50</span></div>
+          <input id="shellR" type="range" min="1.00" max="2.00" step="0.05" value="1.50">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="massGM">引力参量 GM</label><span class="ctrl-val" id="massGMV">2.20</span></div>
+          <input id="massGM" type="range" min="0.80" max="4.00" step="0.10" value="2.20">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="presetShellIn">壳内偏心零力点 (r=0.55R)</button>
+          <button type="button" class="lab-btn" id="presetSurface">跨越球面突变 (r=1.02R)</button>
+          <button type="button" class="lab-btn" id="presetFar">远场质点等效 (r=2.30R)</button>
+          <button type="button" class="lab-btn" id="presetSolidTunnel">实心球地心势阱 (r=0.50R)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="showFunnel" type="checkbox" checked> 嵌入三维引力势曲面 V(r)</label>
+          <label class="lab-check"><input id="showZones" type="checkbox" checked> 环带近远对消力矩束</label>
+          <a class="lab-doc-link" href="../../chapters/05-rigid-body/manuscripts/book.html#平行轴定理与垂直轴定理">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>位置 r<b id="hudR">0.825</b></span>
+    <span>包络质量 M_enc/M<b id="hudMenc" class="is-cyan">0.000</b></span>
+    <span>引力场强 g(r)<b id="hudG" class="is-gold">0.000</b></span>
+    <span>引力势 V(r)<b id="hudV" class="is-emerald">-1.467</b></span>
+    <span>近冠 / 远冠分拉力<b id="hudCancel" class="is-coral">+0.214 / -0.214</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../62-beetle-ring/index.html">‹ 上一章 · M34</a>
+    <a data-tm-nav="next" href="../17-free-rigid-body/index.html">下一章 · M36 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/05-rigid-body/index.html?ret=M35" title="退出模拟，返回刚体力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M35">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh5Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:    { pos: [2.85, 3.35, 7.65], target: [0.65, -0.25, 0.0] },
+  funnel: { pos: [0.45, 0.75, 8.20], target: [0.60, -0.85, 0.0] },
+  inside: { pos: [1.45, 1.55, 3.95], target: [0.45, 0.15, 0.0] },
+  top:    { pos: [0.50, 8.80, 0.85], target: [0.50, 0.0, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'observatory',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.6,
+    maxDistance: 22
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Deep-Space Celestial Observatory Halo Rings
+const celestialStage = createSpaceStage(engine, 'observatory', {
+  radius: 4.55,
+  topY: 0.0
+});
+scene.add(celestialStage);
+
+// 2. Cutaway Source Sphere / Spherical Shell Assembly at Origin (0,0,0)
+const sourceGroup = new THREE.Group();
+scene.add(sourceGroup);
+
+// Cutaway spherical shell (250 deg azimuth so interior probe & opposing cones are unobstructed!)
+const shellOuterGeo = new THREE.SphereGeometry(1, 48, 32, 0.52, Math.PI * 1.48, 0, Math.PI);
+const shellOuterMat = new THREE.MeshPhysicalMaterial({
+  color: 0x7fe0ff,
+  metalness: 0.18,
+  roughness: 0.22,
+  clearcoat: 0.7,
+  transparent: true,
+  opacity: 0.36,
+  side: THREE.DoubleSide,
+  depthWrite: false
+});
+const shellOuterMesh = new THREE.Mesh(shellOuterGeo, shellOuterMat);
+
+// Concentric inner core strata for Uniform Solid Sphere mode + Enclosed Gauss Sphere r <= R
+const solidCoreMat = new THREE.MeshStandardMaterial({
+  color: 0xd8a85c,
+  metalness: 0.42,
+  roughness: 0.48,
+  transparent: true,
+  opacity: 0.36,
+  side: THREE.DoubleSide,
+  depthWrite: false
+});
+const solidCoreMesh = new THREE.Mesh(new THREE.SphereGeometry(0.96, 40, 28, 0.52, Math.PI * 1.48), solidCoreMat);
+const enclosedGaussSphere = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 32, 24),
+  new THREE.MeshBasicMaterial({ color: 0x6ef0c8, wireframe: true, transparent: true, opacity: 0.25 })
+);
+
+const eqBrassRing = new THREE.Mesh(new THREE.TorusGeometry(1.005, 0.015, 12, 96), materials.brass);
+eqBrassRing.rotation.x = Math.PI * 0.5;
+const merSteelRing = new THREE.Mesh(new THREE.TorusGeometry(1.005, 0.012, 10, 96), materials.satinSteel);
+sourceGroup.add(shellOuterMesh, solidCoreMesh, enclosedGaussSphere, eqBrassRing, merSteelRing);
+
+// 8 Latitudinal Zone Rings on Shell to visualize opposing near/far attraction cones!
+const ZONE_RINGS = 9;
+const zoneMeshes = [];
+for (let i = 1; i <= ZONE_RINGS; i++) {
+  const th = (i / (ZONE_RINGS + 1)) * Math.PI; // polar angle along +X axis!
+  const xUnit = Math.cos(th);
+  const rUnit = Math.sin(th);
+  const zm = new THREE.Mesh(
+    new THREE.TorusGeometry(rUnit, 0.011, 8, 56),
+    new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.38 })
+  );
+  zm.rotation.y = Math.PI * 0.5;
+  zm.position.x = xUnit;
+  zm.userData = { xUnit };
+  sourceGroup.add(zm);
+  zoneMeshes.push(zm);
+}
+
+// Radial Measurement Optical Rail along +X from x = 0 to x = 4.6
+const railGroup = new THREE.Group();
+const railRod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 4.7, 14), materials.satinSteel);
+railRod.rotation.z = Math.PI * 0.5;
+railRod.position.x = 2.35;
+const railEndCap = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.08, 16), materials.brass);
+railEndCap.rotation.z = Math.PI * 0.5;
+railEndCap.position.x = 4.70;
+railGroup.add(railRod, railEndCap);
+scene.add(railGroup);
+
+// Multi-Part Test-Mass Probe along +X axis
+const probeGroup = new THREE.Group();
+const probeSphere = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 16), materials.glowGold);
+const probeCollar = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.018, 10, 32), materials.brass);
+probeCollar.rotation.y = Math.PI * 0.5;
+const probeFinTop = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 12), materials.darkTitanium);
+probeFinTop.position.y = 0.20;
+const probeGrabProxy = new THREE.Mesh(
+  new THREE.SphereGeometry(0.42, 16, 12),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+probeGroup.add(probeSphere, probeCollar, probeFinTop, probeGrabProxy);
+scene.add(probeGroup);
+
+// Force Vectors at Test-Mass Probe:
+// 1) Net gravitational field vector g(r) (gold, pointing inward -X)
+// 2) Shell opposing hemisphere cancellation vectors: Forward pull (+X coral) vs Backward pull (-X cyan)!
+const arrowNetG    = createVectorArrow3D(0xffd27a, 0.036);
+const arrowFwdPull = createVectorArrow3D(0xff857a, 0.026);
+const arrowBwdPull = createVectorArrow3D(0x7fe0ff, 0.026);
+scene.add(arrowNetG, arrowFwdPull, arrowBwdPull);
+
+// Cone lines from probe to near cap and far cap
+const coneLinesGeo = new THREE.BufferGeometry();
+const coneLinesPos = new Float32Array(8 * 6);
+coneLinesGeo.setAttribute('position', new THREE.BufferAttribute(coneLinesPos, 3));
+const coneLines = new THREE.LineSegments(
+  coneLinesGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.30 })
+);
+scene.add(coneLines);
+
+// 3. Embedded 3D Gravitational Potential Funnel Surface V(r) directly below equatorial plane!
+const FUNNEL_BASE_Y = -0.95;
+const funnelMesh = new THREE.Mesh(
+  new THREE.BufferGeometry(),
+  new THREE.MeshPhysicalMaterial({
+    color: 0x38bdf8,
+    metalness: 0.15,
+    roughness: 0.28,
+    clearcoat: 0.5,
+    transparent: true,
+    opacity: 0.34,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+const funnelWire = new THREE.Mesh(
+  new THREE.BufferGeometry(),
+  new THREE.MeshBasicMaterial({ color: 0x7fe0ff, wireframe: true, transparent: true, opacity: 0.16 })
+);
+// Glowing potential marble riding directly on the 3D funnel surface at x = r!
+const funnelDropLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.65 })
+);
+const funnelBead = new THREE.Mesh(new THREE.SphereGeometry(0.082, 16, 12), materials.glowEmerald);
+scene.add(funnelMesh, funnelWire, funnelDropLine, funnelBead);
+
+// 4. Collapsible 2D Mini Scope: Dual comparison g(r) & V(r) (Shell vs Solid Sphere)
+const scope = createMiniScope({
+  title: '场强 g(r) 与引力势 V(r) [实线当前 / 虚线对照]',
+  meta: 'r < R 定理对比',
+  width: 286,
+  height: 158
+});
+
+function readParams() {
+  const R = Number($('shellR').value);
+  const rOverR = Number($('probeR').value);
+  return {
+    isSolid: $('bodyType').value === 'solid',
+    rOverR,
+    r: rOverR * R,
+    R,
+    GM: Number($('massGM').value),
+    showFunnel: $('showFunnel').checked,
+    showZones: $('showZones').checked
+  };
+}
+
+function potentialToFunnelY(V, R, GM) {
+  // Normalize depth nicely so V = 0 -> FUNNEL_BASE_Y and V = -1.5 GM/R -> FUNNEL_BASE_Y - 1.65
+  const vScale = 1.05 / Math.max(0.8, GM / R);
+  return FUNNEL_BASE_Y + V * vScale;
+}
+
+let lastFunnelKey = '';
+function rebuildFunnel(p) {
+  const key = `${p.isSolid}|${p.R.toFixed(2)}|${p.GM.toFixed(2)}`;
+  if (key === lastFunnelKey) return;
+  lastFunnelKey = key;
+
+  const pts = [];
+  const rMax = Math.max(4.4, p.R * 2.85);
+  const N = 44;
+  for (let i = 0; i <= N; i++) {
+    const rr = (rMax * i) / N;
+    const ev = Phys.newtonShellEval({ R: p.R, M: p.GM, G: 1, r: rr });
+    const V = p.isSolid ? ev.vSolid : ev.vShell;
+    pts.push(new THREE.Vector2(rr, potentialToFunnelY(V, p.R, p.GM)));
+  }
+  const geo = new THREE.LatheGeometry(pts, 48);
+  funnelMesh.geometry.dispose();
+  funnelMesh.geometry = geo;
+  funnelWire.geometry = geo;
+}
+
+function drawMiniScope(p, ev) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 32, padR = 10, pw = W - padL - padR;
+  const uMax = 2.8;
+  const mapX = (u) => padL + (u / uMax) * pw;
+
+  // Upper subplot: g(r)
+  const gTop = 8, gH = 58;
+  const gPeak = (p.GM) / (p.R * p.R);
+  const mapGY = (g) => gTop + gH - Math.min(1.05, g / Math.max(1e-6, gPeak)) * (gH - 6);
+
+  ctx.strokeStyle = 'rgba(148, 178, 235, 0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, gTop + gH); ctx.lineTo(padL + pw, gTop + gH);
+  ctx.moveTo(mapX(1.0), gTop); ctx.lineTo(mapX(1.0), H - 14);
+  ctx.stroke();
+
+  // Reference dashed curve (the opposite body type)
+  ctx.strokeStyle = 'rgba(127, 224, 255, 0.45)';
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  for (let i = 0; i <= 90; i++) {
+    const u = (uMax * i) / 90;
+    const e = Phys.newtonShellEval({ R: p.R, M: p.GM, G: 1, r: u * p.R });
+    const val = p.isSolid ? e.gShell : e.gSolid;
+    const px = mapX(u), py = mapGY(val);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Active g(r) curve (Gold)
+  ctx.strokeStyle = '#ffd27a';
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  for (let i = 0; i <= 90; i++) {
+    const u = (uMax * i) / 90;
+    if (!p.isSolid && i > 0 && (u >= 1.0) && (((uMax * (i - 1)) / 90) < 1.0)) {
+      ctx.lineTo(mapX(0.999), mapGY(0));
+      ctx.moveTo(mapX(1.001), mapGY(gPeak));
+    }
+    const e = Phys.newtonShellEval({ R: p.R, M: p.GM, G: 1, r: u * p.R });
+    const val = p.isSolid ? e.gSolid : e.gShell;
+    const px = mapX(u), py = mapGY(val);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Lower subplot: V(r) <= 0
+  const vTop = 78, vH = 62;
+  const vMin = -1.55 * (p.GM / p.R);
+  const mapVY = (v) => vTop + (v / vMin) * (vH - 6); // v=0 at vTop, v=vMin at bottom
+
+  ctx.strokeStyle = 'rgba(148, 178, 235, 0.16)';
+  ctx.beginPath(); ctx.moveTo(padL, vTop); ctx.lineTo(padL + pw, vTop); ctx.stroke();
+
+  // Reference V(r) dashed
+  ctx.strokeStyle = 'rgba(127, 224, 255, 0.42)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  for (let i = 0; i <= 90; i++) {
+    const u = (uMax * i) / 90;
+    const e = Phys.newtonShellEval({ R: p.R, M: p.GM, G: 1, r: u * p.R });
+    const val = p.isSolid ? e.vShell : e.vSolid;
+    const px = mapX(u), py = mapVY(val);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Active V(r) (Emerald)
+  ctx.strokeStyle = '#6ef0c8';
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  for (let i = 0; i <= 90; i++) {
+    const u = (uMax * i) / 90;
+    const e = Phys.newtonShellEval({ R: p.R, M: p.GM, G: 1, r: u * p.R });
+    const val = p.isSolid ? e.vSolid : e.vShell;
+    const px = mapX(u), py = mapVY(val);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Live probe cursor
+  const cx = mapX(p.rOverR);
+  const curG = p.isSolid ? ev.gSolid : ev.gShell;
+  const curV = p.isSolid ? ev.vSolid : ev.vShell;
+  ctx.strokeStyle = 'rgba(255, 133, 122, 0.60)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.moveTo(cx, gTop); ctx.lineTo(cx, vTop + vH); ctx.stroke();
+
+  ctx.fillStyle = '#ffd27a';
+  ctx.beginPath(); ctx.arc(cx, mapGY(curG), 3.8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#6ef0c8';
+  ctx.beginPath(); ctx.arc(cx, mapVY(curV), 3.8, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = 'rgba(196, 210, 238, 0.84)';
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.fillText('g(r)', 3, gTop + 11);
+  ctx.fillText('V(r)', 3, vTop + 12);
+  ctx.fillText('r=0', padL, H - 3);
+  ctx.fillText('r=R', mapX(1.0) - 10, H - 3);
+  ctx.fillText('2.8R', padL + pw - 26, H - 3);
+
+  scope.setMeta(p.isSolid ? '实心球: 内谐振/外平方反比' : '薄球壳: 壳内 g≡0 等势台');
+}
+
+const _p0 = new THREE.Vector3();
+const _p1 = new THREE.Vector3();
+const _lblProbe = new THREE.Vector3();
+const _lblWell  = new THREE.Vector3();
+
+function syncScene() {
+  const p = readParams();
+  const ev = Phys.newtonShellEval({ R: p.R, M: p.GM, G: 1.0, r: p.r });
+  const zf = Phys.newtonShellZoneForces({ R: p.R, M: p.GM, G: 1.0, r: p.r, zones: 48 });
+
+  $('bodyTypeV').textContent = p.isSolid ? '均匀实心球' : '均匀薄球壳';
+  $('probeRV').textContent   = `${p.rOverR.toFixed(2)} R`;
+  $('shellRV').textContent   = p.R.toFixed(2);
+  $('massGMV').textContent   = p.GM.toFixed(2);
+  $('metaRR').textContent    = p.rOverR.toFixed(2);
+
+  const curG = p.isSolid ? ev.gSolid : ev.gShell;
+  const curV = p.isSolid ? ev.vSolid : ev.vShell;
+  const curMenc = (p.isSolid ? ev.mEncSolid : ev.mEncShell) / p.GM;
+  $('metaG').textContent = curG.toFixed(3);
+
+  sourceGroup.scale.setScalar(p.R);
+  solidCoreMesh.visible = p.isSolid;
+  enclosedGaussSphere.visible = p.isSolid && p.r > 0.06 && p.r < p.R;
+  if (enclosedGaussSphere.visible) {
+    enclosedGaussSphere.scale.setScalar(p.r / p.R);
+  }
+
+  // Color zone rings coral (pulling +X toward near cap) vs cyan (pulling -X toward far cap)
+  for (const zm of zoneMeshes) {
+    zm.visible = p.showZones && !p.isSolid;
+    const isNearPull = (p.R * zm.userData.xUnit) > p.r;
+    zm.material.color.setHex(isNearPull ? 0xff857a : 0x7fe0ff);
+  }
+
+  probeGroup.position.set(p.r, 0, 0);
+
+  // Force vectors
+  const gScale = 0.85 / Math.max(0.5, p.GM / (p.R * p.R));
+  _p0.set(p.r, 0, 0);
+  _p1.set(p.r - curG * gScale, 0, 0);
+  arrowNetG.setEndpoints(_p0, _p1);
+
+  const showCancel = p.showZones && !p.isSolid && p.r > 0.04 && p.r < p.R * 0.98;
+  arrowFwdPull.visible = showCancel;
+  arrowBwdPull.visible = showCancel;
+  coneLines.visible = showCancel;
+
+  if (showCancel) {
+    const pullLen = Math.min(1.25, Math.max(0.28, zf.forwardPull * gScale * 2.2));
+    _p0.set(p.r, 0.16, 0);
+    _p1.set(p.r + pullLen, 0.16, 0);
+    arrowFwdPull.setEndpoints(_p0, _p1);
+
+    _p0.set(p.r, -0.16, 0);
+    _p1.set(p.r - pullLen, -0.16, 0);
+    arrowBwdPull.setEndpoints(_p0, _p1);
+
+    // Double-cone rays passing through test point p.r to opposite shell caps!
+    const dirs = [
+      [0.82, 0.57, 0], [0.82, -0.57, 0], [0.82, 0, 0.57], [0.82, 0, -0.57]
+    ];
+    for (let k = 0; k < 4; k++) {
+      const [dx, dy, dz] = dirs[k];
+      // Intersect x(t) = r + t*dx, y=t*dy, z=t*dz with x^2+y^2+z^2 = R^2 => t^2 + 2 r dx t + (r^2 - R^2) = 0
+      const bHalf = p.r * dx;
+      const disc = Math.sqrt(Math.max(0, bHalf * bHalf - (p.r * p.r - p.R * p.R)));
+      const tPlus = -bHalf + disc;
+      const tMinus = -bHalf - disc;
+      const base = k * 6;
+      coneLinesPos[base]     = p.r + tMinus * dx;
+      coneLinesPos[base + 1] = tMinus * dy;
+      coneLinesPos[base + 2] = tMinus * dz;
+      coneLinesPos[base + 3] = p.r + tPlus * dx;
+      coneLinesPos[base + 4] = tPlus * dy;
+      coneLinesPos[base + 5] = tPlus * dz;
+    }
+    coneLinesGeo.attributes.position.needsUpdate = true;
+  }
+
+  // Potential funnel surface & bead
+  funnelMesh.visible = funnelWire.visible = funnelDropLine.visible = funnelBead.visible = p.showFunnel;
+  if (p.showFunnel) {
+    rebuildFunnel(p);
+    const fy = potentialToFunnelY(curV, p.R, p.GM);
+    funnelBead.position.set(p.r, fy, 0);
+    const dArr = funnelDropLine.geometry.attributes.position.array;
+    dArr[0] = p.r; dArr[1] = 0;  dArr[2] = 0;
+    dArr[3] = p.r; dArr[4] = fy; dArr[5] = 0;
+    funnelDropLine.geometry.attributes.position.needsUpdate = true;
+  }
+
+  drawMiniScope(p, ev);
+
+  // HUD
+  $('hudR').textContent    = `${p.r.toFixed(3)} (${p.rOverR.toFixed(2)}R)`;
+  $('hudMenc').textContent = curMenc.toFixed(3);
+  $('hudG').textContent    = curG.toFixed(4);
+  $('hudV').textContent    = curV.toFixed(4);
+  $('hudCancel').textContent = p.isSolid
+    ? `包络吸引 -${curG.toFixed(3)}`
+    : `+${zf.forwardPull.toFixed(3)} / -${zf.backwardPull.toFixed(3)}`;
+
+  const sz = engine.getSize();
+  const stateTag = p.r < p.R
+    ? (p.isSolid ? `球内谐振力 g=${curG.toFixed(2)}` : '壳内零引力 g ≡ 0 (近远对消)')
+    : `外部质点等效 g=GM/r²=${curG.toFixed(2)}`;
+  _lblProbe.set(p.r, 0.42, 0);
+  labels.update('probe', _lblProbe, camera, sz.width, sz.height, `探针 r=${p.rOverR.toFixed(2)}R · ${stateTag}`, 'is-gold', true);
+
+  if (p.showFunnel) {
+    _lblWell.set(p.r, potentialToFunnelY(curV, p.R, p.GM) - 0.22, 0);
+    labels.update('well', _lblWell, camera, sz.width, sz.height, `引力势 V(r) = ${curV.toFixed(3)}`, 'is-emerald', true);
+  } else {
+    labels.hide('well');
+  }
+}
+
+// Direct 3D Drag on Test-Mass Probe along +X Radial Rail
+const _zNormal = new THREE.Vector3(0, 0, 1);
+const _railOrigin = new THREE.Vector3(1.0, 0, 0);
+
+createDirectManipulator(engine, {
+  tipText: '直接沿径向导轨左右拖拽金色检验质点，穿越球面 r=R 感受引力场突变与势阱台地',
+  targets: [
+    {
+      mesh: probeGrabProxy,
+      planeNormal: _zNormal,
+      planeOrigin: _railOrigin,
+      hint: '左右拖动检验质点 r ∈ [0, 2.8R]：观察壳内对消矢量与下方三维引力势漏斗珠同步移动',
+      onDrag: (hit) => {
+        const R = Number($('shellR').value);
+        const rr = Math.max(0, Math.min(2.80, hit.x / R));
+        $('probeR').value = rr.toFixed(2);
+        syncScene();
+        engine.requestRender();
+      }
+    }
+  ]
+});
+
+['bodyType', 'probeR', 'shellR', 'massGM', 'showFunnel', 'showZones'].forEach((id) => {
+  $(id).addEventListener('input', () => { syncScene(); engine.requestRender(); });
+  $(id).addEventListener('change', () => { syncScene(); engine.requestRender(); });
+});
+
+$('presetShellIn').addEventListener('click', () => {
+  $('bodyType').value = 'shell'; $('probeR').value = '0.55';
+  syncScene(); engine.requestRender();
+});
+$('presetSurface').addEventListener('click', () => {
+  $('bodyType').value = 'shell'; $('probeR').value = '1.02';
+  syncScene(); engine.requestRender();
+});
+$('presetFar').addEventListener('click', () => {
+  $('probeR').value = '2.30';
+  syncScene(); engine.requestRender();
+});
+$('presetSolidTunnel').addEventListener('click', () => {
+  $('bodyType').value = 'solid'; $('probeR').value = '0.50';
+  syncScene(); engine.requestRender();
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const preset = CAM_PRESETS[btn.getAttribute('data-cam')];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, exp, act, tol) {
+    const err = Math.abs(act - exp);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name}: exp=${exp.toFixed(6)} act=${act.toFixed(6)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const inShell = Phys.newtonShellEval({ R: 2.0, M: 3.0, G: 1.0, r: 1.1 });
+  check('ST1 球壳内部场强 g_shell(r<R) = 0', 0, inShell.gShell, 1e-12);
+  check('ST2 球壳内部等势台地 V_shell = -GM/R', -1.5, inShell.vShell, 1e-12);
+
+  const zf = Phys.newtonShellZoneForces({ R: 2.0, M: 3.0, G: 1.0, r: 1.1, zones: 300 });
+  check('ST3 300 环带近远引力离散积分合力 → 0', 0, zf.netInward, 5e-4);
+
+  const ctrSolid = Phys.newtonShellEval({ R: 2.0, M: 3.0, G: 1.0, r: 0 });
+  check('ST4 实心球中心势阱 V_solid(0) = -3GM/(2R)', -2.25, ctrSolid.vSolid, 1e-12);
+
+  const outBoth = Phys.newtonShellEval({ R: 2.0, M: 3.0, G: 1.0, r: 4.0 });
+  check('ST5 球外场强与实心球一致 GM/r²', 3.0 / 16.0, outBoth.gShell, 1e-12);
+  check('ST6 球外势与实心球一致 -GM/r', -3.0 / 4.0, outBoth.vSolid, 1e-12);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+engine.startOnDemand(() => {
+  syncScene();
+});
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try { runSelfTest(); } catch (e) {
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>位力定理与幂次势：三维幂律势阱与时间平均能量配分 · 3D 天体力学实验室</title>
+<meta name="description" content="位力定理 2⟨T⟩=⟨r·∇V⟩=k⟨V⟩ 原生 3D 实验室：在三维幂律势阱 V=(β/k)r^k 与对数势 V=β ln r 曲面中拖拽束缚轨道初值，实时观测三维能量平均配分柱与位力比收敛过程。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#040713">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch1-newton-physics.js"></script>
+</head>
+<body data-tm-mx="M3" data-tm-chap="chapter-01-newton" data-lab-theme="gravwell">
+
+<div class="stage">
+  <canvas id="gl" aria-label="位力定理三维幂次中心势阱与时间平均能量配分实验台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>位力定理与幂次势</h1>
+      <span class="brand-meta">M3 · 位力收敛比 2⟨T⟩ / ⟨rV'⟩ = <b id="metaRatio">1.000</b> · 幂指数 k = <b id="metaK">-1.0</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      对任意有界运动，位力 $G=\mathbf{r}\cdot\mathbf{p}$ 有界，故时间平均给出<strong>克劳修斯位力定理</strong> $2\langle T\rangle = \langle \mathbf{r}\cdot\nabla V\rangle$：对齐次幂律势 $V=\frac{\beta}{k}r^k$，即 $2\langle T\rangle = k\langle V\rangle$（引力 $k=-1\implies 2\langle T\rangle=-\langle V\rangle$；谐振子 $k=2\implies \langle T\rangle=\langle V\rangle$；对数暗物质晕势 $k\to 0\implies 2\langle T\rangle=\beta$ 与轨道半径无关！）。可直接拖拽初值球体验大偏心花瓣轨道下的实时收敛。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>位力导数恒等式与有界时间平均（$\lim_{\tau\to\infty}\frac{G(\tau)-G(0)}{\tau}=0$）：$$\frac{\mathrm{d}}{\mathrm{d}t}(\mathbf{r}\cdot\mathbf{p})=2T+\mathbf{r}\cdot\mathbf{F}=2T-\mathbf{r}\cdot\nabla V \implies 2\langle T\rangle = \langle r V'(r)\rangle$$</div>
+      <div>幂律势与对数势特例：$$V(r)=\frac{\beta}{k}r^k\implies 2\langle T\rangle=k\langle V\rangle,\qquad V(r)=\beta\ln r\implies 2\langle T\rangle\equiv\beta$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools" id="stageTools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">势阱与位力双柱</button>
+      <button type="button" data-cam="top" aria-pressed="false">花瓣束缚轨俯视</button>
+      <button type="button" data-cam="side" aria-pressed="false">能量配分平视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slK">中心势幂指数 k (k=0 为对数势 β ln r)</label><span class="ctrl-val" id="slKV">-1.0 (牛顿引力)</span></div>
+          <input id="slK" type="range" min="-1.6" max="2.5" step="0.1" value="-1.0">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slRscale">初始半径偏离比 r_init / r₀</label><span class="ctrl-val" id="slRscaleV">0.68</span></div>
+          <input id="slRscale" type="range" min="0.45" max="1.45" step="0.02" value="0.68">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slL">轨道角动量 L</label><span class="ctrl-val" id="slLV">1.15</span></div>
+          <input id="slL" type="range" min="0.65" max="1.75" step="0.05" value="1.15">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slSpeed">积分倍速</label><span class="ctrl-val" id="slSpeedV">1.4×</span></div>
+          <input id="slSpeed" type="range" min="0.4" max="3.0" step="0.1" value="1.4">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">暂停</button>
+          <button type="button" class="lab-btn" id="presetGrav">引力势 k = -1 (2⟨T⟩ = -⟨V⟩)</button>
+          <button type="button" class="lab-btn" id="presetLog">暗晕对数势 k = 0 (2⟨T⟩ = β)</button>
+          <button type="button" class="lab-btn" id="presetLinear">夸克禁闭线性势 k = +1 (2⟨T⟩ = ⟨V⟩)</button>
+          <button type="button" class="lab-btn" id="presetHarm">谐振势 k = +2 (⟨T⟩ = ⟨V⟩)</button>
+          <button type="button" class="lab-btn" id="resetBtn">清零重算平均</button>
+        </div>
+        <div class="btn-group">
+          <a class="lab-doc-link" href="../../chapters/01-newton/manuscripts/book.html#位力定理">阅读书稿推导 §1.5.7 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>时间平均 2⟨T⟩<b id="hud2T" class="is-gold">0.000</b></span>
+    <span>时间平均 ⟨rV'(r)⟩<b id="hudRV" class="is-cyan">0.000</b></span>
+    <span>时间平均 ⟨V⟩<b id="hudV" class="is-violet">0.000</b></span>
+    <span>位力残差 |2⟨T⟩-⟨rV'⟩|<b id="hudErr" class="is-emerald">0.000</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../01-effective-potential/index.html">‹ 上一模块 · M2</a>
+    <a data-tm-nav="next" href="../02-scattering/index.html">下一模块 · M4 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/01-newton/index.html?ret=M3" title="退出模拟，返回牛顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M3">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh1Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:  { pos: [5.5, 4.7, 8.4], target: [0.5, -0.1, 0.0] },
+  top:  { pos: [0.05, 11.4, 0.3], target: [0.0, 0.0, 0.0] },
+  side: { pos: [0.6, 1.2, 10.2], target: [0.6, 0.0, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'gravwell',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.4,
+    maxDistance: 25
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, materials } = engine;
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+const stageGroup = createSpaceStage(engine, 'gravwell', { radius: 4.4, rings: 4, floorY: -1.1 });
+scene.add(stageGroup);
+
+// 3D Power-Law Potential Well Surface V(r)
+const NR = 38, NA = 64;
+const potGeo = new THREE.BufferGeometry();
+const potPos = new Float32Array((NR + 1) * (NA + 1) * 3);
+const potCol = new Float32Array((NR + 1) * (NA + 1) * 3);
+const potIdx = [];
+for (let i = 0; i < NR; i++) {
+  for (let j = 0; j < NA; j++) {
+    const a = i * (NA + 1) + j;
+    const b = a + NA + 1;
+    potIdx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+}
+potGeo.setIndex(potIdx);
+potGeo.setAttribute('position', new THREE.BufferAttribute(potPos, 3));
+potGeo.setAttribute('color', new THREE.BufferAttribute(potCol, 3));
+
+const potMesh = new THREE.Mesh(
+  potGeo,
+  new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
+    roughness: 0.32,
+    metalness: 0.16,
+    transparent: true,
+    opacity: 0.48,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+const potWire = new THREE.Mesh(
+  potGeo,
+  new THREE.MeshBasicMaterial({ color: 0xb9a7ff, wireframe: true, transparent: true, opacity: 0.12 })
+);
+scene.add(potMesh, potWire);
+
+// 3D Floating Twin Virial Balance Towers on the right side (x = 4.5): Left = 2<T>, Right = <r V'(r)>
+const towerGroup = new THREE.Group();
+towerGroup.position.set(4.55, -1.1, 0);
+const towerPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 0.12, 32), materials.castIron);
+const towerRim = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.022, 10, 36), materials.brass);
+towerRim.rotation.x = Math.PI * 0.5;
+towerRim.position.y = 0.06;
+
+const bar2T = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.20, 0.20, 1, 24),
+  new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xd97706, emissiveIntensity: 0.45, roughness: 0.28 })
+);
+bar2T.position.set(-0.32, 0.56, 0);
+
+const barRV = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.20, 0.20, 1, 24),
+  new THREE.MeshStandardMaterial({ color: 0x7fe0ff, emissive: 0x0284c7, emissiveIntensity: 0.45, roughness: 0.28 })
+);
+barRV.position.set(0.32, 0.56, 0);
+
+const eqBeam = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.035, 0.08), materials.glowEmerald || materials.brass);
+eqBeam.position.set(0, 1.1, 0);
+towerGroup.add(towerPedestal, towerRim, bar2T, barRV, eqBeam);
+scene.add(towerGroup);
+
+// Bound Rosette Orbit Trail & Draggable Initial Beacon
+const MAX_TRAIL = 1500;
+const trailGeo = new THREE.BufferGeometry();
+const trailBuf = new Float32Array(MAX_TRAIL * 3);
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailBuf, 3));
+const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xffd27a }));
+scene.add(trailLine);
+
+const initHandle = new THREE.Group();
+const ihOct = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), materials.glowGold);
+const ihRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.022, 10, 28), materials.brass);
+ihRing.rotation.x = Math.PI * 0.5;
+initHandle.add(ihOct, ihRing);
+scene.add(initHandle);
+
+const orbiter = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 18), materials.glowCyan);
+scene.add(orbiter);
+
+const lblTower = labels.add('位力等式双柱: 2⟨T⟩ vs ⟨rV\'⟩', { color: '#6ef0c8' });
+const lblInit = labels.add('拖拽改变初始半径 r_init', { color: '#ffd27a' });
+
+const scope = createMiniScope($('stage'), {
+  toolsContainer: $('stageTools'),
+  title: '瞬时动能 2T(t) 与累积位力比收敛曲线',
+  meta: '2⟨T⟩ / ⟨rV\'⟩ → 1'
+});
+
+const state = {
+  k: -1.0,
+  beta: 1.2,
+  L: 1.15,
+  m: 1.0,
+  rScale: 0.68,
+  speed: 1.4,
+  playing: true,
+  r0: 1.0,
+  vRef: 0,
+  vSpan: 1.5,
+  sim: null,
+  samples: 0,
+  sum2T: 0,
+  sumV: 0,
+  sumRV: 0,
+  trail: [],
+  ratioHist: []
+};
+
+function potHeightY(r) {
+  const v = Phys.centralPotentialV(r, state.k, state.beta);
+  const y = -0.35 + ((v - state.vRef) / state.vSpan) * 1.45;
+  return Math.max(-2.1, Math.min(2.1, y));
+}
+
+function rebuildPotentialAndReset() {
+  const info = Phys.analyzeEffectivePotential({ k: state.k, beta: state.beta, L: state.L, m: state.m });
+  state.r0 = info.r0 || 1.1;
+  state.vRef = Phys.centralPotentialV(state.r0, state.k, state.beta);
+  const vEdge = Phys.centralPotentialV(3.8, state.k, state.beta);
+  const vInner = Phys.centralPotentialV(0.45, state.k, state.beta);
+  state.vSpan = Math.max(0.5, Math.abs(vEdge - vInner) * 0.55);
+
+  const col = new THREE.Color();
+  let ptr = 0;
+  for (let i = 0; i <= NR; i++) {
+    const r = 0.35 + (4.0 - 0.35) * Math.pow(i / NR, 1.15);
+    const yy = potHeightY(r);
+    const tn = Math.max(0, Math.min(1, (yy + 2.0) / 4.0));
+    col.setHSL(0.74 - 0.56 * tn, 0.68, 0.24 + 0.26 * tn);
+    for (let j = 0; j <= NA; j++) {
+      const th = (j / NA) * Math.PI * 2;
+      potPos[ptr * 3] = r * Math.cos(th);
+      potPos[ptr * 3 + 1] = yy;
+      potPos[ptr * 3 + 2] = r * Math.sin(th);
+      potCol[ptr * 3] = col.r;
+      potCol[ptr * 3 + 1] = col.g;
+      potCol[ptr * 3 + 2] = col.b;
+      ptr++;
+    }
+  }
+  potGeo.attributes.position.needsUpdate = true;
+  potGeo.attributes.color.needsUpdate = true;
+  potGeo.computeVertexNormals();
+
+  const maxBound = Phys.maxBoundVirialScale(state.k);
+  if (state.rScale > maxBound) {
+    state.rScale = maxBound;
+    $('slRscale').value = state.rScale.toFixed(2);
+  }
+  const rInit = Math.max(0.38, Math.min(3.5, state.r0 * state.rScale));
+  const vy0 = state.L / (state.m * rInit);
+  state.sim = {
+    x: rInit, y: 0, vx: 0, vy: vy0, r: rInit,
+    T: 0.5 * state.m * vy0 * vy0,
+    V: Phys.centralPotentialV(rInit, state.k, state.beta),
+    rDotGradV: state.beta * Math.pow(rInit, state.k)
+  };
+  state.samples = 0;
+  state.sum2T = 0;
+  state.sumV = 0;
+  state.sumRV = 0;
+  state.trail = [];
+  state.ratioHist = [];
+
+  initHandle.position.set(rInit, potHeightY(rInit) + 0.04, 0);
+  syncReadouts();
+}
+
+function syncReadouts() {
+  let tag = '';
+  if (Math.abs(state.k + 1) < 0.05) tag = ' (牛顿引力)';
+  else if (Math.abs(state.k) < 0.05) tag = ' (暗晕对数势)';
+  else if (Math.abs(state.k - 1) < 0.05) tag = ' (线性禁闭势)';
+  else if (Math.abs(state.k - 2) < 0.05) tag = ' (谐振势)';
+  $('slKV').textContent = state.k.toFixed(1) + tag;
+  $('slRscaleV').textContent = state.rScale.toFixed(2);
+  $('slLV').textContent = state.L.toFixed(2);
+  $('slSpeedV').textContent = state.speed.toFixed(1) + '×';
+  $('metaK').textContent = state.k.toFixed(1);
+
+  const n = Math.max(1, state.samples);
+  const avg2T = state.sum2T / n;
+  const avgRV = state.sumRV / n;
+  const avgV = state.sumV / n;
+  const ratio = state.samples > 0 ? (avg2T / Math.max(1e-8, avgRV)) : 1.0;
+  $('metaRatio').textContent = ratio.toFixed(3);
+  $('hud2T').textContent = avg2T.toFixed(3);
+  $('hudRV').textContent = avgRV.toFixed(3);
+  $('hudV').textContent = avgV.toFixed(3);
+  $('hudErr').textContent = Math.abs(avg2T - avgRV).toFixed(4);
+
+  // Update 3D Virial Balance Towers
+  const maxVal = Math.max(0.4, avg2T, avgRV);
+  const h2T = Math.max(0.12, (avg2T / maxVal) * 2.1);
+  const hRV = Math.max(0.12, (avgRV / maxVal) * 2.1);
+  bar2T.scale.y = h2T;
+  bar2T.position.y = 0.06 + h2T * 0.5;
+  barRV.scale.y = hRV;
+  barRV.position.y = 0.06 + hRV * 0.5;
+  eqBeam.position.y = 0.08 + 0.5 * (h2T + hRV);
+  eqBeam.rotation.z = Math.atan2(hRV - h2T, 0.64);
+}
+
+createDirectManipulator(engine, {
+  tipText: '沿势阱径向拖拽琥珀色信标改变束缚轨道偏心率',
+  targets: [
+    {
+      mesh: initHandle,
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, -0.3, 0),
+      hint: '径向拖拽初始释放半径 r_init 重新累积位力时间平均',
+      onDrag(hit) {
+        const r = Math.hypot(hit.x, hit.z);
+        const lim = Math.min(1.45, Phys.maxBoundVirialScale(state.k));
+        state.rScale = Math.max(0.45, Math.min(lim, r / Math.max(0.2, state.r0)));
+        $('slRscale').value = state.rScale.toFixed(2);
+        rebuildPotentialAndReset();
+      }
+    }
+  ]
+});
+
+['slK', 'slRscale', 'slL'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    state.k = parseFloat($('slK').value);
+    state.rScale = parseFloat($('slRscale').value);
+    state.L = parseFloat($('slL').value);
+    rebuildPotentialAndReset();
+  });
+});
+$('slSpeed').addEventListener('input', () => {
+  state.speed = parseFloat($('slSpeed').value);
+  $('slSpeedV').textContent = state.speed.toFixed(1) + '×';
+});
+
+$('playBtn').addEventListener('click', () => {
+  state.playing = !state.playing;
+  $('playBtn').textContent = state.playing ? '暂停' : '继续';
+});
+
+function applyPreset(k, rScale, L) {
+  state.k = k; state.rScale = rScale; state.L = L;
+  $('slK').value = k; $('slRscale').value = rScale; $('slL').value = L;
+  rebuildPotentialAndReset();
+}
+$('presetGrav').addEventListener('click', () => applyPreset(-1.0, 0.68, 1.15));
+$('presetLog').addEventListener('click', () => applyPreset(0.0, 0.62, 1.15));
+$('presetLinear').addEventListener('click', () => applyPreset(1.0, 0.64, 1.15));
+$('presetHarm').addEventListener('click', () => applyPreset(2.0, 0.60, 1.15));
+$('resetBtn').addEventListener('click', () => rebuildPotentialAndReset());
+
+rebuildPotentialAndReset();
+
+function drawMiniScope() {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 32, padR = 12, padT = 14, padB = 20;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const mapY = (rat) => padT + ph * (1 - (Math.max(0.4, Math.min(1.6, rat)) - 0.4) / 1.2);
+  const y1 = mapY(1.0);
+
+  ctx.strokeStyle = 'rgba(110, 240, 200, 0.45)';
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(padL, y1); ctx.lineTo(W - padR, y1);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const hist = state.ratioHist;
+  if (hist.length > 1) {
+    ctx.strokeStyle = '#ffd27a';
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    for (let i = 0; i < hist.length; i++) {
+      const x = padL + (i / (hist.length - 1)) * pw;
+      const y = mapY(hist[i]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  const n = Math.max(1, state.samples);
+  const avg2T = state.sum2T / n;
+  const avgRV = state.sumRV / n;
+  scope.setEnergyBars([
+    { label: '2⟨T⟩', value: avg2T, color: '#ffd27a', text: `2⟨T⟩=${avg2T.toFixed(2)}` },
+    { label: '⟨rV\'⟩', value: avgRV, color: '#7fe0ff', text: `⟨rV'⟩=${avgRV.toFixed(2)}` }
+  ]);
+  scope.setMeta(`样本 N=${state.samples}`);
+}
+
+const _tmpV = new THREE.Vector3();
+
+function advanceSim(dt) {
+  const sub = 12;
+  const h = (dt * state.speed * 1.4) / sub;
+  for (let i = 0; i < sub; i++) {
+    state.sim = Phys.stepCentralForceVerlet(state.sim, { k: state.k, beta: state.beta, m: state.m }, h);
+    state.samples++;
+    state.sum2T += 2 * state.sim.T;
+    state.sumV += state.sim.V;
+    state.sumRV += state.sim.rDotGradV;
+  }
+  const yy = potHeightY(state.sim.r);
+  // Right-handed orbital mapping (X = x, Z = -y) so L = +L Y_hat orbits CCW viewed from +Y
+  state.trail.push([state.sim.x, yy + 0.03, -state.sim.y]);
+  if (state.trail.length > MAX_TRAIL) state.trail.shift();
+
+  for (let i = 0; i < state.trail.length; i++) {
+    trailBuf[i * 3] = state.trail[i][0];
+    trailBuf[i * 3 + 1] = state.trail[i][1];
+    trailBuf[i * 3 + 2] = state.trail[i][2];
+  }
+  trailGeo.setDrawRange(0, state.trail.length);
+  trailGeo.attributes.position.needsUpdate = true;
+
+  const rat = (state.sum2T / state.samples) / Math.max(1e-8, state.sumRV / state.samples);
+  state.ratioHist.push(rat);
+  if (state.ratioHist.length > 220) state.ratioHist.shift();
+  syncReadouts();
+}
+
+function updateScene(viewW, viewH) {
+  const yy = potHeightY(state.sim.r);
+  orbiter.position.set(state.sim.x, yy + 0.06, -state.sim.y);
+
+  labels.update(lblTower, _tmpV.set(4.55, 1.55, 0), engine.camera, viewW, viewH);
+  labels.update(lblInit, _tmpV.set(initHandle.position.x, initHandle.position.y + 0.25, 0), engine.camera, viewW, viewH);
+  drawMiniScope();
+}
+
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, ok, detail) {
+    if (ok) passed++; else failed++;
+    lines.push(`${ok ? 'PASS' : 'FAIL'} ${name} (${detail})`);
+  }
+
+  const rNeg1 = Phys.simulateVirialAverage({ k: -1, beta: 1.2, L: 1.15, m: 1, rScale: 0.70, steps: 7000, dt: 0.004 });
+  check('ST1 牛顿引力势 k=-1 位力比收敛至 1', Math.abs(rNeg1.virialRatio - 1) < 0.025, `ratio=${rNeg1.virialRatio.toFixed(4)}`);
+  check('ST2 引力势满足 2⟨T⟩ = -⟨V⟩', Math.abs(rNeg1.avg2T + rNeg1.avgV) < 0.03, `2⟨T⟩+⟨V⟩=${(rNeg1.avg2T + rNeg1.avgV).toFixed(4)}`);
+
+  const rLog = Phys.simulateVirialAverage({ k: 0, beta: 1.2, L: 1.15, m: 1, rScale: 0.65, steps: 18000, dt: 0.004 });
+  check('ST3 对数势 k=0 满足 2⟨T⟩ ≡ β', Math.abs(rLog.avg2T - 1.2) < 0.025, `2⟨T⟩=${rLog.avg2T.toFixed(4)}`);
+
+  const rLin = Phys.simulateVirialAverage({ k: 1, beta: 1.2, L: 1.15, m: 1, rScale: 0.72, steps: 7000, dt: 0.004 });
+  check('ST4 线性禁闭势 k=1 满足 2⟨T⟩ = ⟨V⟩', Math.abs(rLin.virialRatio - 1) < 0.025, `ratio=${rLin.virialRatio.toFixed(4)}`);
+
+  const rHarm = Phys.simulateVirialAverage({ k: 2, beta: 1.2, L: 1.15, m: 1, rScale: 0.65, steps: 7000, dt: 0.004 });
+  check('ST5 谐振子势 k=2 满足 ⟨T⟩ = ⟨V⟩', Math.abs(rHarm.avgT - rHarm.avgV) < 0.025, `⟨T⟩=${rHarm.avgT.toFixed(3)}, ⟨V⟩=${rHarm.avgV.toFixed(3)}`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passed}/${passed + failed}`;
+  window.__selftest = { passed, failed, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  setTimeout(runSelfTest, 80);
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (state.playing) advanceSim(dt);
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

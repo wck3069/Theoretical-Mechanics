@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>刚体沿斜面纯滚动与打滑相变：最小静摩擦 μ_min 与三体竞速 · 3D 精密机械工坊</title>
+<meta name="description" content="圆柱沿斜面纯滚动与打滑相变 3D 机械工坊实验：直接拖拽斜面仰角调节杆调节倾角 α，观测惯量系数 k=I/(mR²) 对纯滚动加速度 a=g sinα/(1+k)、临界摩擦系数 μ_min=k tanα/(1+k) 的决定作用，支持实心球/实心柱/薄圆环三轨同步竞速。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#0b0d12">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch5-rigid-body-physics.js"></script>
+</head>
+<body data-tm-mx="M38" data-tm-chap="chapter-05-rigid-body" data-lab-theme="gyrofoundry">
+
+<div class="stage">
+  <canvas id="gl" aria-label="圆柱沿斜面纯滚动与三体惯量竞速 3D 机械工坊舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>圆柱沿斜面纯滚动：静摩擦阈值与惯量竞速</h1>
+      <span class="brand-meta">M38 · 临界摩擦 μ_min = <b id="metaMuMin">0.121</b> · 状态 = <b id="metaRegime">纯滚动 (v = ωR)</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接上下拖拽斜面左侧的<span class="c-gold">黄铜仰角升降提手</span>连续改变倾角 $\alpha$：当 $\mu\ge\mu_{\min}=\tfrac{k\tan\alpha}{1+k}$ 时，静摩擦力<strong>不做功</strong>（$Q_{\mathrm{heat}}=0$），仅充当扭矩枢纽将重力势能按 $1:k$ 分配给平动与转动动能；一旦 $\mu<\mu_{\min}$，接触点出现滑移速度 $v_{\mathrm{slip}}=v-\omega R>0$ 并产生摩擦热耗散！
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>纯滚动条件（$v=\omega R,\ \mu\ge\mu_{\min}$）：$$a=\frac{g\sin\alpha}{1+k},\qquad f=\frac{k}{1+k}mg\sin\alpha,\qquad \mu_{\min}=\frac{k\tan\alpha}{1+k}\quad\left(k=\frac{I}{mR^2}\right)$$</div>
+      <div>打滑区（$\mu<\mu_{\min}$）：$$a=g(\sin\alpha-\mu\cos\alpha),\qquad R\beta=\frac{\mu g\cos\alpha}{k},\qquad Q_{\mathrm{heat}}=\mu mg\cos\alpha\,(s-R\theta)$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">斜面工坊全景</button>
+      <button type="button" data-cam="side" aria-pressed="false">正侧视量角器</button>
+      <button type="button" data-cam="contact" aria-pressed="false">接触点摩擦矢量</button>
+      <button type="button" data-cam="race" aria-pressed="false">三轨惯量竞速</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="alphaDeg">斜面倾角 α</label><span class="ctrl-val" id="alphaDegV">20.0°</span></div>
+          <input id="alphaDeg" type="range" min="5" max="55" step="0.5" value="20">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="kFactor">主滚体惯量系数 k = I/(mR²)</label><span class="ctrl-val" id="kFactorV">0.50 (实心柱)</span></div>
+          <input id="kFactor" type="range" min="0.00" max="1.00" step="0.02" value="0.50">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="muCoef">静/动摩擦系数 μ</label><span class="ctrl-val" id="muCoefV">0.35</span></div>
+          <input id="muCoef" type="range" min="0.00" max="0.80" step="0.01" value="0.35">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="reset">坡顶释放</button>
+          <button type="button" class="lab-btn" id="presetCylinder">实心圆柱纯滚 (k=1/2)</button>
+          <button type="button" class="lab-btn" id="presetHoop">薄壁圆环 (k=1)</button>
+          <button type="button" class="lab-btn" id="presetSlip">陡坡打滑耗散 (α=38°, μ=0.12)</button>
+          <button type="button" class="lab-btn" id="presetRace">开启球/柱/环三轨竞速</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="raceMode" type="checkbox"> 球(2/5) · 柱(1/2) · 环(1) 同步竞速</label>
+          <a class="lab-doc-link" href="../../chapters/05-rigid-body/manuscripts/book.html#平面平行运动">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>t<b id="hudT">0.00</b> s</span>
+    <span>加速度 a<b id="hudA" class="is-gold">2.237</b> m/s²</span>
+    <span>质心 v / 边缘 ωR<b id="hudVpair" class="is-cyan">0.00 / 0.00</b> m/s</span>
+    <span>滑移速度 v_slip<b id="hudSlip" class="is-coral">0.000</b> m/s</span>
+    <span>摩擦热 Q_heat<b id="hudHeat" class="is-emerald">0.000</b> J</span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../21-heavy-top/index.html">‹ 上一章 · M37</a>
+    <a data-tm-nav="next" href="../39-physical-pendulum-period/index.html">下一章 · M39 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/05-rigid-body/index.html?ret=M38" title="退出模拟，返回刚体力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M38">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh5Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:     { pos: [0.65, 3.65, 7.60], target: [-0.20, 1.05, 0.0] },
+  side:    { pos: [-0.15, 1.45, 7.95], target: [-0.15, 1.10, 0.0] },
+  contact: { pos: [0.35, 2.05, 4.45], target: [-0.30, 1.05, 0.0] },
+  race:    { pos: [2.85, 4.40, 6.25], target: [-0.25, 1.05, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'gyrofoundry',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.8,
+    maxDistance: 20,
+    shadowExtent: 7.5
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+const HINGE_X = 2.65; // Bottom right hinge of ramp! Ramp rises toward -X (top-left) and rolls downward toward +X!
+const HINGE_Y = 0.06;
+const RAMP_LEN = 5.50;
+const SLOPE_TRAVEL = 4.35;
+const ROLL_R = 0.36;
+
+// 1. Cast-iron Foundry Skid Base
+const baseSkid = createSpaceStage(engine, 'gyrofoundry', {
+  variant: 'incline-base',
+  span: 6.2,
+  depth: 2.55,
+  topY: 0
+});
+scene.add(baseSkid);
+
+// Hinge trunnion block at right foot (HINGE_X, HINGE_Y) + Brass Protractor Arc
+const hingePost = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 2.48), materials.agedBronze);
+hingePost.position.set(HINGE_X, 0.12, 0);
+const protractorArc = new THREE.Mesh(
+  new THREE.TorusGeometry(1.45, 0.018, 10, 48, Math.PI * 0.36),
+  materials.brass
+);
+protractorArc.rotation.z = Math.PI - Math.PI * 0.36;
+protractorArc.position.set(HINGE_X, HINGE_Y, 1.15);
+scene.add(hingePost, protractorArc);
+
+// Telescoping Left Elevation Jack Screw Column
+const jackPost = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 1, 18), materials.satinSteel);
+scene.add(jackPost);
+
+// 2. Pivoting Inclined Ramp Assembly (pivots at (HINGE_X, HINGE_Y, 0); local -u goes up the ramp from 0 to RAMP_LEN!)
+// Let's orient rampGroup at (HINGE_X, HINGE_Y, 0) rotated around Z by -alpha, so local (-RAMP_LEN, 0, 0) is elevated at (-cos a * L, +sin a * L)!
+const rampGroup = new THREE.Group();
+rampGroup.position.set(HINGE_X, HINGE_Y, 0);
+scene.add(rampGroup);
+
+const deckW = 2.28;
+const deckMesh = new THREE.Mesh(new THREE.BoxGeometry(RAMP_LEN, 0.12, deckW), materials.castIron);
+deckMesh.position.set(-RAMP_LEN * 0.5, -0.06, 0);
+deckMesh.receiveShadow = true;
+deckMesh.castShadow = true;
+rampGroup.add(deckMesh);
+
+// Brass side curbs & meter ticks along incline
+for (const sz of [-1, 1]) {
+  const curb = new THREE.Mesh(new THREE.BoxGeometry(RAMP_LEN, 0.06, 0.06), materials.brass);
+  curb.position.set(-RAMP_LEN * 0.5, 0.02, sz * (deckW * 0.5 - 0.03));
+  rampGroup.add(curb);
+}
+for (let i = 0; i <= 9; i++) {
+  const sx = -0.45 - i * 0.5;
+  const tick = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.008, deckW - 0.18), i % 2 === 0 ? materials.brass : materials.satinSteel);
+  tick.position.set(sx, 0.004, 0);
+  rampGroup.add(tick);
+}
+// Bottom rubber/bronze bumper stop at u = -0.35
+const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.22, deckW - 0.12), materials.agedBronze);
+bumper.position.set(-0.32, 0.11, 0);
+rampGroup.add(bumper);
+
+// Draggable Brass Elevation Handle at Top-Left End of Ramp (local x = -RAMP_LEN)
+const handleGroup = new THREE.Group();
+handleGroup.position.set(-RAMP_LEN - 0.08, 0.0, 0);
+const handleBar = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.72, 18), materials.glowGold);
+handleBar.rotation.x = Math.PI * 0.5;
+handleBar.position.z = 0.95;
+const handleKnob = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 14), materials.brass);
+handleKnob.position.z = 1.32;
+const handleGrabProxy = new THREE.Mesh(
+  new THREE.SphereGeometry(0.48, 16, 12),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+handleGrabProxy.position.z = 1.10;
+handleGroup.add(handleBar, handleKnob, handleGrabProxy);
+rampGroup.add(handleGroup);
+
+// 3. Multi-Part Composite Spoked Rolling Bodies (Main Lane z=0, plus Race Lanes z=-0.68 Sphere & z=+0.68 Hoop)
+function buildCompositeRoller(kind) {
+  const g = new THREE.Group();
+  if (kind === 'sphere') {
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(ROLL_R, 28, 22), materials.copper);
+    ball.castShadow = true;
+    const band1 = new THREE.Mesh(new THREE.TorusGeometry(ROLL_R * 1.005, 0.016, 10, 44), materials.glowEmerald);
+    const band2 = band1.clone();
+    band2.rotation.x = Math.PI * 0.5;
+    g.add(ball, band1, band2);
+    return { group: g, core: ball };
+  }
+  if (kind === 'hoop') {
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(ROLL_R, ROLL_R, 0.42, 36, 1, true), materials.brass);
+    rim.rotation.x = Math.PI * 0.5;
+    rim.castShadow = true;
+    const innerRim = new THREE.Mesh(new THREE.CylinderGeometry(ROLL_R * 0.84, ROLL_R * 0.84, 0.42, 36, 1, true), materials.darkTitanium);
+    innerRim.rotation.x = Math.PI * 0.5;
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.44, 16), materials.satinSteel);
+    hub.rotation.x = Math.PI * 0.5;
+    for (let s = 0; s < 4; s++) {
+      const sp = new THREE.Mesh(new THREE.BoxGeometry(ROLL_R * 1.72, 0.028, 0.04), materials.agedBronze);
+      sp.rotation.z = (s * Math.PI) / 4;
+      g.add(sp);
+    }
+    const marker = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), materials.glowCoral);
+    marker.position.set(ROLL_R * 0.90, 0, 0.22);
+    g.add(rim, innerRim, hub, marker);
+    return { group: g };
+  }
+
+  // Main Variable-k Machined Roller (outer tire + variable inner core + 6 spokes + fiducial pin so k changes silhouette!)
+  const outerShell = new THREE.Mesh(new THREE.CylinderGeometry(ROLL_R, ROLL_R, 0.48, 40, 1, true), materials.brass);
+  outerShell.rotation.x = Math.PI * 0.5;
+  outerShell.castShadow = true;
+  const coreDisc = new THREE.Mesh(new THREE.CylinderGeometry(ROLL_R * 0.88, ROLL_R * 0.88, 0.44, 36), materials.satinSteel);
+  coreDisc.rotation.x = Math.PI * 0.5;
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.56, 18), materials.darkTitanium);
+  axle.rotation.x = Math.PI * 0.5;
+  for (let s = 0; s < 3; s++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(ROLL_R * 1.92, 0.036, 0.50), materials.agedBronze);
+    spoke.rotation.z = (s * Math.PI) / 3;
+    g.add(spoke);
+  }
+  const fidPin = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.54, 14), materials.glowGold);
+  fidPin.rotation.x = Math.PI * 0.5;
+  fidPin.position.set(ROLL_R * 0.78, 0, 0);
+  g.add(outerShell, coreDisc, axle, fidPin);
+  return { group: g, coreDisc };
+}
+
+const mainRoller   = buildCompositeRoller('main');
+const sphereRoller = buildCompositeRoller('sphere');
+const hoopRoller   = buildCompositeRoller('hoop');
+rampGroup.add(mainRoller.group, sphereRoller.group, hoopRoller.group);
+
+// Contact-point Friction Arrow (up-slope cyan/coral) & Slip Velocity Arrow (down-slope coral when slipping)
+const arrowFriction = createVectorArrow3D(0x7fe0ff, 0.030);
+const arrowSlip     = createVectorArrow3D(0xff857a, 0.030);
+const arrowVelCm    = createVectorArrow3D(0xffd27a, 0.030);
+scene.add(arrowFriction, arrowSlip, arrowVelCm);
+
+// 4. Collapsible 2D Mini Scope: v(t) (gold) vs ωR(t) (cyan) + Energy Split Bar (K_trans, K_rot, Q_heat)
+const scope = createMiniScope({
+  title: '质心速度 v(t) [金] 与边缘线速 ωR(t) [青]',
+  meta: '纯滚: 两线重合',
+  width: 284,
+  height: 152
+});
+
+// ==================== State & Dynamics ====================
+let simT = 0;
+let playing = true;
+let draggingRamp = false;
+
+const START_U = -0.45 - SLOPE_TRAVEL; // top release coordinate in ramp local frame (-4.80)
+
+function readParams() {
+  return {
+    alphaDeg: Number($('alphaDeg').value),
+    k: Number($('kFactor').value),
+    mu: Number($('muCoef').value),
+    race: $('raceMode').checked
+  };
+}
+
+function kShapeName(k) {
+  if (k < 0.05) return '无惯量滑块';
+  if (Math.abs(k - 0.40) < 0.04) return '实心球 2/5';
+  if (Math.abs(k - 0.50) < 0.04) return '实心柱 1/2';
+  if (Math.abs(k - 0.67) < 0.05) return '空心球壳 2/3';
+  if (k > 0.94) return '薄圆环 1';
+  return '复合转子';
+}
+
+function drawMiniScope(p, st) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const met = st.metrics;
+  const padL = 32, padR = 12, padT = 14, padB = 22;
+  const pw = W - padL - padR, ph = H - padT - padB;
+
+  const tMax = Math.max(0.8, Number.isFinite(st.tEnd) ? st.tEnd : 3.0);
+  const vMax = Math.max(1.0, met.a * tMax * 1.08);
+  const mapX = (t) => padL + (Math.min(tMax, t) / tMax) * pw;
+  const mapY = (v) => padT + ph * (1 - Math.min(vMax, v) / vMax);
+
+  ctx.strokeStyle = 'rgba(148, 178, 235, 0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph);
+  ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph);
+  ctx.stroke();
+
+  // Shading slip gap area between v(t) and omega*R(t) when slipping!
+  if (!met.isPureRolling) {
+    ctx.fillStyle = 'rgba(255, 133, 122, 0.18)';
+    ctx.beginPath();
+    ctx.moveTo(mapX(0), mapY(0));
+    ctx.lineTo(mapX(st.t), mapY(st.v));
+    ctx.lineTo(mapX(st.t), mapY(st.omega * ROLL_R));
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Full guide lines across [0, tMax]
+  ctx.setLineDash([3, 3]);
+  ctx.strokeStyle = 'rgba(255, 210, 122, 0.35)';
+  ctx.beginPath(); ctx.moveTo(mapX(0), mapY(0)); ctx.lineTo(mapX(tMax), mapY(met.a * tMax)); ctx.stroke();
+  ctx.strokeStyle = 'rgba(127, 224, 255, 0.35)';
+  ctx.beginPath(); ctx.moveTo(mapX(0), mapY(0)); ctx.lineTo(mapX(tMax), mapY(met.beta * ROLL_R * tMax)); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Active ωR(t) (Cyan)
+  ctx.strokeStyle = '#7fe0ff';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(mapX(0), mapY(0));
+  ctx.lineTo(mapX(st.t), mapY(st.omega * ROLL_R));
+  ctx.stroke();
+
+  // Active v(t) (Gold)
+  ctx.strokeStyle = '#ffd27a';
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  ctx.moveTo(mapX(0), mapY(0));
+  ctx.lineTo(mapX(st.t), mapY(st.v));
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(196, 210, 238, 0.84)';
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.fillText(`${vMax.toFixed(1)}`, 2, padT + 8);
+  ctx.fillText('0', 14, padT + ph + 3);
+  ctx.fillText('t=0', padL, H - 4);
+  ctx.fillText(`t_终=${tMax.toFixed(2)}s`, padL + pw - 62, H - 4);
+
+  scope.setMeta(met.isPureRolling ? `纯滚 v≡ωR (μ≥${met.muMin.toFixed(2)})` : `打滑 v>ωR (μ<${met.muMin.toFixed(2)})`);
+  const eTot = Math.max(1e-4, st.Udrop + st.Urem);
+  scope.setEnergyBars([
+    { label: '平动 K_t', value: st.Ktrans, color: '#ffd27a' },
+    { label: '转动 K_r', value: st.Krot, color: '#7fe0ff' },
+    { label: '摩擦热 Q', value: st.Qheat, color: '#ff857a' },
+    { label: '余势能 U', value: st.Urem, color: '#334155' }
+  ], eTot);
+}
+
+const _wA = new THREE.Vector3();
+const _wB = new THREE.Vector3();
+const _lblMain = new THREE.Vector3();
+const _lblHandle = new THREE.Vector3();
+const _lblSphere = new THREE.Vector3();
+const _lblHoop = new THREE.Vector3();
+
+function localToWorldRamp(lx, ly, lz, outVec) {
+  outVec.set(lx, ly, lz).applyMatrix4(rampGroup.matrixWorld);
+  return outVec;
+}
+
+function updateScene(viewW, viewH) {
+  const p = readParams();
+  const st = Phys.rollingInclineStateAt(
+    { alphaDeg: p.alphaDeg, k: p.k, mu: p.mu, m: 1.0, R: ROLL_R },
+    simT,
+    SLOPE_TRAVEL
+  );
+  const met = st.metrics;
+
+  $('alphaDegV').textContent = `${p.alphaDeg.toFixed(1)}°`;
+  $('kFactorV').textContent  = `${p.k.toFixed(2)} (${kShapeName(p.k)})`;
+  $('muCoefV').textContent   = p.mu.toFixed(2);
+  $('metaMuMin').textContent = met.muMin.toFixed(3);
+  $('metaRegime').textContent = met.isPureRolling ? '纯滚动 (v = ωR, Q=0)' : '边滚边滑 (v > ωR, Q>0)';
+
+  // Tilt ramp: local -X goes up-left when rotated by -alpha around Z!
+  rampGroup.rotation.z = -met.alpha;
+  rampGroup.updateMatrixWorld(true);
+
+  // Update telescoping left jack column under x_local = -RAMP_LEN * 0.88
+  localToWorldRamp(-RAMP_LEN * 0.88, -0.10, 0, _wA);
+  const jackH = Math.max(0.05, _wA.y);
+  jackPost.position.set(_wA.x, jackH * 0.5, 0);
+  jackPost.scale.set(1, jackH, 1);
+
+  // Morph main roller inner core opacity/scale with k (k=1 hollow hoop -> thin core, k=0.5 solid disc)
+  const coreScale = Math.max(0.15, 1.0 - p.k * 0.72);
+  mainRoller.coreDisc.scale.set(coreScale, 1, coreScale);
+
+  // Position main roller along ramp: starts at START_U, moves +s toward 0, rotates CW (-theta around Z)
+  const uMain = START_U + st.s;
+  mainRoller.group.position.set(uMain, ROLL_R, p.race ? 0 : 0);
+  mainRoller.group.rotation.z = -st.theta;
+
+  // Race companions: Solid Sphere (k=0.4) at z = -0.72, Thin Hoop (k=1.0) at z = +0.72
+  sphereRoller.group.visible = p.race;
+  hoopRoller.group.visible = p.race;
+  let maxEndT = st.tEnd;
+  if (p.race) {
+    const stSph = Phys.rollingInclineStateAt({ alphaDeg: p.alphaDeg, k: 0.4, mu: p.mu, m: 1.0, R: ROLL_R }, simT, SLOPE_TRAVEL);
+    const stHop = Phys.rollingInclineStateAt({ alphaDeg: p.alphaDeg, k: 1.0, mu: p.mu, m: 1.0, R: ROLL_R }, simT, SLOPE_TRAVEL);
+    sphereRoller.group.position.set(START_U + stSph.s, ROLL_R, -0.72);
+    sphereRoller.group.rotation.z = -stSph.theta;
+    hoopRoller.group.position.set(START_U + stHop.s, ROLL_R, 0.72);
+    hoopRoller.group.rotation.z = -stHop.theta;
+    maxEndT = Math.max(maxEndT, stSph.tEnd, stHop.tEnd);
+
+    localToWorldRamp(START_U + stSph.s, ROLL_R * 2 + 0.16, -0.72, _lblSphere);
+    labels.update('sph', _lblSphere, camera, viewW, viewH, `实心球 k=2/5 (最快)`, 'is-emerald', true);
+    localToWorldRamp(START_U + stHop.s, ROLL_R * 2 + 0.16, 0.72, _lblHoop);
+    labels.update('hop', _lblHoop, camera, viewW, viewH, `薄圆环 k=1 (${stHop.metrics.isPureRolling ? '纯滚' : '打滑'})`, 'is-coral', true);
+  } else {
+    labels.hide('sph');
+    labels.hide('hop');
+  }
+
+  // Auto-loop cleanly 0.9s after reaching bottom
+  if (playing && !draggingRamp && simT > maxEndT + 0.95) {
+    simT = 0;
+  }
+
+  // 3D Vectors on Main Roller: CM velocity (+u down-slope), Friction (-u up-slope), Slip velocity (+u down-slope)
+  localToWorldRamp(uMain, ROLL_R, 0, _wA);
+  localToWorldRamp(uMain + Math.min(1.35, st.v * 0.24), ROLL_R, 0, _wB);
+  arrowVelCm.setEndpoints(_wA, _wB);
+
+  localToWorldRamp(uMain, 0.03, 0.28, _wA);
+  localToWorldRamp(uMain - Math.min(1.25, met.f * 0.35), 0.03, 0.28, _wB);
+  arrowFriction.setEndpoints(_wA, _wB);
+
+  if (!met.isPureRolling && st.vSlip > 0.03) {
+    localToWorldRamp(uMain, 0.03, 0.32, _wA);
+    localToWorldRamp(uMain + Math.min(1.3, st.vSlip * 0.36), 0.03, 0.32, _wB);
+    arrowSlip.setEndpoints(_wA, _wB);
+  } else {
+    arrowSlip.visible = false;
+  }
+
+  drawMiniScope(p, st);
+
+  // HUD
+  $('hudT').textContent     = st.t.toFixed(2);
+  $('hudA').textContent     = met.a.toFixed(3);
+  $('hudVpair').textContent = `${st.v.toFixed(2)} / ${(st.omega * ROLL_R).toFixed(2)}`;
+  $('hudSlip').textContent  = st.vSlip.toFixed(3);
+  $('hudHeat').textContent  = st.Qheat.toFixed(3);
+
+  // Labels
+  localToWorldRamp(uMain, ROLL_R * 2 + 0.20, 0, _lblMain);
+  labels.update(
+    'main',
+    _lblMain,
+    camera,
+    viewW,
+    viewH,
+    `主转子 k=${p.k.toFixed(2)} · ${met.isPureRolling ? '静摩擦纯滚' : `打滑 v_slip=${st.vSlip.toFixed(2)}m/s`}`,
+    met.isPureRolling ? 'is-gold' : 'is-coral',
+    true
+  );
+  localToWorldRamp(-RAMP_LEN - 0.12, 0.28, 1.15, _lblHandle);
+  labels.update('handle', _lblHandle, camera, viewW, viewH, `倾角 α=${p.alphaDeg.toFixed(1)}° (拖拽升降)`, 'is-gold', true);
+}
+
+// Direct 3D Drag on Ramp Elevation Handle to adjust incline angle alpha in [5°, 55°]!
+const _zNorm = new THREE.Vector3(0, 0, 1);
+const _handlePlanePt = new THREE.Vector3(-2.0, 1.5, 1.15);
+
+createDirectManipulator(engine, {
+  tipText: '直接上下拖拽斜面左端金色升降手柄，连续调节倾角 α 并跨越打滑临界角',
+  targets: [
+    {
+      mesh: handleGrabProxy,
+      planeNormal: _zNorm,
+      planeOrigin: _handlePlanePt,
+      hint: '上下拖动斜面手柄调节 α ∈ [5°, 55°]：实时对比 μ 与临界静摩擦 μ_min = k tanα/(1+k)',
+      onDragStart: () => { draggingRamp = true; },
+      onDrag: (hit) => {
+        const dx = HINGE_X - hit.x;
+        const dy = hit.y - HINGE_Y;
+        const angDeg = (Math.atan2(Math.max(0.1, dy), Math.max(0.5, dx)) * 180) / Math.PI;
+        const clamped = Math.max(5, Math.min(55, Math.round(angDeg * 2) / 2));
+        $('alphaDeg').value = String(clamped);
+        simT = 0;
+      },
+      onDragEnd: () => { draggingRamp = false; }
+    }
+  ]
+});
+
+['alphaDeg', 'kFactor', 'muCoef'].forEach((id) => {
+  $(id).addEventListener('input', () => { simT = 0; });
+});
+$('raceMode').addEventListener('change', () => { simT = 0; });
+
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+$('reset').addEventListener('click', () => {
+  simT = 0;
+  playing = true;
+  $('play').textContent = '暂停';
+});
+
+$('presetCylinder').addEventListener('click', () => {
+  $('alphaDeg').value = '20'; $('kFactor').value = '0.50'; $('muCoef').value = '0.35'; $('raceMode').checked = false;
+  simT = 0; playing = true; $('play').textContent = '暂停';
+});
+$('presetHoop').addEventListener('click', () => {
+  $('alphaDeg').value = '22'; $('kFactor').value = '1.00'; $('muCoef').value = '0.35'; $('raceMode').checked = false;
+  simT = 0; playing = true; $('play').textContent = '暂停';
+});
+$('presetSlip').addEventListener('click', () => {
+  $('alphaDeg').value = '38'; $('kFactor').value = '0.50'; $('muCoef').value = '0.12'; $('raceMode').checked = false;
+  simT = 0; playing = true; $('play').textContent = '暂停';
+});
+$('presetRace').addEventListener('click', () => {
+  $('alphaDeg').value = '22'; $('kFactor').value = '0.50'; $('muCoef').value = '0.40'; $('raceMode').checked = true;
+  simT = 0; playing = true; $('play').textContent = '暂停';
+  engine.setCameraPreset(CAM_PRESETS.race.pos, CAM_PRESETS.race.target);
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const preset = CAM_PRESETS[btn.getAttribute('data-cam')];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, exp, act, tol) {
+    const err = Math.abs(act - exp);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name}: exp=${exp.toFixed(6)} act=${act.toFixed(6)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const cyl = Phys.rollingInclineMetrics({ alphaDeg: 30, k: 0.5, mu: 0.4, g: 9.81 });
+  check('ST1 实心柱 30° 纯滚动 μ_min = (1/3)tan30°', Math.tan(Math.PI / 6) / 3, cyl.muMin, 1e-12);
+  check('ST2 实心柱 30° 纯滚动加速度 a = (2/3)g sin30° = g/3', 9.81 / 3, cyl.a, 1e-12);
+
+  const stPure = Phys.rollingInclineStateAt({ alphaDeg: 30, k: 0.5, mu: 0.4, m: 2, R: 0.35, g: 9.81 }, 0.8, 5.0);
+  check('ST3 纯滚动无摩擦热耗散 Q_heat = 0', 0, stPure.Qheat, 1e-12);
+  check('ST4 纯滚动机械能守恒 K_trans+K_rot = U_drop', 0, stPure.energyBalanceErr, 1e-12);
+
+  const stSlip = Phys.rollingInclineStateAt({ alphaDeg: 40, k: 1.0, mu: 0.12, m: 2, R: 0.35, g: 9.81 }, 0.9, 5.0);
+  check('ST5 打滑区能量与摩擦热总和严格守恒 K_t+K_r+Q = U_drop', 0, stSlip.energyBalanceErr, 1e-11);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try { runSelfTest(); } catch (e) {
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !draggingRamp) simT += dt;
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

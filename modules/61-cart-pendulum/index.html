@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小车与单摆：罗斯约化与反冲倍频 · 古典机械工坊</title>
+<meta name="description" content="小车与单摆 3D 交互实验：铸铁高架天车横梁、红铜反冲滑车、椭圆压缩轨迹对照固定悬点圆弧及摆球鼠标直接拖拽同步起跑。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#0a0d13">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch4-oscillations-physics.js"></script>
+</head>
+<body data-tm-mx="M27" data-tm-chap="chapter-04-oscillations" data-lab-theme="workshop">
+
+<div class="stage">
+  <canvas id="gl" aria-label="小车与单摆高架天车反冲耦合 3D 机械工坊舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>小车与单摆：反冲耦合与频率加速</h1>
+      <span class="brand-meta">M27 · 耦合加速比 ω/ω₀ = <b id="boostMeta">1.225×</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接<strong>抓取红铜摆球拉至任意初角</strong>（天车按 <span class="c-emerald">X_cm = 0</span> 自动反向横移配平）：小车反冲把摆锤实验室轨迹从正圆压缩成<strong>扁椭圆</strong>，等效惯量减小使小振动频率提升至 <strong>ω = √(1 + m/M)·ω₀</strong>，持续超前后方 <span class="c-cyan">固定悬点参考摆</span>。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>循环动量守恒：$p_X = (M+m)\dot{X} + ml\cos\theta\,\dot{\theta} = 0 \implies X(t) = -\dfrac{ml}{M+m}\sin\theta(t)$</div>
+      <div>Routh 约化方程：$(M+m\sin^2\theta)l\ddot{\theta} + ml\sin\theta\cos\theta\,\dot{\theta}^2 + (M+m)g\sin\theta = 0,\quad \omega = \sqrt{\dfrac{g(M+m)}{Ml}}$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">天车工坊</button>
+      <button type="button" data-cam="front" aria-pressed="false">正视椭圆vs圆弧</button>
+      <button type="button" data-cam="cart" aria-pressed="false">高架反冲车特写</button>
+      <button type="button" data-cam="top" aria-pressed="false">俯视动量对消</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="group" style="display:none"><div class="row"><label for="sel-mode">实验场景</label></div><select id="sel-mode"><option value="cart" selected>小车与单摆</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="ratio">车摆质量比 M/m</label><span class="ctrl-val" id="ratioV">2.00</span></div>
+          <input id="ratio" type="range" min="0.4" max="15.0" step="0.1" value="2.0">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="lenL">摆长 l</label><span class="ctrl-val" id="lenLV">1.10 m</span></div>
+          <input id="lenL" type="range" min="0.6" max="1.45" step="0.05" value="1.10">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="th0">初始释放角 θ₀</label><span class="ctrl-val" id="th0V">42°</span></div>
+          <input id="th0" type="range" min="8" max="85" step="1" value="42">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="speed">时间流速</label><span class="ctrl-val" id="speedV">1.00×</span></div>
+          <input id="speed" type="range" min="0.3" max="1.8" step="0.05" value="1.0">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="reset">重置同步释放</button>
+          <button type="button" class="lab-btn" id="presetLight">轻车强倍频 (M/m=0.5)</button>
+          <button type="button" class="lab-btn" id="presetMid">标准耦合 (M/m=2.0)</button>
+          <button type="button" class="lab-btn" id="presetInf">准固定重车 (M/m=15)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="showRef" type="checkbox" checked> 固定悬点参考摆与圆弧</label>
+          <label class="lab-check"><input id="showVectors" type="checkbox" checked> 质心面与反冲动量矢量</label>
+          <a class="lab-doc-link" href="../../chapters/04-oscillations/manuscripts/book.html#不等质量与双摆">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>t<b id="hudT">0.00</b> s</span>
+    <span>车位移 X<b id="hudX" class="is-gold">0.000</b> m</span>
+    <span>ω vs ω₀<b id="hudOm">3.658 / 2.986</b> rad/s</span>
+    <span>p_X<b id="hudPX" class="is-emerald">0.0000</b></span>
+    <span>E_tot (守恒)<b id="hudE" class="is-gold">0.0000</b> J</span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../60-spring-pendulum/index.html">‹ 上一章 · M26</a>
+    <a data-tm-nav="next" href="../56-pendulum-period/index.html">下一章 · M28 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/04-oscillations/index.html?ret=M27" title="退出模拟，返回小振动章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M27">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createMiniScope,
+  createDirectManipulator,
+  createContactShadowDisc,
+  createVectorArrow3D,
+  createLabelManager,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh4Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:   { pos: [1.65, 3.65, 8.20], target: [0.0, 1.85, 0.0] },
+  front: { pos: [0.0, 2.05, 7.60],  target: [0.0, 1.85, 0.0] },
+  cart:  { pos: [-1.85, 3.85, 4.35], target: [0.0, 2.95, 0.0] },
+  top:   { pos: [0.0, 7.80, 3.10],  target: [0.0, 1.80, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'workshop',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.0,
+    maxDistance: 22,
+    shadowExtent: 8.5
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Centered Overhead Crane Foundry Gantry (Narrow cast-iron base tie-beam, NO blue slab!)
+const CENTER_X = 0.0;
+const RAIL_Y   = 3.22;
+const PIVOT_Y  = 3.06;
+const SCALE    = 1.84;
+const H_STEP   = 0.0015;
+
+const floorGirder = createSpaceStage(engine, 'workshop', {
+  variant: 'beam',
+  centerX: CENTER_X,
+  span: 6.4,
+  depth: 1.32,
+  topY: 0
+});
+scene.add(floorGirder);
+
+// 2. Twin Cast-Iron A-Frame Overhead Bridge Columns & Satin-Steel Crane Rails
+const bridgeGroup = new THREE.Group();
+bridgeGroup.position.set(CENTER_X, 0, 0);
+scene.add(bridgeGroup);
+
+const BRIDGE_SPAN = 5.6;
+for (const px of [-BRIDGE_SPAN * 0.5, BRIDGE_SPAN * 0.5]) {
+  for (const pz of [-0.42, 0.42]) {
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.10, 0.28), materials.agedBronze);
+    foot.position.set(px, 0.05, pz);
+    const col = new THREE.Mesh(new THREE.BoxGeometry(0.14, RAIL_Y, 0.14), materials.castIron);
+    col.position.set(px, RAIL_Y * 0.5, pz);
+    col.castShadow = true;
+    bridgeGroup.add(foot, col);
+  }
+  const endHeader = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.20, 1.12), materials.agedBronze);
+  endHeader.position.set(px, RAIL_Y, 0);
+  bridgeGroup.add(endHeader);
+}
+
+const trackGeo = new THREE.CylinderGeometry(0.040, 0.040, BRIDGE_SPAN, 16);
+trackGeo.rotateZ(Math.PI * 0.5);
+for (const tz of [-0.42, 0.42]) {
+  const rail = new THREE.Mesh(trackGeo, materials.satinSteel);
+  rail.position.set(0, RAIL_Y, tz);
+  rail.castShadow = true;
+  bridgeGroup.add(rail);
+}
+
+// 3. Composite Recoiling Overhead Trolley Cart (M) + Suspended Red-Copper Pendulum (m, l)
+const cartGroup = new THREE.Group();
+cartGroup.position.set(CENTER_X, RAIL_Y, 0);
+scene.add(cartGroup);
+
+const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.16, 0.96), materials.castIron);
+chassis.position.y = 0.16;
+chassis.castShadow = true;
+const topPlate = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.055, 0.78), materials.copper);
+topPlate.position.y = 0.265;
+const yoke = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.26, 20), materials.agedBronze);
+yoke.position.y = -0.02;
+cartGroup.add(chassis, topPlate, yoke);
+
+const cartWheels = [];
+const wTireGeo = new THREE.CylinderGeometry(0.095, 0.095, 0.08, 20);
+wTireGeo.rotateX(Math.PI * 0.5);
+const wFlangeGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.02, 20);
+wFlangeGeo.rotateX(Math.PI * 0.5);
+for (const wx of [-0.30, 0.30]) {
+  for (const wz of [-0.42, 0.42]) {
+    const wg = new THREE.Group();
+    wg.position.set(wx, 0.095, wz);
+    const tire = new THREE.Mesh(wTireGeo, materials.satinSteel);
+    const flange = new THREE.Mesh(wFlangeGeo, materials.copper);
+    flange.position.z = wz > 0 ? -0.045 : 0.045;
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.022, 0.10), materials.castIron);
+    wg.add(tire, flange, spoke);
+    cartGroup.add(wg);
+    cartWheels.push(wg);
+  }
+}
+
+const pendArm = new THREE.Group();
+pendArm.position.set(0, -0.16, 0);
+cartGroup.add(pendArm);
+
+const rodMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1, 14), materials.satinSteel);
+rodMesh.castShadow = true;
+const bobGroup = new THREE.Group();
+const bobSphere = new THREE.Mesh(new THREE.SphereGeometry(0.195, 26, 20), materials.copper);
+bobSphere.castShadow = true;
+const bobRing = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.022, 10, 28), materials.glowGold);
+bobRing.rotation.x = Math.PI * 0.5;
+bobGroup.add(bobSphere, bobRing);
+pendArm.add(rodMesh, bobGroup);
+
+const bobShadow = createContactShadowDisc(0.32, 0.32, 0.44);
+bobShadow.position.y = 0.006;
+scene.add(bobShadow);
+
+// 4. Rear Fixed-Pivot Reference Pendulum (M -> ∞, Cyan translucent at z = -0.34)
+const refPivot = new THREE.Group();
+refPivot.position.set(CENTER_X, PIVOT_Y, -0.34);
+scene.add(refPivot);
+
+const refMount = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.18, 16), materials.satinSteel);
+refMount.rotation.x = Math.PI * 0.5;
+const refRod = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.020, 0.020, 1, 12),
+  new THREE.MeshStandardMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.55, metalness: 0.4, roughness: 0.3 })
+);
+const refBob = new THREE.Mesh(new THREE.SphereGeometry(0.15, 22, 18), materials.glowCyan);
+refPivot.add(refMount, refRod, refBob);
+
+// Embedded 3D Analytic Geometry: Exact Flattened Coupled Ellipse Envelope vs Fixed Circle Envelope!
+const ENV_PTS = 91;
+function makeAnalyticArc(hex, opacity) {
+  const buf = new Float32Array(ENV_PTS * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(buf, 3));
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: hex, transparent: true, opacity }));
+  scene.add(line);
+  return { buf, geo, line };
+}
+const ellipseEnv = makeAnalyticArc(0xebb36c, 0.52);
+const circleEnv  = makeAnalyticArc(0x38bdf8, 0.42);
+
+function updateAnalyticEnvelopes(p) {
+  const lVis = p.l * SCALE;
+  const horzFactor = p.ratio / (p.ratio + 1); // xb = (M/(M+m)) l sin θ -> semi-minor horizontal axis!
+  for (let i = 0; i < ENV_PTS; i++) {
+    const th = -1.48 + (2.96 * i) / (ENV_PTS - 1);
+    ellipseEnv.buf[i * 3]     = CENTER_X + lVis * horzFactor * Math.sin(th);
+    ellipseEnv.buf[i * 3 + 1] = PIVOT_Y - lVis * Math.cos(th);
+    ellipseEnv.buf[i * 3 + 2] = 0.04;
+
+    circleEnv.buf[i * 3]     = CENTER_X + lVis * Math.sin(th);
+    circleEnv.buf[i * 3 + 1] = PIVOT_Y - lVis * Math.cos(th);
+    circleEnv.buf[i * 3 + 2] = -0.34;
+  }
+  ellipseEnv.geo.attributes.position.needsUpdate = true;
+  circleEnv.geo.attributes.position.needsUpdate = true;
+}
+
+// 5. Conserved Center-of-Mass Vertical Ring Frame at X_cm = 0
+const cmGroup = new THREE.Group();
+cmGroup.position.set(CENTER_X, 0, 0);
+const cmRingFrame = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.015, 10, 64), materials.glowEmerald);
+cmRingFrame.rotation.y = Math.PI * 0.5;
+cmRingFrame.position.y = 1.85;
+const cmLaser = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 3.65, 12), materials.glowEmerald);
+cmLaser.position.y = 1.83;
+cmGroup.add(cmRingFrame, cmLaser);
+scene.add(cmGroup);
+
+const arrowCartP = createVectorArrow3D(0xff857a, 0.032);
+const arrowBobP  = createVectorArrow3D(0x7fe0ff, 0.032);
+scene.add(arrowCartP, arrowBobP);
+
+const TRAIL_MAX = 220;
+const trailBuf = new Float32Array(TRAIL_MAX * 3);
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailBuf, 3));
+trailGeo.setDrawRange(0, 0);
+const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xffd27a }));
+trailLine.frustumCulled = false;
+scene.add(trailLine);
+
+// 6. Collapsible 2D Mini Scope HUD (Phase-Lead Angle Waveform + Energy Conservation Bar)
+const scope = createMiniScope({
+  title: '耦合车摆(金) vs 固定参考摆(青) 竞速',
+  meta: 'ω/ω₀ = 1.225×',
+  defaultOpen: true
+});
+
+// ==================== Simulation State ====================
+let playing = true;
+let simT = 0;
+let state = [42 * Math.PI / 180, 0];
+let refState = [42 * Math.PI / 180, 0];
+let history = [];
+let trail = [];
+let nextSample = 0;
+const HIST_MAX = 300;
+
+function readParams() {
+  return {
+    m: 1.0,
+    ratio: Number($('ratio').value),
+    l: Number($('lenL').value),
+    g: 9.81,
+    th0Deg: Number($('th0').value)
+  };
+}
+
+function syncLabels() {
+  const p = readParams();
+  const met = Phys.cartMetrics(p);
+  $('ratioV').textContent = p.ratio.toFixed(2);
+  $('lenLV').textContent  = p.l.toFixed(2) + ' m';
+  $('th0V').textContent   = p.th0Deg.toFixed(0) + '°';
+  $('speedV').textContent = Number($('speed').value).toFixed(2) + '×';
+  $('boostMeta').textContent = met.freqBoost.toFixed(3) + '×';
+  updateAnalyticEnvelopes(p);
+}
+
+function sampleState(p) {
+  const kin = Phys.cartKinematics(p, state);
+  history.push({ t: simT, thC: state[0], thF: refState[0], E: kin.Etotal });
+  if (history.length > HIST_MAX) history.shift();
+
+  trail.push({ xb: kin.xb, yb: kin.yb });
+  if (trail.length > TRAIL_MAX) trail.shift();
+}
+
+function advanceSim(dt) {
+  const p = readParams();
+  let left = Math.min(dt, 0.08);
+  while (left > 1e-12) {
+    const h = Math.min(H_STEP, left);
+    state = Phys.cartStepRK4(p, state, h);
+    refState = Phys.nlPendulumStepRK4({ L: p.l, g: p.g }, refState, h);
+    simT += h;
+    left -= h;
+    if (simT + 1e-12 >= nextSample) {
+      sampleState(p);
+      nextSample += 0.025;
+    }
+  }
+}
+
+function resetSim(prefillSec = 0) {
+  const p = readParams();
+  const th0 = (p.th0Deg * Math.PI) / 180;
+  simT = 0;
+  state = [th0, 0];
+  refState = [th0, 0];
+  history = [];
+  trail = [];
+  nextSample = 0.025;
+  playing = true;
+  $('play').textContent = '暂停';
+  syncLabels();
+  sampleState(p);
+  if (prefillSec > 0) {
+    const steps = Math.round(prefillSec / 0.04);
+    for (let i = 0; i < steps; i++) advanceSim(0.04);
+  }
+}
+
+// ==================== Direct 3D Bob & Cart Manipulation ====================
+const manip = createDirectManipulator(engine, {
+  tipText: '可直接横向拉起红铜摆球设初摆角（天车自动按质心守恒反冲配平） · 按 G 切换示波窗',
+  getTargets: () => [
+    {
+      mesh: bobGroup,
+      hint: '拖拽摆球设定释放角 θ₀，松手与后排固定摆同步起跑',
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(CENTER_X, PIVOT_Y, 0),
+      onDragStart: () => {
+        playing = false;
+        $('play').textContent = '继续';
+      },
+      onDrag: (hit) => {
+        const p = readParams();
+        const dx = hit.x - CENTER_X;
+        const dy = Math.max(0.18, PIVOT_Y - hit.y);
+        // Remember xb = (M/(M+m)) l sin θ, yb = -l cos θ -> tan θ = ((M+m)/M) * (dx / dy)
+        const horzInv = (p.ratio + 1) / Math.max(0.2, p.ratio);
+        const thRad = Math.max(-1.48, Math.min(1.48, Math.atan2(dx * horzInv, dy)));
+        const degAbs = Math.max(8, Math.min(85, Math.round(Math.abs((thRad * 180) / Math.PI))));
+        $('th0').value = String(degAbs);
+        syncLabels();
+
+        simT = 0;
+        state = [thRad, 0];
+        refState = [thRad, 0];
+        history = [];
+        trail = [];
+        nextSample = 0.025;
+        sampleState(readParams());
+      },
+      onDragEnd: () => {
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    }
+  ]
+});
+
+function drawMiniScope(p, kin, showRef) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 28, padR = 10, padT = 12, padB = 18;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const midY = padT + ph * 0.5;
+
+  ctx.strokeStyle = 'rgba(218, 172, 118, 0.16)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph);
+  ctx.moveTo(padL, midY); ctx.lineTo(padL + pw, midY);
+  ctx.stroke();
+
+  const nH = history.length;
+  const thAmp = Math.max(0.22, (p.th0Deg * Math.PI) / 180 * 1.15);
+  if (nH >= 2) {
+    const tEnd = history[nH - 1].t;
+    const tStart = Math.max(0, tEnd - 6.5);
+    const spanT = Math.max(1.8, tEnd - tStart);
+
+    const drawCurve = (key, col) => {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      for (let i = 0; i < nH; i++) {
+        const q = history[i];
+        const x = padL + Math.max(0, Math.min(1, (q.t - tStart) / spanT)) * pw;
+        const y = midY - (q[key] / thAmp) * (ph * 0.45);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    };
+    if (showRef) drawCurve('thF', '#38bdf8');
+    drawCurve('thC', '#ebb36c');
+  }
+
+  ctx.fillStyle = '#a8a49c';
+  ctx.font = '10px monospace';
+  ctx.fillText('θ(t): 耦合(金) 超前 固定(青)', padL + 4, padT + 10);
+
+  scope.setMeta(`ω/ω₀ = ${kin.metrics.freqBoost.toFixed(3)}×`);
+  scope.setEnergyBars([
+    { label: 'K_车', value: kin.Kcart, color: '#ff857a' },
+    { label: 'K_摆', value: kin.Kbob,  color: '#ebb36c' },
+    { label: 'V_g',  value: kin.V,     color: '#a78bfa' }
+  ], Math.max(1e-5, kin.Etotal));
+}
+
+const _v0 = new THREE.Vector3();
+const _v1 = new THREE.Vector3();
+
+function updateScene(viewW, viewH) {
+  const p = readParams();
+  const kin = Phys.cartKinematics(p, state);
+  const met = kin.metrics;
+
+  const lVis = p.l * SCALE;
+  const cartWX = CENTER_X + kin.X * SCALE;
+  cartGroup.position.x = cartWX;
+
+  const wAng = (kin.X * SCALE) / 0.095;
+  for (const wg of cartWheels) wg.rotation.z = -wAng;
+
+  pendArm.rotation.z = state[0];
+  rodMesh.scale.y = Math.max(0.2, lVis);
+  rodMesh.position.y = -lVis * 0.5;
+  bobGroup.position.y = -lVis;
+
+  const bobWX = CENTER_X + kin.xb * SCALE;
+  const bobWY = PIVOT_Y + kin.yb * SCALE;
+  bobShadow.position.set(bobWX, 0.006, 0);
+
+  const showRef = $('showRef').checked;
+  refPivot.visible = showRef;
+  circleEnv.line.visible = showRef;
+  ellipseEnv.line.visible = true;
+  if (showRef) {
+    refPivot.rotation.z = refState[0];
+    refRod.scale.y = Math.max(0.2, lVis);
+    refRod.position.y = -lVis * 0.5;
+    refBob.position.y = -lVis;
+  }
+
+  const nTr = trail.length;
+  for (let i = 0; i < nTr; i++) {
+    trailBuf[i * 3]     = CENTER_X + trail[i].xb * SCALE;
+    trailBuf[i * 3 + 1] = PIVOT_Y + trail[i].yb * SCALE;
+    trailBuf[i * 3 + 2] = 0.06;
+  }
+  trailGeo.attributes.position.needsUpdate = true;
+  trailGeo.setDrawRange(0, nTr);
+
+  const showVec = $('showVectors').checked;
+  cmGroup.visible = showVec;
+  const pCart = met.M * kin.vX;
+  const pBobX = met.m * kin.vbx;
+  if (showVec && Math.abs(pCart) > 0.04) {
+    const len = Math.min(1.5, 0.25 + Math.abs(pCart) * 0.52);
+    const sg = Math.sign(pCart);
+    _v0.set(cartWX, RAIL_Y + 0.42, 0.22);
+    _v1.set(cartWX + sg * len, RAIL_Y + 0.42, 0.22);
+    arrowCartP.setEndpoints(_v0, _v1);
+
+    _v0.set(bobWX, bobWY, 0.22);
+    _v1.set(bobWX - sg * len, bobWY, 0.22);
+    arrowBobP.setEndpoints(_v0, _v1);
+  } else {
+    arrowCartP.visible = arrowBobP.visible = false;
+  }
+
+  labels.update('cm', new THREE.Vector3(CENTER_X, 3.85, -0.12), camera, viewW, viewH, 'X_cm = 0 (p_X ≡ 0)', 'is-emerald', showVec);
+  labels.update('cartP', new THREE.Vector3(cartWX + Math.sign(pCart) * 0.55, RAIL_Y + 0.56, 0.22), camera, viewW, viewH, `M Ẋ = ${pCart.toFixed(2)}`, 'is-coral', arrowCartP.visible);
+  labels.update('bobP', new THREE.Vector3(bobWX, bobWY - 0.28, 0.22), camera, viewW, viewH, `m ẋ_b = ${pBobX.toFixed(2)}`, 'is-cyan', arrowBobP.visible);
+  labels.update('envLbl', new THREE.Vector3(CENTER_X - lVis * 0.85, PIVOT_Y - lVis * 0.85, 0), camera, viewW, viewH, '耦合扁椭圆轨(铜) vs 固定圆轨(青)', 'is-gold', showRef);
+
+  drawMiniScope(p, kin, showRef);
+
+  $('hudT').textContent  = simT.toFixed(2);
+  $('hudX').textContent  = kin.X.toFixed(3);
+  $('hudOm').textContent = `${met.omega.toFixed(3)} / ${met.omega0.toFixed(3)}`;
+  $('hudPX').textContent = Math.abs(kin.pX).toFixed(4);
+  $('hudE').textContent  = kin.Etotal.toFixed(4);
+}
+
+// ==================== Controls Wiring ====================
+['ratio', 'lenL', 'th0'].forEach((id) => {
+  $(id).addEventListener('input', () => resetSim(2.3));
+});
+$('speed').addEventListener('input', syncLabels);
+
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+$('reset').addEventListener('click', () => resetSim(0));
+
+$('presetLight').addEventListener('click', () => {
+  $('ratio').value = '0.5'; $('lenL').value = '1.10'; $('th0').value = '44';
+  resetSim(2.3);
+});
+$('presetMid').addEventListener('click', () => {
+  $('ratio').value = '2.0'; $('lenL').value = '1.10'; $('th0').value = '42';
+  resetSim(2.3);
+});
+$('presetInf').addEventListener('click', () => {
+  $('ratio').value = '15.0'; $('lenL').value = '1.10'; $('th0').value = '42';
+  resetSim(2.3);
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const preset = CAM_PRESETS[key];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, exp, act, tol) {
+    const err = Math.abs(act - exp);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name} : expected=${exp.toExponential(6)} actual=${act.toExponential(6)} err=${err.toExponential(2)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const p = { m: 1.0, ratio: 3.0, l: 1.0, g: 9.81 };
+  const met = Phys.cartMetrics(p);
+  check('ST1 耦合小振动频率 ω = √(g(M+m)/(Ml))', Math.sqrt(9.81 * 4 / 3), met.omega, 1e-12);
+  check('ST2 M→∞ 固定悬点极限 ω₀ = √(g/l)', Math.sqrt(9.81), met.omega0, 1e-12);
+
+  let st = [0.85, 0];
+  const e0 = Phys.cartKinematics(p, st).Etotal;
+  let maxEDrift = 0, maxP = 0, maxCM = 0;
+  for (let i = 0; i < 3000; i++) {
+    st = Phys.cartStepRK4(p, st, 0.001);
+    const kin = Phys.cartKinematics(p, st);
+    maxEDrift = Math.max(maxEDrift, Math.abs(kin.Etotal - e0));
+    maxP = Math.max(maxP, Math.abs(kin.pX));
+    maxCM = Math.max(maxCM, Math.abs(kin.Xcm));
+  }
+  check('ST3 任意大摆角水平总动量 p_X ≡ 0', 0, maxP, 1e-13);
+  check('ST4 任意大摆角总质心 X_cm ≡ 0', 0, maxCM, 1e-13);
+  check('ST5 Routh-RK4 非线性总机械能漂移 < 1e-8', 0, maxEDrift, 1e-8);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+resetSim(2.35);
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try {
+    runSelfTest();
+  } catch (e) {
+    const pp = $('selftestPanel');
+    if (pp) { pp.hidden = false; pp.classList.add('fail'); pp.textContent = 'selftest 异常 : ' + (e && e.message); }
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !manip.isDragging()) advanceSim(dt * Number($('speed').value));
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

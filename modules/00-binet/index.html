@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>比奈方程：圆锥曲线截面、中心引力井与近日点进动 · 3D 天体力学实验室</title>
+<meta name="description" content="中心力场比奈方程 u''+u=-F(1/u)/(mh²u²) 原生 3D 天体力学实验室：三维 1/r 引力势漏斗与圆锥曲线轨道映射、直接拖拽初值点与横向角动量手柄，实时验证椭圆/抛物线/双曲线判据及逆立方/广义相对论微扰近日点进动。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#040713">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch1-newton-physics.js"></script>
+</head>
+<body data-tm-mx="M1" data-tm-chap="chapter-01-newton" data-lab-theme="gravwell">
+
+<div class="stage">
+  <canvas id="gl" aria-label="比奈方程三维引力势漏斗、圆锥曲线轨道与近日点进动实验台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>比奈方程</h1>
+      <span class="brand-meta">M1 · 偏心率 e = <b id="metaEcc">0.450</b> · <b id="metaKind">椭圆轨道 (e &lt; 1)</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      由角动量守恒 $r^2\dot\theta=h$ 消去时间并令 $u=1/r$，中心力运动化为<strong>比奈方程</strong> $u''+u=-\frac{f(1/u)}{h^2 u^2}$：纯平方反比力下右侧为常数 $\mu/h^2$，轨道严格闭合为圆锥曲线；直接拖拽三维轨道平面上的<span class="c-gold">近心点信标 $r_0$</span> 或调节微扰项 $\alpha/r^3$、$\varepsilon_{\mathrm{GR}} u^2$，即可在三维引力漏斗曲面上观察<strong>近日点玫瑰进动</strong> $\Delta\varphi$！
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>比奈轨道微分方程与圆锥曲线通解（$\alpha=0,\;\varepsilon=0$）：$$u''(\theta)+u(\theta)=-\frac{f(1/u)}{h^2 u^2}=\frac{\mu}{h^2}\implies r(\theta)=\frac{p}{1+e\cos\theta},\quad p=\frac{h^2}{\mu},\quad e=\sqrt{1+\frac{2Eh^2}{\mu^2}}$$</div>
+      <div>逆立方与弱广义相对论微扰下的每圈近日点进动：$$u''+\left(1-\frac{\alpha}{h^2}\right)u=\frac{\mu}{h^2}+3\varepsilon\mu u^2\implies \Delta\varphi \approx 2\pi\!\left(\frac{1}{\sqrt{1-\alpha/h^2}}-1\right)+\frac{6\pi\varepsilon\mu^2}{h^2}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools" id="stageTools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">三维引力井斜视</button>
+      <button type="button" data-cam="top" aria-pressed="false">极坐标轨道俯视</button>
+      <button type="button" data-cam="well" aria-pressed="false">漏斗势阱侧剖</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slR0" id="lblSlR0">拱点初值极径 r₀ = 1/u₀</label><span class="ctrl-val" id="slR0V">0.69 (u₀=1.45)</span></div>
+          <input id="slR0" type="range" min="0.42" max="2.40" step="0.01" value="0.69">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slH">比角动量 h = r²θ̇</label><span class="ctrl-val" id="slHV">1.00</span></div>
+          <input id="slH" type="range" min="0.65" max="1.65" step="0.01" value="1.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slAlpha">逆立方微扰 α (f_pert = -α/r³)</label><span class="ctrl-val" id="slAlphaV">0.000</span></div>
+          <input id="slAlpha" type="range" min="-0.25" max="0.28" step="0.005" value="0.000">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slEps">相对论进动项 ε_GR (3εμu²)</label><span class="ctrl-val" id="slEpsV">0.000</span></div>
+          <input id="slEps" type="range" min="0.000" max="0.045" step="0.001" value="0.000">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">暂停</button>
+          <button type="button" class="lab-btn" id="presetEllipse">闭合开普勒椭圆 (e=0.45)</button>
+          <button type="button" class="lab-btn" id="presetMercury">水星近日点进动 (ε_GR&gt;0)</button>
+          <button type="button" class="lab-btn" id="presetRose">逆立方玫瑰轨道 (α=0.18)</button>
+          <button type="button" class="lab-btn" id="presetHyper">双曲线掠日散射 (e&gt;1)</button>
+          <button type="button" class="lab-btn" id="resetBtn">重置</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkWell" type="checkbox" checked> 投影引力势漏斗曲面</label>
+          <a class="lab-doc-link" href="./binet.html">阅读推导讲义 →</a>
+          <a class="lab-doc-link" href="../../chapters/01-newton/manuscripts/book.html#有心力的基本性质与比内公式">本章书稿 §1.7.1 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>半通径 p = h²/μ<b id="hudP" class="is-gold">1.000</b></span>
+    <span>比机械能 E<b id="hudE" class="is-cyan">-0.399</b></span>
+    <span>实测进动 Δφ/圈<b id="hudPrec" class="is-emerald">0.00°</b></span>
+    <span>解析理论 Δφ_th<b id="hudPrecTh" class="is-violet">0.00°</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../../index.html" style="display:none">‹ 上一章</a>
+    <a data-tm-nav="next" href="../01-effective-potential/index.html">下一模块 · M2 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/01-newton/index.html?ret=M1" title="退出模拟，返回牛顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M1">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh1Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:  { pos: [4.8, 4.9, 7.6], target: [0.0, -0.35, 0.0] },
+  top:  { pos: [0.05, 11.2, 0.35], target: [0.0, 0.0, 0.0] },
+  well: { pos: [0.0, 1.4, 9.8], target: [0.0, -0.95, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'gravwell',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.2,
+    maxDistance: 24
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, materials } = engine;
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+const stageGroup = createSpaceStage(engine, 'gravwell', { radius: 5.2, rings: 4 });
+scene.add(stageGroup);
+
+// Composite Central Star Assembly (core + coronal ring + axial magnetic bezel)
+const starGroup = new THREE.Group();
+const starCore = new THREE.Mesh(
+  new THREE.SphereGeometry(0.24, 32, 24),
+  new THREE.MeshStandardMaterial({ color: 0xffdf94, emissive: 0xf59e0b, emissiveIntensity: 1.15, roughness: 0.25 })
+);
+const starCorona = new THREE.Mesh(
+  new THREE.TorusGeometry(0.36, 0.018, 12, 48),
+  materials.brass
+);
+starCorona.rotation.x = Math.PI * 0.5;
+const starPin = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.85, 12), materials.satinSteel);
+starPin.position.y = -0.32;
+starGroup.add(starCore, starCorona, starPin);
+scene.add(starGroup);
+
+// 3D Central-Force Potential Funnel V(r) = -mu/r - alpha/(2r^2) - epsGR*mu*h^2/r^3
+function wellDepthY(r, mu, alpha, epsGR = 0, h = 1) {
+  const rr = Math.max(0.32, r);
+  const v = -mu / rr - (0.5 * alpha) / (rr * rr) - (epsGR * mu * h * h) / (rr * rr * rr);
+  return Math.max(-3.1, Math.min(0.15, v * 1.15));
+}
+
+const wellGroup = new THREE.Group();
+scene.add(wellGroup);
+const WELL_RAD_SEGS = 42;
+const WELL_ANG_SEGS = 72;
+const wellGeo = new THREE.BufferGeometry();
+const wellVertCount = (WELL_RAD_SEGS + 1) * (WELL_ANG_SEGS + 1);
+const wellPos = new Float32Array(wellVertCount * 3);
+const wellCol = new Float32Array(wellVertCount * 3);
+const wellIdx = [];
+for (let i = 0; i < WELL_RAD_SEGS; i++) {
+  for (let j = 0; j < WELL_ANG_SEGS; j++) {
+    const a = i * (WELL_ANG_SEGS + 1) + j;
+    const b = a + WELL_ANG_SEGS + 1;
+    wellIdx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+}
+wellGeo.setIndex(wellIdx);
+wellGeo.setAttribute('position', new THREE.BufferAttribute(wellPos, 3));
+wellGeo.setAttribute('color', new THREE.BufferAttribute(wellCol, 3));
+
+const wellMesh = new THREE.Mesh(
+  wellGeo,
+  new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
+    roughness: 0.34,
+    metalness: 0.18,
+    transparent: true,
+    opacity: 0.46,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+const wellWire = new THREE.Mesh(
+  wellGeo,
+  new THREE.MeshBasicMaterial({ color: 0x7fe0ff, wireframe: true, transparent: true, opacity: 0.11 })
+);
+wellGroup.add(wellMesh, wellWire);
+
+// Orbit line on z=0 ecliptic plane + projected curve down on the 3D funnel surface
+const MAX_PTS = 2401;
+const flatOrbitGeo = new THREE.BufferGeometry();
+const flatOrbitBuf = new Float32Array(MAX_PTS * 3);
+flatOrbitGeo.setAttribute('position', new THREE.BufferAttribute(flatOrbitBuf, 3));
+const flatOrbitLine = new THREE.Line(
+  flatOrbitGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a })
+);
+scene.add(flatOrbitLine);
+
+const wellOrbitGeo = new THREE.BufferGeometry();
+const wellOrbitBuf = new Float32Array(MAX_PTS * 3);
+wellOrbitGeo.setAttribute('position', new THREE.BufferAttribute(wellOrbitBuf, 3));
+const wellOrbitLine = new THREE.Line(
+  wellOrbitGeo,
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.78 })
+);
+wellGroup.add(wellOrbitLine);
+
+// Perihelion spoke beacons (shows apsidal precession fan!)
+const periSpokesGeo = new THREE.BufferGeometry();
+const periSpokesBuf = new Float32Array(32 * 6);
+periSpokesGeo.setAttribute('position', new THREE.BufferAttribute(periSpokesBuf, 3));
+const periSpokes = new THREE.LineSegments(
+  periSpokesGeo,
+  new THREE.LineBasicMaterial({ color: 0xff857a, transparent: true, opacity: 0.72 })
+);
+scene.add(periSpokes);
+
+// Draggable Initial Periapsis Beacon (x = r0, z = 0)
+const dragHandle = new THREE.Group();
+const handleRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.026, 12, 32), materials.brass);
+handleRing.rotation.x = Math.PI * 0.5;
+const handleCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), materials.glowGold);
+dragHandle.add(handleRing, handleCore);
+scene.add(dragHandle);
+
+// Animated Composite Spacecraft / Planet Probe
+const probeGroup = new THREE.Group();
+const probeBody = new THREE.Mesh(new THREE.SphereGeometry(0.125, 24, 18), materials.satinSteel);
+const probeBand = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.018, 10, 28), materials.copper);
+probeBand.rotation.x = Math.PI * 0.5;
+const probeWellBead = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), materials.glowCyan);
+const dropLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const dropLine = new THREE.Line(
+  dropLineGeo,
+  new THREE.LineBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.5 })
+);
+probeGroup.add(probeBody, probeBand);
+scene.add(probeGroup, probeWellBead, dropLine);
+
+const velArrow = createVectorArrow3D({ color: 0x7fe0ff, shaftRadius: 0.018, headRadius: 0.052, headLength: 0.14 });
+const forceArrow = createVectorArrow3D({ color: 0xff857a, shaftRadius: 0.016, headRadius: 0.048, headLength: 0.13 });
+scene.add(velArrow.group, forceArrow.group);
+
+const lblStar = labels.add('引力中心 O (μ=1)', { color: '#ffd27a' });
+const lblDrag = labels.add('拖拽 r₀ 初值点', { color: '#ffe3a3' });
+const lblProbe = labels.add('轨道质点 P(r, θ)', { color: '#7fe0ff' });
+
+const scope = createMiniScope($('stage'), {
+  toolsContainer: $('stageTools'),
+  title: '比奈相图 (u = 1/r, du/dθ)',
+  meta: '闭合圆 vs 进动漂移'
+});
+
+const state = {
+  mu: 1.0,
+  r0: 0.69,
+  h: 1.00,
+  alpha: 0.000,
+  epsGR: 0.000,
+  playing: true,
+  cursor: 0,
+  orbit: null
+};
+
+function rebuildWellSurface() {
+  const rMin = 0.34, rMax = 5.2;
+  let ptr = 0;
+  const c = new THREE.Color();
+  for (let i = 0; i <= WELL_RAD_SEGS; i++) {
+    const t = i / WELL_RAD_SEGS;
+    const r = rMin + (rMax - rMin) * Math.pow(t, 1.35);
+    const yy = wellDepthY(r, state.mu, state.alpha, state.epsGR, state.h);
+    const norm = Math.min(1, Math.max(0, (yy + 3.0) / 3.0));
+    c.setHSL(0.58 - 0.46 * (1 - norm), 0.72, 0.22 + 0.30 * norm);
+    for (let j = 0; j <= WELL_ANG_SEGS; j++) {
+      const th = (j / WELL_ANG_SEGS) * Math.PI * 2;
+      wellPos[ptr * 3] = r * Math.cos(th);
+      wellPos[ptr * 3 + 1] = yy;
+      wellPos[ptr * 3 + 2] = -r * Math.sin(th);
+      wellCol[ptr * 3] = c.r;
+      wellCol[ptr * 3 + 1] = c.g;
+      wellCol[ptr * 3 + 2] = c.b;
+      ptr++;
+    }
+  }
+  wellGeo.attributes.position.needsUpdate = true;
+  wellGeo.attributes.color.needsUpdate = true;
+  wellGeo.computeVertexNormals();
+}
+
+function recomputeOrbit() {
+  const u0 = 1 / state.r0;
+  const thetaSpan = (Math.abs(state.alpha) > 1e-4 || state.epsGR > 1e-4) ? 10 * Math.PI : 4 * Math.PI;
+  state.orbit = Phys.integrateBinetOrbit({
+    mu: state.mu,
+    h: state.h,
+    u0: u0,
+    du0: 0,
+    alpha: state.alpha,
+    epsGR: state.epsGR,
+    thetaMax: thetaSpan,
+    steps: 2200
+  });
+  state.cursor = 0;
+
+  // Map 2D polar plane (x, y) to right-handed Three.js (X = x, Z = -y) so L = +h Y_hat orbits CCW from +Y!
+  const pts = state.orbit.points;
+  const n = Math.min(pts.length, MAX_PTS);
+  for (let i = 0; i < n; i++) {
+    const p = pts[i];
+    const rx = Math.max(-14, Math.min(14, p.x));
+    const rz = Math.max(-14, Math.min(14, -p.y));
+    flatOrbitBuf[i * 3] = rx;
+    flatOrbitBuf[i * 3 + 1] = 0.02;
+    flatOrbitBuf[i * 3 + 2] = rz;
+
+    wellOrbitBuf[i * 3] = rx;
+    wellOrbitBuf[i * 3 + 1] = wellDepthY(p.r, state.mu, state.alpha, state.epsGR, state.h) + 0.025;
+    wellOrbitBuf[i * 3 + 2] = rz;
+  }
+  flatOrbitGeo.setDrawRange(0, n);
+  flatOrbitGeo.attributes.position.needsUpdate = true;
+  wellOrbitGeo.setDrawRange(0, n);
+  wellOrbitGeo.attributes.position.needsUpdate = true;
+
+  // Perihelion spokes using exact interpolated periapsis radius r_peri
+  const peris = state.orbit.periPoints || [];
+  const ns = Math.min(peris.length, 16);
+  for (let k = 0; k < ns; k++) {
+    const ang = peris[k].theta;
+    const rp = Math.min(12, peris[k].r);
+    periSpokesBuf[k * 6] = 0;
+    periSpokesBuf[k * 6 + 1] = 0.015;
+    periSpokesBuf[k * 6 + 2] = 0;
+    periSpokesBuf[k * 6 + 3] = rp * Math.cos(ang);
+    periSpokesBuf[k * 6 + 4] = 0.015;
+    periSpokesBuf[k * 6 + 5] = -rp * Math.sin(ang);
+  }
+  periSpokesGeo.setDrawRange(0, ns * 2);
+  periSpokesGeo.attributes.position.needsUpdate = true;
+
+  dragHandle.position.set(state.r0, 0.03, 0);
+  rebuildWellSurface();
+  syncReadouts();
+}
+
+function syncReadouts() {
+  const info = state.orbit.info;
+  const apsisTag = info.initialApsisType === 'apoapsis'
+    ? '远心点初值 r₀'
+    : (info.initialApsisType === 'circle' ? '圆轨极径 r₀' : '近心点初值 r₀');
+  $('lblSlR0').textContent = `${apsisTag} = 1/u₀`;
+  $('slR0V').textContent = `${state.r0.toFixed(2)} (u₀=${(1 / state.r0).toFixed(2)})`;
+  $('slHV').textContent = state.h.toFixed(2);
+  $('slAlphaV').textContent = state.alpha.toFixed(3);
+  $('slEpsV').textContent = state.epsGR.toFixed(3);
+
+  $('metaEcc').textContent = info.eccentricity.toFixed(3);
+  $('metaKind').textContent = info.label;
+  $('hudP').textContent = info.p.toFixed(3);
+  $('hudE').textContent = info.energy.toFixed(3);
+
+  const measDeg = state.orbit.measuredPrecessionRad !== null
+    ? (state.orbit.measuredPrecessionRad * 180 / Math.PI).toFixed(2) + '°'
+    : '非束缚';
+  const thDeg = isFinite(info.precessionTheoryRad)
+    ? (info.precessionTheoryRad * 180 / Math.PI).toFixed(2) + '°'
+    : '—';
+  $('hudPrec').textContent = measDeg;
+  $('hudPrecTh').textContent = thDeg;
+}
+
+function drawMiniScope(curPt) {
+  if (!scope.isOpen() || !state.orbit) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const pts = state.orbit.points;
+  if (!pts.length) return;
+  let uMax = 1.8, duMax = 0.8;
+  for (let i = 0; i < pts.length; i++) {
+    if (pts[i].u > uMax && pts[i].u < 8) uMax = pts[i].u;
+    if (Math.abs(pts[i].du) > duMax && Math.abs(pts[i].du) < 8) duMax = Math.abs(pts[i].du);
+  }
+  uMax *= 1.15;
+  duMax *= 1.25;
+
+  const padL = 32, padR = 14, padT = 14, padB = 22;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const mapX = (u) => padL + (Math.min(uMax, Math.max(0, u)) / uMax) * pw;
+  const mapY = (du) => padT + ph * 0.5 - (Math.max(-duMax, Math.min(duMax, du)) / duMax) * (ph * 0.46);
+
+  // Zero axis & equilibrium u_eq = mu / h^2
+  ctx.strokeStyle = 'rgba(148, 184, 248, 0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, mapY(0)); ctx.lineTo(W - padR, mapY(0));
+  const uEq = state.mu / (state.h * state.h);
+  ctx.moveTo(mapX(uEq), padT); ctx.lineTo(mapX(uEq), H - padB);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#ffd27a';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i++) {
+    const x = mapX(pts[i].u), y = mapY(pts[i].du);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  if (curPt) {
+    ctx.fillStyle = '#7fe0ff';
+    ctx.beginPath();
+    ctx.arc(mapX(curPt.u), mapY(curPt.du), 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    scope.setMeta(`u=${curPt.u.toFixed(2)} · u'=${curPt.du.toFixed(2)}`);
+  }
+}
+
+createDirectManipulator(engine, {
+  tipText: '直接沿轨道平面拖拽琥珀色初值信标调节 r₀ = 1/u₀',
+  targets: [
+    {
+      mesh: dragHandle,
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, 0.03, 0),
+      hint: '左右拖拽改变近心点半径 r₀ 与轨道偏心率 e',
+      onDrag(hit) {
+        const nr = Math.max(0.42, Math.min(2.40, Math.hypot(hit.x, hit.z)));
+        state.r0 = nr;
+        $('slR0').value = nr.toFixed(2);
+        recomputeOrbit();
+      }
+    }
+  ]
+});
+
+['slR0', 'slH', 'slAlpha', 'slEps'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    state.r0 = parseFloat($('slR0').value);
+    state.h = parseFloat($('slH').value);
+    state.alpha = parseFloat($('slAlpha').value);
+    state.epsGR = parseFloat($('slEps').value);
+    recomputeOrbit();
+  });
+});
+
+$('chkWell').addEventListener('change', (e) => {
+  wellGroup.visible = e.target.checked;
+  probeWellBead.visible = e.target.checked;
+  dropLine.visible = e.target.checked;
+});
+
+$('playBtn').addEventListener('click', () => {
+  state.playing = !state.playing;
+  $('playBtn').textContent = state.playing ? '暂停' : '继续';
+});
+
+function applyPreset(r0, h, alpha, epsGR) {
+  state.r0 = r0; state.h = h; state.alpha = alpha; state.epsGR = epsGR;
+  $('slR0').value = r0; $('slH').value = h; $('slAlpha').value = alpha; $('slEps').value = epsGR;
+  recomputeOrbit();
+}
+
+$('presetEllipse').addEventListener('click', () => applyPreset(0.69, 1.00, 0.000, 0.000));
+$('presetMercury').addEventListener('click', () => applyPreset(0.64, 1.00, 0.000, 0.022));
+$('presetRose').addEventListener('click', () => applyPreset(0.72, 1.02, 0.180, 0.000));
+$('presetHyper').addEventListener('click', () => applyPreset(0.58, 1.42, 0.000, 0.000));
+$('resetBtn').addEventListener('click', () => applyPreset(0.69, 1.00, 0.000, 0.000));
+
+recomputeOrbit();
+
+const _origin = new THREE.Vector3();
+const _probePos = new THREE.Vector3();
+const _vDir = new THREE.Vector3();
+const _fDir = new THREE.Vector3();
+
+function updateScene(dt, viewW, viewH) {
+  const pts = state.orbit ? state.orbit.points : [];
+  if (!pts.length) return;
+
+  if (state.playing) {
+    const cur = pts[Math.min(pts.length - 1, Math.floor(state.cursor))];
+    // True angular velocity dtheta/dt = h * u^2 (Kepler's 2nd law areal speed!)
+    const angRate = Math.min(18, Math.max(0.35, state.h * cur.u * cur.u));
+    const dth = (state.orbit.points.length > 1) ? (pts[1].theta - pts[0].theta) : 0.01;
+    state.cursor += (angRate * dt * 1.15) / Math.max(1e-4, dth);
+    if (state.cursor >= pts.length - 1) state.cursor = 0;
+  }
+
+  const idx = Math.min(pts.length - 2, Math.max(0, Math.floor(state.cursor)));
+  const frac = state.cursor - idx;
+  const p0 = pts[idx], p1 = pts[idx + 1] || p0;
+  const px = p0.x + (p1.x - p0.x) * frac;
+  const py = p0.y + (p1.y - p0.y) * frac;
+  const pz = -py;
+  const pr = p0.r + (p1.r - p0.r) * frac;
+  const pu = p0.u + (p1.u - p0.u) * frac;
+  const pdu = p0.du + (p1.du - p0.du) * frac;
+  const pth = p0.theta + (p1.theta - p0.theta) * frac;
+
+  probeGroup.position.set(px, 0.03, pz);
+  const wy = wellDepthY(pr, state.mu, state.alpha, state.epsGR, state.h);
+  probeWellBead.position.set(px, wy, pz);
+
+  const dropAttr = dropLineGeo.attributes.position;
+  dropAttr.setXYZ(0, px, 0.03, pz);
+  dropAttr.setXYZ(1, px, wy, pz);
+  dropAttr.needsUpdate = true;
+
+  // Velocity in polar: vr = -h * du, vtheta = h * u; mapped to 3D (X = x, Z = -y)
+  const vr = -state.h * pdu;
+  const vth = state.h * pu;
+  const vx = vr * Math.cos(pth) - vth * Math.sin(pth);
+  const vy = vr * Math.sin(pth) + vth * Math.cos(pth);
+  const vz = -vy;
+  const vMag = Math.hypot(vx, vz);
+  _probePos.set(px, 0.05, pz);
+  _vDir.set(vx, 0, vz);
+  velArrow.update(_probePos, _vDir, Math.min(1.4, 0.42 * vMag));
+
+  // Exact central force f(r) = -mu/r^2 - alpha/r^3 - 3*epsGR*mu*h^2/r^4 (inward when > 0)
+  const rSafe = Math.max(0.28, pr);
+  const fInward = state.mu / (rSafe * rSafe)
+    + state.alpha / (rSafe * rSafe * rSafe)
+    + (3 * state.epsGR * state.mu * state.h * state.h) / (rSafe * rSafe * rSafe * rSafe);
+  _fDir.set(fInward >= 0 ? -px : px, 0, fInward >= 0 ? -pz : pz);
+  const fLen = Math.min(1.35, 0.52 * Math.abs(fInward));
+  forceArrow.update(_probePos, _fDir, fLen);
+
+  labels.update(lblStar, _origin.set(0, 0.42, 0), engine.camera, viewW, viewH);
+  labels.update(lblDrag, _origin.set(state.r0, 0.30, 0), engine.camera, viewW, viewH);
+  labels.update(lblProbe, _origin.set(px, 0.32, pz), engine.camera, viewW, viewH);
+
+  drawMiniScope({ u: pu, du: pdu });
+}
+
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, ok, detail) {
+    if (ok) passed++; else failed++;
+    lines.push(`${ok ? 'PASS' : 'FAIL'} ${name} (${detail})`);
+  }
+
+  const pure = Phys.integrateBinetOrbit({ mu: 1, h: 1, u0: 1.45, du0: 0, alpha: 0, epsGR: 0, thetaMax: 4 * Math.PI, steps: 2400 });
+  check('ST1 纯平方反比椭圆闭合零进动', Math.abs(pure.measuredPrecessionRad) < 1e-4, `Δφ=${pure.measuredPrecessionRad.toExponential(2)}`);
+  check('ST2 圆锥曲线偏心率解析吻合 e=0.45', Math.abs(pure.info.eccentricity - 0.45) < 1e-10, `e=${pure.info.eccentricity.toFixed(6)}`);
+
+  const pert = Phys.integrateBinetOrbit({ mu: 1, h: 1, u0: 1.35, du0: 0, alpha: 0.14, epsGR: 0, thetaMax: 6 * Math.PI, steps: 3200 });
+  check('ST3 逆立方微扰进动率与理论公式吻合', Math.abs(pert.measuredPrecessionRad - pert.info.precessionTheoryRad) < 2e-3,
+    `meas=${pert.measuredPrecessionRad.toFixed(4)} vs th=${pert.info.precessionTheoryRad.toFixed(4)}`);
+
+  const gr = Phys.integrateBinetOrbit({ mu: 1, h: 1, u0: 1.2, du0: 0, alpha: 0, epsGR: 0.01, thetaMax: 6 * Math.PI, steps: 3200 });
+  check('ST4 广义相对论项产生顺向近日点进动 Δφ > 0', gr.measuredPrecessionRad > 0.15, `Δφ=${gr.measuredPrecessionRad.toFixed(4)} rad`);
+
+  const hyp = Phys.classifyBinetConic({ mu: 1, h: 1.42, u0: 1 / 0.58, du0: 0, alpha: 0, epsGR: 0 });
+  check('ST5 高能量散射态精确判别为双曲线 (e > 1)', hyp.kind === 'hyperbola' && hyp.eccentricity > 1, `e=${hyp.eccentricity.toFixed(3)}`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passed}/${passed + failed}`;
+  window.__selftest = { passed, failed, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  setTimeout(runSelfTest, 80);
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  updateScene(dt, viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

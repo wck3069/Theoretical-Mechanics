@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>篮球沿球筐的无滑滚动 · 推导与出处 · 理论力学</title><style>body{max-width:840px;margin:0 auto;padding:32px 22px;background:#070b16;color:#dce6ff;font-family:ui-sans-serif,system-ui,"Noto Sans CJK SC",sans-serif;line-height:1.85}h1{font-size:24px}h2{font-size:17px;margin-top:26px;color:#ffd27a}code{background:rgba(255,154,60,.10);padding:2px 6px;border-radius:5px}a{color:#7fe0ff}.eq{border:1px solid rgba(120,165,255,.18);border-radius:10px;padding:14px;background:rgba(10,16,32,.65);font-family:ui-monospace,monospace;line-height:1.7;overflow-x:auto}table{border-collapse:collapse;width:100%;margin:10px 0;font-size:13.5px}td,th{border:1px solid rgba(120,165,255,.18);padding:6px 9px;text-align:left}th{color:#ffd27a}.muted{color:#8d9cc4}</style></head><body>
+<h1>篮球沿球筐的无滑滚动</h1>
+<p class="eq">Ω² = g / ( (5/3) R tanθ − r sinθ ) = 3g / ( 5R tanθ − 3r sinθ )</p>
+<p>篮球（半径 <code>r</code>，薄壳 <code>I=⅔mr²</code>）在圆形球筐（半径 <code>R</code>）上稳定无滑滚动。球心 C 绕筐心 O 作水平圆运动，角速度 <code>Ω</code>；C→P 与水平面的夹角为 <code>θ</code>。接触点 P 在球面上描出大圆，因此球的转动只有一个自由度被滚动条件锁定，<code>Ω(θ)</code> 才是唯一的。</p>
+
+<h2>1. 几何</h2>
+<p>设球心到筐心的水平距离为 <code>ρ</code>，球心到筐平面的高度为 <code>h</code>。接触点 P 在球筐上，CP 长度为 <code>r</code>，且 CP 与水平面成 <code>θ</code>。把 CP 分解为水平与竖直分量：</p>
+<p class="eq">ρ = R − r cosθ &nbsp;&nbsp;·&nbsp;&nbsp; h = r sinθ &nbsp;&nbsp;·&nbsp;&nbsp; R &gt; r cosθ</p>
+<p>最后的不等式保证球筐的另一侧在球外；若 <code>R ≤ r cosθ</code>，球会穿过球筐，不存在该稳态。球心轨迹是半径 <code>ρ</code>、高度 <code>h</code> 的水平圆。</p>
+
+<h2>2. 无滑条件与大圆</h2>
+<p>取随球心以角速度 <code>Ω ẑ</code> 转动的参考系。此系中球心静止，球筐以 <code>−Ω ẑ</code> 反向旋转；接触点随球筐以速度 <code>ΩR</code> 沿筐运动。若接触点在球面上描出大圆，球在该系中只能绕一条与接触法线垂直的轴 <code>x̂₃</code> 自转，设自转频率为 <code>ω₀</code>。无滑条件给出</p>
+<p class="eq">ω₀ r = ΩR &nbsp;&nbsp;→&nbsp;&nbsp; ω₀ = ΩR / r</p>
+<p>实验室系中球的总角速度为</p>
+<p class="eq">ω = Ω ẑ − ω₀ x̂₃ = Ω ẑ − (R/r) Ω x̂₃</p>
+<p><code>x̂₃</code> 与接触法线 <code>n</code>（C→P）垂直，和水平面的夹角为 <code>90°−θ</code>，所以它的水平分量为 <code>sinθ</code>。</p>
+
+<h2>3. 角动量与力矩</h2>
+<p>球绕任意过球心的轴的主惯量都是 <code>I=⅔mr²</code>，故 <code>L=Iω</code>。<code>ω</code> 的 <code>ẑ</code> 分量不随进动改变；<code>x̂₃</code> 分量随球心绕竖直轴以 <code>Ω</code> 转动。其水平分量为 <code>L⊥=Iω₀ sinθ</code>，所以</p>
+<p class="eq">|dL/dt| = Ω L⊥ = I Ω² (R/r) sinθ = ⅔ m r R Ω² sinθ</p>
+<p>接触点对球心的力矩来自接触力的两个分量：竖直分量 <code>mg</code> 的力臂为 <code>r cosθ</code>；水平分量（提供球心圆周运动的向心力）为 <code>mρΩ²</code>，力臂为 <code>r sinθ</code>。取垂直纸面向外为正：</p>
+<p class="eq">|τ| = m g r cosθ − m ρ Ω² r sinθ</p>
+
+<h2>4. 角动量矢量与守恒量</h2>
+<p>把球的角动量写成矢量：<code>L = Iω = I(Ωẑ − ω₀x̂₃)</code>。其中 <code>Ωẑ</code> 项固定，<code>−ω₀x̂₃</code> 项随球心绕竖直轴以 <code>Ω</code> 进动，所以 <code>L</code> 的模不变、方向在水平面内转动。按竖直/水平分解：</p>
+<p class="eq">L<sub>z</sub> = I(Ω − ω₀ cosθ) &nbsp;·&nbsp; L<sub>⊥</sub> = I ω₀ sinθ &nbsp;·&nbsp; |L| = √(L<sub>z</sub>² + L<sub>⊥</sub>²) = I√(Ω² + ω₀² − 2Ωω₀cosθ)</p>
+<p>接触点对球心的力矩就是 <code>dL/dt</code>：它水平、垂直于 <code>L<sub>⊥</sub></code>，大小 <code>|dL/dt| = ΩL<sub>⊥</sub> = ⅔ m r R Ω² sinθ</code>。它只改变 <code>L</code> 的方向，不改变 <code>|L|</code>，也不改变 <code>L<sub>z</sub></code>——这就是进动。</p>
+<table><tr><th>量</th><th>是否守恒</th><th>原因</th></tr>
+<tr><td><code>L<sub>z</sub> = I(Ω − ω₀cosθ)</code></td><td><b>严格守恒</b></td><td>球与筐关于过 O 的竖直轴轴对称：重力竖直，接触力只有法向与 x̂₃ 分量，对 z 轴的合外力矩为零</td></tr>
+<tr><td>绕 O 的总角动量竖直分量 <code>L<sub>z</sub><sup>O</sup> = Iω<sub>z</sub> + mΩρ²</code></td><td><b>严格守恒</b></td><td>同上，等于自转项 <code>Iω<sub>z</sub></code> 加质心轨道项 <code>mΩρ²</code></td></tr>
+<tr><td><code>|L|</code>、<code>L<sub>⊥</sub></code>、<code>T</code>、<code>E</code></td><td>稳态下为常量</td><td>稳态解中 <code>ω</code> 的模不变、质心圆周速率不变、高度不变；它们是这条特解的常量，不是一般运动的积分</td></tr></table>
+<p>数值换算取 7 号篮球 <code>m = 0.62 kg</code>、薄壳 <code>I = ⅔mr²</code>。页面右侧“角动量矢量 · 守恒量”卡片实时给出 <code>|L|</code>、<code>L<sub>z</sub></code>、<code>L<sub>⊥</sub></code>、<code>τ</code>、<code>T</code>、<code>E</code>，HUD 同步显示 <code>L<sub>z</sub></code> 与 <code>|L|</code>。3D 画面中白色箭头为 <code>L</code>，金色为竖直分量 <code>L<sub>z</sub></code>（守恒），青色为水平分量 <code>L<sub>⊥</sub></code>，虚线补成平行四边形；珊瑚色箭头为 <code>τ = dL/dt</code>，它垂直于 <code>L<sub>⊥</sub></code>。箭头长度按 <code>|L|</code> 缩放并截断，只表示方向与分量比例。</p>
+
+<h2>5. 解出 Ω</h2>
+<p>令 <code>|τ|=|dL/dt|</code>，两边除以 <code>mr</code>：</p>
+<p class="eq">g cosθ − ρ Ω² sinθ = ⅔ R Ω² sinθ<br>
+g cosθ = Ω² sinθ [ (R−r cosθ) + ⅔ R ] = Ω² sinθ [ (5/3)R − r cosθ ]</p>
+<p>于是</p>
+<p class="eq">Ω² = g / ( (5/3) R tanθ − r sinθ ) = 3g / ( 5R tanθ − 3r sinθ )</p>
+<p>这正是 Morin 书第 9.21 题的 (9.174) 式。注意：若把篮球当作实心球 <code>I=⅖mr²</code>，公式中的 <code>5/3</code> 与系数会改变；本模块与题目一致，取薄壳 <code>⅔mr²</code>。</p>
+
+<h2>6. 极限与参数</h2>
+<table><tr><th>极限 / 变化</th><th>结果</th><th>原因</th></tr>
+<tr><td>θ → 0</td><td>Ω → ∞</td><td>接触线趋于水平，分母 → 0</td></tr>
+<tr><td>θ → 90°</td><td>Ω → 0</td><td>球坐在筐顶，tanθ → ∞</td></tr>
+<tr><td>r → 0（固定 R）</td><td>Ω² → 3g/(5R tanθ)</td><td>球退化为接触点，自转惯量消失</td></tr>
+<tr><td>R 增大</td><td>Ω 减小</td><td>分母 5R tanθ 增大</td></tr>
+<tr><td>r 增大（固定 R,θ）</td><td>Ω 略增大</td><td>分母中的 −3r sinθ 使分母减小</td></tr>
+</table>
+<p>交互页把 <code>r</code>、<code>R</code>、<code>θ</code> 作为滑杆，实时计算 <code>Ω</code> 并画出 <code>Ω–θ</code> 曲线；时间倍率只影响动画观感，不改变 HUD 与曲线中的真实物理量。球的角速度按 <code>ω=Ωẑ−(R/r)Ωx̂₃</code> 积分，接触点瞬时速度在数值上保持为零。</p>
+
+<h2>7. 数值自测</h2>
+<p>页面 <code>index.html?selftest=1</code> 内置 15 项断言：闭式公式、两个极限、<code>Ω(θ)</code> 单调性、<code>ρ</code> 与 <code>h</code> 的几何、接触点无滑 <code>|v_P|&lt;10⁻⁹</code>、转动系角速度与接触法线垂直（大圆）、力矩平衡、几何条件 <code>R&gt;r cosθ</code>、程序化篮球纹理的黑缝/橙色皮革，以及 <code>L<sub>z</sub></code> 与 <code>|L|</code> 的轴向守恒、<code>L<sub>z</sub>=I(Ω−ω₀cosθ)</code> 与 <code>|dL/dt|=ΩL<sub>⊥</sub>=τ</code> 的角动量定理检查。</p>
+
+<h2>8. 出处与模型约定</h2>
+<p>模型、几何与 (9.170)–(9.174) 式取自 David Morin, <i>Introduction to Classical Mechanics: With Problems and Solutions</i>, Cambridge University Press, 2008, Problem 9.21 “Basketball on a rim”。书中的 <code>I=⅔mr²</code>、接触点大圆与“球心在水平圆上”三个约定缺一不可；若接触点描出别的小圆，<code>Ω(θ)</code> 不再唯一（存在额外的自转自由度）。本项目把它放在第 5 章刚体力学，作为 M54。</p>
+<p class="muted">篮球的橙色皮革、黑色 8 面板接缝与气嘴均为页面内程序化生成的离线纹理，不依赖任何外部图片或网络资源；球体用逐像素球面反投影采样该纹理，并叠加 Lambert 漫反射与高光。</p>
+<p><a href="./index.html">← 回到交互模拟</a> · <a href="../../chapters/05-rigid-body/index.html">第 5 章 刚体力学</a> · <a href="../../index.html">星图</a></p>
+</body></html>

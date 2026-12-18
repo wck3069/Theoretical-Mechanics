@@ -1,0 +1,1855 @@
+@import url("design-tokens.css");
+@import url("tm-atelier.css");
+
+/* ============================================================================
+   UI-LIQUID · 全站统一「深空天文台 · 精密仪器风」视觉与板块壳层
+   单一真相源：彻底取代历史纸面/浅色/纯黑蓝紫叠层与重复 TM-ATELIER 块。
+   覆盖：首页星图 / 七大章节门户 / 书稿总览 / 书稿与推导阅读器 / 共享微动效
+   ============================================================================ */
+
+/* —— 1. 通用按钮去下划线与单行不折行纪律 —— */
+.enter, .pdf, .home, .chapter-nav a, .top-actions a, .top-actions button,
+.cat-row, .ms-chip, .navchip, .pdf-link, .src-link, .btn-book, .back,
+.tex-link, .ms-nav a, .ms-links a, .ms-brand, .ms-demo, .ch-neural-link,
+.tm-orbit-nav a, .tm-orbit-nav button, .tm-mode-index a, .doc, a.doc,
+.detail .actions a, .tmai-launcher, .tmai-chip, .tmai-seg-btn, .tm-lang-btn {
+  white-space: nowrap;
+}
+
+.enter:hover, .enter:focus-visible,
+.pdf:hover, .pdf:focus-visible,
+.home:hover, .home:focus-visible,
+.chapter-nav a:hover, .chapter-nav a:focus-visible,
+.top-actions a:hover, .top-actions a:focus-visible,
+.cat-row:hover, .cat-row:focus-visible,
+.ms-chip:hover, .ms-chip:focus-visible,
+.navchip:hover, .navchip:focus-visible,
+.pdf-link:hover, .pdf-link:focus-visible,
+.src-link:hover, .src-link:focus-visible,
+.btn-book:hover, .btn-book:focus-visible,
+.back:hover, .back:focus-visible,
+.tex-link:hover, .tex-link:focus-visible,
+.ms-toc li a:hover, .ms-toc li a:focus-visible,
+.ms-nav a:hover, .ms-nav a:focus-visible,
+.ms-links a:hover, .ms-links a:focus-visible,
+.ms-brand:hover, .ms-brand:focus-visible,
+.ms-demo:hover, .ms-demo:focus-visible,
+.ch-neural-link:hover, .ch-neural-link:focus-visible,
+.tm-orbit-nav a:hover, .tm-orbit-nav a:focus-visible,
+.tm-mode-index a:hover, .tm-mode-index a:focus-visible,
+.p-links a:hover, .p-links a:focus-visible,
+.doc:hover, .doc:focus-visible,
+.detail a:hover, .detail a:focus-visible,
+.app-row:hover, .app-row:focus-visible,
+button:hover, button:focus-visible {
+  text-decoration: none;
+}
+
+/* ============================================================================
+   2. 板块一：首页星图（.home-page）
+   ============================================================================ */
+.home-page .topbar {
+  top: 10px;
+  left: 16px;
+  right: 16px;
+  height: 58px;
+  padding: 0 16px;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-r-lg);
+  background: var(--tm-surface);
+  backdrop-filter: blur(var(--tm-blur));
+  -webkit-backdrop-filter: blur(var(--tm-blur));
+  box-shadow: var(--tm-hairline-top), var(--tm-shadow-md);
+}
+
+.home-page .brand-title {
+  font-family: var(--tm-font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--tm-ink);
+  letter-spacing: 0.01em;
+}
+.home-page .brand-sub {
+  font-size: 11px;
+  color: var(--tm-ink-muted);
+  letter-spacing: 0.08em;
+}
+
+.home-page .top-search {
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-r-md);
+  background: rgba(5, 8, 17, 0.72);
+  padding: 2px 4px;
+}
+.home-page .top-search .cmd-search {
+  border-radius: var(--tm-r-sm);
+  color: var(--tm-ink);
+}
+.home-page .top-search .cmd-search:focus {
+  box-shadow: none;
+}
+.home-page .top-search:focus-within {
+  border-color: var(--tm-cyan-line);
+}
+.home-page .top-search .tag-btn {
+  border-radius: var(--tm-r-sm);
+  color: var(--tm-ink-2);
+}
+
+.home-page .top-actions a,
+.home-page .top-actions button {
+  padding: 6px 12px;
+  border-radius: var(--tm-r-md);
+  border: 1px solid var(--tm-border);
+  background: var(--tm-surface-subtle);
+  color: var(--tm-ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: transform var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease),
+              background-color var(--tm-dur-fast) var(--tm-ease),
+              color var(--tm-dur-fast) var(--tm-ease);
+}
+.home-page .top-actions a:hover,
+.home-page .top-actions button:hover {
+  background: var(--tm-surface-hover);
+  border-color: var(--tm-border-strong);
+  color: var(--tm-ink);
+  transform: translateY(-1px);
+}
+.home-page .top-actions a[aria-expanded="true"],
+.home-page .top-actions button[aria-expanded="true"] {
+  background: var(--tm-cyan-soft);
+  border-color: var(--tm-cyan-line);
+  color: var(--tm-cyan-hi);
+}
+.home-page .top-actions a.top-manuscript {
+  background: var(--tm-gold);
+  border-color: var(--tm-gold);
+  color: var(--tm-ink-on-gold);
+  font-weight: 600;
+  padding: 6px 14px;
+  box-shadow: var(--tm-shadow-sm);
+}
+.home-page .top-actions a.top-manuscript:hover {
+  background: var(--tm-gold-hi);
+  border-color: var(--tm-gold-hi);
+  color: var(--tm-ink-on-gold);
+}
+.home-page .hero-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+.home-page .hero-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: var(--tm-r-md);
+  background: var(--tm-gold);
+  border: 1px solid var(--tm-gold);
+  color: var(--tm-ink-on-gold);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--tm-shadow-sm);
+  transition: transform var(--tm-dur-fast) var(--tm-ease),
+              background-color var(--tm-dur-fast) var(--tm-ease);
+}
+.home-page .hero-btn-primary:hover {
+  background: var(--tm-gold-hi);
+  border-color: var(--tm-gold-hi);
+  color: var(--tm-ink-on-gold);
+  transform: translateY(-1px);
+  text-decoration: none;
+}
+.home-page .hero-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 15px;
+  border-radius: var(--tm-r-md);
+  background: var(--tm-surface);
+  border: 1px solid var(--tm-border-strong);
+  color: var(--tm-ink);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  backdrop-filter: blur(var(--tm-blur-sm));
+  -webkit-backdrop-filter: blur(var(--tm-blur-sm));
+  transition: transform var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease),
+              background-color var(--tm-dur-fast) var(--tm-ease),
+              color var(--tm-dur-fast) var(--tm-ease);
+}
+.home-page .hero-btn-secondary:hover {
+  background: var(--tm-cyan-soft);
+  border-color: var(--tm-cyan-line);
+  color: var(--tm-cyan-hi);
+  transform: translateY(-1px);
+  text-decoration: none;
+}
+
+.home-page .hero h1 {
+  font-size: clamp(46px, 5.2vw, 68px);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+.home-page .hero h1 .title-sub {
+  margin-top: 12px;
+  font-size: clamp(16px, 1.8vw, 22px);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+}
+.home-page .grad-text {
+  background: linear-gradient(112deg, #faebc6 0%, #e6be72 52%, #b98334 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(228, 189, 115, 0.22));
+}
+.home-page .hero .sub {
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--tm-ink-2);
+}
+
+/* 静态统计指标去胶囊化：改为清爽行内刻度（· 分隔） */
+.home-page .chips {
+  gap: 0;
+  align-items: center;
+}
+.home-page .chip-stat {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--tm-font-mono);
+  font-size: 12px;
+  color: var(--tm-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.home-page .chip-stat + .chip-stat::before {
+  content: "·";
+  margin: 0 8px;
+  color: var(--tm-ink-muted);
+}
+
+/* 星表侧栏、命令栏、详情面板与浮层 */
+.home-page .catalog,
+.home-page .cmdbar,
+.home-page .drawer,
+.home-page .popover,
+.home-page .tooltip {
+  background: var(--tm-surface);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-r-lg);
+  backdrop-filter: blur(var(--tm-blur));
+  -webkit-backdrop-filter: blur(var(--tm-blur));
+  box-shadow: var(--tm-hairline-top), var(--tm-shadow-md);
+}
+.home-page .tooltip {
+  background: var(--tm-surface-strong);
+  border-radius: var(--tm-r-md);
+  box-shadow: var(--tm-shadow-md);
+}
+
+.home-page .catalog .cat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+}
+.home-page .catalog .cat-row {
+  padding: 10px 11px;
+  border-radius: var(--tm-r-md);
+  border: 1px solid transparent;
+  background: transparent;
+  transition: background-color var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease);
+}
+.home-page .catalog .cat-row:hover {
+  background: var(--tm-surface-subtle);
+  border-color: var(--tm-border);
+}
+.home-page .catalog .cat-row.selected {
+  background: var(--tm-gold-soft);
+  border-color: var(--tm-gold-line);
+  box-shadow: none;
+}
+
+/* 星表行与详情卡、悬停提示的静态标签全部去胶囊化 */
+.home-page .cat-tags,
+.home-page .detail .tags,
+.home-page .tooltip .t-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  align-items: center;
+}
+.home-page .cat-tag,
+.home-page .detail .tags span,
+.home-page .tooltip .t-tags span {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 11.5px;
+  color: var(--tm-ink-muted);
+}
+.home-page .cat-tag + .cat-tag::before,
+.home-page .detail .tags span + span::before,
+.home-page .tooltip .t-tags span + span::before {
+  content: "·";
+  margin: 0 6px;
+  opacity: 0.6;
+}
+
+/* 详情卡主次操作按钮：统一星金主钮 + 发丝次钮 */
+.home-page .detail .actions {
+  background: var(--tm-surface-solid);
+  border-top: 1px solid var(--tm-border-subtle);
+}
+.home-page .detail .actions a {
+  padding: 8px 15px;
+  border-radius: var(--tm-r-md);
+  font-size: 13px;
+  font-weight: 500;
+  transition: transform var(--tm-dur-fast) var(--tm-ease),
+              background-color var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease);
+}
+.home-page .detail .actions a.primary {
+  background: var(--tm-gold);
+  border: 1px solid var(--tm-gold);
+  color: var(--tm-ink-on-gold);
+  font-weight: 600;
+}
+.home-page .detail .actions a.primary:hover {
+  background: var(--tm-gold-hi);
+  border-color: var(--tm-gold-hi);
+  transform: translateY(-1px);
+}
+.home-page .detail .actions a.ghost {
+  background: var(--tm-surface-subtle);
+  border: 1px solid var(--tm-border-strong);
+  color: var(--tm-ink);
+}
+.home-page .detail .actions a.ghost:hover {
+  background: var(--tm-cyan-soft);
+  border-color: var(--tm-cyan-line);
+  color: var(--tm-cyan-hi);
+  transform: translateY(-1px);
+}
+.home-page .detail .navchip {
+  padding: 5px 10px;
+  border-radius: var(--tm-r-sm);
+  border: 1px solid var(--tm-border);
+  background: var(--tm-surface-subtle);
+  color: var(--tm-ink-2);
+  font-size: 12px;
+}
+.home-page .detail .navchip:hover {
+  border-color: var(--tm-cyan-line);
+  color: var(--tm-ink);
+}
+
+/* 命令栏交互筛选器（功能按钮，保持清晰激活态） */
+.home-page .ms-chip,
+.home-page .tag-btn,
+.home-page .motion-controls button {
+  padding: 6px 11px;
+  border-radius: var(--tm-r-sm);
+  border: 1px solid var(--tm-border);
+  background: var(--tm-surface-subtle);
+  color: var(--tm-ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  transition: background-color var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease),
+              color var(--tm-dur-fast) var(--tm-ease);
+}
+.home-page .ms-chip:hover,
+.home-page .tag-btn:hover,
+.home-page .motion-controls button:hover {
+  background: var(--tm-surface-hover);
+  border-color: var(--tm-border-strong);
+  color: var(--tm-ink);
+}
+.home-page .ms-chip[aria-pressed="true"],
+.home-page .motion-controls button[aria-pressed="true"] {
+  background: var(--tm-gold-soft);
+  border-color: var(--tm-gold-line);
+  color: var(--tm-gold);
+}
+.home-page .tag-menu {
+  background: var(--tm-surface-strong);
+  border: 1px solid var(--tm-border-strong);
+  border-radius: var(--tm-r-md);
+  box-shadow: var(--tm-shadow-lg);
+}
+.home-page .tag-menu button {
+  border-radius: var(--tm-r-sm);
+  border: 1px solid var(--tm-border);
+  background: var(--tm-surface-subtle);
+  color: var(--tm-ink-2);
+}
+.home-page .tag-menu button[aria-pressed="true"] {
+  background: var(--tm-cyan-soft);
+  border-color: var(--tm-cyan-line);
+  color: var(--tm-cyan-hi);
+}
+
+/* ============================================================================
+   3. 板块二：七大章节门户（body[data-cosmos="page"]）
+      全站统一底色与控件，各章仅在编号、导航当前态与卡片顶缘保留克制主题色 --cacc
+   ============================================================================ */
+body[data-cosmos="page"]:not(:has(> .wrap > main.app > aside.panel))::before {
+  background:
+    radial-gradient(76% 52% at 34% 32%, color-mix(in srgb, var(--cacc, var(--tm-cyan)) 6%, transparent), transparent 66%),
+    radial-gradient(145% 115% at 50% -20%, rgba(5, 8, 17, 0.44), rgba(5, 8, 17, 0) 56%),
+    radial-gradient(125% 95% at 50% 118%, rgba(5, 8, 17, 0.64), rgba(5, 8, 17, 0) 60%);
+}
+
+body[data-cosmos="page"]:not(:has(> .wrap > main.app > aside.panel)) .wrap {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 20px 28px 88px;
+}
+
+body[data-cosmos="page"]:not(:has(> .wrap > main.app > aside.panel)) .top {
+  position: sticky;
+  top: 12px;
+  z-index: 50;
+  margin: 0;
+  padding: 11px 16px;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-r-lg);
+  background: var(--tm-surface);
+  backdrop-filter: blur(var(--tm-blur));
+  -webkit-backdrop-filter: blur(var(--tm-blur));
+  box-shadow: var(--tm-hairline-top), var(--tm-shadow-md);
+}
+
+body[data-cosmos="page"] .home {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--tm-r-md);
+  background: var(--tm-gold-soft);
+  border: 1px solid var(--tm-gold-line);
+  color: var(--tm-gold);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  transition: transform var(--tm-dur-fast) var(--tm-ease),
+              background-color var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease);
+}
+body[data-cosmos="page"] .home:hover {
+  background: rgba(242, 200, 121, 0.20);
+  border-color: var(--tm-gold);
+  color: var(--tm-gold-hi);
+  transform: translateY(-1px);
+}
+
+body[data-cosmos="page"] .proj {
+  color: var(--tm-ink-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+body[data-cosmos="page"] .chapter-nav {
+  gap: 5px;
+}
+body[data-cosmos="page"] .chapter-nav a {
+  padding: 5px 10px;
+  border-radius: var(--tm-r-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--tm-ink-muted);
+  font-size: 12px;
+  font-weight: 500;
+  transition: color var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease),
+              background-color var(--tm-dur-fast) var(--tm-ease);
+}
+body[data-cosmos="page"] .chapter-nav a:hover {
+  color: var(--tm-ink);
+  border-color: var(--tm-border);
+  background: var(--tm-surface-subtle);
+}
+body[data-cosmos="page"] .chapter-nav a.active {
+  color: var(--cacc, var(--tm-gold));
+  border-color: color-mix(in srgb, var(--cacc, var(--tm-gold)) 48%, transparent);
+  background: color-mix(in srgb, var(--cacc, var(--tm-gold)) 11%, transparent);
+}
+
+body[data-cosmos="page"] .hero {
+  padding: 52px 0 36px;
+}
+body[data-cosmos="page"] .hero .eyebrow {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--cacc, var(--tm-gold));
+}
+body[data-cosmos="page"] .hero h1 {
+  font-size: clamp(38px, 4.8vw, 58px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--tm-ink);
+}
+body[data-cosmos="page"] .hero h1 .num {
+  font-family: var(--tm-font-display);
+  font-size: clamp(48px, 6.8vw, 80px);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--cacc, var(--tm-gold)) 88%, #ffffff);
+  text-shadow: 0 0 26px color-mix(in srgb, var(--cacc, var(--tm-gold)) 22%, transparent);
+  margin-bottom: 8px;
+}
+body[data-cosmos="page"] .hero .lead {
+  font-size: 16px;
+  line-height: 1.72;
+  color: var(--tm-ink-2);
+}
+body[data-cosmos="page"] .hero::after {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cacc, var(--tm-gold)) 48%, transparent), var(--tm-border-subtle) 56%, transparent);
+}
+
+/* 章首顶部书稿直达入口 */
+body[data-cosmos="page"] .top-manuscript-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: var(--tm-r-md);
+  border: 1px solid var(--tm-gold-line);
+  background: var(--tm-gold-soft);
+  color: var(--tm-gold);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease),
+              color var(--tm-dur-fast) var(--tm-ease);
+}
+body[data-cosmos="page"] .top-manuscript-link:hover {
+  background: rgba(242, 200, 121, 0.22);
+  border-color: var(--tm-gold);
+  color: var(--tm-gold-hi);
+  text-decoration: none;
+}
+
+/* 章首操作区：主星金书稿入口 + 全书合集 + 知识网络 */
+body[data-cosmos="page"] .hero .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+body[data-cosmos="page"] .hero .actions a.ch-book-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border-radius: var(--tm-r-md);
+  border: 1px solid var(--tm-gold);
+  background: var(--tm-gold);
+  color: var(--tm-ink-on-gold);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--tm-shadow-sm);
+  transition: transform var(--tm-dur-fast) var(--tm-ease),
+              background-color var(--tm-dur-fast) var(--tm-ease);
+}
+body[data-cosmos="page"] .hero .actions a.ch-book-link:hover {
+  background: var(--tm-gold-hi);
+  border-color: var(--tm-gold-hi);
+  color: var(--tm-ink-on-gold);
+  transform: translateY(-1px);
+  text-decoration: none;
+}
+body[data-cosmos="page"] .hero .actions a.ch-fullbook-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 15px;
+  border-radius: var(--tm-r-md);
+  border: 1px solid var(--tm-gold-line);
+  background: var(--tm-gold-soft);
+  color: var(--tm-gold-hi);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: transform var(--tm-dur-fast) var(--tm-ease),
+              background-color var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease);
+}
+body[data-cosmos="page"] .hero .actions a.ch-fullbook-link:hover {
+  background: rgba(242, 200, 121, 0.22);
+  border-color: var(--tm-gold);
+  color: #ffffff;
+  transform: translateY(-1px);
+  text-decoration: none;
+}
+.ch-neural-link,
+body[data-cosmos="page"] .hero .actions a.ch-neural-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 15px;
+  border-radius: var(--tm-r-md);
+  border: 1px solid var(--tm-cyan-line);
+  background: var(--tm-cyan-soft);
+  color: var(--tm-cyan-hi);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: transform var(--tm-dur-fast) var(--tm-ease),
+              background-color var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease),
+              color var(--tm-dur-fast) var(--tm-ease);
+}
+.ch-neural-link:hover,
+body[data-cosmos="page"] .hero .actions a.ch-neural-link:hover {
+  background: rgba(111, 216, 245, 0.18);
+  border-color: var(--tm-cyan);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* 章节模块卡片：克制磨砂 + 1px 发丝边界 + 悬停微弱章色顶缘 */
+body[data-cosmos="page"] .grid {
+  gap: 18px;
+  margin-top: 28px;
+}
+body[data-cosmos="page"] .card {
+  border-radius: var(--tm-r-lg);
+  padding: 22px 22px 20px;
+  background: var(--tm-glass);
+  backdrop-filter: blur(var(--tm-blur));
+  -webkit-backdrop-filter: blur(var(--tm-blur));
+  border: 1px solid var(--tm-border);
+  box-shadow: var(--tm-hairline-top), var(--tm-shadow-sm);
+  transition: transform var(--tm-dur-base) var(--tm-ease),
+              border-color var(--tm-dur-base) var(--tm-ease),
+              box-shadow var(--tm-dur-base) var(--tm-ease);
+}
+body[data-cosmos="page"] .card::after {
+  background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--cacc, var(--tm-cyan)) 44%, transparent) 50%, transparent 100%);
+  height: 1px;
+  bottom: auto;
+  opacity: 0.45;
+  transition: opacity var(--tm-dur-base) var(--tm-ease);
+}
+body[data-cosmos="page"] .card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--cacc, var(--tm-cyan)) 42%, var(--tm-border-strong));
+  box-shadow: var(--tm-hairline-top), var(--tm-shadow-md);
+}
+body[data-cosmos="page"] .card:hover::after {
+  opacity: 0.95;
+}
+body[data-cosmos="page"] .card .ms {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--cacc, var(--tm-gold));
+}
+body[data-cosmos="page"] .card h2 {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--tm-ink);
+  margin: 8px 0 8px;
+}
+body[data-cosmos="page"] .card p {
+  font-size: 13.5px;
+  line-height: 1.68;
+  color: var(--tm-ink-2);
+}
+
+/* 章节卡片静态关键词去胶囊化：清爽行内文本 + · 分隔 */
+body[data-cosmos="page"] .card .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  align-items: center;
+  margin: 0 0 16px;
+}
+body[data-cosmos="page"] .card .tags span {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--tm-ink-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+body[data-cosmos="page"] .card .tags span + span::before {
+  content: "·";
+  margin: 0 7px;
+  opacity: 0.55;
+}
+
+/* 子模式交互快捷入口（功能链接，保留紧凑仪器按键样式） */
+body[data-cosmos="page"] .mode-list a {
+  border-radius: var(--tm-r-sm);
+  border: 1px solid var(--tm-border);
+  background: var(--tm-surface-subtle);
+  color: var(--tm-ink-2);
+  padding: 4px 9px;
+  font-size: 11.5px;
+  transition: border-color var(--tm-dur-fast) var(--tm-ease),
+              background-color var(--tm-dur-fast) var(--tm-ease),
+              color var(--tm-dur-fast) var(--tm-ease);
+}
+body[data-cosmos="page"] .mode-list a b {
+  color: var(--tm-cyan);
+}
+body[data-cosmos="page"] .mode-list a:hover {
+  border-color: var(--tm-cyan-line);
+  background: var(--tm-cyan-soft);
+  color: var(--tm-ink);
+}
+
+/* 章节卡片主次操作按钮：统一星金主钮（进入模拟）+ 清晰发丝次钮（书稿/推导/网络） */
+body[data-cosmos="page"] .actions a.enter {
+  border-radius: var(--tm-r-md);
+  padding: 8px 15px;
+  background: var(--tm-gold);
+  border: 1px solid var(--tm-gold);
+  color: var(--tm-ink-on-gold);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: var(--tm-shadow-sm);
+  transition: transform var(--tm-dur-fast) var(--tm-ease),
+              background-color var(--tm-dur-fast) var(--tm-ease);
+}
+body[data-cosmos="page"] .actions a.enter:hover {
+  background: var(--tm-gold-hi);
+  border-color: var(--tm-gold-hi);
+  color: var(--tm-ink-on-gold);
+  transform: translateY(-1px);
+}
+
+body[data-cosmos="page"] .actions a.pdf {
+  border-radius: var(--tm-r-md);
+  padding: 8px 12px;
+  background: var(--tm-surface-subtle);
+  border: 1px solid var(--tm-border);
+  color: var(--tm-ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: transform var(--tm-dur-fast) var(--tm-ease),
+              background-color var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease),
+              color var(--tm-dur-fast) var(--tm-ease);
+}
+body[data-cosmos="page"] .actions a.pdf:hover {
+  background: var(--tm-cyan-soft);
+  border-color: var(--tm-cyan-line);
+  color: var(--tm-ink);
+  transform: translateY(-1px);
+}
+
+/* ============================================================================
+   4. 板块四：书稿总览页（body.ms-hub）
+      彻底统一为深空天文台画布 + 星金主钮 + 发丝章卡，告别纯黑蓝紫风
+   ============================================================================ */
+body.ms-hub {
+  --paper: var(--tm-canvas);
+  --card: var(--tm-surface);
+  --ink: var(--tm-ink);
+  --ink-soft: var(--tm-ink-2);
+  --muted: var(--tm-ink-muted);
+  --hairline: var(--tm-border);
+  --hairline-2: var(--tm-border-strong);
+  --accent: var(--tm-cyan);
+  --wash: var(--tm-cyan-soft);
+  color: var(--tm-ink);
+  font-size: 16px;
+  line-height: 1.65;
+  background:
+    radial-gradient(1100px 680px at 14% 4%, rgba(28, 62, 128, 0.22), transparent 60%),
+    radial-gradient(900px 600px at 88% 16%, rgba(18, 86, 114, 0.14), transparent 58%),
+    radial-gradient(1200px 760px at 50% 108%, rgba(12, 36, 84, 0.24), transparent 60%),
+    var(--tm-canvas);
+  background-attachment: fixed;
+}
+
+body.ms-hub .page {
+  max-width: 1140px;
+  padding: 20px 28px 88px;
+}
+
+body.ms-hub .top {
+  position: sticky;
+  top: 12px;
+  z-index: 40;
+  margin: 0;
+  padding: 12px 18px;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-r-lg);
+  background: var(--tm-surface);
+  backdrop-filter: blur(var(--tm-blur));
+  -webkit-backdrop-filter: blur(var(--tm-blur));
+  box-shadow: var(--tm-hairline-top), var(--tm-shadow-md);
+}
+body.ms-hub .back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--tm-r-md);
+  border: 1px solid var(--tm-gold-line);
+  background: var(--tm-gold-soft);
+  color: var(--tm-gold);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background-color var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease);
+}
+body.ms-hub .back:hover {
+  background: rgba(242, 200, 121, 0.20);
+  border-color: var(--tm-gold);
+  color: var(--tm-gold-hi);
+}
+body.ms-hub .kicker {
+  font-family: var(--tm-font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  color: var(--tm-ink-muted);
+}
+
+body.ms-hub .hero {
+  position: relative;
+  overflow: hidden;
+  margin: 22px 0 0;
+  padding: 48px 44px 42px;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-r-lg);
+  background: var(--tm-surface);
+  backdrop-filter: blur(var(--tm-blur));
+  -webkit-backdrop-filter: blur(var(--tm-blur));
+  box-shadow: var(--tm-hairline-top), var(--tm-shadow-md);
+}
+body.ms-hub .hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(420px 200px at 88% 0%, rgba(111, 216, 245, 0.08), transparent 68%);
+  pointer-events: none;
+}
+body.ms-hub .hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--tm-gold-line), var(--tm-border-subtle) 48%, transparent);
+  pointer-events: none;
+}
+body.ms-hub .eyebrow {
+  color: var(--tm-gold);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+body.ms-hub .hero h1 {
+  color: var(--tm-ink);
+  font-size: clamp(42px, 5.4vw, 68px);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+body.ms-hub .lead {
+  color: var(--tm-ink-2);
+  font-size: 17px;
+  line-height: 1.68;
+  max-width: 660px;
+}
+
+body.ms-hub .btn-book {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 22px;
+  border: 1px solid var(--tm-gold);
+  border-radius: var(--tm-r-md);
+  background: var(--tm-gold);
+  color: var(--tm-ink-on-gold);
+  font-size: 14.5px;
+  font-weight: 600;
+  box-shadow: var(--tm-shadow-sm);
+  transition: transform var(--tm-dur-fast) var(--tm-ease),
+              background-color var(--tm-dur-fast) var(--tm-ease);
+}
+body.ms-hub .btn-book:hover {
+  background: var(--tm-gold-hi);
+  border-color: var(--tm-gold-hi);
+  color: var(--tm-ink-on-gold);
+  transform: translateY(-1px);
+}
+body.ms-hub .src-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 18px;
+  border: 1px solid var(--tm-border-strong);
+  border-radius: var(--tm-r-md);
+  background: var(--tm-surface-subtle);
+  color: var(--tm-ink);
+  font-size: 14px;
+  font-weight: 500;
+  transition: transform var(--tm-dur-fast) var(--tm-ease),
+              background-color var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease);
+}
+body.ms-hub .src-link:hover {
+  background: var(--tm-cyan-soft);
+  border-color: var(--tm-cyan-line);
+  color: var(--tm-cyan-hi);
+  transform: translateY(-1px);
+}
+
+body.ms-hub .sec-head {
+  margin: 56px 0 22px;
+}
+body.ms-hub .sec-title {
+  color: var(--tm-ink);
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+body.ms-hub .sec-note {
+  color: var(--tm-ink-muted);
+  font-size: 13px;
+}
+
+body.ms-hub .grid {
+  gap: 18px;
+}
+body.ms-hub .ch {
+  padding: 22px 22px 20px;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-r-lg);
+  background: var(--tm-surface);
+  backdrop-filter: blur(var(--tm-blur));
+  -webkit-backdrop-filter: blur(var(--tm-blur));
+  box-shadow: var(--tm-hairline-top), var(--tm-shadow-sm);
+  transition: transform var(--tm-dur-base) var(--tm-ease),
+              border-color var(--tm-dur-base) var(--tm-ease),
+              box-shadow var(--tm-dur-base) var(--tm-ease);
+}
+body.ms-hub .ch:hover {
+  transform: translateY(-3px);
+  border-color: var(--tm-cyan-line);
+  box-shadow: var(--tm-hairline-top), var(--tm-shadow-md);
+}
+body.ms-hub .ch-no {
+  color: var(--tm-gold);
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+body.ms-hub .ch-title {
+  color: var(--tm-ink);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+body.ms-hub .ch-pages {
+  color: var(--tm-ink-muted);
+  font-family: var(--tm-font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+body.ms-hub .ch-acts {
+  border-top-color: var(--tm-border-subtle);
+}
+body.ms-hub .pdf-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 15px;
+  border: 1px solid var(--tm-cyan-line);
+  border-radius: var(--tm-r-md);
+  background: var(--tm-cyan-soft);
+  color: var(--tm-cyan-hi);
+  font-size: 13px;
+  font-weight: 500;
+  transition: transform var(--tm-dur-fast) var(--tm-ease),
+              background-color var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease);
+}
+body.ms-hub .pdf-link:hover {
+  background: rgba(111, 216, 245, 0.18);
+  border-color: var(--tm-cyan);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+body.ms-hub .tex-link {
+  color: var(--tm-ink-muted);
+  font-family: var(--tm-font-mono);
+  font-size: 12px;
+}
+body.ms-hub .tex-link:hover {
+  color: var(--tm-cyan);
+}
+
+body.ms-hub .appendix {
+  margin-top: 64px;
+  border-top-color: var(--tm-border);
+}
+body.ms-hub .app-title {
+  color: var(--tm-ink);
+  font-size: 24px;
+  font-weight: 600;
+}
+body.ms-hub .app-note {
+  color: var(--tm-ink-muted);
+}
+body.ms-hub .app-list li {
+  margin: 10px 0;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-r-md);
+  background: var(--tm-surface);
+  box-shadow: var(--tm-hairline-top);
+  transition: border-color var(--tm-dur-fast) var(--tm-ease),
+              background-color var(--tm-dur-fast) var(--tm-ease);
+}
+body.ms-hub .app-list li:hover {
+  border-color: var(--tm-border-strong);
+  background: var(--tm-surface-raised);
+}
+body.ms-hub .app-row {
+  padding: 14px 18px;
+}
+body.ms-hub .app-name {
+  color: var(--tm-ink);
+  font-size: 15.5px;
+  font-weight: 500;
+}
+body.ms-hub .app-meta {
+  color: var(--tm-ink-muted);
+  font-family: var(--tm-font-mono);
+  font-size: 12px;
+}
+body.ms-hub footer {
+  margin-top: 64px;
+  padding-top: 20px;
+  border-top-color: var(--tm-border);
+  color: var(--tm-ink-muted);
+}
+body.ms-hub footer a {
+  color: var(--tm-cyan);
+}
+
+/* ============================================================================
+   5. 板块五：书稿与推导阅读器（body.ms-reader）
+      统一深空天文台质感；取消 3px 厚左边框，改为全周发丝框 + 语义眉标；
+      TikZ 矢量插图采用低眩光月灰纸面底板。
+   ============================================================================ */
+body.ms-reader {
+  --bg: var(--tm-canvas);
+  --panel: var(--tm-surface);
+  --line: var(--tm-border);
+  --text: var(--tm-ink);
+  --text2: var(--tm-ink-2);
+  --muted: var(--tm-ink-muted);
+  --cyan: var(--tm-cyan);
+  --violet: var(--tm-violet);
+  --amber: var(--tm-gold);
+  --teal: var(--tm-teal);
+  --pink: var(--tm-rose);
+  --header-h: 112px;
+  --side-w: 264px;
+  --content-w: 740px;
+  color: var(--tm-ink);
+  font-size: 16.5px;
+  line-height: 1.78;
+  background:
+    radial-gradient(1100px 680px at 14% 4%, rgba(28, 62, 128, 0.22), transparent 60%),
+    radial-gradient(900px 600px at 88% 16%, rgba(56, 42, 114, 0.14), transparent 58%),
+    radial-gradient(1200px 760px at 50% 108%, rgba(12, 36, 84, 0.24), transparent 60%),
+    var(--tm-canvas);
+  background-attachment: fixed;
+}
+
+body.ms-reader .ms-header {
+  top: 0;
+  padding-top: 8px;
+  background: linear-gradient(180deg, rgba(5, 8, 17, 0.92) 0%, rgba(5, 8, 17, 0.72) 76%, rgba(5, 8, 17, 0) 100%);
+  border-bottom: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+body.ms-reader .ms-header .in {
+  max-width: 1180px;
+  margin: 0 auto 6px;
+  padding: 10px 18px;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-r-lg);
+  background: var(--tm-surface);
+  backdrop-filter: blur(var(--tm-blur));
+  -webkit-backdrop-filter: blur(var(--tm-blur));
+  box-shadow: var(--tm-hairline-top), var(--tm-shadow-md);
+}
+body.ms-reader .ms-brand {
+  font-family: var(--tm-font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--tm-gold);
+}
+body.ms-reader .ms-nav {
+  gap: 6px;
+}
+body.ms-reader .ms-nav a {
+  padding: 6px 12px;
+  border-radius: var(--tm-r-md);
+  border: 1px solid var(--tm-border);
+  background: var(--tm-surface-subtle);
+  color: var(--tm-ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background-color var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease),
+              color var(--tm-dur-fast) var(--tm-ease);
+}
+body.ms-reader .ms-nav a:hover {
+  border-color: var(--tm-cyan-line);
+  background: var(--tm-cyan-soft);
+  color: var(--tm-ink);
+}
+body.ms-reader .ms-nav a[href$="/manuscript/index.html"],
+body.ms-reader .ms-nav a[href$="/manuscript/book.html"],
+body.ms-reader .ms-nav a.ms-nav-gold {
+  border-color: var(--tm-gold-line);
+  background: var(--tm-gold-soft);
+  color: var(--tm-gold);
+}
+body.ms-reader .ms-nav a[href$="/manuscript/index.html"]:hover,
+body.ms-reader .ms-nav a[href$="/manuscript/book.html"]:hover,
+body.ms-reader .ms-nav a.ms-nav-gold:hover {
+  background: rgba(242, 200, 121, 0.20);
+  color: var(--tm-gold-hi);
+}
+
+/* —— 跨章快速跳转条（全书合集与七章分章阅读器共用） —— */
+body.ms-reader .ms-chbar {
+  max-width: 1180px;
+  margin: 0 auto 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-r-md);
+  background: var(--tm-surface-strong);
+  backdrop-filter: blur(var(--tm-blur));
+  -webkit-backdrop-filter: blur(var(--tm-blur));
+  box-shadow: var(--tm-hairline-top), var(--tm-shadow-sm);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+body.ms-reader .ms-chbar::-webkit-scrollbar { display: none; }
+body.ms-reader .ms-chbar-label {
+  font-family: var(--tm-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.10em;
+  color: var(--tm-ink-muted);
+  white-space: nowrap;
+  padding-right: 6px;
+  border-right: 1px solid var(--tm-border-subtle);
+  margin-right: 2px;
+  flex-shrink: 0;
+}
+body.ms-reader .ms-chbar a {
+  padding: 5px 11px;
+  border-radius: var(--tm-r-sm);
+  border: 1px solid transparent;
+  color: var(--tm-ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  text-decoration: none;
+  transition: background-color var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease),
+              color var(--tm-dur-fast) var(--tm-ease);
+}
+body.ms-reader .ms-chbar a:hover {
+  background: var(--tm-surface-subtle);
+  border-color: var(--tm-border);
+  color: var(--tm-ink);
+  text-decoration: none;
+}
+body.ms-reader .ms-chbar a.active,
+body.ms-reader .ms-chbar a[aria-current="page"] {
+  background: var(--tm-gold-soft);
+  border-color: var(--tm-gold-line);
+  color: var(--tm-gold-hi);
+  font-weight: 600;
+}
+
+/* —— 章末上下章互跳卡片 —— */
+body.ms-reader .ms-chapter-pager {
+  margin-top: 44px;
+  padding-top: 24px;
+  border-top: 1px solid var(--tm-border);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+body.ms-reader .ms-pager-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--tm-r-md);
+  border: 1px solid var(--tm-border);
+  background: var(--tm-surface);
+  color: var(--tm-ink);
+  text-decoration: none;
+  transition: transform var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease),
+              background-color var(--tm-dur-fast) var(--tm-ease);
+}
+body.ms-reader .ms-pager-card:hover {
+  border-color: var(--tm-cyan-line);
+  background: var(--tm-surface-raised);
+  transform: translateY(-1px);
+  text-decoration: none;
+}
+body.ms-reader .ms-pager-card.is-next {
+  text-align: right;
+}
+body.ms-reader .ms-pager-card.is-hub {
+  align-items: center;
+  text-align: center;
+  border-color: var(--tm-gold-line);
+  background: var(--tm-gold-soft);
+  color: var(--tm-gold-hi);
+  padding: 14px 18px;
+}
+body.ms-reader .ms-pager-card.is-hub:hover {
+  background: rgba(242, 200, 121, 0.22);
+  border-color: var(--tm-gold);
+}
+body.ms-reader .ms-pager-kicker {
+  font-family: var(--tm-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--tm-ink-muted);
+}
+body.ms-reader .ms-pager-card.is-hub .ms-pager-kicker {
+  color: var(--tm-gold);
+}
+body.ms-reader .ms-pager-title {
+  font-family: var(--tm-font-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--tm-ink);
+}
+body.ms-reader .ms-pager-card.is-hub .ms-pager-title {
+  color: var(--tm-gold-hi);
+}
+body.ms-reader .ms-pager-spacer {
+  min-height: 1px;
+}
+
+/* —— 全书统稿网页版（manuscript/book.html）增强样式 —— */
+body.ms-fullbook .ms-toc-filter {
+  width: 100%;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  border-radius: var(--tm-r-sm);
+  border: 1px solid var(--tm-border);
+  background: rgba(5, 8, 17, 0.72);
+  color: var(--tm-ink);
+  font-size: 12.5px;
+  outline: none;
+}
+body.ms-fullbook .ms-toc-filter:focus {
+  border-color: var(--tm-cyan-line);
+  box-shadow: 0 0 0 2px var(--tm-cyan-soft);
+}
+body.ms-fullbook .ms-toc-group {
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--tm-border-subtle);
+  padding-bottom: 6px;
+}
+body.ms-fullbook .ms-toc-group:last-child {
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+body.ms-fullbook .ms-toc-group > summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: var(--tm-r-sm);
+  font-family: var(--tm-font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--tm-ink);
+}
+body.ms-fullbook .ms-toc-group > summary:hover {
+  background: var(--tm-surface-subtle);
+}
+body.ms-fullbook .ms-toc-group[open] > summary {
+  color: var(--tm-gold);
+}
+body.ms-fullbook .ms-toc-group > summary .ms-toc-chno {
+  font-family: var(--tm-font-mono);
+  font-size: 11px;
+  color: var(--tm-cyan);
+  margin-right: 6px;
+}
+body.ms-fullbook .ms-ch-section {
+  scroll-margin-top: calc(var(--header-h, 118px) + 18px);
+  padding-top: 12px;
+  margin-bottom: 56px;
+}
+body.ms-fullbook .ms-ch-section.is-hidden-mode {
+  display: none;
+}
+body.ms-fullbook .ms-ch-banner {
+  margin: 0 0 24px;
+  padding: 24px 26px 20px;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-r-lg);
+  background: var(--tm-surface);
+  box-shadow: var(--tm-hairline-top), var(--tm-shadow-sm);
+}
+body.ms-fullbook .ms-ch-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+body.ms-fullbook .ms-ch-banner-no {
+  font-family: var(--tm-font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  color: var(--tm-gold);
+}
+body.ms-fullbook .ms-ch-banner-links {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+body.ms-fullbook .ms-ch-banner-links a {
+  padding: 5px 11px;
+  border-radius: var(--tm-r-sm);
+  border: 1px solid var(--tm-border);
+  background: var(--tm-surface-subtle);
+  color: var(--tm-ink-2);
+  font-size: 12px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+body.ms-fullbook .ms-ch-banner-links a:hover {
+  border-color: var(--tm-cyan-line);
+  background: var(--tm-cyan-soft);
+  color: var(--tm-cyan-hi);
+  text-decoration: none;
+}
+body.ms-fullbook .ms-ch-banner h2.ms-ch-heading {
+  margin: 10px 0 6px;
+  padding: 0;
+  border: 0;
+  font-family: var(--tm-font-display);
+  font-size: clamp(26px, 3.2vw, 36px);
+  font-weight: 600;
+  color: var(--tm-ink);
+  line-height: 1.18;
+}
+body.ms-fullbook .ms-ch-banner-meta {
+  font-family: var(--tm-font-mono);
+  font-size: 12px;
+  color: var(--tm-ink-muted);
+}
+body.ms-fullbook .ms-mode-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--tm-r-md);
+  border: 1px solid var(--tm-border);
+  background: rgba(5, 8, 17, 0.65);
+}
+body.ms-fullbook .ms-mode-bar button {
+  padding: 6px 12px;
+  border-radius: var(--tm-r-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--tm-ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--tm-dur-fast) var(--tm-ease),
+              color var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease);
+}
+body.ms-fullbook .ms-mode-bar button[aria-pressed="true"] {
+  background: var(--tm-gold);
+  border-color: var(--tm-gold);
+  color: var(--tm-ink-on-gold);
+  font-weight: 600;
+}
+@media (max-width: 720px) {
+  body.ms-reader .ms-chbar {
+    margin: 0 10px 8px;
+    padding: 6px 10px;
+  }
+  body.ms-reader .ms-chapter-pager {
+    grid-template-columns: 1fr;
+  }
+  body.ms-reader .ms-pager-card.is-next {
+    text-align: left;
+  }
+  body.ms-reader .ms-pager-spacer {
+    display: none;
+  }
+}
+
+body.ms-reader .ms-wrap {
+  max-width: 1180px;
+  padding: 28px 28px 96px;
+}
+body.ms-reader .ms-hero {
+  margin: 0 0 28px;
+  padding: 36px 40px 32px;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-r-lg);
+  background: var(--tm-surface);
+  backdrop-filter: blur(var(--tm-blur));
+  -webkit-backdrop-filter: blur(var(--tm-blur));
+  box-shadow: var(--tm-hairline-top), var(--tm-shadow-md);
+  position: relative;
+  overflow: hidden;
+}
+body.ms-reader .ms-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(420px 190px at 88% 0%, rgba(111, 216, 245, 0.07), transparent 68%);
+  pointer-events: none;
+}
+body.ms-reader .ms-hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--tm-gold-line), var(--tm-border-subtle) 48%, transparent);
+  pointer-events: none;
+}
+body.ms-reader .ms-eyebrow {
+  color: var(--tm-gold);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+body.ms-reader .ms-hero h1 {
+  margin: 10px 0 12px;
+  color: var(--tm-ink);
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  font-size: clamp(32px, 4.4vw, 50px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+body.ms-reader .ms-lead {
+  color: var(--tm-ink-2);
+  font-size: 15.5px;
+  line-height: 1.68;
+  max-width: 720px;
+}
+body.ms-reader .ms-links {
+  gap: 8px;
+  margin: 18px 0 0;
+}
+body.ms-reader .ms-links b {
+  color: var(--tm-ink-muted);
+  font-size: 11px;
+  letter-spacing: 0.10em;
+}
+body.ms-reader .ms-links a {
+  padding: 6px 13px;
+  border-radius: var(--tm-r-md);
+  border: 1px solid var(--tm-cyan-line);
+  background: var(--tm-cyan-soft);
+  color: var(--tm-cyan-hi);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background-color var(--tm-dur-fast) var(--tm-ease),
+              border-color var(--tm-dur-fast) var(--tm-ease);
+}
+body.ms-reader .ms-links a:hover {
+  background: rgba(111, 216, 245, 0.18);
+  border-color: var(--tm-cyan);
+  color: #ffffff;
+}
+
+body.ms-reader .ms-shell {
+  gap: 44px;
+  margin-top: 8px;
+}
+body.ms-reader .ms-toc {
+  flex: 0 0 var(--side-w);
+  width: var(--side-w);
+  padding: 14px 10px;
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-r-lg);
+  background: var(--tm-surface);
+  backdrop-filter: blur(var(--tm-blur-sm));
+  -webkit-backdrop-filter: blur(var(--tm-blur-sm));
+  box-shadow: var(--tm-hairline-top), var(--tm-shadow-sm);
+}
+body.ms-reader .ms-toc summary {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.10em;
+  color: var(--tm-ink-muted);
+  padding: 5px 10px;
+}
+body.ms-reader .ms-toc li a {
+  padding: 7px 10px;
+  border-radius: var(--tm-r-sm);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--tm-ink-2);
+  transition: background-color var(--tm-dur-fast) var(--tm-ease),
+              color var(--tm-dur-fast) var(--tm-ease);
+}
+body.ms-reader .ms-toc li.l4 a,
+body.ms-reader .ms-toc li.l5 a {
+  font-size: 12px;
+  color: var(--tm-ink-muted);
+}
+body.ms-reader .ms-toc li a:hover {
+  background: var(--tm-surface-subtle);
+  color: var(--tm-ink);
+}
+body.ms-reader .ms-toc li a.active {
+  background: var(--tm-cyan-soft);
+  color: var(--tm-cyan-hi);
+  font-weight: 500;
+}
+
+body.ms-reader .ms-body {
+  max-width: var(--content-w);
+  color: var(--tm-ink);
+  line-height: 1.80;
+}
+body.ms-reader .ms-body p,
+body.ms-reader .ms-body li {
+  font-size: 16.5px;
+  line-height: 1.80;
+  color: #e3ebff;
+}
+body.ms-reader .ms-body h2 {
+  color: var(--tm-ink);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+  border-top-color: var(--tm-border-subtle);
+}
+body.ms-reader .ms-body h3 {
+  color: var(--tm-ink);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.38;
+}
+body.ms-reader .ms-body h4 {
+  color: var(--tm-gold);
+  font-size: 17.5px;
+  font-weight: 600;
+}
+body.ms-reader .ms-body a {
+  color: var(--tm-cyan);
+}
+body.ms-reader .ms-body a:hover {
+  color: var(--tm-cyan-hi);
+}
+body.ms-reader .ms-secno {
+  color: var(--tm-ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 阅读器定理/定义/例题/注记盒：全面取消 3px 厚左边框，改为全周发丝框 + 语义色微底 */
+body.ms-reader .ms-code,
+body.ms-reader .ms-box,
+body.ms-reader .tcolorbox,
+body.ms-reader .keybox,
+body.ms-reader .physicsbox,
+body.ms-reader .mathbox,
+body.ms-reader .modernbox,
+body.ms-reader .example,
+body.ms-reader .definition,
+body.ms-reader .theorem,
+body.ms-reader .remark {
+  margin: 22px 0;
+  padding: 16px 20px;
+  border-radius: var(--tm-r-md);
+  border: 1px solid var(--tm-border);
+  border-left: 1px solid var(--tm-border);
+  background: var(--tm-surface);
+  box-shadow: var(--tm-hairline-top);
+}
+body.ms-reader .keybox {
+  border-color: var(--tm-cyan-line);
+  background: linear-gradient(165deg, rgba(16, 32, 58, 0.72), rgba(9, 15, 30, 0.84));
+}
+body.ms-reader .physicsbox {
+  border-color: rgba(118, 232, 200, 0.28);
+  background: linear-gradient(165deg, rgba(14, 38, 46, 0.68), rgba(9, 15, 30, 0.84));
+}
+body.ms-reader .mathbox,
+body.ms-reader .theorem {
+  border-color: var(--tm-gold-line);
+  background: linear-gradient(165deg, rgba(36, 30, 18, 0.62), rgba(9, 15, 30, 0.84));
+}
+body.ms-reader .definition {
+  border-color: rgba(242, 200, 121, 0.30);
+  background: linear-gradient(165deg, rgba(28, 26, 22, 0.64), rgba(9, 15, 30, 0.84));
+}
+body.ms-reader .example {
+  border-color: rgba(116, 220, 160, 0.28);
+  background: linear-gradient(165deg, rgba(14, 34, 30, 0.64), rgba(9, 15, 30, 0.84));
+}
+body.ms-reader .modernbox {
+  border-color: rgba(182, 156, 255, 0.30);
+  background: linear-gradient(165deg, rgba(28, 22, 52, 0.68), rgba(9, 15, 30, 0.84));
+}
+body.ms-reader .ms-callout-title {
+  font-family: var(--tm-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--tm-cyan);
+  margin: 0 0 8px;
+}
+body.ms-reader .mathbox .ms-callout-title,
+body.ms-reader .definition .ms-callout-title {
+  color: var(--tm-gold);
+}
+body.ms-reader .example .ms-callout-title {
+  color: var(--tm-ok);
+}
+body.ms-reader .modernbox .ms-callout-title {
+  color: var(--tm-violet);
+}
+
+/* 数据表格：全周细框 + 等宽表头 */
+body.ms-reader .ms-body table {
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-r-md);
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  font-size: 14.5px;
+}
+body.ms-reader .ms-body th,
+body.ms-reader .ms-body td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--tm-border-subtle);
+  border-right: 1px solid var(--tm-border-subtle);
+  color: var(--tm-ink);
+}
+body.ms-reader .ms-body th {
+  background: rgba(148, 184, 248, 0.08);
+  font-weight: 600;
+}
+body.ms-reader .ms-body tr:last-child td {
+  border-bottom: 0;
+}
+
+/* TikZ 矢量插图：低眩光月灰仪器底板（保护暗色眼部舒适度，同时保证黑线 100% 锐利） */
+body.ms-reader .ms-body img,
+body.ms-reader .ms-body figure img {
+  display: block;
+  margin: 18px auto;
+  max-width: min(100%, 680px);
+  height: auto;
+  background: linear-gradient(180deg, #eaedf4 0%, #e1e6f0 100%);
+  border: 1px solid rgba(170, 204, 255, 0.28);
+  border-radius: var(--tm-r-md);
+  padding: 14px 18px;
+  box-shadow: var(--tm-shadow-md);
+}
+body.ms-reader .ms-body figure {
+  margin: 26px auto;
+  text-align: center;
+}
+body.ms-reader .ms-body figure img {
+  margin: 0 auto;
+}
+body.ms-reader .ms-body figcaption {
+  color: var(--tm-ink-muted);
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+body.ms-reader .ms-demo {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: var(--tm-r-sm);
+  border: 1px solid var(--tm-gold-line);
+  background: var(--tm-gold-soft);
+  color: var(--tm-gold);
+}
+body.ms-reader .ms-demo:hover {
+  background: rgba(242, 200, 121, 0.20);
+}
+
+body.ms-reader .ms-footer {
+  max-width: 1180px;
+  padding: 22px 28px 48px;
+  border-top-color: var(--tm-border);
+  color: var(--tm-ink-muted);
+  font-size: 12.5px;
+}
+body.ms-reader .ms-footer a {
+  color: var(--tm-cyan);
+}
+
+/* ============================================================================
+   6. 滚动揭示、响应式断点、无模糊兜底与减弱动效
+   ============================================================================ */
+canvas {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ui-reveal {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.36s var(--tm-ease) var(--ui-delay, 0ms),
+                transform 0.36s var(--tm-ease) var(--ui-delay, 0ms);
+  }
+  .ui-reveal.ui-in {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  body.ms-reader .ms-wrap { padding: 24px 20px 76px; }
+  body.ms-reader .ms-shell { display: block; }
+  body.ms-reader .ms-toc { width: auto; margin-bottom: 18px; }
+}
+
+@media (max-width: 760px) {
+  .home-page .topbar {
+    top: 8px; left: 8px; right: 8px;
+    height: auto; min-height: 52px; padding: 8px 10px;
+    border-radius: var(--tm-r-md);
+  }
+  .home-page .hero h1 { font-size: 40px; }
+  .home-page .hero h1 .title-sub { font-size: 16px; }
+  .home-page .catalog { border-radius: var(--tm-r-lg) var(--tm-r-lg) 0 0; }
+  .home-page .cmdbar { border-radius: 0; }
+
+  body[data-cosmos="page"]:not(:has(> .wrap > main.app > aside.panel)) .wrap {
+    padding: 14px 16px 64px;
+  }
+  body[data-cosmos="page"]:not(:has(> .wrap > main.app > aside.panel)) .top {
+    top: 8px; padding: 10px 12px; border-radius: var(--tm-r-md);
+  }
+  body[data-cosmos="page"] .hero { padding: 34px 0 26px; }
+  body[data-cosmos="page"] .card { padding: 18px; }
+
+  body.ms-hub .page { padding: 14px 16px 64px; }
+  body.ms-hub .top { top: 8px; padding: 10px 14px; border-radius: var(--tm-r-md); }
+  body.ms-hub .hero { padding: 28px 20px 24px; }
+  body.ms-hub .sec-head { flex-direction: column; align-items: flex-start; gap: 6px; margin: 40px 0 18px; }
+
+  body.ms-reader { --header-h: 116px; font-size: 16px; }
+  body.ms-reader .ms-header .in { margin: 8px 10px; padding: 9px 12px; border-radius: var(--tm-r-md); }
+  body.ms-reader .ms-wrap { padding: 18px 14px 64px; }
+  body.ms-reader .ms-hero { padding: 26px 20px 22px; }
+  body.ms-reader .ms-hero h1 { font-size: 30px; }
+  body.ms-reader .ms-body p,
+  body.ms-reader .ms-body li { font-size: 16px; }
+  body.ms-reader .ms-toc li a { min-height: 44px; display: flex; align-items: center; }
+}
+
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .home-page .topbar, .home-page .catalog, .home-page .cmdbar,
+  .home-page .drawer, .home-page .popover,
+  body[data-cosmos="page"] .top, body[data-cosmos="page"] .card,
+  body.ms-hub .top, body.ms-hub .hero, body.ms-hub .ch,
+  body.ms-reader .ms-header .in, body.ms-reader .ms-hero, body.ms-reader .ms-toc,
+  body[data-tm-mx] aside.panel, .tm-orbit-nav {
+    background: var(--tm-surface-solid);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-reveal { opacity: 1; transform: none; transition: none; }
+  [data-ui-parallax] { transform: none; }
+  .card, .ch, .enter, .pdf, .home, .btn-book, .src-link, .pdf-link, .ch-neural-link {
+    transition: none;
+    transform: none;
+  }
+}
+
+@media (hover: none) {
+  .card:hover, .ch:hover, .enter:hover, .pdf:hover, .home:hover,
+  .btn-book:hover, .src-link:hover, .pdf-link:hover, .ch-neural-link:hover {
+    transform: none;
+  }
+}
+
+@media print {
+  body.ms-reader { background: #ffffff; color: #14182a; }
+  body.ms-reader .ms-header, body.ms-reader .ms-chbar, body.ms-reader .ms-toc, body.ms-reader .ms-chapter-pager { display: none; }
+  body.ms-reader .ms-hero, body.ms-reader .mathbox, body.ms-reader .definition,
+  body.ms-reader .example, body.ms-reader .modernbox {
+    background: #ffffff; border-color: #d8dbe8; box-shadow: none;
+  }
+  body.ms-reader .ms-body p, body.ms-reader .ms-body li,
+  body.ms-reader .ms-body h2, body.ms-reader .ms-body h3, body.ms-reader .ms-body h4 {
+    color: #14182a;
+  }
+}

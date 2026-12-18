@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>等时摆与摆线 · 古典石墩重力峡谷工坊</title>
+<meta name="description" content="等时摆与摆线 3D 交互实验：双石墩重力峡谷悬空黄铜摆线滑槽、惠更斯生成圆轮、同曲率圆弧摆对比与试探球直接拖拽释放。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#0a0d13">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch2-variational-physics.js"></script>
+</head>
+<body data-tm-mx="M13" data-lab-theme="workshop">
+<script>
+(function(){
+  try {
+    var qs = new URLSearchParams(location.search);
+    var m = qs.get('mode');
+    var st = qs.get('selftest') === '1' ? '?selftest=1' : '';
+    if (m === 'refraction') location.replace('../58-fermat-refraction/index.html' + st);
+    else if (m === 'shortest') location.replace('../59-shortest-path/index.html' + st);
+  } catch (e) {}
+})();
+</script>
+
+<div class="stage">
+  <canvas id="gl" aria-label="等时摆与摆线 3D 石墩重力峡谷工坊"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>等时摆与摆线</h1>
+      <span class="brand-meta">M13 · 谷底用时 T<sub>desc</sub> = <b id="metaT0">3.142 s</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接<strong>沿黄铜摆线滑槽拖动玫瑰金 #5 释放卡环（或点击轨道任意处）</strong>：跨双石墩悬空的摆线滑槽满足严格弧长简谐方程 $\ddot{s} + \tfrac{g}{4a}s = 0$，所有高度释放球<strong>必在 $t = T_0$ 同步穿过谷底光门</strong>；后排珊瑚色同曲率圆弧球（$R=4a$）明显滞后。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>等时摆：$\ddot{s} + \dfrac{g}{4a} s = 0 \implies T_{\text{desc}} = \pi\sqrt{a/g},\quad T = 4T_{\text{desc}} = 4\pi\sqrt{a/g}$</div>
+      <div>摆线参数：$x = a(\alpha + \sin\alpha),\; y = a(1 - \cos\alpha),\; s = 4a\sin(\alpha/2)$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">石墩峡谷</button>
+      <button type="button" data-cam="front" aria-pressed="false">正视摆线</button>
+      <button type="button" data-cam="trough" aria-pressed="false">谷底光门特写</button>
+      <button type="button" data-cam="top" aria-pressed="false">俯视双轨</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="group" style="display:none"><div class="row"><label for="sel-mode">实验场景</label></div><select id="sel-mode"><option value="cycloid" selected>等时摆与摆线</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slA">生成圆半径 a</label><span class="ctrl-val" id="valA">1.00</span></div>
+          <input id="slA" type="range" min="0.6" max="1.6" step="0.05" value="1.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slG">重力加速度 g</label><span class="ctrl-val" id="valG">1.00</span></div>
+          <input id="slG" type="range" min="0.4" max="3.0" step="0.05" value="1.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slSpeed">动画倍率</label><span class="ctrl-val" id="valSpeed">1.00×</span></div>
+          <input id="slSpeed" type="range" min="0.2" max="2.5" step="0.05" value="1.00">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="btnRace">重新赛跑</button>
+          <button type="button" class="lab-btn" id="btnMode">模式：往复摆动</button>
+          <button type="button" class="lab-btn" id="btnPause">暂停</button>
+          <button type="button" class="lab-btn" id="btnReset">重置</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkCircle" type="checkbox" checked> 同曲率圆弧摆 (R=4a)</label>
+          <label class="lab-check"><input id="chkWheel" type="checkbox" checked> 惠更斯生成圆轮</label>
+          <a class="lab-doc-link" href="./note.html">推导讲义 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>谷底用时 T₀<b id="hudT0" class="is-gold">3.142 s</b></span>
+    <span>当前计时 t<b id="hudT">0.00 s</b></span>
+    <span>圆弧滞后 ΔT<b id="hudLag" class="is-coral">+0.191 s</b></span>
+    <span>状态<b id="hudState" class="is-emerald">往复简谐</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../15-lagrange-points/index.html">‹ 上一章 · M12</a>
+    <a data-tm-nav="next" href="../58-fermat-refraction/index.html">下一章 · M14 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/02-variational/index.html?ret=M13" title="退出模拟，返回变分法章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M13">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createMiniScope,
+  createDirectManipulator,
+  createLabelManager,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh2Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:    { pos: [0.6, 4.9, 11.2], target: [0, 1.45, -0.15] },
+  front:  { pos: [0.0, 1.85, 11.4], target: [0, 1.50, 0] },
+  trough: { pos: [2.1, 1.75, 4.2],  target: [0, 0.55, -0.2] },
+  top:    { pos: [0.0, 11.2, 2.8],  target: [0, 1.0, -0.2] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'workshop',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.0,
+    maxDistance: 24,
+    shadowExtent: 9.2
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Open Gravitational Valley Stage Between Twin Masonry & Aged-Bronze Abutment Piers (NO rectangular blue table!)
+const SCALE = 1.45;
+const BASE_Y = 0.24;
+const RAIL_HALF_Z = 0.14;
+const CIRC_Z = -0.82;
+const BEAD_COLORS = [0xffd27a, 0x7fe0ff, 0x6ef0c8, 0xb9a7ff, 0xff857a];
+const BEAD_HEX_STR = ['#ffd27a', '#7fe0ff', '#6ef0c8', '#b9a7ff', '#ff857a'];
+const BEAD_CLASSES = ['is-gold', 'is-cyan', 'is-emerald', 'is-violet', 'is-coral'];
+
+const state = {
+  a: 1.0,
+  g: 1.0,
+  speed: 1.0,
+  running: true,
+  oscillate: true,
+  showCircle: true,
+  showWheel: true,
+  simTime: 0,
+  customFrac: -0.64
+};
+
+const apparatusGroup = new THREE.Group();
+scene.add(apparatusGroup);
+
+let piersStage = null;
+const trackGroup = new THREE.Group();
+const circleGroup = new THREE.Group();
+const wheelGroup = new THREE.Group();
+let hitPlaneMesh = null;
+apparatusGroup.add(trackGroup, circleGroup, wheelGroup);
+
+// Interactive Draggable #5 Release Collar Handle on the Cycloid Chute
+const probeHandle = new THREE.Group();
+const probeRing = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.032, 12, 28), materials.glowCoral);
+const probeKnob = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), materials.glowGold);
+probeKnob.position.y = 0.25;
+const probeHit = new THREE.Mesh(new THREE.SphereGeometry(0.46, 10, 10), new THREE.MeshBasicMaterial({ visible: false }));
+probeHandle.add(probeRing, probeKnob, probeHit);
+apparatusGroup.add(probeHandle);
+
+// Trough optical light-gate suspended at s = 0
+const gateGroup = new THREE.Group();
+const gateCradle = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.10, 0.96), materials.agedBronze);
+gateCradle.position.set(0, BASE_Y - 0.12, -0.22);
+const gateArch = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.032, 12, 32, Math.PI), materials.copper);
+gateArch.rotation.y = Math.PI * 0.5;
+gateArch.position.set(0, BASE_Y + 0.04, 0);
+const gatePulseMat = new THREE.MeshBasicMaterial({
+  color: 0xffd27a,
+  transparent: true,
+  opacity: 0.7,
+  side: THREE.DoubleSide
+});
+const gatePulseRing = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.31, 32), gatePulseMat);
+gatePulseRing.rotation.y = Math.PI * 0.5;
+gatePulseRing.position.set(0, BASE_Y + 0.14, 0);
+gateGroup.add(gateCradle, gateArch, gatePulseRing);
+apparatusGroup.add(gateGroup);
+
+// Collapsible 2D Mini Scope HUD (Isochronous s_i(t) Waveforms Crossing Zero at t = T0)
+const scope = createMiniScope({
+  title: '弧长简谐示波 s_i(t) = s₀ cos(ωt)',
+  meta: 't = T₀ 严格共零点',
+  defaultOpen: true
+});
+
+function getWorldScale() {
+  return SCALE / Math.max(0.55, Math.sqrt(state.a));
+}
+
+function physToWorld(wx, wy, z = 0) {
+  const s = getWorldScale();
+  return new THREE.Vector3(wx * s, BASE_Y + wy * s, z);
+}
+
+function clearGroup(grp) {
+  while (grp.children.length) {
+    const child = grp.children.pop();
+    if (child.geometry) child.geometry.dispose();
+  }
+}
+
+function syncProbeHandlePos() {
+  const f = state.customFrac !== null ? state.customFrac : -0.64;
+  const st0 = Phys.cycloidStateFromArc(f * 4 * state.a, state.a);
+  probeHandle.position.copy(physToWorld(st0.x, st0.y, 0));
+}
+
+// Build open-valley twin masonry abutment piers + suspended copper/brass cycloid chute + osculating circle + generating wheel
+function rebuildApparatus() {
+  clearGroup(trackGroup);
+  clearGroup(circleGroup);
+  clearGroup(wheelGroup);
+  if (piersStage) {
+    scene.remove(piersStage);
+    piersStage = null;
+  }
+
+  const s = getWorldScale();
+  const topY = BASE_Y + 2 * state.a * s;
+  const halfSpan = Math.PI * state.a * s;
+
+  // Twin masonry & aged-bronze piers supporting the cycloid cusps across an open valley!
+  piersStage = createSpaceStage(engine, 'workshop', {
+    variant: 'arch-piers',
+    centerX: 0,
+    centerZ: -0.32,
+    span: halfSpan * 2 + 0.16,
+    pierH: topY + 0.52,
+    topY: topY
+  });
+  scene.add(piersStage);
+
+  const N = 120;
+  const ptsFront = [], ptsBack = [], ptsUnder = [];
+  for (let i = 0; i <= N; i++) {
+    const alpha = -Math.PI + (2 * Math.PI * i) / N;
+    const x = state.a * (alpha + Math.sin(alpha)) * s;
+    const y = BASE_Y + state.a * (1 - Math.cos(alpha)) * s;
+    ptsFront.push(new THREE.Vector3(x, y, RAIL_HALF_Z));
+    ptsBack.push(new THREE.Vector3(x, y, -RAIL_HALF_Z));
+    ptsUnder.push(new THREE.Vector3(x, y - 0.16 - 0.14 * Math.cos(alpha * 0.5), 0));
+  }
+  const curveF = new THREE.CatmullRomCurve3(ptsFront);
+  const curveB = new THREE.CatmullRomCurve3(ptsBack);
+  const curveU = new THREE.CatmullRomCurve3(ptsUnder);
+
+  const railF = new THREE.Mesh(new THREE.TubeGeometry(curveF, 120, 0.038, 10, false), materials.brass);
+  const railB = new THREE.Mesh(new THREE.TubeGeometry(curveB, 120, 0.038, 10, false), materials.brass);
+  const keelSpine = new THREE.Mesh(new THREE.TubeGeometry(curveU, 96, 0.030, 8, false), materials.castIron);
+  railF.castShadow = !engine.isSoftwareGl;
+  railB.castShadow = !engine.isSoftwareGl;
+  trackGroup.add(railF, railB, keelSpine);
+
+  // Machined copper cross-ties & truss web struts (InstancedMesh)
+  const tieCount = 29;
+  const tieGeo = new THREE.CylinderGeometry(0.017, 0.017, RAIL_HALF_Z * 2 + 0.06, 8);
+  tieGeo.rotateX(Math.PI * 0.5);
+  const ties = new THREE.InstancedMesh(tieGeo, materials.copper, tieCount);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < tieCount; i++) {
+    const alpha = -Math.PI + (2 * Math.PI * i) / (tieCount - 1);
+    const x = state.a * (alpha + Math.sin(alpha)) * s;
+    const y = BASE_Y + state.a * (1 - Math.cos(alpha)) * s - 0.025;
+    dummy.position.set(x, y, 0);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    ties.setMatrixAt(i, dummy.matrix);
+
+    if (i % 2 === 0) {
+      const yKeel = y - 0.14 - 0.14 * Math.cos(alpha * 0.5);
+      const strutH = Math.max(0.05, y - yKeel);
+      const webStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, strutH, 6), materials.castIron);
+      webStrut.position.set(x, 0.5 * (y + yKeel), 0);
+      trackGroup.add(webStrut);
+    }
+  }
+  ties.computeBoundingSphere();
+  trackGroup.add(ties);
+
+  // Upper horizontal ceiling guide rail (y = 2a) spanning between the twin masonry piers for the Huygens wheel
+  const topBar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.022, 0.022, halfSpan * 2 + 0.55, 12),
+    materials.satinSteel
+  );
+  topBar.rotation.z = Math.PI * 0.5;
+  topBar.position.set(0, topY, -0.22);
+  trackGroup.add(topBar);
+
+  // Invisible raycast hit band along the cycloid chute for click-to-drop #5 sphere
+  const hitCurve = new THREE.CatmullRomCurve3(ptsFront.map((p) => new THREE.Vector3(p.x, p.y, 0)));
+  hitPlaneMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(hitCurve, 64, 0.36, 8, false),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  trackGroup.add(hitPlaneMesh);
+
+  // Coral circular-arc comparison track (R = 4a, osculating circle at trough, suspended between piers!)
+  const R = 4 * state.a;
+  const circPts = [];
+  for (let i = 0; i <= 80; i++) {
+    const th = -1.04 + (2.08 * i) / 80;
+    circPts.push(new THREE.Vector3(R * Math.sin(th) * s, BASE_Y + R * (1 - Math.cos(th)) * s, CIRC_Z));
+  }
+  const circCurve = new THREE.CatmullRomCurve3(circPts);
+  const circMat = new THREE.MeshStandardMaterial({
+    color: 0xff857a,
+    emissive: 0xff5a52,
+    emissiveIntensity: 0.32,
+    metalness: 0.6,
+    roughness: 0.3,
+    transparent: true,
+    opacity: 0.80
+  });
+  const circRail = new THREE.Mesh(new THREE.TubeGeometry(circCurve, 80, 0.030, 10, false), circMat);
+  circleGroup.add(circRail);
+
+  // Lateral outrigger arms tying the rear circular track cleanly to the cycloid spine & piers
+  for (const al of [-Math.PI * 0.82, 0, Math.PI * 0.82]) {
+    const th = al * 0.38;
+    const cx = R * Math.sin(th) * s;
+    const cy = BASE_Y + R * (1 - Math.cos(th)) * s;
+    const tie = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, Math.abs(CIRC_Z), 8), materials.agedBronze);
+    tie.rotation.x = Math.PI * 0.5;
+    tie.position.set(cx, cy - 0.03, CIRC_Z * 0.5);
+    circleGroup.add(tie);
+  }
+
+  // Composite 3D Huygens Generating Wheel (museum brushed brass rim + aged bronze spokes)
+  const rW = state.a * s;
+  const wheelRim = new THREE.Mesh(
+    new THREE.TorusGeometry(rW, 0.028, 12, 56),
+    materials.brass
+  );
+  wheelGroup.add(wheelRim);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.095, 16), materials.brass);
+  hub.rotation.x = Math.PI * 0.5;
+  wheelGroup.add(hub);
+  for (let k = 0; k < 6; k++) {
+    const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, rW * 2, 10), materials.agedBronze);
+    sp.rotation.z = (k * Math.PI) / 6;
+    wheelGroup.add(sp);
+  }
+  const traceSpoke = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, rW, 8), materials.glowGold);
+  traceSpoke.position.set(0, -rW * 0.5, 0.02);
+  const pinArm = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.22, 8), materials.brass);
+  pinArm.rotation.x = Math.PI * 0.5;
+  pinArm.position.set(0, -rW, 0.11);
+  const tracePin = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 16), materials.glowGold);
+  tracePin.position.set(0, -rW, 0.22);
+  wheelGroup.add(traceSpoke, pinArm, tracePin);
+  wheelGroup.position.set(0, BASE_Y + rW, -0.22);
+
+  syncProbeHandlePos();
+}
+
+const beadMeshes = [];
+const trailLines = [];
+const pinMeshes = [];
+let beadData = [];
+let circBeadData = null;
+
+const circSphere = new THREE.Group();
+circSphere.add(
+  new THREE.Mesh(
+    new THREE.SphereGeometry(0.145, 22, 22),
+    new THREE.MeshStandardMaterial({ color: 0xff857a, emissive: 0xff4c44, emissiveIntensity: 0.5, metalness: 0.65, roughness: 0.22 })
+  ),
+  new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.016, 8, 24), materials.brass)
+);
+apparatusGroup.add(circSphere);
+
+function createBeadMesh(colorHex) {
+  const grp = new THREE.Group();
+  const sphere = new THREE.Mesh(
+    new THREE.SphereGeometry(0.155, 24, 24),
+    new THREE.MeshStandardMaterial({
+      color: colorHex,
+      emissive: colorHex,
+      emissiveIntensity: 0.45,
+      metalness: 0.72,
+      roughness: 0.18
+    })
+  );
+  sphere.castShadow = !engine.isSoftwareGl;
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.158, 0.016, 8, 24), materials.brass);
+  grp.add(sphere, band);
+  return grp;
+}
+
+function createTrailLine(colorHex, maxPts = 42) {
+  const positions = new Float32Array(maxPts * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setDrawRange(0, 0);
+  const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.72 });
+  const line = new THREE.Line(geo, mat);
+  line.frustumCulled = false;
+  return { line, positions, count: 0, maxPts };
+}
+
+function resetRace() {
+  state.simTime = 0;
+  while (beadMeshes.length) apparatusGroup.remove(beadMeshes.pop());
+  while (pinMeshes.length) apparatusGroup.remove(pinMeshes.pop());
+  while (trailLines.length) {
+    const t = trailLines.pop();
+    apparatusGroup.remove(t.line);
+    t.line.geometry.dispose();
+  }
+
+  const maxS = 4 * state.a;
+  const fracs = [-0.26, -0.52, -0.76, -0.96];
+  if (state.customFrac !== null) fracs.push(state.customFrac);
+
+  beadData = fracs.map((f, idx) => {
+    const col = BEAD_COLORS[idx % BEAD_COLORS.length];
+    const mesh = createBeadMesh(col);
+    apparatusGroup.add(mesh);
+    beadMeshes.push(mesh);
+
+    const tr = createTrailLine(col, 44);
+    apparatusGroup.add(tr.line);
+    trailLines.push(tr);
+
+    const st0 = Phys.cycloidStateFromArc(f * maxS, state.a);
+    const p0 = physToWorld(st0.x, st0.y, 0);
+    const pin = new THREE.Mesh(
+      new THREE.TorusGeometry(0.19, 0.018, 8, 24),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.72 })
+    );
+    pin.position.copy(p0);
+    apparatusGroup.add(pin);
+    pinMeshes.push(pin);
+
+    return { id: idx + 1, frac: f, s0: f * maxS, s: f * maxS, spin: 0, p0 };
+  });
+
+  const R = 4 * state.a;
+  const th0 = -0.96;
+  circBeadData = {
+    theta0: th0,
+    theta: th0,
+    omega: 0,
+    dropTimeExact: Phys.circleDropTimeNumeric(Math.abs(th0), R, state.g, 2600),
+    done: false
+  };
+  syncProbeHandlePos();
+  updateBeadPositions(0);
+}
+
+// ==================== Direct 3D Release Collar Manipulation ====================
+function closestArcFrac(worldPt) {
+  const s = getWorldScale();
+  let bestF = -0.64, bestD = Infinity;
+  for (let f = -0.96; f <= 0.96; f += 0.01) {
+    if (Math.abs(f) < 0.12) continue;
+    const st = Phys.cycloidStateFromArc(f * 4 * state.a, state.a);
+    const d = Math.hypot(st.x * s - worldPt.x, (BASE_Y + st.y * s) - worldPt.y);
+    if (d < bestD) { bestD = d; bestF = f; }
+  }
+  return bestF;
+}
+
+const manip = createDirectManipulator(engine, {
+  tipText: '可沿摆线轨道直接拖动 #5 释放卡环（或单击轨道任意高度）投放试探球，验证全振幅等时过谷底 · 按 G 切换示波窗',
+  getTargets: () => [
+    {
+      mesh: probeHandle,
+      hint: '沿摆线滑槽拖动 #5 试探球释放卡环 s₀ ∈ [−4a, +4a]，松手同步开赛',
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(0, 1.5, 0),
+      onDragStart: () => {
+        state.running = false;
+        $('btnPause').textContent = '继续';
+      },
+      onDrag: (hit) => {
+        state.customFrac = closestArcFrac(hit);
+        resetRace();
+      },
+      onDragEnd: () => {
+        state.running = true;
+        $('btnPause').textContent = '暂停';
+      }
+    }
+  ]
+});
+
+// Retain quick click-on-chute to drop #5 sphere anywhere on track
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+let downPos = null;
+canvas.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener('pointerup', (e) => {
+  if (manip.isDragging() || !downPos || Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6 || !hitPlaneMesh) return;
+  const rect = canvas.getBoundingClientRect();
+  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObject(hitPlaneMesh, false);
+  if (hits.length > 0) {
+    state.customFrac = closestArcFrac(hits[0].point);
+    state.running = true;
+    $('btnPause').textContent = '暂停';
+    resetRace();
+  }
+});
+
+function drawMiniScope(T0, tEff) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 26, padR = 10, padT = 14, padB = 18;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const midY = padT + ph * 0.5;
+  const maxS = 4 * state.a;
+  const tSpan = Math.max(1.0, T0 * 2.2);
+
+  // Zero trough horizontal axis & vertical synchronous crossing line t = T0!
+  ctx.strokeStyle = 'rgba(138, 176, 255, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, midY); ctx.lineTo(padL + pw, midY);
+  ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph);
+  ctx.stroke();
+
+  const xT0 = padL + (T0 / tSpan) * pw;
+  ctx.strokeStyle = 'rgba(255, 210, 122, 0.55)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(xT0, padT);
+  ctx.lineTo(xT0, padT + ph);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Analytic s_i(t) cosine curves all intersecting at (T0, 0)!
+  const omega = Math.sqrt(state.g / (4 * state.a));
+  for (let b = 0; b < beadData.length; b++) {
+    const s0 = beadData[b].s0;
+    ctx.strokeStyle = BEAD_HEX_STR[b % BEAD_HEX_STR.length];
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i <= 64; i++) {
+      const tt = (i / 64) * tSpan;
+      const sv = (!state.oscillate && tt >= T0) ? 0 : s0 * Math.cos(omega * tt);
+      const x = padL + (i / 64) * pw;
+      const y = midY - (sv / maxS) * (ph * 0.45);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Live time cursor
+  const tMod = state.oscillate ? (tEff % (4 * T0)) : Math.min(tEff, tSpan);
+  if (tMod <= tSpan) {
+    const cx = padL + (tMod / tSpan) * pw;
+    ctx.strokeStyle = '#6ef0c8';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cx, padT);
+    ctx.lineTo(cx, padT + ph);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#ffd27a';
+  ctx.font = '10px monospace';
+  ctx.fillText(`T₀=${T0.toFixed(2)}s`, Math.max(padL + 4, xT0 - 22), H - 4);
+  ctx.fillStyle = '#93a6ce';
+  ctx.fillText('+4a', 2, padT + 8);
+  ctx.fillText('0', 12, midY + 3);
+  ctx.fillText('-4a', 2, padT + ph);
+
+  // Average kinetic vs potential energy share across cycloid beads
+  let sumK = 0, sumU = 0;
+  for (let i = 0; i < beadData.length; i++) {
+    const b = beadData[i];
+    const eTot = (state.g / (8 * state.a)) * b.s0 * b.s0;
+    const uCur = (state.g / (8 * state.a)) * b.s * b.s;
+    sumU += uCur;
+    sumK += Math.max(0, eTot - uCur);
+  }
+  scope.setMeta(`T₀ = ${T0.toFixed(3)} s`);
+  scope.setEnergyBars([
+    { label: '摆线群动能 K', value: sumK, color: '#38bdf8' },
+    { label: '重力势能 U_g', value: sumU, color: '#ffd27a' }
+  ], Math.max(1e-5, sumK + sumU));
+}
+
+const _tmpV = new THREE.Vector3();
+
+function updateBeadPositions(dt) {
+  const T0 = Phys.cycloidDescentTime(state.a, state.g);
+  const s = getWorldScale();
+  const dts = dt * state.speed;
+  if (state.running && !manip.isDragging() && dt > 0) {
+    state.simTime += dts;
+  }
+
+  const tEff = state.oscillate ? state.simTime : Math.min(state.simTime, T0);
+  const omega = Math.sqrt(state.g / (4 * state.a));
+
+  for (let i = 0; i < beadData.length; i++) {
+    const b = beadData[i];
+    const st = Phys.cycloidAnalyticArc(b.s0, tEff, state.a, state.g);
+    const prevS = b.s;
+    b.s = (!state.oscillate && state.simTime >= T0) ? 0 : st.s;
+    const ds = (b.s - prevS) * s;
+    b.spin -= ds / 0.155;
+
+    const posW = Phys.cycloidStateFromArc(b.s, state.a);
+    const wp = physToWorld(posW.x, posW.y, 0);
+    beadMeshes[i].position.copy(wp);
+    beadMeshes[i].rotation.z = b.spin;
+
+    if (dt > 0 && state.running && !manip.isDragging()) {
+      const tr = trailLines[i];
+      if (tr.count < tr.maxPts) {
+        tr.positions[tr.count * 3] = wp.x;
+        tr.positions[tr.count * 3 + 1] = wp.y;
+        tr.positions[tr.count * 3 + 2] = wp.z;
+        tr.count++;
+      } else {
+        tr.positions.copyWithin(0, 3);
+        const last = (tr.maxPts - 1) * 3;
+        tr.positions[last] = wp.x;
+        tr.positions[last + 1] = wp.y;
+        tr.positions[last + 2] = wp.z;
+      }
+      tr.line.geometry.attributes.position.needsUpdate = true;
+      tr.line.geometry.setDrawRange(0, tr.count);
+    }
+  }
+
+  const R = 4 * state.a;
+  if (state.running && !manip.isDragging() && dt > 0 && (state.oscillate || !circBeadData.done)) {
+    const sub = 6, h = dts / sub;
+    for (let k = 0; k < sub; k++) {
+      const prevTh = circBeadData.theta;
+      const nxt = Phys.circlePendulumStepRK4(circBeadData.theta, circBeadData.omega, h, R, state.g);
+      circBeadData.theta = nxt.theta;
+      circBeadData.omega = nxt.omega;
+      if (!state.oscillate && prevTh < 0 && circBeadData.theta >= 0) {
+        circBeadData.theta = 0;
+        circBeadData.omega = 0;
+        circBeadData.done = true;
+        break;
+      }
+    }
+  }
+  circSphere.visible = state.showCircle;
+  circleGroup.visible = state.showCircle;
+  circSphere.position.set(
+    R * Math.sin(circBeadData.theta) * s,
+    BASE_Y + R * (1 - Math.cos(circBeadData.theta)) * s,
+    CIRC_Z
+  );
+  circSphere.rotation.z = -circBeadData.theta * 3;
+
+  wheelGroup.visible = state.showWheel;
+  if (state.showWheel) {
+    const alphaW = Math.sin(tEff * 0.55) * Math.PI * 0.85;
+    const rW = state.a * s;
+    wheelGroup.position.set(state.a * alphaW * s, BASE_Y + rW, -0.22);
+    wheelGroup.rotation.z = alphaW;
+  }
+
+  const phaseCos = Math.abs(Math.cos(omega * tEff));
+  const syncGlow = Phys.clamp(1 - phaseCos * 8, 0, 1);
+  const pulseScale = 1 + syncGlow * 0.75;
+  gatePulseRing.scale.set(pulseScale, pulseScale, 1);
+  gatePulseMat.opacity = 0.25 + syncGlow * 0.72;
+
+  drawMiniScope(T0, tEff);
+
+  const lag = circBeadData.dropTimeExact - T0;
+  $('metaT0').textContent = T0.toFixed(3) + ' s';
+  $('hudT0').textContent = T0.toFixed(3) + ' s';
+  $('hudT').textContent = tEff.toFixed(2) + ' s';
+  $('hudLag').textContent = '+' + lag.toFixed(3) + ' s';
+  $('hudState').textContent = !state.running
+    ? '已暂停'
+    : (syncGlow > 0.45 ? '同步过谷底!' : (state.oscillate ? '往复简谐' : (state.simTime >= T0 ? '摆线胜出' : '赛跑中')));
+}
+
+function updateLabels(w, h) {
+  const s = getWorldScale();
+  _tmpV.set(0, BASE_Y + 0.52, 0);
+  labels.update('trough', _tmpV, camera, w, h, '等时谷底光门 s = 0', 'is-gold', true);
+
+  for (let i = 0; i < beadData.length; i++) {
+    const b = beadData[i];
+    _tmpV.copy(b.p0);
+    _tmpV.y += 0.30;
+    const txt = i === 4 ? `#5 拖拽释放点 s₀=${b.s0.toFixed(2)}` : `#${b.id} |s₀|=${Math.abs(b.s0).toFixed(2)}`;
+    labels.update('b' + i, _tmpV, camera, w, h, txt, BEAD_CLASSES[i % BEAD_CLASSES.length], true);
+  }
+  for (let k = beadData.length; k < 5; k++) labels.hide('b' + k);
+
+  if (state.showCircle) {
+    const R = 4 * state.a;
+    _tmpV.set(R * Math.sin(0.92) * s, BASE_Y + R * (1 - Math.cos(0.92)) * s + 0.25, CIRC_Z);
+    labels.update('circ', _tmpV, camera, w, h, '同曲率圆弧 R=4a (非等时)', 'is-coral', true);
+  } else {
+    labels.hide('circ');
+  }
+}
+
+// UI bindings
+$('slA').addEventListener('input', (e) => {
+  state.a = Number(e.target.value);
+  $('valA').textContent = state.a.toFixed(2);
+  rebuildApparatus();
+  resetRace();
+});
+$('slG').addEventListener('input', (e) => {
+  state.g = Number(e.target.value);
+  $('valG').textContent = state.g.toFixed(2);
+  resetRace();
+});
+$('slSpeed').addEventListener('input', (e) => {
+  state.speed = Number(e.target.value);
+  $('valSpeed').textContent = state.speed.toFixed(2) + '×';
+});
+$('chkCircle').addEventListener('change', (e) => { state.showCircle = e.target.checked; });
+$('chkWheel').addEventListener('change', (e) => { state.showWheel = e.target.checked; });
+$('btnRace').addEventListener('click', () => { state.running = true; $('btnPause').textContent = '暂停'; resetRace(); });
+$('btnMode').addEventListener('click', () => {
+  state.oscillate = !state.oscillate;
+  $('btnMode').textContent = state.oscillate ? '模式：往复摆动' : '模式：单程赛跑';
+  resetRace();
+});
+$('btnPause').addEventListener('click', () => {
+  state.running = !state.running;
+  $('btnPause').textContent = state.running ? '暂停' : '继续';
+});
+$('btnReset').addEventListener('click', () => {
+  state.a = 1.0; state.g = 1.0; state.speed = 1.0;
+  state.oscillate = true; state.showCircle = true; state.showWheel = true;
+  state.running = true; state.customFrac = -0.64;
+  $('slA').value = '1.00'; $('valA').textContent = '1.00';
+  $('slG').value = '1.00'; $('valG').textContent = '1.00';
+  $('slSpeed').value = '1.00'; $('valSpeed').textContent = '1.00×';
+  $('chkCircle').checked = true; $('chkWheel').checked = true;
+  $('btnMode').textContent = '模式：往复摆动'; $('btnPause').textContent = '暂停';
+  rebuildApparatus();
+  resetRace();
+  engine.setCameraPreset(CAM_PRESETS.iso.pos, CAM_PRESETS.iso.target);
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const p = CAM_PRESETS[key];
+    if (!p) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+// Self-test (?selftest=1)
+function runSelfTest() {
+  const lines = []; let passN = 0, failN = 0;
+  function check(name, ok, detail) {
+    lines.push((ok ? '[PASS] ' : '[FAIL] ') + name + (detail ? ' : ' + detail : ''));
+    if (ok) passN++; else failN++;
+  }
+  const Tdesc = Phys.cycloidDescentTime(1, 1);
+  const Tfull = Phys.cycloidFullPeriod(1, 1);
+  check('ST1 谷底用时 T_desc = π√(a/g) 且全周期 T = 4T_desc = 4π', Math.abs(Tdesc - Math.PI) < 1e-12 && Math.abs(Tfull - 4 * Math.PI) < 1e-12, `T_desc=${Tdesc.toFixed(6)}, T=${Tfull.toFixed(6)}`);
+  let maxErr = 0;
+  [-0.26, -0.52, -0.76, -0.96].forEach((f) => {
+    maxErr = Math.max(maxErr, Math.abs(Phys.cycloidAnalyticArc(f * 4, Tdesc, 1, 1).s));
+  });
+  check('ST2 不同初始弧长在 t=T_desc 精确同时过谷底 s=0', maxErr < 1e-12, 'max|s(T_desc)|=' + maxErr.toExponential(2));
+  const ratio = Phys.cycloidDescentTime(4, 1) / Phys.cycloidDescentTime(1, 1);
+  check('ST3 标度律 a 扩大 4 倍时 T_desc 扩大 2 倍', Math.abs(ratio - 2) < 1e-12, 'T_desc(4a)/T_desc(a)=' + ratio.toFixed(6));
+  const cusp = Phys.cycloidStateFromArc(4, 1);
+  check('ST4 摆线尖点 s=4a 对应 (x=πa, y=2a)', Math.abs(cusp.x - Math.PI) < 1e-12 && Math.abs(cusp.y - 2) < 1e-12, `(${cusp.x.toFixed(4)},${cusp.y.toFixed(4)})`);
+  const tCirc = Phys.circleDropTimeNumeric(0.96, 4, 1, 3000);
+  check('ST5 大振幅圆弧摆 (R=4a) 严格慢于等时摆', tCirc > Tdesc * 1.05, `T_circ=${tCirc.toFixed(4)} > T_desc=${Tdesc.toFixed(4)}`);
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.className = failN ? 'selftest fail' : 'selftest';
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN}` + (failN ? ' ✗' : ' ✓');
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+rebuildApparatus();
+resetRace();
+if (/[?&]selftest=1/.test(location.search)) runSelfTest();
+
+engine.startLoop((dt, w, h) => {
+  updateBeadPositions(dt);
+  updateLabels(w, h);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

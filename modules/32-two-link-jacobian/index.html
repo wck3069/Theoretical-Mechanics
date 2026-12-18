@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>二连杆雅可比与奇异位形：可操作度椭球退化与逆运动学 · 3D 机械臂实验室</title>
+<meta name="description" content="平面二连杆机械臂雅可比矩阵 J(θ₁,θ₂)、可操作度椭球 J·Jᵀ 与奇异位形原生 3D 实验室：直接拖拽三维末端逆运动学靶点，实时观察肘角 θ₂→0 或 π 时 det J = l₁l₂ sin θ₂ → 0 及三维速度椭球压扁为线段（自由度丢失）！">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#080b14">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch1-newton-physics.js"></script>
+</head>
+<body data-tm-mx="M10" data-tm-chap="chapter-01-newton" data-lab-theme="rotframe">
+
+<div class="stage">
+  <canvas id="gl" aria-label="二连杆机械臂雅可比可操作度椭球与奇异位形三维实验台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>二连杆雅可比与奇异位形</h1>
+      <span class="brand-meta">M10 · 行列式 det J = <b id="metaDet">2.18</b> · <b id="metaStatus">满秩非奇异 (rank = 2)</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      关节速度 $\dot{\boldsymbol{\theta}}$ 通过<strong>雅可比矩阵</strong> $\dot{\mathbf{x}} = J(\boldsymbol{\theta})\dot{\boldsymbol{\theta}}$ 映射为末端速度：单位关节速率球 $\|\dot{\boldsymbol{\theta}}\|=1$ 在工作空间张成<strong>速度可操作度椭球</strong> $\dot{\mathbf{x}}^{\mathsf T}(JJ^{\mathsf T})^{-1}\dot{\mathbf{x}}=1$，其面积正比于 $|\det J| = l_1 l_2 |\sin\theta_2|$。直接在三维台面拖拽<span class="c-gold">末端逆运动学靶球</span>逼近工作空间外边界 $r=l_1+l_2$ 或内边界 $r=|l_1-l_2|$（$\theta_2\to 0,\pi$），即可亲眼看到三维椭球<strong>坍缩为一维线段</strong>，径向瞬时运动自由度完全丧失！
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>二连杆正运动学与 $2\times 2$ 速度雅可比矩阵（$\theta_{12}=\theta_1+\theta_2$）：$$\begin{pmatrix}\dot x\\\dot y\end{pmatrix} = \begin{pmatrix}-l_1\sin\theta_1-l_2\sin\theta_{12} & -l_2\sin\theta_{12}\\ l_1\cos\theta_1+l_2\cos\theta_{12} & l_2\cos\theta_{12}\end{pmatrix}\begin{pmatrix}\dot\theta_1\\\dot\theta_2\end{pmatrix}$$</div>
+      <div>雅可比行列式、吉川可操作度指标 $w$ 与奇异位形判据：$$\det J(\theta_1,\theta_2) = l_1 l_2\sin\theta_2,\qquad w = \sqrt{\det(JJ^{\mathsf T})} = \sigma_1\sigma_2 = l_1 l_2|\sin\theta_2| = 0 \iff \theta_2 \in \{0,\pi\}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools" id="stageTools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">三维工作空间斜视</button>
+      <button type="button" data-cam="top" aria-pressed="false">可操作度椭球俯视</button>
+      <button type="button" data-cam="ee" aria-pressed="false">末端执行器特写</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnElbow" aria-pressed="false">切换肘部构型 (上肘/下肘)</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="group" style="display:none"><div class="row"><label for="sel-mode">实验场景</label></div><select id="sel-mode"><option value="main" selected>二连杆雅可比</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slTh1">肩关节角 θ₁ (°)</label><span class="ctrl-val" id="slTh1V">25.0°</span></div>
+          <input id="slTh1" type="range" min="-180" max="180" step="1" value="25">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slTh2">肘关节角 θ₂ (°)</label><span class="ctrl-val" id="slTh2V">62.0°</span></div>
+          <input id="slTh2" type="range" min="-180" max="180" step="1" value="62">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slL1">大臂长度 l₁</label><span class="ctrl-val" id="slL1V">1.85</span></div>
+          <input id="slL1" type="range" min="1.00" max="2.40" step="0.01" value="1.85">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slL2">小臂长度 l₂</label><span class="ctrl-val" id="slL2V">1.35</span></div>
+          <input id="slL2" type="range" min="0.70" max="2.10" step="0.05" value="1.35">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn" id="btnSweep">自动巡航扫过奇异边界</button>
+          <button type="button" class="lab-btn is-primary" id="presetIso">最优各向同性位形</button>
+          <button type="button" class="lab-btn" id="presetOuter">外边界伸直奇异 (θ₂ = 0°)</button>
+          <button type="button" class="lab-btn" id="presetInner">内边界折叠奇异 (θ₂ = 180°)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkCols" type="checkbox" checked> 显示雅可比列向量 (∂x/∂θ₁, ∂x/∂θ₂)</label>
+          <a class="lab-doc-link" href="../../chapters/01-newton/manuscripts/book.html#直角坐标与平面极坐标">本章书稿 §1.1.3 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>奇异值 (σ₁, σ₂)<b id="hudSigmas" class="is-gold">2.78 / 0.79</b></span>
+    <span>条件数 κ = σ₁/σ₂<b id="hudCond" class="is-cyan">3.52</b></span>
+    <span>可操作度 w = l₁l₂|sin θ₂|<b id="hudManip" class="is-emerald">2.21</b></span>
+    <span>末端极径 r ∈ [|l₁-l₂|, l₁+l₂]<b id="hudRad" class="is-violet">2.74</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../08-kinematics/index.html">‹ 上一模块 · M9</a>
+    <a data-tm-nav="next" href="../14-foucault-rose/index.html">下一模块 · M11 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/01-newton/index.html?ret=M10" title="退出模拟，返回牛顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M10">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh1Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso: { pos: [3.6, 5.2, 6.8], target: [0.4, 0.25, 0.0] },
+  top: { pos: [0.2, 10.6, 0.3], target: [0.2, 0.25, 0.0] },
+  ee:  { pos: [2.8, 2.5, 4.2], target: [1.3, 0.35, 0.6] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'rotframe',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.8,
+    maxDistance: 22
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, materials } = engine;
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+const stageGroup = createSpaceStage(engine, 'rotframe', { variant: 'bench-cradle', radius: 4.5 });
+scene.add(stageGroup);
+
+// Singular Workspace Boundary Rings (Outer r = l1 + l2, Inner r = |l1 - l2|)
+const outerBoundRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1, 0.014, 10, 96),
+  new THREE.MeshBasicMaterial({ color: 0xff857a, transparent: true, opacity: 0.52 })
+);
+outerBoundRing.rotation.x = Math.PI * 0.5;
+outerBoundRing.position.y = 0.015;
+
+const innerBoundRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1, 0.014, 10, 96),
+  new THREE.MeshBasicMaterial({ color: 0xff857a, transparent: true, opacity: 0.45 })
+);
+innerBoundRing.rotation.x = Math.PI * 0.5;
+innerBoundRing.position.y = 0.015;
+scene.add(outerBoundRing, innerBoundRing);
+
+// Composite Precision Robotic Arm in horizontal X-Z plane (base at origin, arm plane at Y = ARM_Y)
+const ARM_Y = 0.38;
+const baseTurret = new THREE.Group();
+const baseFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.50, 0.14, 32), materials.castIron);
+baseFlange.position.y = 0.07;
+const shoulderServo = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.32, 28), materials.darkTitanium);
+shoulderServo.position.y = 0.26;
+const shoulderRing = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.024, 10, 32), materials.brass);
+shoulderRing.rotation.x = Math.PI * 0.5;
+shoulderRing.position.y = ARM_Y;
+baseTurret.add(baseFlange, shoulderServo, shoulderRing);
+scene.add(baseTurret);
+
+// Link 1 Beam + Elbow Actuator + Link 2 Forearm
+const link1Mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 0.11, 0.16), materials.satinSteel);
+link1Mesh.castShadow = true;
+const link1Rib = new THREE.Mesh(new THREE.BoxGeometry(1, 0.14, 0.05), materials.agedBronze);
+
+const elbowHub = new THREE.Group();
+const elbowCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.24, 24), materials.darkTitanium);
+const elbowCap = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.27, 20), materials.brass);
+elbowHub.add(elbowCyl, elbowCap);
+
+const link2Mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 0.09, 0.13), materials.satinSteel);
+link2Mesh.castShadow = true;
+
+// Draggable End-Effector Target & Tool Gimbal
+const eeHandle = new THREE.Group();
+const eeCollar = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.026, 12, 32), materials.brass);
+eeCollar.rotation.x = Math.PI * 0.5;
+const eeCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), materials.glowGold);
+eeHandle.add(eeCollar, eeCore);
+
+scene.add(link1Mesh, link1Rib, elbowHub, link2Mesh, eeHandle);
+
+// 3D Velocity Manipulability Ellipsoid at End-Effector (scales by (sigma1, height, sigma2) and rotates by ellipsoidAngle!)
+const ellipGroup = new THREE.Group();
+const ellipMat = new THREE.MeshPhysicalMaterial({
+  color: 0x6ef0c8,
+  emissive: 0x059669,
+  emissiveIntensity: 0.28,
+  roughness: 0.22,
+  metalness: 0.1,
+  transparent: true,
+  opacity: 0.34,
+  depthWrite: false
+});
+const ellipSolid = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), ellipMat);
+const ellipEquator = new THREE.LineLoop(
+  new THREE.BufferGeometry().setFromPoints(
+    Array.from({ length: 64 }, (_, i) => {
+      const a = (i / 64) * Math.PI * 2;
+      return new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+    })
+  ),
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8 })
+);
+ellipGroup.add(ellipSolid, ellipEquator);
+scene.add(ellipGroup);
+
+// Jacobian Column Vectors J[:,0] = dx/dtheta1 (gold) and J[:,1] = dx/dtheta2 (cyan)
+const arrowCol1 = createVectorArrow3D({ color: 0xffd27a, shaftRadius: 0.020 });
+const arrowCol2 = createVectorArrow3D({ color: 0x7fe0ff, shaftRadius: 0.020 });
+scene.add(arrowCol1, arrowCol2);
+
+const lblShoulder = labels.add('基座肩关节 O', { color: '#94a3b8' });
+const lblElbow = labels.add('肘关节 θ₂', { color: '#ffe3a3' });
+const lblEE = labels.add('拖拽末端靶点 (逆运动学 IK)', { color: '#ffd27a' });
+const lblEllip = labels.add('速度可操作度椭球 JJᵀ', { color: '#6ef0c8' });
+
+const scope = createMiniScope({
+  title: '可操作度曲线 w(θ₂) = l₁l₂|sin θ₂|',
+  meta: 'θ₂ = 0°, ±180° 奇异坍缩'
+});
+
+const state = {
+  th1Deg: 25,
+  th2Deg: 62,
+  l1: 1.85,
+  l2: 1.35,
+  elbowSign: 1,
+  sweeping: false,
+  sweepPhase: 0,
+  kin: null
+};
+
+function updateManipulatorScene() {
+  const t1 = (state.th1Deg * Math.PI) / 180;
+  const t2 = (state.th2Deg * Math.PI) / 180;
+  const k = Phys.twoLinkKinematics(state.l1, state.l2, t1, t2);
+  state.kin = k;
+
+  // Map right-handed 2D kinematics (x, y) onto 3D horizontal plane (X = x, Z = -y) so +theta rotates CCW viewed from +Y!
+  const ex = k.elbow[0], ez = -k.elbow[1];
+  const px = k.endEffector[0], pz = -k.endEffector[1];
+
+  outerBoundRing.scale.setScalar(state.l1 + state.l2);
+  const rInner = Math.abs(state.l1 - state.l2);
+  innerBoundRing.visible = rInner > 0.04;
+  if (innerBoundRing.visible) innerBoundRing.scale.setScalar(rInner);
+
+  link1Mesh.scale.set(state.l1, 1, 1);
+  link1Mesh.position.set(ex * 0.5, ARM_Y, ez * 0.5);
+  link1Mesh.rotation.y = t1;
+
+  link1Rib.scale.set(state.l1 * 0.86, 1, 1);
+  link1Rib.position.set(ex * 0.5, ARM_Y + 0.02, ez * 0.5);
+  link1Rib.rotation.y = t1;
+
+  elbowHub.position.set(ex, ARM_Y + 0.04, ez);
+
+  link2Mesh.scale.set(state.l2, 1, 1);
+  link2Mesh.position.set((ex + px) * 0.5, ARM_Y + 0.08, (ez + pz) * 0.5);
+  link2Mesh.rotation.y = t1 + t2;
+
+  eeHandle.position.set(px, ARM_Y + 0.08, pz);
+
+  // Manipulability ellipsoid at end effector: semi-axes scaled by 0.34 * sigma1, 0.34 * sigma2
+  const sScale = 0.34;
+  const ax1 = Math.max(0.018, k.sigma1 * sScale);
+  const ax2 = Math.max(0.012, k.sigma2 * sScale);
+  ellipGroup.position.set(px, ARM_Y + 0.08, pz);
+  ellipGroup.rotation.y = k.ellipsoidAngle;
+  ellipSolid.scale.set(ax1, Math.min(0.22, 0.05 + ax2 * 0.5), ax2);
+  ellipEquator.scale.set(ax1, 1, ax2);
+
+  const singColor = k.isSingular ? 0xff857a : 0x6ef0c8;
+  ellipMat.color.setHex(singColor);
+  ellipMat.emissive.setHex(k.isSingular ? 0xe11d48 : 0x059669);
+  ellipEquator.material.color.setHex(singColor);
+
+  // Jacobian column vectors at end effector in (X = x, Z = -y)
+  const showCols = $('chkCols').checked;
+  if (showCols) {
+    const pEE = new THREE.Vector3(px, ARM_Y + 0.12, pz);
+    const c1 = new THREE.Vector3(k.J[0][0], 0, -k.J[1][0]);
+    const c2 = new THREE.Vector3(k.J[0][1], 0, -k.J[1][1]);
+    arrowCol1.update(pEE, c1, c1.length() * sScale);
+    arrowCol2.update(pEE, c2, c2.length() * sScale);
+  } else {
+    arrowCol1.visible = false;
+    arrowCol2.visible = false;
+  }
+
+  syncUI();
+}
+
+function syncUI() {
+  const k = state.kin;
+  $('slTh1V').textContent = state.th1Deg.toFixed(1) + '°';
+  $('slTh2V').textContent = state.th2Deg.toFixed(1) + '°';
+  $('slL1V').textContent = state.l1.toFixed(2);
+  $('slL2V').textContent = state.l2.toFixed(2);
+  $('slTh1').value = state.th1Deg.toFixed(0);
+  $('slTh2').value = state.th2Deg.toFixed(0);
+
+  $('metaDet').textContent = k.detJ.toFixed(3);
+  $('metaStatus').textContent = k.isSingular ? '⚠ 奇异退化位形 (rank → 1, 径向锁死)' : '满秩非奇异 (rank = 2)';
+  $('metaStatus').className = k.isSingular ? 'c-coral' : 'c-emerald';
+
+  $('hudSigmas').textContent = `${k.sigma1.toFixed(2)} / ${k.sigma2.toFixed(2)}`;
+  $('hudCond').textContent = k.conditionNumber > 999 ? '∞ (奇异)' : k.conditionNumber.toFixed(2);
+  $('hudManip').textContent = k.manipulability.toFixed(3);
+  $('hudRad').textContent = Math.hypot(k.endEffector[0], k.endEffector[1]).toFixed(2);
+
+  const wMax = state.l1 * state.l2;
+  scope.setEnergyBars([
+    { label: '可操作度 w/w_max', value: k.manipulability, color: k.isSingular ? '#fb7185' : '#6ef0c8', text: `|sin θ₂|=${(k.manipulability / wMax).toFixed(2)}` },
+    { label: '奇异度损耗', value: Math.max(0, wMax - k.manipulability), color: '#334155', text: `退化=${(100 * (1 - k.manipulability / wMax)).toFixed(0)}%` }
+  ], wMax);
+}
+
+function drawMiniScope() {
+  if (!scope.isOpen() || !state.kin) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 32, padR = 14, padT = 14, padB = 22;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const wMax = state.l1 * state.l2;
+  const mapX = (deg) => padL + ((deg + 180) / 360) * pw;
+  const mapY = (w) => padT + ph - (w / Math.max(0.1, wMax * 1.08)) * ph;
+
+  // Singular markers at -180, 0, +180
+  ctx.strokeStyle = 'rgba(255, 133, 122, 0.38)';
+  ctx.setLineDash([3, 3]);
+  for (const sd of [-180, 0, 180]) {
+    ctx.beginPath();
+    ctx.moveTo(mapX(sd), padT); ctx.lineTo(mapX(sd), H - padB);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = '#6ef0c8';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let d = -180; d <= 180; d += 3) {
+    const w = wMax * Math.abs(Math.sin((d * Math.PI) / 180));
+    const x = mapX(d), y = mapY(w);
+    if (d === -180) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = state.kin.isSingular ? '#ff857a' : '#ffd27a';
+  ctx.beginPath();
+  ctx.arc(mapX(state.th2Deg), mapY(state.kin.manipulability), 4.4, 0, Math.PI * 2);
+  ctx.fill();
+  scope.setMeta(`θ₂=${state.th2Deg.toFixed(0)}° · det J=${state.kin.detJ.toFixed(2)}`);
+}
+
+createDirectManipulator(engine, {
+  tipText: '直接在三维工作台面拖拽末端琥珀靶球解算逆运动学 (IK)',
+  targets: [
+    {
+      mesh: eeHandle,
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, ARM_Y + 0.08, 0),
+      hint: '拖拽末端至红色边界环处观察 det J → 0 与速度椭球坍缩',
+      onDrag(hit) {
+        state.sweeping = false;
+        $('btnSweep').textContent = '自动巡航扫过奇异边界';
+        const sol = Phys.solveTwoLinkIK(hit.x, -hit.z, state.l1, state.l2, state.elbowSign);
+        state.th1Deg = ((sol.theta1 * 180) / Math.PI);
+        state.th2Deg = ((sol.theta2 * 180) / Math.PI);
+        updateManipulatorScene();
+      }
+    }
+  ]
+});
+
+['slTh1', 'slTh2', 'slL1', 'slL2'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    state.sweeping = false;
+    $('btnSweep').textContent = '自动巡航扫过奇异边界';
+    state.th1Deg = parseFloat($('slTh1').value);
+    state.th2Deg = parseFloat($('slTh2').value);
+    state.l1 = parseFloat($('slL1').value);
+    state.l2 = parseFloat($('slL2').value);
+    updateManipulatorScene();
+  });
+});
+
+$('chkCols').addEventListener('change', updateManipulatorScene);
+
+$('btnElbow').addEventListener('click', () => {
+  state.elbowSign *= -1;
+  $('btnElbow').setAttribute('aria-pressed', String(state.elbowSign < 0));
+  const px = state.kin.endEffector[0], pz = state.kin.endEffector[1];
+  const sol = Phys.solveTwoLinkIK(px, pz, state.l1, state.l2, state.elbowSign);
+  state.th1Deg = (sol.theta1 * 180) / Math.PI;
+  state.th2Deg = (sol.theta2 * 180) / Math.PI;
+  updateManipulatorScene();
+});
+
+$('btnSweep').addEventListener('click', () => {
+  state.sweeping = !state.sweeping;
+  $('btnSweep').textContent = state.sweeping ? '停止自动巡航' : '自动巡航扫过奇异边界';
+});
+
+$('presetIso').addEventListener('click', () => {
+  state.sweeping = false;
+  $('btnSweep').textContent = '自动巡航扫过奇异边界';
+  state.l2 = 1.35;
+  state.l1 = 1.35 * Math.SQRT2; // Exact isotropic ratio l1/l2 = sqrt(2), theta2 = 135° => kappa = 1.00!
+  state.th1Deg = 20;
+  state.th2Deg = 135;
+  $('slL1').value = state.l1.toFixed(2);
+  $('slL2').value = state.l2.toFixed(2);
+  updateManipulatorScene();
+});
+$('presetOuter').addEventListener('click', () => {
+  state.sweeping = false;
+  state.th1Deg = 28; state.th2Deg = 0;
+  updateManipulatorScene();
+});
+$('presetInner').addEventListener('click', () => {
+  state.sweeping = false;
+  state.th1Deg = 28; state.th2Deg = 180;
+  updateManipulatorScene();
+});
+
+updateManipulatorScene();
+
+const _lblPos = new THREE.Vector3();
+
+function updateScene(dt, viewW, viewH) {
+  if (state.sweeping) {
+    state.sweepPhase += dt * 0.9;
+    state.th1Deg = 25 + 35 * Math.sin(state.sweepPhase * 0.45);
+    state.th2Deg = 180 * Math.sin(state.sweepPhase);
+    updateManipulatorScene();
+  }
+
+  const k = state.kin;
+  labels.update(lblShoulder, _lblPos.set(0, ARM_Y + 0.32, 0), engine.camera, viewW, viewH);
+  labels.update(lblElbow, _lblPos.set(k.elbow[0], ARM_Y + 0.34, -k.elbow[1]), engine.camera, viewW, viewH);
+  labels.update(lblEE, _lblPos.set(k.endEffector[0], ARM_Y + 0.38, -k.endEffector[1]), engine.camera, viewW, viewH);
+  labels.update(lblEllip, _lblPos.set(k.endEffector[0] + 0.35, ARM_Y + 0.14, -k.endEffector[1] - 0.35), engine.camera, viewW, viewH);
+
+  drawMiniScope();
+}
+
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, ok, detail) {
+    if (ok) passed++; else failed++;
+    lines.push(`${ok ? 'PASS' : 'FAIL'} ${name} (${detail})`);
+  }
+
+  const kGen = Phys.twoLinkKinematics(1.85, 1.35, 0.42, 1.15);
+  check('ST1 雅可比行列式精确恒等于 l₁l₂ sin θ₂', Math.abs(kGen.detJ - kGen.detAnalytic) < 1e-12,
+    `detJ=${kGen.detJ.toFixed(6)} vs l₁l₂sinθ₂=${kGen.detAnalytic.toFixed(6)}`);
+
+  check('ST2 可操作度奇异值之积 σ₁·σ₂ = |det J|', Math.abs(kGen.sigma1 * kGen.sigma2 - Math.abs(kGen.detJ)) < 1e-10,
+    `σ₁σ₂=${(kGen.sigma1 * kGen.sigma2).toFixed(6)}`);
+
+  const kSing0 = Phys.twoLinkKinematics(1.85, 1.35, 0.5, 0.0);
+  const kSingPi = Phys.twoLinkKinematics(1.85, 1.35, -0.3, Math.PI);
+  check('ST3 伸直 θ₂=0 与折叠 θ₂=π 奇异位形判别与短半轴坍缩 σ₂=0',
+    kSing0.isSingular && kSingPi.isSingular && kSing0.sigma2 < 1e-7 && kSingPi.sigma2 < 1e-7,
+    `σ₂(0)=${kSing0.sigma2.toExponential(2)}, σ₂(π)=${kSingPi.sigma2.toExponential(2)}`);
+
+  const ik = Phys.solveTwoLinkIK(1.6, 1.1, 1.85, 1.35, 1);
+  check('ST4 工作空间内部二连杆逆运动学精确收敛',
+    Math.hypot(ik.endEffector[0] - 1.6, ik.endEffector[1] - 1.1) < 1e-10,
+    `EE=(${ik.endEffector[0].toFixed(4)}, ${ik.endEffector[1].toFixed(4)})`);
+
+  const ikClamp = Phys.solveTwoLinkIK(9.0, 0.0, 1.85, 1.35, 1);
+  check('ST5 超出外包络靶点自动钳位至外奇异边界 r = l₁+l₂',
+    Math.abs(ikClamp.endEffector[0] - (1.85 + 1.35)) < 1e-10 && ikClamp.isSingular,
+    `r_clamped=${ikClamp.endEffector[0].toFixed(4)}`);
+
+  const kIso = Phys.twoLinkKinematics(1.35 * Math.SQRT2, 1.35, 0.35, (135 * Math.PI) / 180);
+  check('ST6 最优各向同性构型 (l₁=√2 l₂, θ₂=135°) 条件数精确为 κ = 1',
+    Math.abs(kIso.conditionNumber - 1.0) < 1e-10,
+    `κ=${kIso.conditionNumber.toFixed(6)}`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passed}/${passed + failed}`;
+  window.__selftest = { passed, failed, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  setTimeout(runSelfTest, 80);
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  updateScene(dt, viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

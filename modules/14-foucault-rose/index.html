@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>傅科摆与玫瑰线进动：科里奥利力、纬度正弦律与尖点包络 · 3D 穹顶天文台</title>
+<meta name="description" content="非惯性旋转参考系傅科摆原生 3D 穹顶天文台：展示地球自转法向分量 Ω_z = Ω sin λ 驱动摆面进动周期 T = 24h/|sin λ|，精确对比静止释放外边界尖点与中心击发过原点花瓣玫瑰线，支持直接在方位罗盘上拖拽释放振幅。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#080b14">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch1-newton-physics.js"></script>
+</head>
+<body data-tm-mx="M11" data-tm-chap="chapter-01-newton" data-lab-theme="rotframe">
+
+<div class="stage">
+  <canvas id="gl" aria-label="傅科摆穹顶罗盘、地球纬度仪与科里奥利玫瑰线三维天文台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>傅科摆与玫瑰线进动</h1>
+      <span class="brand-meta">M11 · 纬度 λ = <b id="metaLat">48.9°N</b> (巴黎先贤祠) · 地球实测周期 T = <b id="metaPeriod">31.8 h</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      在纬度 $\lambda$ 的地表局部切平面系中，科里奥利力水平分量 $\mathbf{F}_{\mathrm{cor}}=-2m\boldsymbol{\Omega}_z\times\mathbf{v}$（$\Omega_z=\Omega\sin\lambda$）令复坐标 $\zeta=x+\mathrm{i}y$ 呈现严格旋转本征解 $\zeta(t)=\mathrm{e}^{-\mathrm{i}\Omega_z t}[A\cos\tilde\omega t+B\sin\tilde\omega t]$：<strong>地表静止释放</strong>时摆球在外圆产生星形<strong>尖点 (cusps)</strong> 且永远以微距 $r_{\min}=A\Omega_z/\tilde\omega$ 掠过中心；切换<strong>中心初速击发</strong>则穿过原点绘出对称玫瑰花瓣！
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>地表切平面运动方程与复平面精确旋进本征解（$\omega_0=\sqrt{g/L},\;\Omega_z=\Omega\sin\lambda$）：$$\ddot\zeta + 2\mathrm{i}\Omega_z\dot\zeta + \omega_0^2\zeta = 0 \implies \zeta(t)=\mathrm{e}^{-\mathrm{i}\Omega_z t}\!\left(A\cos\tilde\omega t + B\sin\tilde\omega t\right),\quad \tilde\omega=\sqrt{\omega_0^2+\Omega_z^2}$$</div>
+      <div>傅科进动周期纬度正弦律与两种初值轨迹拓扑：$$T_{\mathrm{Foucault}} = \frac{2\pi}{|\Omega\sin\lambda|} = \frac{23.93\text{ h}}{|\sin\lambda|},\qquad r_{\min}^{\text{(静止释放)}} = \frac{|\Omega_z|}{\sqrt{\omega_0^2+\Omega_z^2}}\,A > 0$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools" id="stageTools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">先贤祠穹顶全景</button>
+      <button type="button" data-cam="top" aria-pressed="false">罗盘玫瑰线俯视</button>
+      <button type="button" data-cam="bob" aria-pressed="false">黄铜摆锤与科氏力</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnRelease" aria-pressed="false">初值：静止烧断绳释放 (尖点)</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slLat">地理纬度 λ (-90° 南极 ~ +90° 北极)</label><span class="ctrl-val" id="slLatV">+48.9°</span></div>
+          <input id="slLat" type="range" min="-90" max="90" step="0.5" value="48.9">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slOmega">演示自转放大倍率 Ω / ω₀</label><span class="ctrl-val" id="slOmegaV">0.16</span></div>
+          <input id="slOmega" type="range" min="0.03" max="0.38" step="0.01" value="0.16">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slAmp">摆动水平振幅 A (m)</label><span class="ctrl-val" id="slAmpV">1.85</span></div>
+          <input id="slAmp" type="range" min="0.60" max="2.15" step="0.05" value="1.85">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slSpeed">演化时间倍速</label><span class="ctrl-val" id="slSpeedV">1.20×</span></div>
+          <input id="slSpeed" type="range" min="0.30" max="2.60" step="0.10" value="1.20">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">暂停</button>
+          <button type="button" class="lab-btn" id="presetParis">巴黎先贤祠 (48.9°N)</button>
+          <button type="button" class="lab-btn" id="presetPole">北极点整日进动 (90°N)</button>
+          <button type="button" class="lab-btn" id="presetEquator">赤道零进动直线 (0°)</button>
+          <button type="button" class="lab-btn" id="presetSouth">南半球逆时针旋进 (45°S)</button>
+          <button type="button" class="lab-btn" id="clearBtn">清空沙盘轨迹</button>
+        </div>
+        <div class="btn-group">
+          <a class="lab-doc-link" href="../../chapters/01-newton/manuscripts/book.html#地球自转效应">本章书稿 §1.6.4 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>法向自转分量 sin λ<b id="hudSinLat" class="is-gold">+0.754</b></span>
+    <span>摆面累积旋进角 Δψ<b id="hudPsi" class="is-cyan">0.0°</b></span>
+    <span>距中心最小掠过半径 r_min<b id="hudRmin" class="is-emerald">0.218 m</b></span>
+    <span>科氏加速度 |a_cor|<b id="hudCor" class="is-violet">0.84 m/s²</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../32-two-link-jacobian/index.html">‹ 上一模块 · M10</a>
+    <a data-tm-nav="next" href="../15-lagrange-points/index.html">下一模块 · M12 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/01-newton/index.html?ret=M11" title="退出模拟，返回牛顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M11">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  createEarthTexture,
+  createContactShadowDisc,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh1Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const FLOOR_Y = -1.65;
+const ARCH_H = 4.45;
+const PIVOT_Y = FLOOR_Y + ARCH_H;
+
+const CAM_PRESETS = {
+  iso: { pos: [4.8, 3.2, 7.6], target: [0.0, -0.3, 0.0] },
+  top: { pos: [0.05, 9.8, 0.25], target: [0.0, FLOOR_Y, 0.0] },
+  bob: { pos: [2.4, 0.2, 4.1], target: [0.0, FLOOR_Y + 0.35, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'rotframe',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.8,
+    maxDistance: 24
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, materials, renderer } = engine;
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+const stageGroup = createSpaceStage(engine, 'rotframe', {
+  variant: 'pantheon-dome',
+  topY: FLOOR_Y,
+  radius: 3.15,
+  archH: ARCH_H
+});
+scene.add(stageGroup);
+
+// Auxiliary Miniature Earth Latitude Tellurion Instrument at (-3.8, FLOOR_Y + 1.05, -1.6)
+const globeGroup = new THREE.Group();
+globeGroup.position.set(-3.85, FLOOR_Y + 1.05, -1.55);
+const earthMat = new THREE.MeshStandardMaterial({ roughness: 0.65, metalness: 0.08 });
+earthMat.map = createEarthTexture(renderer, '../../assets/textures/2k_earth_daymap.webp', (tex) => {
+  earthMat.map = tex;
+  earthMat.needsUpdate = true;
+});
+const earthSphere = new THREE.Mesh(new THREE.SphereGeometry(0.68, 32, 24), earthMat);
+const spinAxisRod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.85, 12), materials.brass);
+const globePedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.34, 0.32, 20), materials.agedBronze);
+globePedestal.position.y = -0.92;
+const latParallelRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.018, 10, 48), materials.glowGold);
+latParallelRing.rotation.x = Math.PI * 0.5;
+const arrowLocalNormal = createVectorArrow3D({ color: 0x6ef0c8, shaftRadius: 0.020 });
+globeGroup.add(earthSphere, spinAxisRod, globePedestal, latParallelRing, arrowLocalNormal);
+scene.add(globeGroup);
+
+// Foucault Brass Plummet Bob + Stylus Tip + Taut Suspension Wire + Contact Shadow
+const bobGroup = new THREE.Group();
+const bobSphere = new THREE.Mesh(new THREE.SphereGeometry(0.22, 32, 24), materials.brass);
+bobSphere.castShadow = true;
+const bobBand = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.020, 10, 36), materials.copper);
+bobBand.rotation.x = Math.PI * 0.5;
+const bobStylus = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 16), materials.satinSteel);
+bobStylus.rotation.x = Math.PI;
+bobStylus.position.y = -0.27;
+const bobCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.07, 0.12, 16), materials.satinSteel);
+bobCollar.position.y = 0.24;
+bobGroup.add(bobSphere, bobBand, bobStylus, bobCollar);
+scene.add(bobGroup);
+
+const bobShadow = createContactShadowDisc(0.28, 0.28, 0.48);
+bobShadow.position.y = FLOOR_Y + 0.008;
+scene.add(bobShadow);
+
+const wireGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, PIVOT_Y, 0), new THREE.Vector3(0, FLOOR_Y + 0.4, 0)]);
+const wireLine = new THREE.Line(wireGeo, new THREE.LineBasicMaterial({ color: 0xdbeafe }));
+scene.add(wireLine);
+
+// Precessing Instantaneous Oscillation Plane Line on Dial + Inner Miss-Circle (r_min)
+const planeLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const planeLine = new THREE.Line(
+  planeLineGeo,
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.52 })
+);
+const missRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1, 0.012, 8, 64),
+  new THREE.MeshBasicMaterial({ color: 0xff857a, transparent: true, opacity: 0.65 })
+);
+missRing.rotation.x = Math.PI * 0.5;
+missRing.position.y = FLOOR_Y + 0.016;
+scene.add(planeLine, missRing);
+
+// Glowing Sand-Table Rosette Trail on Compass Floor
+const MAX_ROSE = 3600;
+const roseGeo = new THREE.BufferGeometry();
+const roseBuf = new Float32Array(MAX_ROSE * 3);
+roseGeo.setAttribute('position', new THREE.BufferAttribute(roseBuf, 3));
+const roseLine = new THREE.Line(roseGeo, new THREE.LineBasicMaterial({ color: 0xffd27a }));
+scene.add(roseLine);
+
+// Draggable Amplitude Release Peg on Compass Floor (+X)
+const ampHandle = new THREE.Group();
+const ahRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.024, 10, 28), materials.brass);
+ahRing.rotation.x = Math.PI * 0.5;
+const ahGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), materials.glowGold);
+ahGem.position.y = 0.10;
+ampHandle.add(ahRing, ahGem);
+scene.add(ampHandle);
+
+// Velocity & Coriolis Force Arrows on Bob
+const arrowVel = createVectorArrow3D({ color: 0x7fe0ff, shaftRadius: 0.020 });
+const arrowCor = createVectorArrow3D({ color: 0xff857a, shaftRadius: 0.022 });
+scene.add(arrowVel, arrowCor);
+
+const lblGlobe = labels.add('地球自转分量 Ω sin λ', { color: '#6ef0c8' });
+const lblAmp = labels.add('径向拖拽振幅 A', { color: '#ffd27a' });
+const lblBob = labels.add('傅科摆锤与科氏力 F_cor', { color: '#ff857a' });
+
+const scope = createMiniScope({
+  title: '水平轨迹俯视投影 (x, y) 与尖点放大',
+  meta: '科里奥利进动玫瑰线'
+});
+
+const PEND_L = ARCH_H - 0.38; // ~4.07 m
+const OMEGA_0 = Math.sqrt(9.8 / PEND_L);
+
+const state = {
+  latDeg: 48.9,
+  omegaRatio: 0.16, // Omega / omega0 (exaggerated for crisp pedagogical rosette visibility; real Earth period shown alongside!)
+  amp: 1.85,
+  releaseMode: 'rest', // 'rest' | 'center'
+  speed: 1.20,
+  playing: true,
+  t: 0,
+  trailPts: [] // [x, z]
+};
+
+function getPhysParams() {
+  return {
+    L: PEND_L,
+    g: 9.8,
+    latDeg: state.latDeg,
+    Omega: state.omegaRatio * OMEGA_0,
+    amp: state.amp,
+    releaseMode: state.releaseMode
+  };
+}
+
+function resetTrail() {
+  state.t = 0;
+  state.trailPts = [];
+  roseGeo.setDrawRange(0, 0);
+  ampHandle.position.set(state.amp, FLOOR_Y + 0.02, 0);
+  updateGlobeIndicator();
+}
+
+function updateGlobeIndicator() {
+  const latRad = (state.latDeg * Math.PI) / 180;
+  const rPar = Math.max(0.03, 0.685 * Math.cos(latRad));
+  const yPar = 0.685 * Math.sin(latRad);
+  latParallelRing.scale.setScalar(rPar);
+  latParallelRing.position.y = yPar;
+
+  const pSurf = new THREE.Vector3(0.68 * Math.cos(latRad), 0.68 * Math.sin(latRad), 0);
+  const nDir = pSurf.clone().normalize();
+  arrowLocalNormal.update(pSurf, nDir, 0.65);
+}
+
+function syncUI(cur) {
+  const hemi = state.latDeg > 0.05 ? 'N' : (state.latDeg < -0.05 ? 'S' : '赤道');
+  $('slLatV').textContent = (state.latDeg >= 0 ? '+' : '') + state.latDeg.toFixed(1) + '°';
+  $('slOmegaV').textContent = state.omegaRatio.toFixed(2);
+  $('slAmpV').textContent = state.amp.toFixed(2);
+  $('slSpeedV').textContent = state.speed.toFixed(2) + '×';
+
+  $('metaLat').textContent = `${Math.abs(state.latDeg).toFixed(1)}°${hemi}`;
+  $('metaPeriod').textContent = isFinite(cur.realPeriodHours) && cur.realPeriodHours < 9999
+    ? cur.realPeriodHours.toFixed(1) + ' h'
+    : '∞ (不进动)';
+
+  $('hudSinLat').textContent = (cur.sinLat >= 0 ? '+' : '') + cur.sinLat.toFixed(3);
+  $('hudPsi').textContent = ((cur.precessionAngle * 180) / Math.PI).toFixed(1) + '°';
+  $('hudRmin').textContent = cur.minOriginPassRadius.toFixed(3) + ' m';
+  const corMag = Math.hypot(cur.coriolisAcc[0], cur.coriolisAcc[1]);
+  $('hudCor').textContent = corMag.toFixed(2) + ' m/s²';
+
+  missRing.visible = cur.minOriginPassRadius > 0.02;
+  if (missRing.visible) missRing.scale.setScalar(cur.minOriginPassRadius);
+}
+
+function drawMiniScope(cur) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const cx = W * 0.5, cy = H * 0.5;
+  const radPx = Math.min(W, H) * 0.43;
+  const scale = radPx / Math.max(0.5, state.amp);
+
+  // Outer amplitude circle & inner miss circle
+  ctx.strokeStyle = 'rgba(148, 184, 248, 0.25)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(cx, cy, state.amp * scale, 0, Math.PI * 2);
+  ctx.stroke();
+
+  if (cur.minOriginPassRadius > 0.01) {
+    ctx.strokeStyle = 'rgba(255, 133, 122, 0.55)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, cur.minOriginPassRadius * scale, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  const pts = state.trailPts;
+  if (pts.length > 1) {
+    ctx.strokeStyle = '#ffd27a';
+    ctx.lineWidth = 1.35;
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i++) {
+      const x = cx + pts[i][0] * scale;
+      const y = cy + pts[i][1] * scale;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#7fe0ff';
+  ctx.beginPath();
+  ctx.arc(cx + cur.x * scale, cy - cur.y * scale, 3.8, 0, Math.PI * 2);
+  ctx.fill();
+  scope.setMeta(state.releaseMode === 'rest' ? '外尖点 + 中心微距孔' : '过原点对称玫瑰花瓣');
+}
+
+createDirectManipulator(engine, {
+  tipText: '直接沿穹顶罗盘径向拖拽琥珀手柄设定初始摆幅 A',
+  targets: [
+    {
+      mesh: ampHandle,
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, FLOOR_Y + 0.02, 0),
+      hint: '径向拖拽改变傅科摆释放振幅 A (0.60 ~ 2.15 m)',
+      onDrag(hit) {
+        const na = Math.max(0.60, Math.min(2.15, Math.hypot(hit.x, hit.z)));
+        state.amp = na;
+        $('slAmp').value = na.toFixed(2);
+        resetTrail();
+      }
+    }
+  ]
+});
+
+['slLat', 'slOmega', 'slAmp', 'slSpeed'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    state.latDeg = parseFloat($('slLat').value);
+    state.omegaRatio = parseFloat($('slOmega').value);
+    state.amp = parseFloat($('slAmp').value);
+    state.speed = parseFloat($('slSpeed').value);
+    if (id !== 'slSpeed') resetTrail();
+  });
+});
+
+$('btnRelease').addEventListener('click', () => {
+  state.releaseMode = state.releaseMode === 'rest' ? 'center' : 'rest';
+  $('btnRelease').setAttribute('aria-pressed', String(state.releaseMode === 'center'));
+  $('btnRelease').textContent = state.releaseMode === 'rest'
+    ? '初值：静止烧断绳释放 (尖点)'
+    : '初值：平衡点水平击发 (花瓣)';
+  resetTrail();
+});
+
+$('playBtn').addEventListener('click', () => {
+  state.playing = !state.playing;
+  $('playBtn').textContent = state.playing ? '暂停' : '继续';
+});
+$('clearBtn').addEventListener('click', resetTrail);
+
+function setLatPreset(lat) {
+  state.latDeg = lat;
+  $('slLat').value = String(lat);
+  resetTrail();
+}
+$('presetParis').addEventListener('click', () => setLatPreset(48.9));
+$('presetPole').addEventListener('click', () => setLatPreset(90.0));
+$('presetEquator').addEventListener('click', () => setLatPreset(0.0));
+$('presetSouth').addEventListener('click', () => setLatPreset(-45.0));
+
+resetTrail();
+
+const _pos = new THREE.Vector3();
+const _dir = new THREE.Vector3();
+const _upY = new THREE.Vector3(0, 1, 0);
+const _uWire = new THREE.Vector3();
+
+function updateScene(dt, viewW, viewH) {
+  const prm = getPhysParams();
+  if (state.playing) {
+    const sub = 4;
+    const h = (dt * state.speed * 1.45) / sub;
+    for (let s = 0; s < sub; s++) {
+      state.t += h;
+      const st = Phys.foucaultState(prm, state.t);
+      // Map local East (+x), North (+y) onto Three.js (+X, -Z) so clockwise N-hemisphere precession looks clockwise from above!
+      const wx = st.x;
+      const wz = -st.y;
+      if (state.trailPts.length < MAX_ROSE) {
+        state.trailPts.push([wx, wz]);
+      } else {
+        state.trailPts.shift();
+        state.trailPts.push([wx, wz]);
+      }
+    }
+    const n = state.trailPts.length;
+    for (let i = 0; i < n; i++) {
+      roseBuf[i * 3] = state.trailPts[i][0];
+      roseBuf[i * 3 + 1] = FLOOR_Y + 0.018;
+      roseBuf[i * 3 + 2] = state.trailPts[i][1];
+    }
+    roseGeo.setDrawRange(0, n);
+    roseGeo.attributes.position.needsUpdate = true;
+  }
+
+  earthSphere.rotation.y += dt * 0.45;
+
+  const cur = Phys.foucaultState(prm, state.t);
+  const bx = cur.x;
+  const bz = -cur.y;
+  // Exact constant-length spherical suspension: |(0, PIVOT_Y, 0) - (bx, by, bz)| === PEND_L
+  const by = PIVOT_Y - Math.sqrt(Math.max(0.25, PEND_L * PEND_L - bx * bx - bz * bz));
+  _uWire.set(-bx, PIVOT_Y - by, -bz).normalize();
+
+  bobGroup.position.set(bx, by, bz);
+  bobGroup.quaternion.setFromUnitVectors(_upY, _uWire);
+  bobShadow.position.set(bx, FLOOR_Y + 0.008, bz);
+
+  const wAttr = wireGeo.attributes.position;
+  wAttr.setXYZ(0, 0, PIVOT_Y, 0);
+  wAttr.setXYZ(1, bx + _uWire.x * 0.24, by + _uWire.y * 0.24, bz + _uWire.z * 0.24);
+  wAttr.needsUpdate = true;
+
+  // Instantaneous oscillation azimuth line psi = -omegaZ * t
+  const psi = cur.precessionAngle;
+  const pAttr = planeLineGeo.attributes.position;
+  const R_DIAL = 2.85;
+  pAttr.setXYZ(0, -R_DIAL * Math.cos(psi), FLOOR_Y + 0.012, R_DIAL * Math.sin(psi));
+  pAttr.setXYZ(1, R_DIAL * Math.cos(psi), FLOOR_Y + 0.012, -R_DIAL * Math.sin(psi));
+  pAttr.needsUpdate = true;
+
+  // Velocity & Coriolis vectors on bob
+  _pos.set(bx, by, bz);
+  _dir.set(cur.vx, 0, -cur.vy);
+  arrowVel.update(_pos, _dir, Math.min(1.4, 0.25 * Math.hypot(cur.vx, cur.vy)));
+
+  _dir.set(cur.coriolisAcc[0], 0, -cur.coriolisAcc[1]);
+  arrowCor.update(_pos, _dir, Math.min(1.4, 0.45 * Math.hypot(cur.coriolisAcc[0], cur.coriolisAcc[1])));
+
+  labels.update(lblGlobe, _pos.set(globeGroup.position.x, globeGroup.position.y + 0.95, globeGroup.position.z), engine.camera, viewW, viewH);
+  labels.update(lblAmp, _pos.set(state.amp, FLOOR_Y + 0.32, 0), engine.camera, viewW, viewH);
+  labels.update(lblBob, _pos.set(bx + 0.15, by + 0.38, bz), engine.camera, viewW, viewH);
+
+  syncUI(cur);
+  drawMiniScope(cur);
+}
+
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, ok, detail) {
+    if (ok) passed++; else failed++;
+    lines.push(`${ok ? 'PASS' : 'FAIL'} ${name} (${detail})`);
+  }
+
+  const pole = Phys.foucaultState({ L: 4, g: 9.8, latDeg: 90, Omega: 0.2, amp: 1.5, releaseMode: 'rest' }, 10);
+  const lat30 = Phys.foucaultState({ L: 4, g: 9.8, latDeg: 30, Omega: 0.2, amp: 1.5, releaseMode: 'rest' }, 10);
+  check('ST1 纬度 30°N 傅科进动周期精确为北极点的 2 倍 (1/sin 30°)',
+    Math.abs(lat30.realPeriodHours / pole.realPeriodHours - 2.0) < 1e-10,
+    `T(30°)=${lat30.realPeriodHours.toFixed(2)}h, T(90°)=${pole.realPeriodHours.toFixed(2)}h`);
+
+  const eq = Phys.foucaultState({ L: 4, g: 9.8, latDeg: 0, Omega: 0.2, amp: 1.5, releaseMode: 'rest' }, 12.3);
+  check('ST2 赤道 λ=0° 零科氏水平偏转（严格退化为平面直线简谐振动）',
+    Math.abs(eq.y) < 1e-12 && eq.precessionAngle === 0, `y(t)=${eq.y.toExponential(2)}`);
+
+  const rest0 = Phys.foucaultState({ L: 4, g: 9.8, latDeg: 50, Omega: 0.25, amp: 1.6, releaseMode: 'rest' }, 0);
+  check('ST3 地表旋转系静止释放初速度严格为零且产生非零中心掠过半径',
+    Math.hypot(rest0.vx, rest0.vy) < 1e-12 && rest0.minOriginPassRadius > 0.1,
+    `|v(0)|=${Math.hypot(rest0.vx, rest0.vy).toExponential(2)}, r_min=${rest0.minOriginPassRadius.toFixed(3)}`);
+
+  const south = Phys.foucaultState({ L: 4, g: 9.8, latDeg: -48.9, Omega: 0.2, amp: 1.5, releaseMode: 'rest' }, 5);
+  const north = Phys.foucaultState({ L: 4, g: 9.8, latDeg: 48.9, Omega: 0.2, amp: 1.5, releaseMode: 'rest' }, 5);
+  check('ST4 南北半球进动方向严格反号对称 Δψ(-λ) = -Δψ(+λ)',
+    Math.abs(south.precessionAngle + north.precessionAngle) < 1e-12 && north.precessionAngle < 0,
+    `ψ_N=${north.precessionAngle.toFixed(3)}, ψ_S=${south.precessionAngle.toFixed(3)}`);
+
+  const center0 = Phys.foucaultState({ L: 4, g: 9.8, latDeg: 48.9, Omega: 0.2, amp: 1.5, releaseMode: 'center' }, 0);
+  check('ST5 中心击发模式过原点花瓣拓扑 r(0) = 0',
+    Math.hypot(center0.x, center0.y) < 1e-12 && center0.minOriginPassRadius === 0, `r(0)=${Math.hypot(center0.x, center0.y)}`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passed}/${passed + failed}`;
+  window.__selftest = { passed, failed, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  setTimeout(runSelfTest, 80);
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  updateScene(dt, viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

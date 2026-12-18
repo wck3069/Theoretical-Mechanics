@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>复摆周期与最短等效摆长：Kater 可逆刀口支点与 AGM 大角修正 · 3D 精密机械工坊</title>
+<meta name="description" content="复摆周期与最短摆长 3D 机械工坊实验：直接沿复摆杆拖动可调刀口夹具改变悬点距质心距离 d，或拨动摆杆注入大振幅 θ₀，验证极小周期点 d_min = L/√12、Huygens 共轭可逆支点 d' = L²/(12d) 与椭圆积分 AGM 精确周期。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#0b0d12">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch5-rigid-body-physics.js"></script>
+</head>
+<body data-tm-mx="M39" data-tm-chap="chapter-05-rigid-body" data-lab-theme="gyrofoundry">
+
+<div class="stage">
+  <canvas id="gl" aria-label="复摆最短摆长、Kater 共轭刀口与大角椭圆积分周期 3D 工坊舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>复摆周期与最短摆长：Huygens 共轭刀口可逆摆</h1>
+      <span class="brand-meta">M39 · 支点比 d/L = <b id="metaDL">0.289</b> · 精确周期 T = <b id="metaT">2.008</b> s</span>
+    </div>
+    <div class="insight" id="insightBox">
+      等效单摆长 $l_{\mathrm{eq}}=d+\tfrac{L^2}{12d}$ 由基本不等式在<span class="c-gold"> $d_{\min}=L/\sqrt{12}\approx 0.2887L$</span> 处取得全局极小值 $l_{\min}=L/\sqrt{3}$！同时杆上另一侧的<strong>Huygens 共轭撞击中心</strong><span class="c-cyan"> $d'=L^2/(12d)$</span> 满足 $l_{\mathrm{eq}}(d')\equiv l_{\mathrm{eq}}(d)$（Kater 可逆测重力摆原理）。可直接拖拽摆杆拨角，或上下拖动杆身调节悬点 $d$。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>平行轴定理与等效摆长：$$I_O=\frac{1}{12}mL^2+md^2 \implies l_{\mathrm{eq}}(d)=\frac{I_O}{md}=d+\frac{L^2}{12d}\ge \frac{L}{\sqrt{3}}\quad\left(d_{\min}=\frac{L}{\sqrt{12}}\right)$$</div>
+      <div>共轭可逆支点与 AGM 大角精确周期：$$d\cdot d'=\frac{L^2}{12}\implies T(d')=T(d),\qquad T_{\mathrm{exact}}(\theta_0)=\frac{2\pi\sqrt{l_{\mathrm{eq}}/g}}{\mathrm{AGM}\!\left(1,\cos\tfrac{\theta_0}{2}\right)}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">刀口悬架全景</button>
+      <button type="button" data-cam="front" aria-pressed="false">正视共轭支点尺</button>
+      <button type="button" data-cam="knife" aria-pressed="false">玛瑙刀口特写</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="dRatio">支点距质心比 d / L</label><span class="ctrl-val" id="dRatioV">0.289 L</span></div>
+          <input id="dRatio" type="range" min="0.05" max="0.50" step="0.005" value="0.289">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="rodL">均匀刚性杆长 L</label><span class="ctrl-val" id="rodLV">1.70 m</span></div>
+          <input id="rodL" type="range" min="0.90" max="2.40" step="0.05" value="1.70">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="theta0">初始摆幅 θ₀</label><span class="ctrl-val" id="theta0V">25.0°</span></div>
+          <input id="theta0" type="range" min="4" max="115" step="1" value="25">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="reset">释放重摆</button>
+          <button type="button" class="lab-btn" id="presetOpt">最快周期极值 (d=L/√12)</button>
+          <button type="button" class="lab-btn" id="btnFlipConj">翻转至共轭支点 d' (验证等周期)</button>
+          <button type="button" class="lab-btn" id="presetEnd">端点悬挂 (d=L/2, l_eq=2L/3)</button>
+          <button type="button" class="lab-btn" id="presetLarge">大角非简谐 (θ₀=95°)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="showEqSimple" type="checkbox" checked> 同轴等效单摆 l_eq 与小角虚影</label>
+          <a class="lab-doc-link" href="../../chapters/05-rigid-body/manuscripts/book.html#定轴转动与复摆">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>t<b id="hudT">0.00</b> s</span>
+    <span>等效摆长 l_eq<b id="hudLeq" class="is-gold">0.981</b> m</span>
+    <span>小角 T₀ / 精确 T<b id="hudTpair" class="is-cyan">1.988 / 2.012</b> s</span>
+    <span>大角增幅 ΔT/T₀<b id="hudAnh" class="is-coral">+1.21%</b></span>
+    <span>共轭支点 d'/L<b id="hudConj" class="is-emerald">0.289 (杆内可逆)</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../33-rolling-cylinder/index.html">‹ 上一章 · M38</a>
+    <a data-tm-nav="next" href="../50-rotation-gimbal-quaternion/index.html">下一章 · M40 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/05-rigid-body/index.html?ret=M39" title="退出模拟，返回刚体力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M39">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh5Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const PIVOT_Y = 2.05;
+const FLOOR_Y = -2.05;
+const VIS_SCALE = 1.48; // visual scale factor meters -> scene units
+
+const CAM_PRESETS = {
+  iso:   { pos: [2.75, 1.35, 6.95], target: [0.0, 0.25, 0.0] },
+  front: { pos: [0.0,  0.35, 7.35], target: [0.0, 0.25, 0.0] },
+  knife: { pos: [1.35, 2.35, 2.85], target: [0.0, PIVOT_Y - 0.10, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'gyrofoundry',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.6,
+    maxDistance: 19,
+    maxPolarAngle: Math.PI * 0.68,
+    shadowExtent: 6.5
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Single-Sided Rear Cantilevered Cast-Iron Knife-Edge Suspension Stand (unobstructed front view!)
+const knifeStand = createSpaceStage(engine, 'gyrofoundry', {
+  variant: 'knife-stand',
+  pivotY: PIVOT_Y,
+  floorY: FLOOR_Y,
+  rearOffset: 0.56
+});
+scene.add(knifeStand);
+
+// Brass Degree Arc Scale centered behind the pendulum bar at Pivot (0, PIVOT_Y, -0.26)
+const degreeArc = new THREE.Mesh(
+  new THREE.TorusGeometry(1.45, 0.014, 8, 48, Math.PI * 0.8),
+  materials.agedBronze
+);
+degreeArc.rotation.z = -Math.PI * 0.9;
+degreeArc.position.set(0, PIVOT_Y, -0.26);
+scene.add(degreeArc);
+
+// 2. Compound Pendulum Assembly pivoting at (0, PIVOT_Y, 0)
+const pendulumPivot = new THREE.Group();
+pendulumPivot.position.set(0, PIVOT_Y, 0);
+scene.add(pendulumPivot);
+
+// Single-sided Hardened Steel Knife-Edge Prism Axle projecting backward onto the rear cantilevered V-saddle
+const knifeAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.44, 3), materials.satinSteel);
+knifeAxle.rotation.x = Math.PI * 0.5;
+knifeAxle.position.set(0, 0.01, -0.15);
+const pivotClamp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.16), materials.brass);
+const pivotGrabProxy = new THREE.Mesh(
+  new THREE.SphereGeometry(0.32, 14, 10),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+pendulumPivot.add(knifeAxle, pivotClamp, pivotGrabProxy);
+
+// Machined Kater Bar (shifted along local Y so CM sits at y = -d * VIS_SCALE!)
+const rodBodyGroup = new THREE.Group();
+pendulumPivot.add(rodBodyGroup);
+
+const barMain = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1, 0.08), materials.brass);
+barMain.castShadow = true;
+const barSpine = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1, 0.095), materials.darkTitanium);
+const capTop = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.11), materials.agedBronze);
+const capBot = capTop.clone();
+const tipGrabProxy = new THREE.Mesh(
+  new THREE.BoxGeometry(0.55, 1, 0.55),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+
+// Markers on the Rod relative to CM:
+// (a) Golden Center-of-Mass (G) Jewel at rod-center
+const cmJewel = new THREE.Mesh(new THREE.SphereGeometry(0.072, 18, 14), materials.glowGold);
+// (b) Emerald Optimal Pivot Reference Ring at +-L/sqrt(12) from CM
+const optMarkDown = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.025, 0.11), materials.glowEmerald);
+const optMarkUp   = optMarkDown.clone();
+// (c) Cyan Huygens Conjugate Pivot Collar (Center of Percussion O') at -d' below CM!
+const conjKnifeGroup = new THREE.Group();
+const conjCollar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.15), materials.glowCyan);
+const conjPin = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.34, 12), materials.satinSteel);
+conjPin.rotation.x = Math.PI * 0.5;
+conjKnifeGroup.add(conjCollar, conjPin);
+
+rodBodyGroup.add(barMain, barSpine, capTop, capBot, cmJewel, optMarkDown, optMarkUp, conjKnifeGroup, tipGrabProxy);
+
+// Co-axial Equivalent Simple Pendulum (length l_eq, synchronized at small-angle harmonic frequency omega_0 to show anharmonic phase drift at large theta_0!)
+const ghostPivot = new THREE.Group();
+ghostPivot.position.set(0, PIVOT_Y, 0.24);
+scene.add(ghostPivot);
+
+const ghostString = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.008, 0.008, 1, 8),
+  new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.45 })
+);
+const ghostBob = new THREE.Mesh(
+  new THREE.SphereGeometry(0.092, 18, 14),
+  new THREE.MeshPhysicalMaterial({ color: 0x7fe0ff, roughness: 0.2, transparent: true, opacity: 0.52 })
+);
+ghostPivot.add(ghostString, ghostBob);
+
+// 3. Collapsible 2D Mini Scope: T(d/L) U-curve with d_min = 1/sqrt(12) & conjugate pair (d, d')
+const scope = createMiniScope({
+  title: '周期曲线 T(d/L) 与共轭等周期支点对',
+  meta: 'd_min = L/√12',
+  width: 284,
+  height: 152
+});
+
+// ==================== State & RK4 ====================
+let simT = 0;
+let playing = true;
+let dragging = false;
+let state = [25 * Phys.DEG2RAD, 0]; // [theta, omega]
+const H_STEP = 0.004;
+
+function readParams() {
+  return {
+    dRatio: Number($('dRatio').value),
+    L: Number($('rodL').value),
+    theta0Deg: Number($('theta0').value),
+    showGhost: $('showEqSimple').checked
+  };
+}
+
+function resetSwing() {
+  const p = readParams();
+  simT = 0;
+  state = [p.theta0Deg * Phys.DEG2RAD, 0];
+}
+
+function advanceSim(dt) {
+  const p = readParams();
+  const met = Phys.physicalPendulumMetrics(p);
+  let left = Math.min(dt, 0.08);
+  while (left > 1e-12) {
+    const h = Math.min(H_STEP, left);
+    state = Phys.physicalPendulumStepRK4(met.lEq, met.g, state, h);
+    simT += h;
+    left -= h;
+  }
+}
+
+function drawMiniScope(p, met) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 34, padR = 12, padT = 14, padB = 22;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const uMin = 0.04, uMax = 0.50;
+  const tLo = met.Tmin * 0.90;
+  const tHi = met.Tmin * 2.15;
+  const mapX = (u) => padL + ((u - uMin) / (uMax - uMin)) * pw;
+  const mapY = (T) => padT + ph * (1 - Math.min(1, Math.max(0, (T - tLo) / (tHi - tLo))));
+
+  // Minimum guide line at d_min = 1/sqrt(12)
+  const xOpt = mapX(met.dMinRatio);
+  ctx.strokeStyle = 'rgba(110, 240, 200, 0.28)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(xOpt, padT); ctx.lineTo(xOpt, padT + ph); ctx.stroke();
+
+  // Horizontal equal-period line connecting d and d'
+  const yCurT0 = mapY(met.T0);
+  ctx.strokeStyle = 'rgba(127, 224, 255, 0.35)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(padL, yCurT0); ctx.lineTo(padL + pw, yCurT0); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Small-angle T0(d/L) U-curve (Gold)
+  ctx.strokeStyle = '#ffd27a';
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  for (let i = 0; i <= 90; i++) {
+    const u = uMin + ((uMax - uMin) * i) / 90;
+    const mTmp = Phys.physicalPendulumMetrics({ L: p.L, dRatio: u, theta0Deg: p.theta0Deg });
+    const px = mapX(u), py = mapY(mTmp.T0);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Exact large-angle AGM T_exact(d/L) curve when theta0 >= 25 deg (Coral)
+  if (p.theta0Deg >= 20) {
+    ctx.strokeStyle = '#ff857a';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i <= 90; i++) {
+      const u = uMin + ((uMax - uMin) * i) / 90;
+      const mTmp = Phys.physicalPendulumMetrics({ L: p.L, dRatio: u, theta0Deg: p.theta0Deg });
+      const px = mapX(u), py = mapY(mTmp.Texact);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  // Optimal minimum dot
+  ctx.fillStyle = '#6ef0c8';
+  ctx.beginPath(); ctx.arc(xOpt, mapY(met.Tmin), 3.6, 0, Math.PI * 2); ctx.fill();
+
+  // Conjugate pivot dot d'/L (if inside [uMin, uMax])
+  if (met.dConjRatio >= uMin && met.dConjRatio <= uMax) {
+    ctx.fillStyle = '#7fe0ff';
+    ctx.beginPath(); ctx.arc(mapX(met.dConjRatio), yCurT0, 3.8, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Current pivot dot d/L
+  ctx.fillStyle = '#ffd27a';
+  ctx.beginPath(); ctx.arc(mapX(p.dRatio), mapY(met.Texact), 4.3, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = 'rgba(196, 210, 238, 0.84)';
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.fillText(`${met.Tmin.toFixed(2)}s`, 2, mapY(met.Tmin) + 3);
+  ctx.fillText('d/L→0', padL, H - 4);
+  ctx.fillText('1/√12', xOpt - 15, H - 4);
+  ctx.fillText('0.5', padL + pw - 18, H - 4);
+
+  scope.setMeta(`T_min = ${met.Tmin.toFixed(3)}s`);
+
+  const ePot = met.m * met.g * met.d * (1 - Math.cos(state[0]));
+  const eKin = 0.5 * met.IO * state[1] * state[1];
+  scope.setEnergyBars([
+    { label: '摆动动能 T', value: eKin, color: '#7fe0ff' },
+    { label: '重力势能 V', value: ePot, color: '#ffd27a' }
+  ]);
+}
+
+const _lblPivot = new THREE.Vector3(0, PIVOT_Y + 0.30, 0);
+const _lblCm    = new THREE.Vector3();
+const _lblConj  = new THREE.Vector3();
+
+function updateScene(viewW, viewH) {
+  const p = readParams();
+  const met = Phys.physicalPendulumMetrics(p);
+
+  $('dRatioV').textContent = `${p.dRatio.toFixed(3)} L (${met.d.toFixed(2)} m)`;
+  $('rodLV').textContent   = `${p.L.toFixed(2)} m`;
+  $('theta0V').textContent = `${p.theta0Deg.toFixed(1)}°`;
+  $('metaDL').textContent  = p.dRatio.toFixed(3);
+  $('metaT').textContent   = met.Texact.toFixed(3);
+
+  const visL = p.L * VIS_SCALE;
+  const visD = met.d * VIS_SCALE;
+  const visOpt = met.dMin * VIS_SCALE;
+  const visConj = met.dConj * VIS_SCALE;
+
+  // Rotate compound pendulum around Z by current nonlinear angle state[0]
+  pendulumPivot.rotation.z = state[0];
+
+  // Shift rodBodyGroup so CM is at local y = -visD below knife pivot!
+  rodBodyGroup.position.set(0, -visD, 0);
+  barMain.scale.set(1, visL, 1);
+  barSpine.scale.set(1, visL - 0.04, 1);
+  tipGrabProxy.scale.set(1, visL, 1);
+  capTop.position.y = visL * 0.5;
+  capBot.position.y = -visL * 0.5;
+  cmJewel.position.set(0, 0, 0.05);
+  optMarkUp.position.y = visOpt;
+  optMarkDown.position.y = -visOpt;
+
+  // Conjugate pivot O' sits on opposite side of CM from O, so at y = -visConj in rodBodyGroup (distance d + d' = l_eq below O!)
+  conjKnifeGroup.position.set(0, -visConj, 0);
+  conjCollar.material = met.conjInsideRod ? materials.glowCyan : materials.glowCoral;
+
+  // Co-axial Equivalent Simple Pendulum (length l_eq = d + d', oscillating at harmonic small-angle frequency 2pi/T0)
+  ghostPivot.visible = p.showGhost;
+  if (p.showGhost) {
+    const visLeq = Math.min(3.85, met.lEq * VIS_SCALE);
+    const omega0 = (Math.PI * 2) / met.T0;
+    ghostPivot.rotation.z = met.theta0 * Math.cos(omega0 * simT);
+    ghostString.scale.set(1, visLeq, 1);
+    ghostString.position.y = -visLeq * 0.5;
+    ghostBob.position.y = -visLeq;
+  }
+
+  pendulumPivot.updateMatrixWorld(true);
+  drawMiniScope(p, met);
+
+  // HUD
+  $('hudT').textContent     = simT.toFixed(2);
+  $('hudLeq').textContent   = met.lEq.toFixed(3);
+  $('hudTpair').textContent = `${met.T0.toFixed(3)} / ${met.Texact.toFixed(3)}`;
+  $('hudAnh').textContent   = `+${met.anharmonicPct.toFixed(2)}%`;
+  $('hudConj').textContent  = `${met.dConjRatio.toFixed(3)} (${met.conjInsideRod ? '杆内可翻转' : '伸出杆端外'})`;
+  $('btnFlipConj').disabled = !met.conjInsideRod;
+
+  // Projected 3D Labels
+  labels.update('piv', _lblPivot, camera, viewW, viewH, `玛瑙刀口悬点 O (d=${p.dRatio.toFixed(3)}L)`, 'is-gold', true);
+  _lblCm.set(0.16, 0, 0).applyMatrix4(rodBodyGroup.matrixWorld);
+  labels.update('cm', _lblCm, camera, viewW, viewH, '质心 G', 'is-gold', true);
+
+  _lblConj.set(0.22, -visConj, 0).applyMatrix4(rodBodyGroup.matrixWorld);
+  labels.update(
+    'conj',
+    _lblConj,
+    camera,
+    viewW,
+    viewH,
+    `共轭撞击中心 O' (d'=${met.dConjRatio.toFixed(3)}L, l_eq=${met.lEq.toFixed(2)}m)`,
+    'is-cyan',
+    met.dConj * VIS_SCALE < 3.8
+  );
+}
+
+// Direct 3D Raycast Manipulation:
+// 1) Drag Knife-Pivot Clamp vertically -> slides rod up/down changing d/L in [0.05, 0.50]!
+// 2) Drag Pendulum Bar -> plucks initial oscillation angle theta_0 directly!
+const _zPlane = new THREE.Vector3(0, 0, 1);
+const _pivotWorld = new THREE.Vector3(0, PIVOT_Y, 0);
+let dragStartY = 0;
+let dragStartDRatio = 0.289;
+
+createDirectManipulator(engine, {
+  tipText: '直接左右拨动摆杆注入任意大角摆幅 θ₀，或按住顶部刀口夹具上下拖动调节支点距 d/L',
+  targets: [
+    {
+      mesh: pivotGrabProxy,
+      planeNormal: _zPlane,
+      planeOrigin: _pivotWorld,
+      hint: '上下拖动刀口夹具连续调节悬点比 d/L ∈ [0.05, 0.50]，寻找最短周期点 L/√12',
+      onDragStart: (pt) => {
+        dragging = true;
+        dragStartY = pt.y;
+        dragStartDRatio = Number($('dRatio').value);
+      },
+      onDrag: (hit) => {
+        const L = Number($('rodL').value);
+        const dy = hit.y - dragStartY;
+        const nextRatio = Math.max(0.05, Math.min(0.50, dragStartDRatio - dy / (L * VIS_SCALE)));
+        $('dRatio').value = nextRatio.toFixed(3);
+        resetSwing();
+      },
+      onDragEnd: () => {
+        dragging = false;
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    },
+    {
+      mesh: tipGrabProxy,
+      planeNormal: _zPlane,
+      planeOrigin: _pivotWorld,
+      hint: '拨动复摆杆设定初始大摆角 θ₀ ∈ [4°, 115°]，松手观察 AGM 椭圆积分非简谐滞后',
+      onDragStart: () => { dragging = true; },
+      onDrag: (hit) => {
+        const dx = hit.x;
+        const dy = PIVOT_Y - hit.y;
+        const ang = Math.atan2(dx, Math.max(0.1, dy));
+        const deg = Math.max(4, Math.min(115, Math.round(Math.abs(ang) * Phys.RAD2DEG)));
+        $('theta0').value = String(deg);
+        simT = 0;
+        state = [(ang >= 0 ? 1 : -1) * deg * Phys.DEG2RAD, 0];
+      },
+      onDragEnd: () => {
+        dragging = false;
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    }
+  ]
+});
+
+['dRatio', 'rodL', 'theta0'].forEach((id) => {
+  $(id).addEventListener('input', () => resetSwing());
+});
+
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+$('reset').addEventListener('click', () => {
+  resetSwing();
+  playing = true;
+  $('play').textContent = '暂停';
+});
+
+$('presetOpt').addEventListener('click', () => {
+  $('dRatio').value = (1 / Math.sqrt(12)).toFixed(3);
+  resetSwing();
+});
+$('btnFlipConj').addEventListener('click', () => {
+  const met = Phys.physicalPendulumMetrics(readParams());
+  if (met.conjInsideRod) {
+    $('dRatio').value = Math.max(0.05, Math.min(0.50, met.dConjRatio)).toFixed(3);
+    resetSwing();
+  }
+});
+$('presetEnd').addEventListener('click', () => {
+  $('dRatio').value = '0.500';
+  resetSwing();
+});
+$('presetLarge').addEventListener('click', () => {
+  $('theta0').value = '95';
+  resetSwing();
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const preset = CAM_PRESETS[btn.getAttribute('data-cam')];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, exp, act, tol) {
+    const err = Math.abs(act - exp) / Math.max(Math.abs(exp), 1e-12);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name}: exp=${exp.toFixed(6)} act=${act.toFixed(6)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const opt = Phys.physicalPendulumMetrics({ L: 1.8, dRatio: 1 / Math.sqrt(12), theta0Deg: 10 });
+  check('ST1 最短等效摆长 l_min = L/√3', 1.8 / Math.sqrt(3), opt.lEq, 1e-12);
+  check('ST2 极值点自共轭 d_conj = d_min', opt.d, opt.dConj, 1e-12);
+
+  const mA = Phys.physicalPendulumMetrics({ L: 1.8, dRatio: 0.20, theta0Deg: 35 });
+  const mB = Phys.physicalPendulumMetrics({ L: 1.8, dRatio: mA.dConjRatio, theta0Deg: 35 });
+  check('ST3 Huygens/Kater 共轭支点精确等周期 T(d) = T(d\')', mA.Texact, mB.Texact, 1e-12);
+
+  const endRod = Phys.physicalPendulumMetrics({ L: 1.5, dRatio: 0.50, theta0Deg: 5 });
+  check('ST4 端点悬挂等效摆长 l_eq = 2L/3', 1.0, endRod.lEq, 1e-12);
+
+  const deg90 = Phys.physicalPendulumMetrics({ L: 1.5, dRatio: 0.50, theta0Deg: 90 });
+  // K(sin 45°) / (pi/2) = 1 / AGM(1, cos 45°) ≈ 1.1803406
+  check('ST5 90° 大摆幅椭圆积分修正因子 1/AGM(1, cos45°)', 1.1803406, deg90.Texact / deg90.T0, 1e-6);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+resetSwing();
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try { runSelfTest(); } catch (e) {
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !dragging) advanceSim(dt);
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拉格朗日点与圆型限制性三体：三维洛希有效势地形、希尔禁区与劳斯判据 · 3D 实验室</title>
+<meta name="description" content="圆型限制性三体问题 (CR3BP) 原生 3D 天体力学实验室：三维洛希有效势地形曲面 U_eff(x,y)、L₁~L₅ 五大平动点鞍点与峰顶、可升降雅可比常数截面 C_J 切割希尔零速度禁区，实时检验 L₄/L₅ 劳斯临界质量比 μ_c ≈ 0.03852 与蝌蚪/马蹄形轨道！">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#080b14">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch1-newton-physics.js"></script>
+</head>
+<body data-tm-mx="M12" data-tm-chap="chapter-01-newton" data-lab-theme="rotframe">
+
+<div class="stage">
+  <canvas id="gl" aria-label="拉格朗日点三维洛希势曲面、希尔零速度截面与特洛伊蝌蚪轨道实验室"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>拉格朗日点与限制性三体</h1>
+      <span class="brand-meta">M12 · 质量参数 μ = <b id="metaMu">0.0250</b> · <b id="metaRouth" class="c-emerald">μ &lt; μ_c (0.03852)：L₄/L₅ 科氏陀螺稳定</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      在随双星共转的会合坐标系中，引力势与离心势叠加成三维<strong>洛希有效势地形</strong> $U_{\mathrm{eff}}(x,y)$：共线三点 $L_1,L_2,L_3$ 为鞍点（本征不稳定），而等边三角顶点 $L_4,L_5$ 竟是<strong>有效势局部极大峰顶</strong>！之所以特洛伊小行星能聚集在山峰上而不滑落，全靠科里奥利力 $2\dot{\mathbf{r}}\times\hat{\mathbf{z}}$ 提供<strong>陀螺稳定化</strong>——一旦质量参数跨过<strong>劳斯临界值 $\mu_c = \frac{1}{2}(1-\sqrt{23/27})\approx 0.03852$</strong>，峰顶即失稳发散！直接拖拽三维空间中的<span class="c-gold">试验航天器初值点</span>发射蝌蚪/马蹄轨道。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>共转会合系无量纲运动方程与洛希有效势：$$\ddot x - 2\dot y = -\frac{\partial U_{\mathrm{eff}}}{\partial x},\quad \ddot y + 2\dot x = -\frac{\partial U_{\mathrm{eff}}}{\partial y},\quad U_{\mathrm{eff}}(x,y)=-\frac{1}{2}(x^2+y^2)-\frac{1-\mu}{r_1}-\frac{\mu}{r_2}$$</div>
+      <div>雅可比积分守恒量与质心惯性系变换（$E_{\mathrm{iner}},h_z$ 各自随时间变化，而组合量严格守恒）：$$C_J = -2U_{\mathrm{eff}} - (\dot x^2+\dot y^2) \equiv -2(E_{\mathrm{iner}} - \omega h_z)=\text{const},\qquad \mu_c = \frac{1-\sqrt{23/27}}{2}\approx 0.03852$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools" id="stageTools">
+    <div class="seg" role="group" aria-label="参考系切换">
+      <button type="button" data-frame="synodic" aria-pressed="true">会合共转系</button>
+      <button type="button" data-frame="inertial" aria-pressed="false">质心惯性系</button>
+    </div>
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">三维洛希地形斜视</button>
+      <button type="button" data-cam="top" aria-pressed="false">轨道平面俯视</button>
+      <button type="button" data-cam="l4" aria-pressed="false">L₄ 特洛伊峰顶特写</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slMu">双星质量参数 μ = M₂/(M₁+M₂)</label><span class="ctrl-val" id="slMuV">0.0250</span></div>
+          <input id="slMu" type="range" min="0.0050" max="0.2000" step="0.0010" value="0.0250">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slCJ">希尔零速度切片雅可比常数 C_J</label><span class="ctrl-val" id="slCJV">3.040</span></div>
+          <input id="slCJ" type="range" min="2.850" max="3.450" step="0.005" value="3.040">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slPert">试验粒子相对平动点偏移 δr</label><span class="ctrl-val" id="slPertV">0.045</span></div>
+          <input id="slPert" type="range" min="0.005" max="0.220" step="0.005" value="0.045">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slSpeed">积分倍速</label><span class="ctrl-val" id="slSpeedV">1.20×</span></div>
+          <input id="slSpeed" type="range" min="0.30" max="2.80" step="0.10" value="1.20">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">暂停</button>
+          <button type="button" class="lab-btn" id="presetTadpole">L₄ 特洛伊蝌蚪稳定天平动 (μ=0.020)</button>
+          <button type="button" class="lab-btn" id="presetHorseshoe">L₃-L₄-L₅ 马蹄形轨道 (μ=0.010)</button>
+          <button type="button" class="lab-btn" id="presetUnstable">超劳斯阈值 L₄ 螺旋失稳 (μ=0.065 &gt; μ_c)</button>
+          <button type="button" class="lab-btn" id="presetNeck">L₁ 洛希喉道双星物质转移</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkTerrain" type="checkbox" checked> 显示三维洛希势曲面</label>
+          <a class="lab-doc-link" href="../../chapters/01-newton/manuscripts/book.html#拉格朗日点与限制性三体问题">本章书稿 §1.7.7 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>粒子雅可比积分 C_J(t)<b id="hudCJ" class="is-gold">2.9854</b></span>
+    <span>积分漂移 |ΔC_J|<b id="hudDrift" class="is-cyan">0.00e+0</b></span>
+    <span>喉道阈值 C(L₁) / C(L₂)<b id="hudCL12" class="is-emerald">3.17 / 3.13</b></span>
+    <span>峰顶阈值 C(L₄,₅)=3-μ(1-μ)<b id="hudCL4" class="is-violet">2.9756</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../14-foucault-rose/index.html">‹ 上一模块 · M11</a>
+    <a data-tm-nav="next" href="../04-variational/index.html">下一章 · 变分法 M13 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/01-newton/index.html?ret=M12" title="退出模拟，返回牛顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M12">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh1Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+// World scale S = 2.4 maps CR3BP dimensionless radius 1 -> 2.4 m for spacious 3D stage clarity!
+const S = 2.4;
+
+const CAM_PRESETS = {
+  iso: { pos: [3.2, 5.4, 7.6], target: [0.2, 0.1, 0.0] },
+  top: { pos: [0.1, 11.4, 0.3], target: [0.1, 0.0, 0.0] },
+  l4:  { pos: [2.4, 2.8, 1.8], target: [0.9, 0.55, -2.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'rotframe',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.8,
+    maxDistance: 24
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, materials } = engine;
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+const stageGroup = createSpaceStage(engine, 'rotframe', { variant: 'synodic-frame', topY: -0.65, radius: 4.8 });
+scene.add(stageGroup);
+
+// Map Roche effective potential U_eff (around -1.5 at L4/L5 peaks, dipping into deep wells) to 3D height Y
+// Note: At L4/L5, U_eff = -1.5 + 0.5*mu*(1-mu) ≈ -1.49 (highest peaks!), while near M1/M2 or far r, U_eff -> -inf!
+function mapUtoY(U) {
+  const clampedU = Math.max(-2.75, Math.min(-1.38, U));
+  return 0.65 + (clampedU + 1.48) * 1.45;
+}
+
+function mapCJtoY(cj) {
+  return mapUtoY(-0.5 * cj);
+}
+
+// Co-rotating Synodic Rig: holds Roche terrain, Hill slice, M1, M2, L1..L5, and initial drop beacon.
+// In synodic frame: synodicRig.rotation.y = 0; in barycentric inertial frame: synodicRig.rotation.y = +t (CCW rotation)!
+const synodicRig = new THREE.Group();
+scene.add(synodicRig);
+
+// Inertial-Frame Barycenter Marker & Circular Primary / Co-orbital Reference Rings
+const inertialGuides = new THREE.Group();
+inertialGuides.visible = false;
+const baryPin = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), materials.brass);
+baryPin.position.y = -0.35;
+function makeInertialCircle(colorHex, opacity) {
+  const pts = Array.from({ length: 129 }, (_, i) => {
+    const a = (i / 128) * Math.PI * 2;
+    return new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
+  });
+  return new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity })
+  );
+}
+const inerOrbitM1 = makeInertialCircle(0xffd27a, 0.55);
+inerOrbitM1.position.y = -0.35;
+const inerOrbitM2 = makeInertialCircle(0x7fe0ff, 0.55);
+inerOrbitM2.position.y = -0.35;
+const inerOrbitTrojan = makeInertialCircle(0x6ef0c8, 0.24);
+inerOrbitTrojan.position.y = -0.35;
+inerOrbitTrojan.scale.setScalar(S);
+inertialGuides.add(baryPin, inerOrbitM1, inerOrbitM2, inerOrbitTrojan);
+scene.add(inertialGuides);
+
+// 3D Roche Effective Potential Terrain Mesh over (x, y) in [-1.85, 1.85]^2
+const N_GRID = 76;
+const SPAN_CR = 1.82;
+const terrainGroup = new THREE.Group();
+synodicRig.add(terrainGroup);
+
+const terrGeo = new THREE.BufferGeometry();
+const vertCount = (N_GRID + 1) * (N_GRID + 1);
+const terrPos = new Float32Array(vertCount * 3);
+const terrCol = new Float32Array(vertCount * 3);
+const terrIdx = [];
+for (let i = 0; i < N_GRID; i++) {
+  for (let j = 0; j < N_GRID; j++) {
+    const a = i * (N_GRID + 1) + j;
+    const b = a + (N_GRID + 1);
+    terrIdx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+}
+terrGeo.setIndex(terrIdx);
+terrGeo.setAttribute('position', new THREE.BufferAttribute(terrPos, 3));
+terrGeo.setAttribute('color', new THREE.BufferAttribute(terrCol, 3));
+
+const terrMat = new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.32,
+  metalness: 0.22,
+  transparent: true,
+  opacity: 0.78,
+  side: THREE.DoubleSide
+});
+const terrMesh = new THREE.Mesh(terrGeo, terrMat);
+terrainGroup.add(terrMesh);
+
+// Sleek Brass Zero-Velocity Hill Slice Ring + subtle translucent energy slice at Y = mapCJtoY(C_J)
+const hillPlane = new THREE.Group();
+const hillDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(SPAN_CR * S * 1.01, 72),
+  new THREE.MeshBasicMaterial({ color: 0x52c8f5, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false })
+);
+hillDisc.rotation.x = -Math.PI * 0.5;
+const hillRim = new THREE.Mesh(
+  new THREE.TorusGeometry(SPAN_CR * S * 1.01, 0.024, 10, 96),
+  materials.brass
+);
+hillRim.rotation.x = Math.PI * 0.5;
+hillPlane.add(hillDisc, hillRim);
+synodicRig.add(hillPlane);
+
+// Primary Star M1 & Secondary Planet M2
+const starM1 = new THREE.Mesh(
+  new THREE.SphereGeometry(0.24, 28, 22),
+  new THREE.MeshStandardMaterial({ color: 0xffe092, emissive: 0xf59e0b, emissiveIntensity: 1.05, roughness: 0.25 })
+);
+const planetM2 = new THREE.Mesh(
+  new THREE.SphereGeometry(0.14, 24, 18),
+  new THREE.MeshStandardMaterial({ color: 0x7fe0ff, emissive: 0x0284c7, emissiveIntensity: 0.65, roughness: 0.28 })
+);
+synodicRig.add(starM1, planetM2);
+
+// Five Lagrange Point Beacons L1..L5
+const lBeacons = {};
+['L1', 'L2', 'L3', 'L4', 'L5'].forEach((id) => {
+  const isTri = id === 'L4' || id === 'L5';
+  const g = new THREE.Group();
+  const gem = new THREE.Mesh(
+    new THREE.OctahedronGeometry(isTri ? 0.10 : 0.085, 0),
+    isTri ? materials.glowEmerald.clone() : materials.glowCoral
+  );
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.016, 8, 24), materials.brass);
+  ring.rotation.x = Math.PI * 0.5;
+  g.add(gem, ring);
+  synodicRig.add(g);
+  lBeacons[id] = { group: g, gem, label: labels.add(id, { color: isTri ? '#6ef0c8' : '#ff857a' }) };
+});
+
+// Draggable Initial Drop Handle & Live Spacecraft Probe + 3D Orbit Ribbon riding Roche Terrain
+const dropHandle = new THREE.Group();
+const dhRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.024, 10, 28), materials.brass);
+dhRing.rotation.x = Math.PI * 0.5;
+const dhCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), materials.glowGold);
+dropHandle.add(dhRing, dhCore);
+synodicRig.add(dropHandle);
+
+const probeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 14), materials.glowCyan);
+scene.add(probeMesh);
+
+const MAX_TRAIL = 2800;
+const trailGeo = new THREE.BufferGeometry();
+const trailBuf = new Float32Array(MAX_TRAIL * 3);
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailBuf, 3));
+const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xffd27a }));
+scene.add(trailLine);
+
+const lblM1 = labels.add('主天体 M₁ (1-μ)', { color: '#ffd27a' });
+const lblM2 = labels.add('次天体 M₂ (μ)', { color: '#7fe0ff' });
+const lblDrag = labels.add('拖拽探测器释放点', { color: '#ffe3a3' });
+
+const scope = createMiniScope({
+  title: '会合系希尔零速度禁区与轨道俯视图',
+  meta: '阴影区 -2U_eff < C_J 禁入'
+});
+
+const state = {
+  frame: 'synodic', // 'synodic' | 'inertial'
+  mu: 0.0250,
+  sliceCJ: 3.040,
+  pert: 0.045,
+  speed: 1.20,
+  playing: true,
+  lp: null,
+  anchorMode: 'L4', // 'L4' | 'horseshoe' | 'L1' | 'custom'
+  customXY: [0.475, 0.90],
+  sim: null,
+  cj0: 3.0,
+  trail: [] // Array of { x, y, X, Y, u }
+};
+
+// Map CR3BP (x, y) to Three.js (X = x*S, Z = -y*S) so +y (leading L4) points toward -Z (upper half in top view!)
+function toWorldXZ(x, y) {
+  return [x * S, -y * S];
+}
+
+function rebuildRocheSurface() {
+  state.lp = Phys.solveLagrangePoints(state.mu);
+  const c = new THREE.Color();
+  const cDeep = new THREE.Color(0x111738);
+  const cMid  = new THREE.Color(0x23556d);
+  const cPeak = new THREE.Color(0xd6aa58);
+  const cForb = new THREE.Color(0xc95248);
+  const cCont = new THREE.Color(0xffe6b3);
+  let ptr = 0;
+  for (let i = 0; i <= N_GRID; i++) {
+    const u = -1 + (2 * i) / N_GRID;
+    for (let j = 0; j <= N_GRID; j++) {
+      const v = -1 + (2 * j) / N_GRID;
+      // Elliptical disc mapping (maps square grid smoothly onto a circular Roche disc with zero clipped corners!)
+      const x = SPAN_CR * v * Math.sqrt(Math.max(0, 1 - 0.5 * u * u));
+      const y = SPAN_CR * (-u) * Math.sqrt(Math.max(0, 1 - 0.5 * v * v));
+      const U = Phys.cr3bpEffectivePotential(x, y, state.mu);
+      const wy = mapUtoY(U);
+      const forbidden = Phys.cr3bpIsHillForbidden(x, y, state.mu, state.sliceCJ);
+      const tn = Math.max(0, Math.min(1, (wy + 1.2) / 2.0));
+      if (tn < 0.55) {
+        c.lerpColors(cDeep, cMid, tn / 0.55);
+      } else {
+        c.lerpColors(cMid, cPeak, (tn - 0.55) / 0.45);
+      }
+      // Subtle topographic equipotential contour bands
+      const band = Math.abs((wy * 11) - Math.round(wy * 11));
+      if (band < 0.065) {
+        c.lerp(cCont, 0.24 * (1 - band / 0.065));
+      }
+      if (forbidden) {
+        // Refined hatched translucent coral-crimson tint on forbidden Hill caps
+        const hatch = ((i + j) % 2 === 0) ? 0.42 : 0.22;
+        c.lerp(cForb, hatch);
+      }
+      terrPos[ptr * 3] = x * S;
+      terrPos[ptr * 3 + 1] = wy;
+      terrPos[ptr * 3 + 2] = -y * S;
+      terrCol[ptr * 3] = c.r;
+      terrCol[ptr * 3 + 1] = c.g;
+      terrCol[ptr * 3 + 2] = c.b;
+      ptr++;
+    }
+  }
+  terrGeo.attributes.position.needsUpdate = true;
+  terrGeo.attributes.color.needsUpdate = true;
+  terrGeo.computeVertexNormals();
+
+  hillPlane.position.y = mapCJtoY(state.sliceCJ);
+
+  // Position primaries, inertial circular orbit rings & L1..L5 beacons
+  const lp = state.lp;
+  starM1.position.set(lp.primary1[0] * S, -0.35, 0);
+  planetM2.position.set(lp.primary2[0] * S, -0.35, 0);
+  planetM2.scale.setScalar(0.75 + 1.4 * Math.pow(state.mu, 0.33));
+  inerOrbitM1.scale.setScalar(Math.max(0.02, state.mu * S));
+  inerOrbitM2.scale.setScalar(Math.max(0.05, (1 - state.mu) * S));
+
+  ['L1', 'L2', 'L3', 'L4', 'L5'].forEach((id) => {
+    const p = lp[id];
+    const [wx, wz] = toWorldXZ(p.x, p.y);
+    const wy = mapUtoY(p.U) + 0.08;
+    lBeacons[id].group.position.set(wx, wy, wz);
+    if (id === 'L4' || id === 'L5') {
+      lBeacons[id].gem.material.color.setHex(lp.triangularStable ? 0x6ef0c8 : 0xff857a);
+      lBeacons[id].gem.material.emissive.setHex(lp.triangularStable ? 0x10b981 : 0xf43f5e);
+    }
+  });
+}
+
+function rebuildTrailGeometry() {
+  const isIner = state.frame === 'inertial';
+  const yFlat = -0.28;
+  const useTerrainHeight = !isIner || terrainGroup.visible;
+  const n = state.trail.length;
+  for (let i = 0; i < n; i++) {
+    const pt = state.trail[i];
+    const px = isIner ? pt.X : pt.x;
+    const py = isIner ? pt.Y : pt.y;
+    trailBuf[i * 3] = px * S;
+    trailBuf[i * 3 + 1] = useTerrainHeight ? (mapUtoY(pt.u) + 0.05) : yFlat;
+    trailBuf[i * 3 + 2] = -py * S;
+  }
+  trailGeo.setDrawRange(0, n);
+  trailGeo.attributes.position.needsUpdate = true;
+}
+
+function applyFrameMode() {
+  const isIner = state.frame === 'inertial';
+  inertialGuides.visible = isIner;
+  hillPlane.visible = !isIner && terrainGroup.visible;
+  terrMat.opacity = isIner ? 0.30 : 0.56;
+  synodicRig.rotation.y = (isIner && state.sim) ? (state.sim.t || 0) : 0;
+  rebuildTrailGeometry();
+}
+
+function resetProbe() {
+  if (!state.lp) rebuildRocheSurface();
+  const lp = state.lp;
+  let x0, y0, vx0 = 0, vy0 = 0;
+  if (state.anchorMode === 'L4') {
+    x0 = lp.L4.x + state.pert * 0.5;
+    y0 = lp.L4.y + state.pert * 0.866;
+  } else if (state.anchorMode === 'horseshoe') {
+    // Near L3 outer/inner radial offset produces classic horseshoe around L4-L3-L5 for small mu ~ 0.01
+    x0 = lp.L3.x - state.pert;
+    y0 = 0.02;
+  } else if (state.anchorMode === 'L1') {
+    // Open L1 Roche-overflow throat (C_J(L2) < C_J0 < C_J(L1)) streaming from M2 lobe through L1 into M1 lobe
+    x0 = lp.L1.x + 0.04;
+    y0 = 0.0;
+    vx0 = -0.28;
+    vy0 = 0.0;
+  } else {
+    x0 = state.customXY[0];
+    y0 = state.customXY[1];
+  }
+
+  state.sim = { x: x0, y: y0, vx: vx0, vy: vy0, t: 0 };
+  state.cj0 = Phys.cr3bpJacobiConstant(state.sim, state.mu);
+  state.sliceCJ = Math.max(2.85, Math.min(3.45, state.cj0));
+  $('slCJ').value = state.sliceCJ.toFixed(3);
+  rebuildRocheSurface();
+
+  const u0 = Phys.cr3bpEffectivePotential(x0, y0, state.mu);
+  dropHandle.position.set(x0 * S, mapUtoY(u0) + 0.08, -y0 * S);
+
+  state.trail = [];
+  trailGeo.setDrawRange(0, 0);
+  applyFrameMode();
+  syncUI();
+}
+
+function syncUI() {
+  const lp = state.lp;
+  const cjNow = Phys.cr3bpJacobiConstant(state.sim, state.mu);
+  $('slMuV').textContent = state.mu.toFixed(4);
+  $('slCJV').textContent = state.sliceCJ.toFixed(3);
+  $('slPertV').textContent = state.pert.toFixed(3);
+  $('slSpeedV').textContent = state.speed.toFixed(2) + '×';
+
+  $('metaMu').textContent = state.mu.toFixed(4);
+  if (lp.triangularStable) {
+    $('metaRouth').textContent = 'μ < μ_c (0.03852)：L₄/L₅ 科氏陀螺稳定';
+    $('metaRouth').className = 'c-emerald';
+  } else {
+    $('metaRouth').textContent = '⚠ μ > μ_c (0.03852)：超劳斯极限 L₄/L₅ 线性失稳';
+    $('metaRouth').className = 'c-coral';
+  }
+
+  $('hudCJ').textContent = cjNow.toFixed(4);
+  $('hudDrift').textContent = Math.abs(cjNow - state.cj0).toExponential(1);
+  $('hudCL12').textContent = `${lp.L1.CJ.toFixed(2)} / ${lp.L2.CJ.toFixed(2)}`;
+  $('hudCL4').textContent = lp.L4.CJ.toFixed(4);
+}
+
+function drawMiniScope() {
+  if (!scope.isOpen() || !state.lp || !state.sim) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const cx = W * 0.5, cy = H * 0.5;
+  const sc = Math.min(W, H) * 0.27;
+  const isIner = state.frame === 'inertial';
+  const phi = isIner ? (state.sim.t || 0) : 0;
+  const cP = Math.cos(phi), sP = Math.sin(phi);
+
+  if (!isIner) {
+    // Coarse Hill forbidden region shading (-2 U_eff < sliceCJ) in synodic co-rotating frame
+    ctx.fillStyle = 'rgba(251, 113, 133, 0.22)';
+    const stepPx = 5;
+    for (let py = 4; py < H - 4; py += stepPx) {
+      const y = (cy - py) / sc;
+      for (let px = 4; px < W - 4; px += stepPx) {
+        const x = (px - cx) / sc;
+        if (Phys.cr3bpIsHillForbidden(x, y, state.mu, state.sliceCJ)) {
+          ctx.fillRect(px, py, stepPx, stepPx);
+        }
+      }
+    }
+  } else {
+    // Inertial frame: draw barycenter & circular primary orbits of radii mu and (1 - mu)
+    ctx.strokeStyle = 'rgba(255, 210, 122, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(2, state.mu * sc), 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(127, 224, 255, 0.38)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, (1 - state.mu) * sc, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Primary M1 & M2 current inertial positions
+    const inerNow = Phys.cr3bpSynodicToInertial(state.sim, state.mu, phi);
+    ctx.fillStyle = '#ffd27a';
+    ctx.beginPath();
+    ctx.arc(cx + inerNow.primary1[0] * sc, cy - inerNow.primary1[1] * sc, 4.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#7fe0ff';
+    ctx.beginPath();
+    ctx.arc(cx + inerNow.primary2[0] * sc, cy - inerNow.primary2[1] * sc, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Lagrange points (co-rotating in inertial view, stationary in synodic view)
+  ['L1', 'L2', 'L3', 'L4', 'L5'].forEach((id) => {
+    const p = state.lp[id];
+    const lx = p.x * cP - p.y * sP;
+    const ly = p.x * sP + p.y * cP;
+    ctx.fillStyle = (id === 'L4' || id === 'L5') ? (state.lp.triangularStable ? '#6ef0c8' : '#ff857a') : '#fb7185';
+    ctx.beginPath();
+    ctx.arc(cx + lx * sc, cy - ly * sc, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Trail (synodic tadpole/horseshoe vs inertial co-orbital Keplerian rosette)
+  if (state.trail.length > 1) {
+    ctx.strokeStyle = '#ffd27a';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < state.trail.length; i++) {
+      const pt = state.trail[i];
+      const tx = isIner ? pt.X : pt.x;
+      const ty = isIner ? pt.Y : pt.y;
+      const x = cx + tx * sc;
+      const y = cy - ty * sc;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  const curIner = Phys.cr3bpSynodicToInertial(state.sim, state.mu, phi);
+  const pxCur = isIner ? curIner.X : state.sim.x;
+  const pyCur = isIner ? curIner.Y : state.sim.y;
+  ctx.fillStyle = '#7fe0ff';
+  ctx.beginPath();
+  ctx.arc(cx + pxCur * sc, cy - pyCur * sc, 3.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (isIner) {
+    scope.setMeta(`惯性系 E=${curIner.Einer.toFixed(3)} · h_z=${curIner.hz.toFixed(3)}`);
+  } else {
+    scope.setMeta(`会合系 C_J=${state.sliceCJ.toFixed(3)} · 红色禁入区`);
+  }
+}
+
+createDirectManipulator(engine, {
+  tipText: '直接在三维洛希曲面上拖拽琥珀释放信标投射试验航天器',
+  targets: [
+    {
+      mesh: dropHandle,
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, 0.55, 0),
+      hint: '拖拽至 L₄/L₅ 峰顶附近激发特洛伊蝌蚪轨道，或拖向 L₁ 喉道测试逃逸',
+      onDrag(hit) {
+        const phi = state.frame === 'inertial' && state.sim ? (state.sim.t || 0) : 0;
+        const [sx, sy] = Phys.cr3bpInertialToSynodicPos(hit.x / S, -hit.z / S, phi);
+        const cx = Math.max(-1.65, Math.min(1.65, sx));
+        const cy = Math.max(-1.65, Math.min(1.65, sy));
+        state.anchorMode = 'custom';
+        state.customXY = [cx, cy];
+        resetProbe();
+      }
+    }
+  ]
+});
+
+document.querySelectorAll('[data-frame]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.frame = btn.dataset.frame;
+    document.querySelectorAll('[data-frame]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    applyFrameMode();
+    drawMiniScope();
+  });
+});
+
+$('slMu').addEventListener('input', () => {
+  state.mu = parseFloat($('slMu').value);
+  rebuildRocheSurface();
+  resetProbe();
+});
+
+$('slCJ').addEventListener('input', () => {
+  state.sliceCJ = parseFloat($('slCJ').value);
+  rebuildRocheSurface();
+  syncUI();
+});
+
+$('slPert').addEventListener('input', () => {
+  state.pert = parseFloat($('slPert').value);
+  if (state.anchorMode === 'custom') state.anchorMode = 'L4';
+  resetProbe();
+});
+
+$('slSpeed').addEventListener('input', () => {
+  state.speed = parseFloat($('slSpeed').value);
+  syncUI();
+});
+
+$('chkTerrain').addEventListener('change', (e) => {
+  terrainGroup.visible = e.target.checked;
+  applyFrameMode();
+});
+
+$('playBtn').addEventListener('click', () => {
+  state.playing = !state.playing;
+  $('playBtn').textContent = state.playing ? '暂停' : '继续';
+});
+
+$('presetTadpole').addEventListener('click', () => {
+  state.mu = 0.0200; state.pert = 0.040; state.anchorMode = 'L4';
+  $('slMu').value = '0.0200'; $('slPert').value = '0.040';
+  rebuildRocheSurface(); resetProbe();
+});
+
+$('presetHorseshoe').addEventListener('click', () => {
+  state.mu = 0.0095; state.pert = 0.032; state.anchorMode = 'horseshoe';
+  $('slMu').value = '0.0095'; $('slPert').value = '0.032';
+  rebuildRocheSurface(); resetProbe();
+});
+
+$('presetUnstable').addEventListener('click', () => {
+  state.mu = 0.0650; state.pert = 0.015; state.anchorMode = 'L4';
+  $('slMu').value = '0.0650'; $('slPert').value = '0.015';
+  rebuildRocheSurface(); resetProbe();
+});
+
+$('presetNeck').addEventListener('click', () => {
+  state.mu = 0.1200; state.anchorMode = 'L1';
+  $('slMu').value = '0.1200';
+  rebuildRocheSurface(); resetProbe();
+});
+
+rebuildRocheSurface();
+resetProbe();
+
+const _lblPt = new THREE.Vector3();
+
+function updateScene(dt, viewW, viewH) {
+  const isIner = state.frame === 'inertial';
+  if (state.playing && state.sim) {
+    const sub = 12;
+    const h = (dt * state.speed * 1.4) / sub;
+    for (let k = 0; k < sub; k++) {
+      // Guard against close primary singularity collision
+      const d1 = Math.hypot(state.sim.x + state.mu, state.sim.y);
+      const d2 = Math.hypot(state.sim.x - (1 - state.mu), state.sim.y);
+      if (d1 < 0.045 || d2 < 0.035 || Math.hypot(state.sim.x, state.sim.y) > 2.4) {
+        resetProbe();
+        break;
+      }
+      state.sim = Phys.stepCR3BPRK4(state.sim, state.mu, h);
+    }
+
+    const iner = Phys.cr3bpSynodicToInertial(state.sim, state.mu, state.sim.t);
+    const uSample = Phys.cr3bpEffectivePotential(state.sim.x, state.sim.y, state.mu);
+    state.trail.push({ x: state.sim.x, y: state.sim.y, X: iner.X, Y: iner.Y, u: uSample });
+    if (state.trail.length > MAX_TRAIL) state.trail.shift();
+
+    rebuildTrailGeometry();
+  }
+
+  synodicRig.rotation.y = isIner ? (state.sim.t || 0) : 0;
+  synodicRig.updateMatrixWorld();
+
+  const uCur = Phys.cr3bpEffectivePotential(state.sim.x, state.sim.y, state.mu);
+  const inerCur = Phys.cr3bpSynodicToInertial(state.sim, state.mu, state.sim.t);
+  const pxNow = isIner ? inerCur.X : state.sim.x;
+  const pyNow = isIner ? inerCur.Y : state.sim.y;
+  const useTerrainHeight = !isIner || terrainGroup.visible;
+  probeMesh.position.set(pxNow * S, useTerrainHeight ? (mapUtoY(uCur) + 0.07) : -0.26, -pyNow * S);
+
+  starM1.getWorldPosition(_lblPt);
+  _lblPt.y += 0.36;
+  labels.update(lblM1, _lblPt, engine.camera, viewW, viewH);
+
+  planetM2.getWorldPosition(_lblPt);
+  _lblPt.y += 0.30;
+  labels.update(lblM2, _lblPt, engine.camera, viewW, viewH);
+
+  dropHandle.getWorldPosition(_lblPt);
+  _lblPt.y += 0.24;
+  labels.update(lblDrag, _lblPt, engine.camera, viewW, viewH);
+
+  ['L1', 'L2', 'L3', 'L4', 'L5'].forEach((id) => {
+    lBeacons[id].group.getWorldPosition(_lblPt);
+    _lblPt.y += 0.22;
+    labels.update(lBeacons[id].label, _lblPt, engine.camera, viewW, viewH);
+  });
+
+  syncUI();
+  drawMiniScope();
+}
+
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, ok, detail) {
+    if (ok) passed++; else failed++;
+    lines.push(`${ok ? 'PASS' : 'FAIL'} ${name} (${detail})`);
+  }
+
+  const lp = Phys.solveLagrangePoints(0.025);
+  const g1 = Phys.cr3bpGradPotential(lp.L1.x, 0, 0.025);
+  const g2 = Phys.cr3bpGradPotential(lp.L2.x, 0, 0.025);
+  const g3 = Phys.cr3bpGradPotential(lp.L3.x, 0, 0.025);
+  check('ST1 共线平动点 L₁, L₂, L₃ 有效势梯度精确归零',
+    Math.abs(g1[0]) < 1e-11 && Math.abs(g2[0]) < 1e-11 && Math.abs(g3[0]) < 1e-11,
+    `|∇U|=(${Math.abs(g1[0]).toExponential(1)}, ${Math.abs(g2[0]).toExponential(1)}, ${Math.abs(g3[0]).toExponential(1)})`);
+
+  const g4 = Phys.cr3bpGradPotential(lp.L4.x, lp.L4.y, 0.025);
+  const r1 = Math.hypot(lp.L4.x + 0.025, lp.L4.y);
+  const r2 = Math.hypot(lp.L4.x - 0.975, lp.L4.y);
+  check('ST2 等边三角点 L₄ 满足 r₁ = r₂ = 1 且 ∇U_eff = 0',
+    Math.abs(r1 - 1) < 1e-12 && Math.abs(r2 - 1) < 1e-12 && Math.hypot(g4[0], g4[1]) < 1e-12,
+    `r₁=${r1.toFixed(6)}, r₂=${r2.toFixed(6)}`);
+
+  check('ST3 劳斯临界质量比 μ_c = (1-√(23/27))/2 ≈ 0.03852 稳定性切换',
+    Phys.solveLagrangePoints(0.038).triangularStable === true && Phys.solveLagrangePoints(0.039).triangularStable === false,
+    `μ_c=${Phys.ROUTH_MU_CRIT.toFixed(6)}`);
+
+  // Jacobi integral conservation along tadpole orbit
+  let st = { x: lp.L4.x + 0.02, y: lp.L4.y + 0.02, vx: 0, vy: 0 };
+  const cjInit = Phys.cr3bpJacobiConstant(st, 0.025);
+  for (let i = 0; i < 600; i++) st = Phys.stepCR3BPRK4(st, 0.025, 0.01);
+  const cjEnd = Phys.cr3bpJacobiConstant(st, 0.025);
+  check('ST4 RK4 轨迹演化过程中雅可比常数 C_J 高度守恒', Math.abs(cjEnd - cjInit) < 1e-7,
+    `|ΔC_J|=${Math.abs(cjEnd - cjInit).toExponential(2)}`);
+
+  check('ST5 平动点能级排序满足 C(L₁) > C(L₂) > C(L₃) > C(L₄,₅)',
+    lp.L1.CJ > lp.L2.CJ && lp.L2.CJ > lp.L3.CJ && lp.L3.CJ > lp.L4.CJ,
+    `C=(${lp.L1.CJ.toFixed(3)}, ${lp.L2.CJ.toFixed(3)}, ${lp.L3.CJ.toFixed(3)}, ${lp.L4.CJ.toFixed(3)})`);
+
+  const cSlice = 0.5 * (lp.L3.CJ + lp.L4.CJ);
+  const l4Forb = Phys.cr3bpIsHillForbidden(lp.L4.x, lp.L4.y, 0.025, cSlice);
+  const wellAllowed = !Phys.cr3bpIsHillForbidden(lp.primary1[0] + 0.15, 0, 0.025, cSlice);
+  check('ST6 希尔零速度禁区严格满足 -2U_eff < C_J (高C_J时L₄峰顶禁入而引力阱允许)',
+    l4Forb && wellAllowed, `L4_forb=${l4Forb}, well_ok=${wellAllowed}`);
+
+  const inerEnd = Phys.cr3bpSynodicToInertial(st, 0.025, st.t);
+  check('ST7 质心惯性系变换严格满足雅可比-蒂塞朗恒等式 C_J = -2(E_iner - h_z)',
+    Math.abs(inerEnd.jacobiFromInertial - cjEnd) < 1e-12,
+    `-2(E-h_z)=${inerEnd.jacobiFromInertial.toFixed(6)} vs C_J=${cjEnd.toFixed(6)}`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passed}/${passed + failed}`;
+  window.__selftest = { passed, failed, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  setTimeout(runSelfTest, 80);
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  updateScene(dt, viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>对称重陀螺的进动与章动：Routh 有效势纬度带与球面玫瑰线 · 3D 古典陀螺工坊</title>
+<meta name="description" content="Lagrange 对称重陀螺进动、章动与睡眠陀螺稳定性 3D 古典工坊实验：内嵌球面章动穹顶与有效势 V_eff(θ) 允许纬度带 [θ_min, θ_max]，实时描出结环型、尖点型、稳恒慢/快支进动及临界睡眠陀螺玫瑰线，支持直接拖拽陀螺顶尖拨动倾角。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#0b0d12">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch5-rigid-body-physics.js"></script>
+</head>
+<body data-tm-mx="M37" data-tm-chap="chapter-05-rigid-body" data-lab-theme="gyrofoundry">
+
+<div class="stage">
+  <canvas id="gl" aria-label="对称重陀螺进动章动与球面有效势纬度带 3D 工坊舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>对称重陀螺的进动与章动：球面有效势带</h1>
+      <span class="brand-meta">M37 · 慢支 Ω_slow = <b id="metaSlow">0.84</b> rad/s · 睡眠阈值 ω_3c = <b id="metaCrit">3.65</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      两个循环坐标 $(\varphi,\psi)$ 给出守恒共轭动量 $(p_\varphi,p_\psi)$，把三维陀螺严格约化为一维倾角在<span class="c-cyan">Routh 有效势阱 $V_{\mathrm{eff}}(\theta)$</span> 中的往返振荡：陀螺顶尖被严格囚禁在球面穹顶的<span class="c-emerald">章动纬度带 $[\theta_{\min},\theta_{\max}]$</span> 之间，随初值呈现出<strong>尖点悬放线</strong>、<strong>反向结环玫瑰线</strong>或<strong>无章动稳恒进动</strong>。可直接拖拽陀螺上顶尖设定倾角 $\theta_0$。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>Routh 约化有效势：$$E_{\mathrm{red}}=\frac{1}{2}I_1\dot\theta^2+V_{\mathrm{eff}}(\theta),\qquad V_{\mathrm{eff}}(\theta)=\frac{(p_\varphi-p_\psi\cos\theta)^2}{2I_1\sin^2\theta}+Mgl\cos\theta$$</div>
+      <div>稳恒进动双分支与睡眠陀螺判据：$$I_1\cos\theta_0\,\Omega^2-I_3\omega_3\,\Omega+Mgl=0,\qquad \omega_{3c}=\frac{\sqrt{4I_1 Mgl}}{I_3}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">陀螺塔全景</button>
+      <button type="button" data-cam="dome" aria-pressed="false">仰视玫瑰章动带</button>
+      <button type="button" data-cam="top" aria-pressed="false">极轴正俯视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="omega3">自旋角速度 ω₃</label><span class="ctrl-val" id="omega3V">11.0 rad/s</span></div>
+          <input id="omega3" type="range" min="1.2" max="22.0" step="0.2" value="11.0">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="theta0">初始倾角 θ₀</label><span class="ctrl-val" id="theta0V">34.0°</span></div>
+          <input id="theta0" type="range" min="2" max="115" step="1" value="34">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="phiDot0">初始进动率 φ̇₀</label><span class="ctrl-val" id="phiDot0V">0.00 (静止释放)</span></div>
+          <input id="phiDot0" type="range" min="-2.80" max="4.50" step="0.05" value="0.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="mglVal">重力力矩参量 Mgl</label><span class="ctrl-val" id="mglValV">1.20</span></div>
+          <input id="mglVal" type="range" min="0.00" max="2.60" step="0.05" value="1.20">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="presetCusp">尖点章动 (φ̇₀=0 悬放)</button>
+          <button type="button" class="lab-btn" id="presetLoop">反向结环章动 (φ̇₀<0)</button>
+          <button type="button" class="lab-btn" id="presetSteady">稳恒慢进动 (无章动圆)</button>
+          <button type="button" class="lab-btn" id="presetSleepOk">超临界睡眠陀螺 (ω₃>ω_3c)</button>
+          <button type="button" class="lab-btn" id="presetSleepFail">亚临界失稳倒伏 (ω₃<ω_3c)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="showDome" type="checkbox" checked> 球面章动穹顶与允许纬度带</label>
+          <a class="lab-doc-link" href="../../chapters/05-rigid-body/manuscripts/book.html#约化方程与稳恒进动">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>t<b id="hudT">0.00</b> s</span>
+    <span>当前倾角 θ(t)<b id="hudTheta" class="is-gold">34.0°</b></span>
+    <span>纬度带 [θ_min, θ_max]<b id="hudBand" class="is-emerald">34.0° ~ 46.8°</b></span>
+    <span>瞬时进动 φ̇<b id="hudPhiDot" class="is-cyan">0.00</b> rad/s</span>
+    <span>约化能 E_red<b id="hudEred" class="is-coral">1.00</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../17-free-rigid-body/index.html">‹ 上一章 · M36</a>
+    <a data-tm-nav="next" href="../33-rolling-cylinder/index.html">下一章 · M38 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/05-rigid-body/index.html?ret=M37" title="退出模拟，返回刚体力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M37">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh5Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const PIVOT_Y = 0.0;
+const DOME_R  = 2.15;
+
+const CAM_PRESETS = {
+  iso:  { pos: [3.65, 2.85, 5.45], target: [0.0, 0.75, 0.0] },
+  dome: { pos: [2.25, 1.45, 4.15], target: [0.0, 1.05, 0.0] },
+  top:  { pos: [0.0,  6.95, 0.65], target: [0.0, 0.75, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'gyrofoundry',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.5,
+    maxDistance: 18,
+    maxPolarAngle: Math.PI * 0.68,
+    shadowExtent: 6.0
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Turned Cast-Iron & Brass Conical Pivot Pedestal with Azimuth Dial below Y = 0
+const pedestal = createSpaceStage(engine, 'gyrofoundry', {
+  variant: 'pivot-pedestal',
+  radius: 2.45,
+  pedestalH: 1.12,
+  topY: PIVOT_Y
+});
+scene.add(pedestal);
+
+// Vertical inertial Z reference pole
+const zPole = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.010, 0.010, DOME_R * 1.15, 10),
+  new THREE.MeshBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.30 })
+);
+zPole.position.y = PIVOT_Y + DOME_R * 0.575;
+scene.add(zPole);
+
+// 2. Composite 8-Part Turned-Brass Lagrange Heavy Symmetric Top (Euler Z-Y-Z around pivot (0,0,0)!)
+// Hierarchy: yawGroup (rotates around +Y_three by phi) -> tiltGroup (tilts away from +Y_three by theta around Z_three!) -> spinGroup (spins around +Y_three by psi)
+const yawGroup = new THREE.Group();
+yawGroup.position.set(0, PIVOT_Y, 0);
+scene.add(yawGroup);
+
+const tiltGroup = new THREE.Group();
+yawGroup.add(tiltGroup);
+
+const spinGroup = new THREE.Group();
+tiltGroup.add(spinGroup);
+
+// Hardened steel conical point from y=0 to y=0.32
+const tipCone = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.34, 24), materials.satinSteel);
+tipCone.rotation.x = Math.PI;
+tipCone.position.y = 0.17;
+const lowerStem = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.055, 0.85, 24), materials.darkTitanium);
+lowerStem.position.y = 0.72;
+
+// Heavy Brass Flywheel Rotor centered at CM height l = 1.18 along local +Y
+const rotorBell = new THREE.Mesh(
+  new THREE.LatheGeometry([
+    new THREE.Vector2(0.08, 0.96),
+    new THREE.Vector2(0.56, 1.08),
+    new THREE.Vector2(0.72, 1.18),
+    new THREE.Vector2(0.68, 1.28),
+    new THREE.Vector2(0.14, 1.34)
+  ], 44),
+  materials.brass
+);
+rotorBell.castShadow = true;
+
+const copperRim = new THREE.Mesh(new THREE.TorusGeometry(0.71, 0.036, 14, 48), materials.copper);
+copperRim.rotation.x = Math.PI * 0.5;
+copperRim.position.y = 1.19;
+
+// 6 Bicolor Spin Meridian Fins on top of flywheel so spin rate omega_3 is unmistakably visible!
+for (let k = 0; k < 6; k++) {
+  const ang = (k / 6) * Math.PI * 2;
+  const fin = new THREE.Mesh(
+    new THREE.BoxGeometry(0.48, 0.026, 0.055),
+    k % 2 === 0 ? materials.darkTitanium : materials.glowGold
+  );
+  fin.position.set(Math.cos(ang) * 0.36, 1.31, Math.sin(ang) * 0.36);
+  fin.rotation.y = -ang;
+  spinGroup.add(fin);
+}
+
+const upperSpindle = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.075, 0.72, 20), materials.satinSteel);
+upperSpindle.position.y = 1.66;
+const apexFinial = new THREE.Mesh(new THREE.SphereGeometry(0.095, 20, 16), materials.glowGold);
+apexFinial.position.y = DOME_R; // exact tip touches spherical nutation dome of radius DOME_R!
+spinGroup.add(tipCone, lowerStem, rotorBell, copperRim, upperSpindle, apexFinial);
+
+// Grab proxy around upper finial (inside tiltGroup so it tracks top tip!)
+const finialGrabProxy = new THREE.Mesh(
+  new THREE.SphereGeometry(0.45, 14, 12),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+finialGrabProxy.position.y = DOME_R * 0.92;
+tiltGroup.add(finialGrabProxy);
+
+// 3. Embedded 3D Spherical Nutation Dome & Shaded Routh Allowed Latitude Band [theta_min, theta_max]
+const domeGroup = new THREE.Group();
+domeGroup.position.set(0, PIVOT_Y, 0);
+scene.add(domeGroup);
+
+const domeWire = new THREE.Mesh(
+  new THREE.SphereGeometry(DOME_R, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.68),
+  new THREE.MeshBasicMaterial({ color: 0x7fe0ff, wireframe: true, transparent: true, opacity: 0.09 })
+);
+const latBandMesh = new THREE.Mesh(
+  new THREE.BufferGeometry(),
+  new THREE.MeshPhysicalMaterial({
+    color: 0x6ef0c8,
+    roughness: 0.25,
+    transparent: true,
+    opacity: 0.22,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+const minLatRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1, 0.012, 8, 72),
+  new THREE.MeshBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.65 })
+);
+minLatRing.rotation.x = Math.PI * 0.5;
+const maxLatRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1, 0.012, 8, 72),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.65 })
+);
+maxLatRing.rotation.x = Math.PI * 0.5;
+domeGroup.add(domeWire, latBandMesh, minLatRing, maxLatRing);
+
+// Live 3D Apex Nutation Rose Trail on the Spherical Dome
+const ROSE_MAX = 780;
+const rosePos = new Float32Array(ROSE_MAX * 3);
+const roseGeo = new THREE.BufferGeometry();
+roseGeo.setAttribute('position', new THREE.BufferAttribute(rosePos, 3));
+roseGeo.setDrawRange(0, 0);
+const roseLine = new THREE.Line(
+  roseGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a })
+);
+scene.add(roseLine);
+
+// Gravity Torque Vector tau = r_cm x Mg (horizontal tangent arrow driving azimuthal precession!)
+const arrowTorque = createVectorArrow3D(0xff857a, 0.030);
+scene.add(arrowTorque);
+
+// 4. Collapsible 2D Mini Scope: Routh Effective Potential Well V_eff(theta) with E_red level & turning points!
+const scope = createMiniScope({
+  title: 'Routh 有效势阱 V_eff(θ) [青] 与约化能 E_red',
+  meta: '章动势阱',
+  width: 286,
+  height: 152
+});
+
+// ==================== Physics State ====================
+const I1_VAL = 1.20;
+const I3_VAL = 0.72;
+let momParams = null;
+let state = { theta: 34 * Phys.DEG2RAD, thetaDot: 0, phi: 0, psi: 0 };
+let turnBand = { thetaMin: 0.5, thetaMax: 0.7 };
+let initEred = 1.0;
+let roseCount = 0;
+let nextRoseT = 0;
+let simT = 0;
+let playing = true;
+let dragging = false;
+let lastBandKey = '';
+
+function readParams() {
+  return {
+    I1: I1_VAL,
+    I3: I3_VAL,
+    omega3: Number($('omega3').value),
+    theta0: Number($('theta0').value) * Phys.DEG2RAD,
+    theta0Deg: Number($('theta0').value),
+    phiDot0: Number($('phiDot0').value),
+    Mgl: Number($('mglVal').value),
+    showDome: $('showDome').checked
+  };
+}
+
+function apexPosFromAngles(theta, phi, out) {
+  // Using tilt around -Z inside yaw (+Y):
+  // When yaw = phi around +Y and tilt = -theta around Z:
+  // local (0, R, 0) -> tilt: (R sin theta, R cos theta, 0) -> yaw(+phi around Y): (R sin theta cos phi, R cos theta, -R sin theta sin phi)!
+  const st = Math.sin(theta), ct = Math.cos(theta);
+  return out.set(
+    DOME_R * st * Math.cos(phi),
+    PIVOT_Y + DOME_R * ct,
+    -DOME_R * st * Math.sin(phi)
+  );
+}
+
+const _tmpApex = new THREE.Vector3();
+
+function pushRosePoint() {
+  apexPosFromAngles(state.theta, state.phi, _tmpApex);
+  if (roseCount >= ROSE_MAX) {
+    rosePos.copyWithin(0, 3);
+    roseCount = ROSE_MAX - 1;
+  }
+  const idx = roseCount * 3;
+  rosePos[idx] = _tmpApex.x;
+  rosePos[idx + 1] = _tmpApex.y;
+  rosePos[idx + 2] = _tmpApex.z;
+  roseCount++;
+  roseGeo.setDrawRange(0, roseCount);
+  roseGeo.attributes.position.needsUpdate = true;
+}
+
+function rebuildBandGeometry(thMin, thMax) {
+  const span = Math.max(0.012, thMax - thMin);
+  const key = `${thMin.toFixed(3)}|${span.toFixed(3)}`;
+  if (key === lastBandKey) return;
+  lastBandKey = key;
+
+  latBandMesh.geometry.dispose();
+  latBandMesh.geometry = new THREE.SphereGeometry(DOME_R * 0.998, 48, 14, 0, Math.PI * 2, Math.max(0.005, thMin), span);
+
+  const r1 = Math.max(0.02, DOME_R * Math.sin(thMin));
+  minLatRing.scale.set(r1, r1, 1);
+  minLatRing.position.y = DOME_R * Math.cos(thMin);
+
+  const r2 = Math.max(0.02, DOME_R * Math.sin(thMax));
+  maxLatRing.scale.set(r2, r2, 1);
+  maxLatRing.position.y = DOME_R * Math.cos(thMax);
+}
+
+function resetTop() {
+  const p = readParams();
+  momParams = Phys.heavyTopMomentaFromInit(p);
+  state = { theta: p.theta0, thetaDot: 0, phi: 0, psi: 0 };
+  const en = Phys.heavyTopEnergy(momParams, state);
+  initEred = en.Ered;
+  turnBand = Phys.heavyTopTurningPoints(momParams, initEred, p.theta0);
+  simT = 0;
+  roseCount = 0;
+  nextRoseT = 0;
+  roseGeo.setDrawRange(0, 0);
+  pushRosePoint();
+  rebuildBandGeometry(turnBand.thetaMin, turnBand.thetaMax);
+}
+
+function advanceSim(dt) {
+  let left = Math.min(dt, 0.06);
+  const hStep = 0.0025;
+  while (left > 1e-12) {
+    const h = Math.min(hStep, left);
+    state = Phys.heavyTopStepRK4(momParams, state, h);
+    simT += h;
+    left -= h;
+    if (simT >= nextRoseT) {
+      pushRosePoint();
+      nextRoseT = simT + 0.022;
+    }
+  }
+}
+
+function drawMiniScope(p, en) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 30, padR = 10, padT = 14, padB = 22;
+  const pw = W - padL - padR, ph = H - padT - padB;
+
+  // Sample V_eff(theta) on [3°, 150°] around well minimum
+  const degMin = 3, degMax = 150;
+  let vLo = en.Ered, vHi = en.Ered;
+  const samples = [];
+  for (let i = 0; i <= 100; i++) {
+    const d = degMin + ((degMax - degMin) * i) / 100;
+    const v = Phys.heavyTopVeff(momParams, d * Phys.DEG2RAD);
+    samples.push({ d, v });
+    if (v < vLo) vLo = v;
+  }
+  vHi = Math.max(en.Ered + Math.max(0.6, Math.abs(en.Ered - vLo) * 1.8), vLo + 1.4);
+  vLo = vLo - 0.25;
+
+  const mapX = (deg) => padL + ((deg - degMin) / (degMax - degMin)) * pw;
+  const mapY = (v) => padT + ph * (1 - Math.min(1.04, Math.max(-0.04, (v - vLo) / (vHi - vLo))));
+
+  // Allowed nutation band shading
+  const xB0 = mapX(turnBand.thetaMin * Phys.RAD2DEG);
+  const xB1 = mapX(turnBand.thetaMax * Phys.RAD2DEG);
+  ctx.fillStyle = 'rgba(110, 240, 200, 0.15)';
+  ctx.fillRect(xB0, padT, Math.max(2, xB1 - xB0), ph);
+
+  // E_red horizontal line
+  const yE = mapY(en.Ered);
+  ctx.strokeStyle = 'rgba(255, 133, 122, 0.72)';
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(padL, yE); ctx.lineTo(padL + pw, yE); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // V_eff(theta) curve (Cyan)
+  ctx.strokeStyle = '#7fe0ff';
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  let started = false;
+  for (const s of samples) {
+    if (s.v > vHi * 1.15) { started = false; continue; }
+    const px = mapX(s.d), py = mapY(s.v);
+    if (!started) { ctx.moveTo(px, py); started = true; }
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Rolling marble on V_eff(theta(t))
+  const curDeg = state.theta * Phys.RAD2DEG;
+  ctx.fillStyle = '#ffd27a';
+  ctx.beginPath();
+  ctx.arc(mapX(curDeg), mapY(en.Veff), 4.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(196, 210, 238, 0.84)';
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.fillText('V_eff', 3, padT + 10);
+  ctx.fillText('E_red', 3, Math.max(padT + 22, Math.min(padT + ph, yE + 3)));
+  ctx.fillText('θ=0°', padL, H - 4);
+  ctx.fillText('90°', mapX(90) - 8, H - 4);
+  ctx.fillText('150°', padL + pw - 24, H - 4);
+
+  const spinE = (momParams.pPsi * momParams.pPsi) / (2 * momParams.I3);
+  const gravShift = momParams.Mgl * (1 + Math.cos(state.theta));
+  scope.setEnergyBars([
+    { label: '自旋能', value: spinE, color: '#ffd27a' },
+    { label: '章动动能', value: en.Ktheta, color: '#7fe0ff' },
+    { label: '重力势能', value: Math.max(0, gravShift), color: '#6ef0c8' }
+  ]);
+}
+
+const _cmPos = new THREE.Vector3();
+const _tauEnd = new THREE.Vector3();
+const _lblApex = new THREE.Vector3();
+const _lblTau  = new THREE.Vector3();
+
+function updateScene(viewW, viewH) {
+  const p = readParams();
+  const br = Phys.heavyTopSteadyBranches(p);
+  const deriv = Phys.heavyTopDerivs(momParams, state);
+  const en = Phys.heavyTopEnergy(momParams, state);
+
+  $('omega3V').textContent  = `${p.omega3.toFixed(1)} rad/s`;
+  $('theta0V').textContent  = `${p.theta0Deg.toFixed(1)}°`;
+  $('phiDot0V').textContent = `${p.phiDot0.toFixed(2)} rad/s`;
+  $('mglValV').textContent  = p.Mgl.toFixed(2);
+  $('metaSlow').textContent = br.real && Number.isFinite(br.omegaSlow) ? br.omegaSlow.toFixed(2) : '无实根';
+  $('metaCrit').textContent = `${br.omega3Crit.toFixed(2)} (${br.isSleepingStable ? '睡眠稳定' : '亚临界失稳'})`;
+
+  // Apply 3-1-3 Euler orientation: yaw around +Y by phi, tilt around -Z by theta, spin around +Y by psi
+  yawGroup.rotation.y = state.phi;
+  tiltGroup.rotation.z = -state.theta;
+  spinGroup.rotation.y = state.psi;
+
+  domeGroup.visible = p.showDome;
+
+  // Gravity Torque Vector at CM (distance 1.18 along figure axis):
+  // Figure axis u = (sin th cos phi, cos th, -sin th sin phi), gravity = (0, -Mg, 0)
+  // tau = r_cm x F_g points along horizontal azimuth tangent (-sin phi, 0, -cos phi) * Mgl sin(theta)!
+  const st = Math.sin(state.theta), ct = Math.cos(state.theta);
+  const cp = Math.cos(state.phi), sp = Math.sin(state.phi);
+  _cmPos.set(1.18 * st * cp, PIVOT_Y + 1.18 * ct, -1.18 * st * sp);
+  const tauLen = p.Mgl * st * 0.85;
+  _tauEnd.set(_cmPos.x - sp * tauLen, _cmPos.y, _cmPos.z - cp * tauLen);
+  arrowTorque.setEndpoints(_cmPos, _tauEnd);
+
+  drawMiniScope(p, en);
+
+  // HUD
+  $('hudT').textContent      = simT.toFixed(2);
+  $('hudTheta').textContent  = `${(state.theta * Phys.RAD2DEG).toFixed(1)}°`;
+  $('hudBand').textContent   = `${(turnBand.thetaMin * Phys.RAD2DEG).toFixed(1)}° ~ ${(turnBand.thetaMax * Phys.RAD2DEG).toFixed(1)}°`;
+  $('hudPhiDot').textContent = deriv.dPhi.toFixed(2);
+  $('hudEred').textContent   = en.Ered.toFixed(3);
+
+  // Projected 3D Labels
+  apexPosFromAngles(state.theta, state.phi, _lblApex);
+  _lblApex.y += 0.16;
+  labels.update('apex', _lblApex, camera, viewW, viewH, `陀螺顶尖 θ=${(state.theta * Phys.RAD2DEG).toFixed(1)}° (可拖拽调角)`, 'is-gold', true);
+  if (tauLen > 0.08) {
+    _lblTau.copy(_tauEnd).add(new THREE.Vector3(0, 0.14, 0));
+    labels.update('tau', _lblTau, camera, viewW, viewH, '重力矩 τ = r×Mg (驱动水平进动)', 'is-coral', true);
+  } else {
+    labels.hide('tau');
+  }
+}
+
+// Direct 3D Drag on Heavy Top Finial to set initial tilt angle theta_0 in [2°, 115°]!
+createDirectManipulator(engine, {
+  tipText: '直接拖拽重陀螺顶端金色球头拨动初始倾角 θ₀，松手观察球面章动玫瑰线',
+  targets: [
+    {
+      mesh: finialGrabProxy,
+      hint: '拨动陀螺顶端改变 θ₀ ∈ [2°, 115°]：松手即刻重构有效势阱 V_eff(θ) 与章动纬度带',
+      getPlane: (plane, hitPt, cam) => {
+        const dir = new THREE.Vector3();
+        cam.getWorldDirection(dir).negate();
+        plane.setFromNormalAndCoplanarPoint(dir, new THREE.Vector3(0, 1.0, 0));
+      },
+      onDragStart: () => { dragging = true; },
+      onDrag: (hit) => {
+        const horiz = Math.hypot(hit.x, hit.z);
+        const angDeg = Math.max(2, Math.min(115, Math.round(Math.atan2(horiz, hit.y - PIVOT_Y) * Phys.RAD2DEG)));
+        $('theta0').value = String(angDeg);
+        resetTop();
+        if (horiz > 0.05) {
+          state.phi = Math.atan2(-hit.z, hit.x);
+        }
+      },
+      onDragEnd: () => {
+        dragging = false;
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    }
+  ]
+});
+
+['omega3', 'theta0', 'phiDot0', 'mglVal'].forEach((id) => {
+  $(id).addEventListener('input', () => resetTop());
+});
+$('showDome').addEventListener('change', () => engine.requestRender());
+
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+$('presetCusp').addEventListener('click', () => {
+  $('omega3').value = '11.0'; $('theta0').value = '34'; $('phiDot0').value = '0.00'; $('mglVal').value = '1.20';
+  resetTop(); playing = true; $('play').textContent = '暂停';
+});
+$('presetLoop').addEventListener('click', () => {
+  $('omega3').value = '11.5'; $('theta0').value = '30'; $('phiDot0').value = '-1.15'; $('mglVal').value = '1.35';
+  resetTop(); playing = true; $('play').textContent = '暂停';
+});
+$('presetSteady').addEventListener('click', () => {
+  $('omega3').value = '12.5'; $('theta0').value = '42'; $('mglVal').value = '1.20';
+  const br = Phys.heavyTopSteadyBranches({ I1: I1_VAL, I3: I3_VAL, omega3: 12.5, theta0: 42 * Phys.DEG2RAD, Mgl: 1.20 });
+  $('phiDot0').value = (br.real ? br.omegaSlow : 0.35).toFixed(2);
+  resetTop(); playing = true; $('play').textContent = '暂停';
+});
+$('presetSleepOk').addEventListener('click', () => {
+  $('omega3').value = '10.0'; $('theta0').value = '3'; $('phiDot0').value = '0.00'; $('mglVal').value = '1.20';
+  resetTop(); playing = true; $('play').textContent = '暂停';
+});
+$('presetSleepFail').addEventListener('click', () => {
+  $('omega3').value = '2.2'; $('theta0').value = '3'; $('phiDot0').value = '0.00'; $('mglVal').value = '1.40';
+  resetTop(); playing = true; $('play').textContent = '暂停';
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const preset = CAM_PRESETS[btn.getAttribute('data-cam')];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, ok, detail) {
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name}: ${detail}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const pSteady = { I1: 1.2, I3: 0.72, omega3: 14, theta0: 45 * Phys.DEG2RAD, Mgl: 1.0 };
+  const br = Phys.heavyTopSteadyBranches(pSteady);
+  const momS = Phys.heavyTopMomentaFromInit({ ...pSteady, phiDot0: br.omegaSlow });
+  let stS = { theta: pSteady.theta0, thetaDot: 0, phi: 0, psi: 0 };
+  let maxThDrift = 0;
+  for (let i = 0; i < 1200; i++) {
+    stS = Phys.heavyTopStepRK4(momS, stS, 0.004);
+    maxThDrift = Math.max(maxThDrift, Math.abs(stS.theta - pSteady.theta0));
+  }
+  check('ST1 稳恒进动根 Ω_slow 下倾角无章动漂移', maxThDrift < 1e-6, `max|Δθ|=${maxThDrift.toExponential(2)}`);
+
+  const momC = Phys.heavyTopMomentaFromInit({ ...pSteady, phiDot0: 0 });
+  let stC = { theta: pSteady.theta0, thetaDot: 0, phi: 0, psi: 0 };
+  const E0 = Phys.heavyTopEnergy(momC, stC).Ered;
+  for (let i = 0; i < 1500; i++) stC = Phys.heavyTopStepRK4(momC, stC, 0.003);
+  const E1 = Phys.heavyTopEnergy(momC, stC).Ered;
+  check('ST2 尖点章动约化能量 E_red 严格守恒', Math.abs(E1 - E0) < 1e-5, `|ΔE_red|=${Math.abs(E1 - E0).toExponential(2)}`);
+
+  const brSleep = Phys.heavyTopSteadyBranches({ I1: 1.2, I3: 0.72, omega3: 3.0, theta0: 2 * Phys.DEG2RAD, Mgl: 1.5 });
+  check('ST3 睡眠陀螺临界自旋公式 ω_3c = √(4 I₁ Mgl)/I₃', Math.abs(brSleep.omega3Crit - Math.sqrt(4 * 1.2 * 1.5) / 0.72) < 1e-12, `ω_3c=${brSleep.omega3Crit.toFixed(4)}`);
+
+  // Subcritical sleeping top actually tumbles far away from 2 deg (whereas supercritical stays < 5 deg)!
+  const momSub = Phys.heavyTopMomentaFromInit({ I1: 1.2, I3: 0.72, omega3: 2.0, theta0: 2 * Phys.DEG2RAD, phiDot0: 0, Mgl: 1.5 });
+  const momSup = Phys.heavyTopMomentaFromInit({ I1: 1.2, I3: 0.72, omega3: 10.0, theta0: 2 * Phys.DEG2RAD, phiDot0: 0, Mgl: 1.5 });
+  let stSub = { theta: 2 * Phys.DEG2RAD, thetaDot: 0, phi: 0, psi: 0 };
+  let stSup = { theta: 2 * Phys.DEG2RAD, thetaDot: 0, phi: 0, psi: 0 };
+  let maxThSub = stSub.theta, maxThSup = stSup.theta;
+  for (let i = 0; i < 1600; i++) {
+    stSub = Phys.heavyTopStepRK4(momSub, stSub, 0.004);
+    stSup = Phys.heavyTopStepRK4(momSup, stSup, 0.004);
+    if (stSub.theta > maxThSub) maxThSub = stSub.theta;
+    if (stSup.theta > maxThSup) maxThSup = stSup.theta;
+  }
+  check('ST4 睡眠判据对比：亚临界大幅倒伏 (>100°) vs 超临界直立 (<3°)', maxThSub > 100 * Phys.DEG2RAD && maxThSup < 3 * Phys.DEG2RAD, `sub=${(maxThSub * Phys.RAD2DEG).toFixed(1)}°, sup=${(maxThSup * Phys.RAD2DEG).toFixed(2)}°`);
+
+  // Zero torque limit Mgl = 0 -> free precession
+  const brZero = Phys.heavyTopSteadyBranches({ I1: 1.2, I3: 0.72, omega3: 10, theta0: 40 * Phys.DEG2RAD, Mgl: 0 });
+  check('ST5 无重力矩极限 Mgl=0 时慢进动 Ω_slow = 0', Math.abs(brZero.omegaSlow) < 1e-12, `Ω_slow=${brZero.omegaSlow}`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+resetTop();
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try { runSelfTest(); } catch (e) {
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !dragging) advanceSim(dt);
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>勒让德变换与罗斯约化 · 3D 对偶流形与有效势漏斗厅</title>
+<meta name="description" content="勒让德变换与罗斯约化 3D 对偶流形实验室：三维凸曲面 L(q,q̇) 上的滚动切平面与 −H 截距立柱实时映射到对偶曲面 H(q,p)，验证正则方程与欧拉–拉格朗日轨迹等价及循环坐标罗斯有效势三维漏斗。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#060613">
+<link rel="canonical" href="https://wck3069.github.io/Theoretical-Mechanics/modules/22-legendre-routh/index.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="理论力学：从质点到哈密顿">
+<meta property="og:title" content="勒让德变换与罗斯约化 · 3D 对偶流形与有效势漏斗厅">
+<meta property="og:description" content="三维滚动切平面演示勒让德对偶 H=pq̇−L、正则方程等价性与中心力场罗斯约化三维势漏斗。">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch6-hamiltonian-physics.js"></script>
+</head>
+<body data-tm-mx="M49" data-tm-chap="chapter-06-hamiltonian" data-lab-theme="sympwave">
+
+<div class="stage">
+  <canvas id="gl" aria-label="勒让德变换切面对偶与罗斯约化三维有效势漏斗实验厅"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>勒让德变换与罗斯约化</h1>
+      <span class="brand-meta">M49 · 场景：<b id="metaScene">切面对偶 L ↔ H</b> · 对偶恒等误差 <b id="metaGap">0.00e+0</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      在左翼凸曲面 $z=L(q,\dot q)$ 上直接拖拽<strong>金色切点 $(q,\dot q)$</strong>：<span class="c-cyan">切平面沿 $\dot q$ 的斜率即为正则动量 $p=\partial L/\partial\dot q$</span>，而切线在零速度轴 $\dot q=0$ 处的<span class="c-coral">竖直截距立柱高度恰为 $-H=L-p\dot q$</span>，实时投射到右翼对偶哈密顿曲面 $H(q,p)$！切换顶部场景还可检验正则方程与拉格朗日轨迹等价，以及循环角坐标 $\theta$ 消去后的三维罗斯势漏斗 $V_{\mathrm{eff}}(r)$。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>勒让德对偶与零速截距：$$p=\frac{\partial L}{\partial\dot q},\qquad H(q,p)=\sup_{\dot q}\bigl(p\dot q-L(q,\dot q)\bigr),\qquad z_{\tan}(\dot q_{\mathrm{var}})=p\,\dot q_{\mathrm{var}}-H$$</div>
+      <div>循环坐标 $\theta$ 的罗斯约化（$p_\theta=L_z=\text{const}$）：$$R(r,\dot r;L_z)=L-p_\theta\dot\theta=\frac{1}{2}m\dot r^2-V_{\mathrm{eff}}(r),\qquad V_{\mathrm{eff}}(r)=V(r)+\frac{L_z^2}{2mr^2}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="三维实验场景">
+      <button type="button" data-scene-tab="legendre" aria-pressed="true">① 勒让德切面对偶</button>
+      <button type="button" data-scene-tab="canonical" aria-pressed="false">② 正则 vs 拉格朗日</button>
+      <button type="button" data-scene-tab="routh" aria-pressed="false">③ 罗斯有效势漏斗</button>
+    </div>
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">全景</button>
+      <button type="button" data-cam="side" aria-pressed="false">截距侧视</button>
+      <button type="button" data-cam="top" aria-pressed="false">俯视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="paramA" id="lblA">广义坐标 q</label><span class="ctrl-val" id="valA">0.85</span></div>
+          <input id="paramA" type="range" min="-1.80" max="1.80" step="0.05" value="0.85">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="paramB" id="lblB">广义速度 q̇</label><span class="ctrl-val" id="valB">1.15</span></div>
+          <input id="paramB" type="range" min="-1.80" max="1.80" step="0.05" value="1.15">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="paramC" id="lblC">质量 / 角动量</label><span class="ctrl-val" id="valC">1.10</span></div>
+          <input id="paramC" type="range" min="0.50" max="2.00" step="0.05" value="1.10">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="selKind" id="lblKind">势能类型</label><span class="ctrl-val" id="valKind">二次势 + 四次凸项</span></div>
+          <select id="selKind">
+            <option value="quartic" selected>非二次凸动能 T = ½mq̇² + ¼βq̇⁴</option>
+            <option value="harmonic">标准谐振子 T = ½mq̇², V = ½kq²</option>
+            <option value="pendulum">余弦单摆 / 开普勒引力势</option>
+          </select>
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">开启扫掠动画</button>
+          <button type="button" class="lab-btn" id="preset1">非二次凸勒让德截距</button>
+          <button type="button" class="lab-btn" id="preset2">大摆角双方程同轨检验</button>
+          <button type="button" class="lab-btn" id="preset3">开普勒玫瑰线罗斯漏斗</button>
+          <button type="button" class="lab-btn" id="resetBtn">重置</button>
+        </div>
+        <div class="btn-group">
+          <a class="lab-doc-link" href="../../chapters/06-hamiltonian/manuscripts/book.html#先作变量变换再使用运动方程">阅读书稿推导 →</a>
+          <a class="lab-doc-link" href="../../chapters/06-hamiltonian/manuscripts/book.html">本章书稿 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span id="hudK1">坐标 q<b id="hudV1" class="is-gold">0.850</b></span>
+    <span id="hudK2">速度 q̇<b id="hudV2">1.150</b></span>
+    <span id="hudK3">正则动量 p<b id="hudV3" class="is-cyan">1.630</b></span>
+    <span id="hudK4">拉氏量 L<b id="hudV4" class="is-violet">0.475</b></span>
+    <span id="hudK5">哈密顿量 H<b id="hudV5" class="is-coral">1.399</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../65-symplectic-integrator/index.html">‹ 上一模块 · M48</a>
+    <a data-tm-nav="next" href="../43-action-angle-separatrix/index.html">下一模块 · M50 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/06-hamiltonian/index.html?ret=M49" title="退出模拟，返回哈密顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M49">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh6Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:  { pos: [0.25, 4.95, 8.15], target: [0.0, 0.25, 0.0] },
+  side: { pos: [-0.15, 2.25, 8.65], target: [-1.15, 0.05, 0.0] },
+  top:  { pos: [0.0, 9.60, 0.30],  target: [0.0, 0.0, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'sympwave',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.0,
+    maxDistance: 24
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// Zero-floor-slab Dual Manifold Calibration Stage
+const stageGroup = createSpaceStage(engine, 'sympwave', { radius: 4.55, topY: -1.05 });
+scene.add(stageGroup);
+
+// Scene Roots
+const groupLegendre = new THREE.Group();
+const groupCanonical = new THREE.Group();
+const groupRouth = new THREE.Group();
+scene.add(groupLegendre, groupCanonical, groupRouth);
+
+// ==================== SCENE 1: Legendre Duality L(q, qDot) <-> H(q, p) ====================
+const L_CX = -2.45;
+const H_CX = 2.45;
+const S1_N = 40;
+const S1_SPAN = 1.85;
+const S1_XY = 0.92;
+const S1_Z = 0.42;
+
+function createSurfaceGrid(n, colorA, colorB) {
+  const cnt = (n + 1) * (n + 1);
+  const pos = new Float32Array(cnt * 3);
+  const col = new Float32Array(cnt * 3);
+  const idx = [];
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const a = j * (n + 1) + i;
+      const b = a + 1, c = a + n + 1, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  const mat = new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
+    metalness: 0.08,
+    roughness: 0.28,
+    clearcoat: 0.48,
+    transparent: true,
+    opacity: 0.72,
+    side: THREE.DoubleSide
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  return { mesh, geo, pos, col, cA: new THREE.Color(colorA), cB: new THREE.Color(colorB) };
+}
+
+const surfL = createSurfaceGrid(S1_N, 0x162d5e, 0x7c5cbf);
+const surfH = createSurfaceGrid(S1_N, 0x0f3b5c, 0x3ec6ff);
+groupLegendre.add(surfL.mesh, surfH.mesh);
+
+// Zero-plane reference rings under L and H manifolds
+for (const cx of [L_CX, H_CX]) {
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(1.75, 0.011, 8, 72),
+    new THREE.MeshBasicMaterial({ color: cx < 0 ? 0xb9a7ff : 0x7fe0ff, transparent: true, opacity: 0.28 })
+  );
+  ring.rotation.x = Math.PI * 0.5;
+  ring.position.set(cx, 0, 0);
+  const zeroAxis = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(cx - 1.8, 0, 0), new THREE.Vector3(cx + 1.8, 0, 0)]),
+    new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.36 })
+  );
+  groupLegendre.add(ring, zeroAxis);
+}
+
+// Rolling Translucent Tangent Plane Patch on L(q, qDot) + Fixed-q Fiber Curve + Tangent Line + Intercept Pillar (-H at qDot=0)
+const tanPlaneMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(3.2, 0.75),
+  new THREE.MeshPhysicalMaterial({
+    color: 0x7fe0ff,
+    emissive: 0x1d8ab8,
+    emissiveIntensity: 0.35,
+    transparent: true,
+    opacity: 0.34,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  })
+);
+groupLegendre.add(tanPlaneMesh);
+
+const FIBER_PTS = 72;
+const fiberBuf = new Float32Array((FIBER_PTS + 1) * 3);
+const fiberGeo = new THREE.BufferGeometry();
+fiberGeo.setAttribute('position', new THREE.BufferAttribute(fiberBuf, 3));
+const fiberLine = new THREE.Line(fiberGeo, new THREE.LineBasicMaterial({ color: 0xe9d5ff, linewidth: 2 }));
+
+const tanLineBuf = new Float32Array(6);
+const tanLineGeo = new THREE.BufferGeometry();
+tanLineGeo.setAttribute('position', new THREE.BufferAttribute(tanLineBuf, 3));
+const tanLine = new THREE.Line(tanLineGeo, new THREE.LineBasicMaterial({ color: 0x7fe0ff }));
+
+// Vertical Intercept Pillar at qDot_var = 0 from Y=0 to Y = (-H)*S1_Z
+const interceptPillar = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.036, 0.036, 1.0, 16),
+  materials.glowCoral
+);
+const interceptCapZero = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.015, 10, 24), materials.brass);
+interceptCapZero.rotation.x = Math.PI * 0.5;
+const interceptCapBot = new THREE.Mesh(new THREE.OctahedronGeometry(0.068, 0), materials.glowCoral);
+groupLegendre.add(fiberLine, tanLine, interceptPillar, interceptCapZero, interceptCapBot);
+
+// Draggable 5-Part Golden Tangent Point Handle on L(q, qDot)
+const tanPointHandle = new THREE.Group();
+const tpSphere = new THREE.Mesh(new THREE.SphereGeometry(0.095, 22, 16), materials.glowGold);
+const tpRing = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.018, 10, 28), materials.brass);
+tpRing.rotation.x = Math.PI * 0.5;
+const tpPin = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.10, 14), materials.satinSteel);
+tpPin.position.y = 0.11;
+const tpHit = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), new THREE.MeshBasicMaterial({ visible: false }));
+tanPointHandle.add(tpSphere, tpRing, tpPin, tpHit);
+groupLegendre.add(tanPointHandle);
+
+// Conjugate Dual Beacon on H(q, p) + Golden Duality Bridge Arc
+const dualPointGroup = new THREE.Group();
+const dpCore = new THREE.Mesh(new THREE.SphereGeometry(0.092, 22, 16), materials.glowCyan);
+const dpCollar = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.018, 10, 28), materials.satinSteel);
+dpCollar.rotation.x = Math.PI * 0.5;
+const dpPillar = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.022, 0.022, 1.0, 12),
+  new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.45 })
+);
+dualPointGroup.add(dpCore, dpCollar, dpPillar);
+groupLegendre.add(dualPointGroup);
+
+const BRIDGE_N = 40;
+const bridgeBuf = new Float32Array((BRIDGE_N + 1) * 3);
+const bridgeGeo = new THREE.BufferGeometry();
+bridgeGeo.setAttribute('position', new THREE.BufferAttribute(bridgeBuf, 3));
+const bridgeLine = new THREE.Line(
+  bridgeGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.72 })
+);
+groupLegendre.add(bridgeLine);
+
+// Inverse solver qDot(p) for m qDot + beta qDot^3 = p via Newton iteration
+function solveQDotFromP(pMom, m, beta) {
+  if (beta <= 1e-9) return pMom / m;
+  let v = pMom / Math.max(0.2, m);
+  for (let k = 0; k < 14; k++) {
+    const f = m * v + beta * v * v * v - pMom;
+    const df = m + 3 * beta * v * v;
+    v -= f / df;
+  }
+  return v;
+}
+
+const _cTmp = new THREE.Color();
+function rebuildLegendreSurfaces(paramsL) {
+  const { m, quarticVel: beta } = paramsL;
+  let k = 0;
+  for (let j = 0; j <= S1_N; j++) {
+    const q = -S1_SPAN + (2 * S1_SPAN * j) / S1_N;
+    for (let i = 0; i <= S1_N; i++) {
+      const v = -S1_SPAN + (2 * S1_SPAN * i) / S1_N;
+      const met = Phys.legendreMetrics(q, v, paramsL);
+      // Map velocity v -> X = L_CX + v * S1_XY, q -> Z = -q * S1_XY, L -> Y = met.L * S1_Z
+      surfL.pos[k * 3] = L_CX + v * S1_XY;
+      surfL.pos[k * 3 + 1] = Phys.clamp(met.L * S1_Z, -1.7, 2.2);
+      surfL.pos[k * 3 + 2] = -q * S1_XY;
+      const uL = Phys.clamp((met.L + 1.5) / 3.8, 0, 1);
+      _cTmp.lerpColors(surfL.cA, surfL.cB, uL);
+      surfL.col[k * 3] = _cTmp.r; surfL.col[k * 3 + 1] = _cTmp.g; surfL.col[k * 3 + 2] = _cTmp.b;
+
+      // Dual surface H(q, p): p in [-2.2, 2.2]
+      const pVal = v * 1.25;
+      const vInv = solveQDotFromP(pVal, m, beta);
+      const metH = Phys.legendreMetrics(q, vInv, paramsL);
+      surfH.pos[k * 3] = H_CX + (pVal / 1.25) * S1_XY;
+      surfH.pos[k * 3 + 1] = Phys.clamp(metH.H * S1_Z, -0.4, 2.4);
+      surfH.pos[k * 3 + 2] = -q * S1_XY;
+      const uH = Phys.clamp(metH.H / 3.2, 0, 1);
+      _cTmp.lerpColors(surfH.cA, surfH.cB, uH);
+      surfH.col[k * 3] = _cTmp.r; surfH.col[k * 3 + 1] = _cTmp.g; surfH.col[k * 3 + 2] = _cTmp.b;
+      k++;
+    }
+  }
+  surfL.geo.attributes.position.needsUpdate = true;
+  surfL.geo.attributes.color.needsUpdate = true;
+  surfL.geo.computeVertexNormals();
+  surfL.geo.computeBoundingSphere();
+
+  surfH.geo.attributes.position.needsUpdate = true;
+  surfH.geo.attributes.color.needsUpdate = true;
+  surfH.geo.computeVertexNormals();
+  surfH.geo.computeBoundingSphere();
+}
+
+// ==================== SCENE 2: Canonical vs Euler-Lagrange Co-Evolution ====================
+const surfCanon = createSurfaceGrid(48, 0x0f2752, 0x5c7cfa);
+groupCanonical.add(surfCanon.mesh);
+
+const lagMarker = new THREE.Group();
+lagMarker.add(
+  new THREE.Mesh(new THREE.SphereGeometry(0.095, 20, 16), materials.glowGold),
+  new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.08, 16), materials.brass)
+);
+const hamMarker = new THREE.Group();
+const hamRing = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.024, 12, 32), materials.glowCyan);
+hamRing.rotation.x = Math.PI * 0.5;
+const hamCrown = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), materials.satinSteel);
+hamCrown.position.y = 0.13;
+const canonHit = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), new THREE.MeshBasicMaterial({ visible: false }));
+hamMarker.add(hamRing, hamCrown, canonHit);
+groupCanonical.add(lagMarker, hamMarker);
+
+const CAN_TRAIL_MAX = 320;
+const canTrailLBuf = new Float32Array(CAN_TRAIL_MAX * 3);
+const canTrailHBuf = new Float32Array(CAN_TRAIL_MAX * 3);
+const canTrailLGeo = new THREE.BufferGeometry();
+canTrailLGeo.setAttribute('position', new THREE.BufferAttribute(canTrailLBuf, 3));
+const canTrailHGeo = new THREE.BufferGeometry();
+canTrailHGeo.setAttribute('position', new THREE.BufferAttribute(canTrailHBuf, 3));
+const canTrailLLine = new THREE.Line(canTrailLGeo, new THREE.LineBasicMaterial({ color: 0xffd27a }));
+const canTrailHLine = new THREE.Line(canTrailHGeo, new THREE.LineBasicMaterial({ color: 0x7fe0ff }));
+groupCanonical.add(canTrailLLine, canTrailHLine);
+
+function rebuildCanonicalSurface(m, kind) {
+  const N = 48;
+  let idx = 0;
+  for (let j = 0; j <= N; j++) {
+    const v = -2.4 + (4.8 * j) / N;
+    for (let i = 0; i <= N; i++) {
+      const q = -2.8 + (5.6 * i) / N;
+      const V = Phys.legendrePotential(q, { k: 1.0, kind });
+      const H = 0.5 * m * v * v + V;
+      surfCanon.pos[idx * 3] = q * 1.05;
+      surfCanon.pos[idx * 3 + 1] = -0.75 + Math.min(4.8, H) * 0.36;
+      surfCanon.pos[idx * 3 + 2] = -v * 0.92;
+      const u = Phys.clamp(H / 3.8, 0, 1);
+      _cTmp.lerpColors(surfCanon.cA, surfCanon.cB, u);
+      surfCanon.col[idx * 3] = _cTmp.r; surfCanon.col[idx * 3 + 1] = _cTmp.g; surfCanon.col[idx * 3 + 2] = _cTmp.b;
+      idx++;
+    }
+  }
+  surfCanon.geo.attributes.position.needsUpdate = true;
+  surfCanon.geo.attributes.color.needsUpdate = true;
+  surfCanon.geo.computeVertexNormals();
+}
+
+// ==================== SCENE 3: Routh Reduction 3D Effective-Potential Funnel & Rosetta Orbit ====================
+const R_NR = 42, R_NTH = 64;
+const funnelCnt = (R_NR + 1) * (R_NTH + 1);
+const funnelPos = new Float32Array(funnelCnt * 3);
+const funnelCol = new Float32Array(funnelCnt * 3);
+const funnelIdx = [];
+for (let j = 0; j < R_NTH; j++) {
+  for (let i = 0; i < R_NR; i++) {
+    const a = j * (R_NR + 1) + i;
+    const b = a + 1, c = a + R_NR + 1, d = c + 1;
+    funnelIdx.push(a, c, b, b, c, d);
+  }
+}
+const funnelGeo = new THREE.BufferGeometry();
+funnelGeo.setAttribute('position', new THREE.BufferAttribute(funnelPos, 3));
+funnelGeo.setAttribute('color', new THREE.BufferAttribute(funnelCol, 3));
+funnelGeo.setIndex(funnelIdx);
+const funnelMesh = new THREE.Mesh(
+  funnelGeo,
+  new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
+    metalness: 0.08,
+    roughness: 0.28,
+    clearcoat: 0.45,
+    transparent: true,
+    opacity: 0.66,
+    side: THREE.DoubleSide
+  })
+);
+groupRouth.add(funnelMesh);
+
+// Central Attractive Core Star + Highlighted 1D Routh Meridian Curve (theta = 0)
+const centralSun = new THREE.Group();
+centralSun.add(
+  new THREE.Mesh(new THREE.SphereGeometry(0.16, 24, 18), materials.glowGold),
+  new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.018, 10, 32), materials.brass)
+);
+centralSun.children[1].rotation.x = Math.PI * 0.5;
+groupRouth.add(centralSun);
+
+const routhCurveBuf = new Float32Array((R_NR + 1) * 3);
+const routhCurveGeo = new THREE.BufferGeometry();
+routhCurveGeo.setAttribute('position', new THREE.BufferAttribute(routhCurveBuf, 3));
+const routhMeridianLine = new THREE.Line(
+  routhCurveGeo,
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8 })
+);
+groupRouth.add(routhMeridianLine);
+
+// 2D Full-Orbiting Planet + 1D Routh Radial Bead + Synchronized Radius Ring r(t)
+const planet2D = new THREE.Group();
+planet2D.add(
+  new THREE.Mesh(new THREE.SphereGeometry(0.095, 22, 16), materials.glowCyan),
+  new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.018, 10, 28), materials.satinSteel),
+  new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), new THREE.MeshBasicMaterial({ visible: false }))
+);
+planet2D.children[1].rotation.x = Math.PI * 0.5;
+
+const routhBead1D = new THREE.Group();
+routhBead1D.add(
+  new THREE.Mesh(new THREE.SphereGeometry(0.088, 20, 14), materials.glowEmerald),
+  new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.016, 10, 24), materials.brass)
+);
+routhBead1D.children[1].rotation.x = Math.PI * 0.5;
+
+const syncRadiusRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1.0, 0.012, 10, 84),
+  new THREE.MeshBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.52 })
+);
+syncRadiusRing.rotation.x = Math.PI * 0.5;
+
+const ROUTH_TRAIL_MAX = 420;
+const routhTrailBuf = new Float32Array(ROUTH_TRAIL_MAX * 3);
+const routhTrailGeo = new THREE.BufferGeometry();
+routhTrailGeo.setAttribute('position', new THREE.BufferAttribute(routhTrailBuf, 3));
+const routhTrailLine = new THREE.Line(
+  routhTrailGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.90 })
+);
+groupRouth.add(planet2D, routhBead1D, syncRadiusRing, routhTrailLine);
+
+const R_MIN = 0.36, R_MAX = 3.25;
+function routhY(veff, pot) {
+  const clamped = pot === 'harmonic' ? Phys.clamp(veff, 0, 4.5) : Phys.clamp(veff, -1.65, 1.85);
+  return pot === 'harmonic' ? (-0.85 + clamped * 0.48) : (0.35 + clamped * 0.95);
+}
+
+const _cFunnelLow = new THREE.Color(0x0f3b5f);
+const _cFunnelMid = new THREE.Color(0x28789c);
+const _cFunnelHi = new THREE.Color(0xd99b52);
+
+function rebuildRouthFunnel(routhParams) {
+  const pot = routhParams.potential;
+  let idx = 0;
+  for (let j = 0; j <= R_NTH; j++) {
+    const th = (j / R_NTH) * Math.PI * 2;
+    const ct = Math.cos(th), st = Math.sin(th);
+    for (let i = 0; i <= R_NR; i++) {
+      const r = R_MIN + ((R_MAX - R_MIN) * i) / R_NR;
+      const vf = Phys.routhVeff(r, routhParams).Veff;
+      const y = routhY(vf, pot);
+      funnelPos[idx * 3] = r * ct;
+      funnelPos[idx * 3 + 1] = y;
+      funnelPos[idx * 3 + 2] = -r * st;
+
+      const u = pot === 'harmonic'
+        ? Phys.clamp(vf / 3.8, 0, 1)
+        : Phys.clamp((vf + 1.1) / 2.2, 0, 1);
+      if (u < 0.5) _cTmp.lerpColors(_cFunnelLow, _cFunnelMid, u * 2);
+      else _cTmp.lerpColors(_cFunnelMid, _cFunnelHi, (u - 0.5) * 2);
+      funnelCol[idx * 3] = _cTmp.r; funnelCol[idx * 3 + 1] = _cTmp.g; funnelCol[idx * 3 + 2] = _cTmp.b;
+      idx++;
+    }
+  }
+  funnelGeo.attributes.position.needsUpdate = true;
+  funnelGeo.attributes.color.needsUpdate = true;
+  funnelGeo.computeVertexNormals();
+  funnelGeo.computeBoundingSphere();
+
+  for (let i = 0; i <= R_NR; i++) {
+    const r = R_MIN + ((R_MAX - R_MIN) * i) / R_NR;
+    const vf = Phys.routhVeff(r, routhParams).Veff;
+    routhCurveBuf[i * 3] = r;
+    routhCurveBuf[i * 3 + 1] = routhY(vf, pot) + 0.022;
+    routhCurveBuf[i * 3 + 2] = 0;
+  }
+  routhCurveGeo.attributes.position.needsUpdate = true;
+}
+
+// 4. Collapsible Mini-Scope ('G')
+const scope = createMiniScope({
+  title: '对偶截距 / 罗斯有效势剖面',
+  meta: '实时曲线与守恒条',
+  width: 286,
+  height: 146
+});
+
+// 5. Unified State Across the 3 Scenes
+let activeScene = 'legendre'; // 'legendre' | 'canonical' | 'routh'
+let playing = false;
+
+const stLegendre = { q: 0.85, qDot: 1.15, m: 1.10, kind: 'quartic', phase: 0 };
+const stCanon = { q0: 1.45, v0: 0.55, m: 1.00, kind: 'pendulum', qL: 1.45, vL: 0.55, qH: 1.45, pH: 0.55, maxDiff: 0, trailL: [], trailH: [] };
+const stRouth = { r0: 1.65, vr0: 0.0, Lz: 0.92, mu: 1.15, m: 1.0, potential: 'kepler', red: { r: 1.65, vr: 0, theta: 0 }, full: { x: 1.65, y: 0, vx: 0, vy: 0.92 / 1.65 }, maxErrR: 0, trail: [] };
+
+function getLegendreParams() {
+  return {
+    m: stLegendre.m,
+    k: 1.0,
+    kind: stLegendre.kind === 'pendulum' ? 'pendulum' : 'harmonic',
+    quarticVel: stLegendre.kind === 'quartic' ? 0.35 : 0.0
+  };
+}
+
+function resetCanonical() {
+  stCanon.qL = stCanon.q0;
+  stCanon.vL = stCanon.v0;
+  stCanon.qH = stCanon.q0;
+  stCanon.pH = stCanon.m * stCanon.v0;
+  stCanon.maxDiff = 0;
+  stCanon.trailL.length = 0;
+  stCanon.trailH.length = 0;
+  canTrailLGeo.setDrawRange(0, 0);
+  canTrailHGeo.setDrawRange(0, 0);
+}
+
+function resetRouth() {
+  const r0 = Math.max(0.48, stRouth.r0);
+  stRouth.red = { r: r0, vr: stRouth.vr0, theta: 0 };
+  stRouth.full = { x: r0, y: 0, vx: stRouth.vr0, vy: stRouth.Lz / (stRouth.m * r0) };
+  stRouth.maxErrR = 0;
+  stRouth.trail.length = 0;
+  routhTrailGeo.setDrawRange(0, 0);
+}
+
+function switchScene(next) {
+  activeScene = next;
+  groupLegendre.visible = next === 'legendre';
+  groupCanonical.visible = next === 'canonical';
+  groupRouth.visible = next === 'routh';
+
+  document.querySelectorAll('[data-scene-tab]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.sceneTab === next));
+  });
+
+  if (next === 'legendre') {
+    $('metaScene').textContent = '切面对偶 L ↔ H';
+    $('lblA').textContent = '广义坐标 q';
+    $('paramA').min = '-1.80'; $('paramA').max = '1.80'; $('paramA').step = '0.05'; $('paramA').value = stLegendre.q.toFixed(2);
+    $('lblB').textContent = '广义速度 q̇';
+    $('paramB').min = '-1.80'; $('paramB').max = '1.80'; $('paramB').step = '0.05'; $('paramB').value = stLegendre.qDot.toFixed(2);
+    $('lblC').textContent = '惯性质量 m';
+    $('paramC').min = '0.50'; $('paramC').max = '2.00'; $('paramC').step = '0.05'; $('paramC').value = stLegendre.m.toFixed(2);
+    $('selKind').value = stLegendre.kind;
+    rebuildLegendreSurfaces(getLegendreParams());
+  } else if (next === 'canonical') {
+    $('metaScene').textContent = '正则 vs 欧拉–拉格朗日';
+    playing = true;
+    $('lblA').textContent = '初位置 q₀';
+    $('paramA').min = '-2.40'; $('paramA').max = '2.40'; $('paramA').step = '0.05'; $('paramA').value = stCanon.q0.toFixed(2);
+    $('lblB').textContent = '初速度 q̇₀';
+    $('paramB').min = '-2.00'; $('paramB').max = '2.00'; $('paramB').step = '0.05'; $('paramB').value = stCanon.v0.toFixed(2);
+    $('lblC').textContent = '惯性质量 m';
+    $('paramC').min = '0.50'; $('paramC').max = '2.00'; $('paramC').step = '0.05'; $('paramC').value = stCanon.m.toFixed(2);
+    $('selKind').value = stCanon.kind === 'pendulum' ? 'pendulum' : 'harmonic';
+    rebuildCanonicalSurface(stCanon.m, stCanon.kind);
+    resetCanonical();
+  } else {
+    $('metaScene').textContent = '罗斯有效势漏斗';
+    playing = true;
+    $('lblA').textContent = '发射半径 r₀';
+    $('paramA').min = '0.55'; $('paramA').max = '2.75'; $('paramA').step = '0.05'; $('paramA').value = stRouth.r0.toFixed(2);
+    $('lblB').textContent = '径向初速 ṙ₀';
+    $('paramB').min = '-0.85'; $('paramB').max = '0.85'; $('paramB').step = '0.05'; $('paramB').value = stRouth.vr0.toFixed(2);
+    $('lblC').textContent = '循环角动量 L_z';
+    $('paramC').min = '0.45'; $('paramC').max = '1.55'; $('paramC').step = '0.02'; $('paramC').value = stRouth.Lz.toFixed(2);
+    $('selKind').value = stRouth.potential === 'harmonic' ? 'harmonic' : 'pendulum';
+    rebuildRouthFunnel(stRouth);
+    resetRouth();
+  }
+  syncLabelsAndControls();
+}
+
+function syncLabelsAndControls() {
+  if (activeScene === 'legendre') {
+    $('valA').textContent = stLegendre.q.toFixed(2);
+    $('valB').textContent = stLegendre.qDot.toFixed(2);
+    $('valC').textContent = `${stLegendre.m.toFixed(2)} kg`;
+    $('valKind').textContent = stLegendre.kind === 'quartic' ? '四次凸动能' : (stLegendre.kind === 'pendulum' ? '余弦势' : '二次谐振势');
+  } else if (activeScene === 'canonical') {
+    $('valA').textContent = stCanon.q0.toFixed(2);
+    $('valB').textContent = stCanon.v0.toFixed(2);
+    $('valC').textContent = `${stCanon.m.toFixed(2)} kg`;
+    $('valKind').textContent = stCanon.kind === 'pendulum' ? '非线性单摆' : '线性谐振子';
+  } else {
+    $('valA').textContent = `${stRouth.r0.toFixed(2)} m`;
+    $('valB').textContent = `${stRouth.vr0.toFixed(2)} m/s`;
+    $('valC').textContent = stRouth.Lz.toFixed(2);
+    $('valKind').textContent = stRouth.potential === 'kepler' ? '开普勒势 −μ/r' : '各向同性谐振势';
+  }
+  $('playBtn').textContent = playing ? '暂停' : (activeScene === 'legendre' ? '开启扫掠动画' : '继续');
+}
+
+const _v1 = new THREE.Vector3();
+const _v2 = new THREE.Vector3();
+const _v3 = new THREE.Vector3();
+
+function updateVisuals(width, height) {
+  // Hide unused labels first
+  labels.update('l1', _v1, camera, width, height, '', '', false);
+  labels.update('l2', _v2, camera, width, height, '', '', false);
+  labels.update('l3', _v3, camera, width, height, '', '', false);
+
+  if (activeScene === 'legendre') {
+    const pL = getLegendreParams();
+    const met = Phys.legendreMetrics(stLegendre.q, stLegendre.qDot, pL);
+    const zQ = -stLegendre.q * S1_XY;
+    const xTan = L_CX + stLegendre.qDot * S1_XY;
+    const yTan = Phys.clamp(met.L * S1_Z, -1.7, 2.2);
+    tanPointHandle.position.set(xTan, yTan, zQ);
+
+    // Fiber curve L(q_fixed, v)
+    for (let i = 0; i <= FIBER_PTS; i++) {
+      const v = -S1_SPAN + (2 * S1_SPAN * i) / FIBER_PTS;
+      const fm = Phys.legendreMetrics(stLegendre.q, v, pL);
+      fiberBuf[i * 3] = L_CX + v * S1_XY;
+      fiberBuf[i * 3 + 1] = Phys.clamp(fm.L * S1_Z, -1.7, 2.2) + 0.015;
+      fiberBuf[i * 3 + 2] = zQ;
+    }
+    fiberGeo.attributes.position.needsUpdate = true;
+
+    // Tangent line z_tan(v) = p * v - H => world Y = (met.p * v - met.H) * S1_Z
+    const vLo = -S1_SPAN, vHi = S1_SPAN;
+    const yLo = (met.p * vLo - met.H) * S1_Z;
+    const yHi = (met.p * vHi - met.H) * S1_Z;
+    tanLineBuf[0] = L_CX + vLo * S1_XY; tanLineBuf[1] = yLo + 0.018; tanLineBuf[2] = zQ;
+    tanLineBuf[3] = L_CX + vHi * S1_XY; tanLineBuf[4] = yHi + 0.018; tanLineBuf[5] = zQ;
+    tanLineGeo.attributes.position.needsUpdate = true;
+
+    // Rolling translucent tangent ribbon centered at v = 0..qDot
+    const slopeWorld = (met.p * S1_Z) / S1_XY;
+    tanPlaneMesh.position.set(L_CX, -met.H * S1_Z + 0.01, zQ);
+    tanPlaneMesh.rotation.set(Math.PI * 0.5, 0, 0);
+    // Align plane normal in (X, Y): rotate around Z before or use look/euler
+    tanPlaneMesh.rotation.set(0, 0, Math.atan(slopeWorld));
+    tanPlaneMesh.rotateX(Math.PI * 0.5);
+
+    // Vertical Intercept Pillar at v = 0: from Y = 0 to Y = -H * S1_Z
+    const yInt = -met.H * S1_Z;
+    const hAbs = Math.max(0.03, Math.abs(yInt));
+    interceptPillar.position.set(L_CX, yInt * 0.5, zQ);
+    interceptPillar.scale.set(1, hAbs, 1);
+    interceptCapZero.position.set(L_CX, 0, zQ);
+    interceptCapBot.position.set(L_CX, yInt, zQ);
+
+    // Dual conjugate point on H(q, p)
+    const xDual = H_CX + Phys.clamp(met.p / 1.25, -S1_SPAN, S1_SPAN) * S1_XY;
+    const yDual = Phys.clamp(met.H * S1_Z, -0.4, 2.4);
+    dualPointGroup.position.set(xDual, yDual, zQ);
+    const dH = Math.max(0.03, Math.abs(yDual));
+    dpPillar.scale.set(1, dH, 1);
+    dpPillar.position.y = -yDual * 0.5;
+
+    // Golden Duality Bridge Arc connecting (xTan, yTan, zQ) -> (xDual, yDual, zQ)
+    for (let i = 0; i <= BRIDGE_N; i++) {
+      const u = i / BRIDGE_N;
+      bridgeBuf[i * 3] = THREE.MathUtils.lerp(xTan, xDual, u);
+      bridgeBuf[i * 3 + 1] = THREE.MathUtils.lerp(yTan, yDual, u) + Math.sin(u * Math.PI) * 0.85;
+      bridgeBuf[i * 3 + 2] = zQ;
+    }
+    bridgeGeo.attributes.position.needsUpdate = true;
+
+    _v1.set(xTan, yTan + 0.18, zQ);
+    _v2.set(L_CX, yInt - 0.14, zQ);
+    _v3.set(xDual, yDual + 0.18, zQ);
+    labels.update('l1', _v1, camera, width, height, `切点 L=${met.L.toFixed(2)}, 斜率 p=${met.p.toFixed(2)}`, 'is-gold', true);
+    labels.update('l2', _v2, camera, width, height, `零速截距 −H = ${(-met.H).toFixed(2)}`, 'is-coral', true);
+    labels.update('l3', _v3, camera, width, height, `对偶点 H(q,p)=${met.H.toFixed(2)}`, 'is-cyan', true);
+
+    $('metaGap').textContent = met.dualityGap.toExponential(2);
+    $('hudK1').innerHTML = `坐标 q<b id="hudV1" class="is-gold">${met.q.toFixed(3)}</b>`;
+    $('hudK2').innerHTML = `速度 q̇<b id="hudV2">${met.qDot.toFixed(3)}</b>`;
+    $('hudK3').innerHTML = `斜率动量 p<b id="hudV3" class="is-cyan">${met.p.toFixed(3)}</b>`;
+    $('hudK4').innerHTML = `拉氏量 L<b id="hudV4" class="is-violet">${met.L.toFixed(3)}</b>`;
+    $('hudK5').innerHTML = `截距能量 H<b id="hudV5" class="is-coral">${met.H.toFixed(3)}</b>`;
+
+    drawLegendreScope(met, pL);
+  } else if (activeScene === 'canonical') {
+    const qwL = stCanon.kind === 'pendulum' ? Phys.wrapAnglePi(stCanon.qL) : stCanon.qL;
+    const qwH = stCanon.kind === 'pendulum' ? Phys.wrapAnglePi(stCanon.qH) : stCanon.qH;
+    const vFromP = stCanon.pH / stCanon.m;
+    const VL = Phys.legendrePotential(qwL, { k: 1.0, kind: stCanon.kind });
+    const EL = 0.5 * stCanon.m * stCanon.vL * stCanon.vL + VL;
+    const yPos = -0.75 + Math.min(4.8, EL) * 0.36 + 0.04;
+
+    lagMarker.position.set(qwL * 1.05, yPos, -stCanon.vL * 0.92);
+    hamMarker.position.set(qwH * 1.05, yPos + 0.01, -vFromP * 0.92);
+
+    _v1.copy(hamMarker.position).y += 0.22;
+    labels.update('l1', _v1, camera, width, height, `双方程重合 |Δq|=${stCanon.maxDiff.toExponential(1)}`, 'is-emerald', true);
+
+    $('metaGap').textContent = stCanon.maxDiff.toExponential(2);
+    $('hudK1').innerHTML = `拉氏 q_L<b class="is-gold">${stCanon.qL.toFixed(4)}</b>`;
+    $('hudK2').innerHTML = `哈氏 q_H<b class="is-cyan">${stCanon.qH.toFixed(4)}</b>`;
+    $('hudK3').innerHTML = `速度 q̇_L<b>${stCanon.vL.toFixed(4)}</b>`;
+    $('hudK4').innerHTML = `p_H / m<b class="is-cyan">${vFromP.toFixed(4)}</b>`;
+    $('hudK5').innerHTML = `最大偏差<b class="is-emerald">${stCanon.maxDiff.toExponential(2)}</b>`;
+
+    drawCanonicalScope(EL, VL);
+  } else {
+    const pot = stRouth.potential;
+    const r2D = Math.hypot(stRouth.full.x, stRouth.full.y);
+    const eTot = 0.5 * stRouth.m * stRouth.red.vr * stRouth.red.vr + Phys.routhVeff(stRouth.red.r, stRouth).Veff;
+    const yOrbit = routhY(eTot, pot) + 0.035;
+
+    planet2D.position.set(stRouth.full.x, yOrbit, -stRouth.full.y);
+    const yBead = routhY(Phys.routhVeff(stRouth.red.r, stRouth).Veff, pot) + 0.045;
+    routhBead1D.position.set(stRouth.red.r, yBead, 0);
+
+    syncRadiusRing.position.set(0, yOrbit, 0);
+    syncRadiusRing.scale.set(stRouth.red.r, stRouth.red.r, 1);
+
+    _v1.copy(planet2D.position).y += 0.18;
+    _v2.copy(routhBead1D.position).y += 0.18;
+    labels.update('l1', _v1, camera, width, height, `二维轨道 r=${r2D.toFixed(3)}`, 'is-cyan', true);
+    labels.update('l2', _v2, camera, width, height, `一维罗斯约化珠`, 'is-emerald', true);
+
+    $('metaGap').textContent = stRouth.maxErrR.toExponential(2);
+    $('hudK1').innerHTML = `约化半径 r<b class="is-emerald">${stRouth.red.r.toFixed(3)}</b>`;
+    $('hudK2').innerHTML = `径向速度 ṙ<b>${stRouth.red.vr.toFixed(3)}</b>`;
+    $('hudK3').innerHTML = `循环角动量 L_z<b class="is-gold">${stRouth.Lz.toFixed(2)}</b>`;
+    $('hudK4').innerHTML = `有效势 V_eff<b class="is-cyan">${Phys.routhVeff(stRouth.red.r, stRouth).Veff.toFixed(3)}</b>`;
+    $('hudK5').innerHTML = `约化误差 |Δr|<b class="is-emerald">${stRouth.maxErrR.toExponential(2)}</b>`;
+
+    drawRouthScope(eTot);
+  }
+}
+
+function drawLegendreScope(met, pL) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx, W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+  const pLft = 32, pRgt = 10, pTop = 16, pBot = 14;
+  const pW = W - pLft - pRgt, pH = H - pTop - pBot;
+
+  ctx.fillStyle = '#93a6ce';
+  ctx.font = '10px monospace';
+  ctx.fillText('紫: L(q,v) 凸截面 · 青: 切线 pv−H · 红柱: −H', 6, 11);
+
+  const vMin = -1.9, vMax = 1.9;
+  let yMin = Math.min(-met.H, -1.2), yMax = 2.4;
+  for (let i = 0; i <= 40; i++) {
+    const v = vMin + ((vMax - vMin) * i) / 40;
+    const lv = Phys.legendreMetrics(stLegendre.q, v, pL).L;
+    yMin = Math.min(yMin, lv);
+    yMax = Math.max(yMax, lv);
+  }
+  const pad = 0.25; yMin -= pad; yMax += pad;
+  const X = (v) => pLft + ((v - vMin) / (vMax - vMin)) * pW;
+  const Y = (z) => pTop + (1 - (z - yMin) / Math.max(1e-5, yMax - yMin)) * pH;
+
+  // Axes v=0, z=0
+  ctx.strokeStyle = 'rgba(146, 182, 255, 0.20)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pLft, Y(0)); ctx.lineTo(pLft + pW, Y(0));
+  ctx.moveTo(X(0), pTop); ctx.lineTo(X(0), pTop + pH);
+  ctx.stroke();
+
+  // Convex curve L(q, v)
+  ctx.strokeStyle = '#c4b5fd';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i <= 64; i++) {
+    const v = vMin + ((vMax - vMin) * i) / 64;
+    const lv = Phys.legendreMetrics(stLegendre.q, v, pL).L;
+    if (i === 0) ctx.moveTo(X(v), Y(lv)); else ctx.lineTo(X(v), Y(lv));
+  }
+  ctx.stroke();
+
+  // Tangent line z = p*v - H
+  ctx.strokeStyle = '#7fe0ff';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(X(vMin), Y(met.p * vMin - met.H));
+  ctx.lineTo(X(vMax), Y(met.p * vMax - met.H));
+  ctx.stroke();
+
+  // Vertical intercept segment at v = 0: from 0 to -H
+  ctx.strokeStyle = '#ff857a';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(X(0), Y(0));
+  ctx.lineTo(X(0), Y(-met.H));
+  ctx.stroke();
+
+  // Tangent point dot
+  ctx.fillStyle = '#ffd27a';
+  ctx.beginPath();
+  ctx.arc(X(met.qDot), Y(met.L), 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  scope.setEnergyBars([
+    { label: 'p·q̇', value: Math.abs(met.p * met.qDot), color: '#7fe0ff', text: `${(met.p * met.qDot).toFixed(2)}` },
+    { label: 'L', value: Math.abs(met.L), color: '#b9a7ff', text: `${met.L.toFixed(2)}` },
+    { label: 'H=pq̇−L', value: Math.abs(met.H), color: '#ff857a', text: `${met.H.toFixed(2)}` }
+  ]);
+}
+
+function drawCanonicalScope(EL, VL) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx, W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#93a6ce';
+  ctx.font = '10px monospace';
+  ctx.fillText('金: 欧拉–拉格朗日 q_L(t) · 青虚: 哈密顿 q_H(t)', 6, 11);
+
+  const pL = 28, pR = 10, pT = 18, pB = 14;
+  const pW = W - pL - pR, pH = H - pT - pB;
+  if (stCanon.trailL.length > 1) {
+    const Y = (q) => pT + (0.5 - q / 6.6) * pH;
+    ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let i = 0; i < stCanon.trailL.length; i++) {
+      const x = pL + (i / (stCanon.trailL.length - 1)) * pW;
+      const y = Y(stCanon.trailL[i].q);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = '#7fe0ff'; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let i = 0; i < stCanon.trailH.length; i++) {
+      const x = pL + (i / (stCanon.trailH.length - 1)) * pW;
+      const y = Y(stCanon.trailH[i].q);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  const Tkin = Math.max(0, EL - VL);
+  scope.setEnergyBars([
+    { label: '动能 T', value: Tkin, color: '#ffd27a', text: `${Tkin.toFixed(2)}` },
+    { label: '势能 V', value: VL, color: '#7fe0ff', text: `${VL.toFixed(2)}` },
+    { label: '总能量 H', value: EL, color: '#6ef0c8', text: `${EL.toFixed(2)}` }
+  ]);
+}
+
+function drawRouthScope(eTot) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx, W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#93a6ce';
+  ctx.font = '10px monospace';
+  ctx.fillText('绿: 罗斯有效势 V_eff(r) · 金虚: 总能量 E', 6, 11);
+
+  const pL = 30, pR = 10, pT = 16, pB = 14;
+  const pW = W - pL - pR, pH = H - pT - pB;
+  const pot = stRouth.potential;
+  const yMin = pot === 'harmonic' ? 0 : -1.2;
+  const yMax = pot === 'harmonic' ? 3.6 : 1.3;
+  const X = (r) => pL + ((r - R_MIN) / (R_MAX - R_MIN)) * pW;
+  const Y = (v) => pT + (1 - Phys.clamp((v - yMin) / (yMax - yMin), 0, 1)) * pH;
+
+  // V_eff(r) curve
+  ctx.strokeStyle = '#6ef0c8';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let i = 0; i <= 72; i++) {
+    const r = R_MIN + ((R_MAX - R_MIN) * i) / 72;
+    const vf = Phys.routhVeff(r, stRouth).Veff;
+    if (i === 0) ctx.moveTo(X(r), Y(vf)); else ctx.lineTo(X(r), Y(vf));
+  }
+  ctx.stroke();
+
+  // Energy horizontal line
+  ctx.save();
+  ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = '#ffd27a';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(pL, Y(eTot)); ctx.lineTo(pL + pW, Y(eTot));
+  ctx.stroke();
+  ctx.restore();
+
+  // Current radial bead marker
+  const vfNow = Phys.routhVeff(stRouth.red.r, stRouth);
+  ctx.fillStyle = '#7fe0ff';
+  ctx.beginPath();
+  ctx.arc(X(stRouth.red.r), Y(eTot), 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  const Tr = 0.5 * stRouth.m * stRouth.red.vr * stRouth.red.vr;
+  scope.setEnergyBars([
+    { label: '径向动能', value: Tr, color: '#7fe0ff', text: `${Tr.toFixed(2)}` },
+    { label: '离心势垒', value: vfNow.Vcent, color: '#ffd27a', text: `${vfNow.Vcent.toFixed(2)}` },
+    { label: '|V(r)|', value: Math.abs(vfNow.V), color: '#b9a7ff', text: `${vfNow.V.toFixed(2)}` }
+  ]);
+}
+
+// 6. Direct 3D Manipulation Across All 3 Scenes
+const _horizNormal = new THREE.Vector3(0, 1, 0);
+const _dragOrigin = new THREE.Vector3();
+
+createDirectManipulator(engine, {
+  tipText: '在三维曲面或有效势漏斗上直接拖拽金色/青色信标，实时操控切面对偶点 (q, q̇) 或轨道初值',
+  getTargets: () => {
+    if (activeScene === 'legendre') {
+      return [{
+        mesh: tanPointHandle,
+        hint: '在凸曲面 L(q, q̇) 上直接拖拽切点改变 (q, q̇)，观察滚动切平面斜率 p 与零速截距立柱 −H',
+        planeNormal: _horizNormal,
+        planeOrigin: _dragOrigin.set(0, tanPointHandle.position.y, 0),
+        onDrag: (hit) => {
+          stLegendre.qDot = Phys.clamp((hit.x - L_CX) / S1_XY, -1.80, 1.80);
+          stLegendre.q = Phys.clamp(-hit.z / S1_XY, -1.80, 1.80);
+          $('paramA').value = stLegendre.q.toFixed(2);
+          $('paramB').value = stLegendre.qDot.toFixed(2);
+          syncLabelsAndControls();
+        }
+      }];
+    }
+    if (activeScene === 'canonical') {
+      return [{
+        mesh: hamMarker,
+        hint: '在能量流形上拖拽初值点 (q₀, q̇₀)，同步重放欧拉–拉格朗日与哈密顿正则轨迹',
+        planeNormal: _horizNormal,
+        planeOrigin: _dragOrigin.set(0, hamMarker.position.y, 0),
+        onDrag: (hit) => {
+          stCanon.q0 = Phys.clamp(hit.x / 1.05, -2.40, 2.40);
+          stCanon.v0 = Phys.clamp(-hit.z / 0.92, -2.00, 2.00);
+          $('paramA').value = stCanon.q0.toFixed(2);
+          $('paramB').value = stCanon.v0.toFixed(2);
+          resetCanonical();
+          syncLabelsAndControls();
+        }
+      }];
+    }
+    return [{
+      mesh: planet2D,
+      hint: '在罗斯有效势漏斗内径向拖拽行星改变发射半径 r₀',
+      planeNormal: _horizNormal,
+      planeOrigin: _dragOrigin.set(0, planet2D.position.y, 0),
+      onDrag: (hit) => {
+        stRouth.r0 = Phys.clamp(Math.hypot(hit.x, hit.z), 0.55, 2.75);
+        $('paramA').value = stRouth.r0.toFixed(2);
+        resetRouth();
+        syncLabelsAndControls();
+      }
+    }];
+  }
+});
+
+// 7. UI Event Wiring
+document.querySelectorAll('[data-scene-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => switchScene(btn.dataset.sceneTab));
+});
+
+$('paramA').addEventListener('input', (e) => {
+  const v = Number(e.target.value);
+  if (activeScene === 'legendre') stLegendre.q = v;
+  else if (activeScene === 'canonical') { stCanon.q0 = v; resetCanonical(); }
+  else { stRouth.r0 = v; resetRouth(); }
+  syncLabelsAndControls();
+});
+$('paramB').addEventListener('input', (e) => {
+  const v = Number(e.target.value);
+  if (activeScene === 'legendre') stLegendre.qDot = v;
+  else if (activeScene === 'canonical') { stCanon.v0 = v; resetCanonical(); }
+  else { stRouth.vr0 = v; resetRouth(); }
+  syncLabelsAndControls();
+});
+$('paramC').addEventListener('input', (e) => {
+  const v = Number(e.target.value);
+  if (activeScene === 'legendre') {
+    stLegendre.m = v;
+    rebuildLegendreSurfaces(getLegendreParams());
+  } else if (activeScene === 'canonical') {
+    stCanon.m = v;
+    rebuildCanonicalSurface(stCanon.m, stCanon.kind);
+    resetCanonical();
+  } else {
+    stRouth.Lz = v;
+    rebuildRouthFunnel(stRouth);
+    resetRouth();
+  }
+  syncLabelsAndControls();
+});
+$('selKind').addEventListener('change', (e) => {
+  const val = e.target.value;
+  if (activeScene === 'legendre') {
+    stLegendre.kind = val;
+    rebuildLegendreSurfaces(getLegendreParams());
+  } else if (activeScene === 'canonical') {
+    stCanon.kind = val === 'pendulum' ? 'pendulum' : 'harmonic';
+    rebuildCanonicalSurface(stCanon.m, stCanon.kind);
+    resetCanonical();
+  } else {
+    stRouth.potential = val === 'harmonic' ? 'harmonic' : 'kepler';
+    rebuildRouthFunnel(stRouth);
+    resetRouth();
+  }
+  syncLabelsAndControls();
+});
+
+$('playBtn').addEventListener('click', () => {
+  playing = !playing;
+  syncLabelsAndControls();
+});
+$('preset1').addEventListener('click', () => {
+  stLegendre.q = 0.85; stLegendre.qDot = 1.15; stLegendre.m = 1.10; stLegendre.kind = 'quartic';
+  playing = false;
+  switchScene('legendre');
+});
+$('preset2').addEventListener('click', () => {
+  stCanon.q0 = 1.75; stCanon.v0 = 0.65; stCanon.m = 1.00; stCanon.kind = 'pendulum';
+  switchScene('canonical');
+});
+$('preset3').addEventListener('click', () => {
+  stRouth.r0 = 1.75; stRouth.vr0 = 0.15; stRouth.Lz = 0.92; stRouth.potential = 'kepler';
+  switchScene('routh');
+});
+$('resetBtn').addEventListener('click', () => {
+  if (activeScene === 'legendre') {
+    stLegendre.q = 0.85; stLegendre.qDot = 1.15;
+    $('paramA').value = '0.85'; $('paramB').value = '1.15';
+  } else if (activeScene === 'canonical') {
+    resetCanonical();
+  } else {
+    resetRouth();
+  }
+  syncLabelsAndControls();
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+switchScene('legendre');
+
+// 8. Continuous Simulation Loop
+let trailSample = 0;
+engine.startLoop((dt, width, height) => {
+  if (playing) {
+    const dtCapped = Math.min(dt, 0.04);
+    if (activeScene === 'legendre') {
+      stLegendre.phase += dtCapped * 1.15;
+      stLegendre.qDot = 1.35 * Math.sin(stLegendre.phase);
+      stLegendre.q = 0.95 * Math.cos(stLegendre.phase * 0.65);
+      $('paramA').value = stLegendre.q.toFixed(2);
+      $('paramB').value = stLegendre.qDot.toFixed(2);
+      syncLabelsAndControls();
+    } else if (activeScene === 'canonical') {
+      const sub = 6, h = dtCapped / sub;
+      const force = (qq) => stCanon.kind === 'pendulum' ? -Math.sin(qq) : -qq;
+      const m = stCanon.m;
+      for (let i = 0; i < sub; i++) {
+        // RK4 Lagrange
+        const a1 = stCanon.vL, b1 = force(stCanon.qL) / m;
+        const a2 = stCanon.vL + 0.5 * h * b1, b2 = force(stCanon.qL + 0.5 * h * a1) / m;
+        const a3 = stCanon.vL + 0.5 * h * b2, b3 = force(stCanon.qL + 0.5 * h * a2) / m;
+        const a4 = stCanon.vL + h * b3, b4 = force(stCanon.qL + h * a3) / m;
+        stCanon.qL += (h / 6) * (a1 + 2 * a2 + 2 * a3 + a4);
+        stCanon.vL += (h / 6) * (b1 + 2 * b2 + 2 * b3 + b4);
+
+        // RK4 Hamilton
+        const c1 = stCanon.pH / m, d1 = force(stCanon.qH);
+        const c2 = (stCanon.pH + 0.5 * h * d1) / m, d2 = force(stCanon.qH + 0.5 * h * c1);
+        const c3 = (stCanon.pH + 0.5 * h * d2) / m, d3 = force(stCanon.qH + 0.5 * h * c2);
+        const c4 = (stCanon.pH + h * d3) / m, d4 = force(stCanon.qH + h * c3);
+        stCanon.qH += (h / 6) * (c1 + 2 * c2 + 2 * c3 + c4);
+        stCanon.pH += (h / 6) * (d1 + 2 * d2 + 2 * d3 + d4);
+
+        stCanon.maxDiff = Math.max(stCanon.maxDiff, Math.abs(stCanon.qL - stCanon.qH), Math.abs(stCanon.vL - stCanon.pH / m));
+      }
+      trailSample += dtCapped;
+      if (trailSample >= 0.03) {
+        trailSample = 0;
+        const qd = stCanon.kind === 'pendulum' ? Phys.wrapAnglePi(stCanon.qL) : stCanon.qL;
+        if (stCanon.trailL.length > 0 && Math.abs(qd - stCanon.trailL[stCanon.trailL.length - 1].q) > 2.2) {
+          stCanon.trailL.length = 0; stCanon.trailH.length = 0;
+        }
+        stCanon.trailL.push({ q: qd, v: stCanon.vL });
+        stCanon.trailH.push({ q: stCanon.kind === 'pendulum' ? Phys.wrapAnglePi(stCanon.qH) : stCanon.qH, v: stCanon.pH / m });
+        if (stCanon.trailL.length > CAN_TRAIL_MAX) { stCanon.trailL.shift(); stCanon.trailH.shift(); }
+        for (let k = 0; k < stCanon.trailL.length; k++) {
+          const pl = stCanon.trailL[k], ph = stCanon.trailH[k];
+          const HL = 0.5 * m * pl.v * pl.v + Phys.legendrePotential(pl.q, { k: 1, kind: stCanon.kind });
+          const yk = -0.75 + Math.min(4.8, HL) * 0.36 + 0.025;
+          canTrailLBuf[k * 3] = pl.q * 1.05; canTrailLBuf[k * 3 + 1] = yk; canTrailLBuf[k * 3 + 2] = -pl.v * 0.92;
+          canTrailHBuf[k * 3] = ph.q * 1.05; canTrailHBuf[k * 3 + 1] = yk + 0.008; canTrailHBuf[k * 3 + 2] = -ph.v * 0.92;
+        }
+        canTrailLGeo.attributes.position.needsUpdate = true;
+        canTrailLGeo.setDrawRange(0, stCanon.trailL.length);
+        canTrailHGeo.attributes.position.needsUpdate = true;
+        canTrailHGeo.setDrawRange(0, stCanon.trailH.length);
+      }
+    } else {
+      const sub = 8, h = (dtCapped * 1.35) / sub;
+      for (let i = 0; i < sub; i++) {
+        stRouth.red = Phys.routhStepReducedRK4(stRouth.red, stRouth, h);
+        stRouth.full = Phys.routhStepFull2DRK4(stRouth.full, stRouth, h);
+        const rFull = Math.hypot(stRouth.full.x, stRouth.full.y);
+        stRouth.maxErrR = Math.max(stRouth.maxErrR, Math.abs(rFull - stRouth.red.r));
+      }
+      // Keep bound inside visual funnel range
+      if (stRouth.red.r > 3.25) resetRouth();
+
+      trailSample += dtCapped;
+      if (trailSample >= 0.025) {
+        trailSample = 0;
+        const eTot = 0.5 * stRouth.m * stRouth.red.vr * stRouth.red.vr + Phys.routhVeff(stRouth.red.r, stRouth).Veff;
+        const yOrb = routhY(eTot, stRouth.potential) + 0.025;
+        stRouth.trail.push({ x: stRouth.full.x, y: yOrb, z: -stRouth.full.y });
+        if (stRouth.trail.length > ROUTH_TRAIL_MAX) stRouth.trail.shift();
+        for (let k = 0; k < stRouth.trail.length; k++) {
+          routhTrailBuf[k * 3] = stRouth.trail[k].x;
+          routhTrailBuf[k * 3 + 1] = stRouth.trail[k].y;
+          routhTrailBuf[k * 3 + 2] = stRouth.trail[k].z;
+        }
+        routhTrailGeo.attributes.position.needsUpdate = true;
+        routhTrailGeo.setDrawRange(0, stRouth.trail.length);
+      }
+    }
+  }
+  updateVisuals(width, height);
+});
+
+// 9. Automated Self-Test (?selftest=1)
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, cond, detail) {
+    if (cond) { passed++; lines.push(`[PASS] ${name} (${detail})`); }
+    else { failed++; lines.push(`[FAIL] ${name} (${detail})`); }
+  }
+
+  const lm = Phys.legendreMetrics(0.9, -1.25, { m: 1.3, k: 1.1, kind: 'harmonic', quarticVel: 0.4 });
+  check(
+    'ST1 非二次凸动能勒让德切线零速截距 z_tan(0) = −H',
+    Math.abs(lm.interceptZ + lm.H) < 1e-14 && lm.dualityGap < 1e-14,
+    `intercept=${lm.interceptZ.toFixed(4)}, -H=${(-lm.H).toFixed(4)}`
+  );
+
+  const cmp = Phys.canonicalVsLagrangeCompare({ m: 1.2, k: 1.1, kind: 'pendulum', q0: 1.4, v0: 0.6, dt: 0.004, steps: 700 });
+  check(
+    'ST2 哈密顿正则方程与欧拉–拉格朗日轨迹等价',
+    cmp.maxDiffQ < 1e-12 && cmp.maxDiffV < 1e-12,
+    `max|Δq|=${cmp.maxDiffQ.toExponential(2)}`
+  );
+
+  const rp = { m: 1.0, Lz: 0.9, mu: 1.2, potential: 'kepler' };
+  let red = { r: 1.6, vr: 0.1, theta: 0 };
+  let full = { x: 1.6, y: 0, vx: 0.1, vy: 0.9 / 1.6 };
+  let maxErr = 0;
+  for (let i = 0; i < 600; i++) {
+    red = Phys.routhStepReducedRK4(red, rp, 0.004);
+    full = Phys.routhStepFull2DRK4(full, rp, 0.004);
+    maxErr = Math.max(maxErr, Math.abs(Math.hypot(full.x, full.y) - red.r));
+  }
+  check(
+    'ST3 循环角坐标罗斯约化与二维完整动力学精确一致',
+    maxErr < 1e-7,
+    `max|r_2D − r_Routh|=${maxErr.toExponential(2)}`
+  );
+
+  const summary = `M49 自检完成：通过 ${passed} / ${passed + failed}`;
+  lines.unshift(summary);
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n');
+  window.__selftest = { passed, failed, lines };
+}
+
+if (new URLSearchParams(location.search).get('selftest') === '1') {
+  setTimeout(runSelfTest, 120);
+}
+</script>
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>地球真空自转与自由章动：刚体欧拉极移 (305天)、钱德勒摆动 (433天) 与滚锥几何 · 3D 深空天象厅</title>
+<meta name="description" content="地球无外力矩真空自转与极移 3D 天象厅实验：扁椭球地球贴图、欧拉自由进动周期 305.45 恒星日与弹性地球钱德勒摆动 433 天对比、内嵌 Poinsot 本体锥与空间锥无滑滚动及惯性系/随体系切换。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#030613">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch5-rigid-body-physics.js"></script>
+</head>
+<body data-tm-mx="M42" data-tm-chap="chapter-05-rigid-body" data-lab-theme="observatory">
+
+<div class="stage">
+  <canvas id="gl" aria-label="地球真空自由自转、极移与本体锥空间锥无滑滚动 3D 天象厅"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>地球真空自转：欧拉极移、钱德勒摆动与滚锥</h1>
+      <span class="brand-meta">M42 · 极移周期 T<sub>E</sub> = <b id="metaPeriod">305.4</b> 恒星日 · 空间锥半角 = <b id="metaSpaceAng">0.055°</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      在无日月潮汐力矩的真空中，地球角动量 $\vec L$ 在惯性空间严格固定，但当瞬时自转轴 $\vec\omega$ 与形状极轴 $\hat e_3$ 存在夹角 $\alpha_0$ 时，扁椭球地球（$C>A$）发生<strong>无力矩自由章动（极移）</strong>：<span class="c-cyan">本体锥</span>（半角 $\alpha_0$）包络着细窄的<span class="c-gold">空间锥</span>（半角 $\alpha_0-\gamma$）沿公共母线 $\vec\omega$ 无滑滚动！刚体地球理论极移周期为 $305.4$ 天，而地幔弹性与海洋极潮将实测<strong>钱德勒摆动</strong>拉长至约 $433$ 天。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>对称扁陀螺欧拉极移角频率：$$\Omega_E=\frac{C-A}{A}\omega_3=f_I\,\omega\cos\alpha_0,\qquad T_E=\frac{2\pi}{\Omega_E}=\frac{T_{\mathrm{sid}}}{f_I\cos\alpha_0}$$</div>
+      <div>Poinsot 本体锥与空间锥相切关系：$$\tan\gamma=\frac{A}{C}\tan\alpha_0=\frac{\tan\alpha_0}{1+f_I},\qquad \beta_{\mathrm{space}}=\alpha_0-\gamma\quad(\text{扁球内包络无滑滚锥})$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="参考系切换">
+      <button type="button" id="frameInertial" aria-pressed="true">惯性参考系 (L 固定)</button>
+      <button type="button" id="frameBody" aria-pressed="false">随体参考系 (北极极移圆)</button>
+    </div>
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">天象厅全景</button>
+      <button type="button" data-cam="pole" aria-pressed="false">北极滚锥特写</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="alpha0">极轴与 ω 夹角 α₀</label><span class="ctrl-val" id="alpha0V">18.0°</span></div>
+          <input id="alpha0" type="range" min="0" max="55" step="0.5" value="18.0">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="fIVal">动力学扁率 f<sub>I</sub> = (C−A)/A</label><span class="ctrl-val" id="fIValV">0.00327</span></div>
+          <input id="fIVal" type="range" min="0.0010" max="0.2800" step="0.0005" value="0.00327">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="timeRate">时间推进倍率</label><span class="ctrl-val" id="timeRateV">0.65 日/秒</span></div>
+          <input id="timeRate" type="range" min="0.10" max="15.0" step="0.05" value="0.65">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="presetEuler">刚体地球欧拉极移 (305.4天)</button>
+          <button type="button" class="lab-btn" id="presetChandler">弹性钱德勒摆动 (433天)</button>
+          <button type="button" class="lab-btn" id="presetMacroCone">高扁率滚锥放大 (f_I=0.22)</button>
+          <button type="button" class="lab-btn" id="presetAligned">纯极轴稳恒自转 (α₀=0°)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="exagBulge" type="checkbox" checked> 视觉放大地球椭球扁率</label>
+          <a class="lab-doc-link" href="./note.html">阅读推导笔记 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>演化时间<b id="hudDays">0.00</b> 恒星日</span>
+    <span>极移周期 T<sub>E</sub><b id="hudTE" class="is-cyan">321.2 天</b></span>
+    <span>惯性进动 T<sub>space</sub><b id="hudTS" class="is-gold">0.997 天</b></span>
+    <span>本体锥 / 空间锥<b id="hudCones" class="is-emerald">18.0° / 0.055°</b></span>
+    <span>能量漂移<b id="hudDrift" class="is-coral">0.000%</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../51-spinning-egg/index.html">‹ 上一章 · M41</a>
+    <a data-tm-nav="next" href="../53-earth-precession/index.html">下一章 · M43 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/05-rigid-body/index.html?ret=M42" title="退出模拟，返回刚体力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M42">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createEarthTexture,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh5Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:  { pos: [3.60, 2.85, 5.30], target: [0.0, 0.25, 0.0] },
+  pole: { pos: [1.45, 3.75, 2.45], target: [0.0, 1.35, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'observatory',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.4,
+    maxDistance: 20
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, renderer, materials } = engine;
+const R_EARTH = 1.48;
+const CONE_LEN = 2.45;
+
+// 1. Deep-Space Celestial Observatory Stage (Zero Floor Slab!)
+const obsStage = createSpaceStage(engine, 'observatory', { radius: 4.15, topY: 0 });
+scene.add(obsStage);
+
+function physVecToThree(v, out) {
+  return out.set(v[0], v[2], -v[1]);
+}
+function physQuatToThree(q, outQ) {
+  return outQ.set(q[1], q[3], -q[2], q[0]);
+}
+
+// Frame Switching Hierarchy:
+// worldFrame holds inertial objects (Space Cone, Fixed L arrow).
+// earthBodyGroup holds body-fixed objects (Oblate Earth, Figure Pole e3, Body Cone, Surface Polhode Circle).
+// In Inertial Frame: worldFrame = identity, earthBodyGroup = q(t).
+// In Co-Rotating Body Frame: earthBodyGroup = identity, worldFrame = q(t)^{-1}!
+const worldFrame = new THREE.Group();
+const earthBodyGroup = new THREE.Group();
+scene.add(worldFrame, earthBodyGroup);
+
+// 2. Composite 6-Part Oblate Textured 3D Earth Assembly
+const earthMat = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  metalness: 0.08,
+  roughness: 0.64
+});
+earthMat.map = createEarthTexture(renderer, '../../assets/textures/2k_earth_daymap.webp', (loaded) => {
+  earthMat.map = loaded;
+  earthMat.needsUpdate = true;
+  engine.requestRender();
+});
+
+const earthSquashGroup = new THREE.Group();
+const earthGlobe = new THREE.Mesh(new THREE.SphereGeometry(R_EARTH, 56, 40), earthMat);
+const atmoShell = new THREE.Mesh(
+  new THREE.SphereGeometry(R_EARTH * 1.022, 40, 28),
+  new THREE.MeshPhysicalMaterial({
+    color: 0x7fe0ff,
+    transparent: true,
+    opacity: 0.11,
+    roughness: 0.2,
+    depthWrite: false
+  })
+);
+const eqBeltRing = new THREE.Mesh(
+  new THREE.TorusGeometry(R_EARTH * 1.012, 0.014, 10, 84),
+  materials.brass
+);
+eqBeltRing.rotation.x = Math.PI * 0.5;
+earthSquashGroup.add(earthGlobe, atmoShell, eqBeltRing);
+earthBodyGroup.add(earthSquashGroup);
+
+// Geographic Figure Pole Axis Rod e3 (+Y_local) & North/South Finials
+const figurePoleRod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, CONE_LEN * 2.05, 14), materials.satinSteel);
+const northPoleCap  = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.15, 18), materials.satinSteel);
+northPoleCap.position.y = CONE_LEN * 1.025 + 0.05;
+earthBodyGroup.add(figurePoleRod, northPoleCap);
+
+// 3. Embedded 3D Rolling Cones (Apex at Earth's Center (0,0,0)!):
+// Open cone geometry helper with apex at (0,0,0) and circular base opening toward +Y at height = CONE_LEN
+function buildApexConeGeometry(unitHeight = 1.0, radialSegs = 56) {
+  // ConeGeometry(radius=1, height=1, radialSegs, 1, openEnded=true): apex is at +0.5, base at -0.5.
+  // Flip around X by PI so apex is at -0.5? Wait: after rotateX(PI), old +0.5 becomes -0.5, then translate(0, +0.5, 0) puts apex at (0,0,0) and base circle of radius=1 at y = +1!
+  const geo = new THREE.ConeGeometry(1, unitHeight, radialSegs, 1, true);
+  geo.rotateX(Math.PI);
+  geo.translate(0, unitHeight * 0.5, 0);
+  return geo;
+}
+
+const unitApexConeGeo = buildApexConeGeometry(1.0, 56);
+
+// (a) Body Cone (Cyan, inside earthBodyGroup around +Y_local, half-angle = alpha0)
+const bodyConeMesh = new THREE.Mesh(
+  unitApexConeGeo,
+  new THREE.MeshPhysicalMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.23,
+    roughness: 0.2,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+const bodyConeRim = new THREE.Mesh(
+  new THREE.TorusGeometry(1, 0.014, 10, 64),
+  new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.72 })
+);
+bodyConeRim.rotation.x = Math.PI * 0.5;
+earthBodyGroup.add(bodyConeMesh, bodyConeRim);
+
+// Polhode ring traced by instantaneous rotation pole on North Polar surface of Earth!
+const surfacePolhodeRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1, 0.016, 10, 64),
+  materials.glowCoral
+);
+surfacePolhodeRing.rotation.x = Math.PI * 0.5;
+earthBodyGroup.add(surfacePolhodeRing);
+
+// (b) Space Cone (Gold, inside worldFrame around fixed L = +Y_world, half-angle = alpha0 - gamma)
+const spaceConeMesh = new THREE.Mesh(
+  unitApexConeGeo,
+  new THREE.MeshPhysicalMaterial({
+    color: 0xffd27a,
+    transparent: true,
+    opacity: 0.32,
+    roughness: 0.2,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+const spaceConeRim = new THREE.Mesh(
+  new THREE.TorusGeometry(1, 0.015, 10, 64),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.85 })
+);
+spaceConeRim.rotation.x = Math.PI * 0.5;
+worldFrame.add(spaceConeMesh, spaceConeRim);
+
+// 3D Vectors: Fixed Angular Momentum L (Gold, in worldFrame) & Instantaneous Angular Velocity omega (Coral-Cyan shared generator, in scene)
+const arrowL     = createVectorArrow3D(0xffd27a, 0.034);
+const arrowOmega = createVectorArrow3D(0xff857a, 0.030);
+worldFrame.add(arrowL);
+scene.add(arrowOmega);
+
+// Shared Tangency Jewel at tip of omega where Body Cone kisses Space Cone!
+const tangencyJewel = new THREE.Mesh(new THREE.SphereGeometry(0.056, 16, 12), materials.glowEmerald);
+scene.add(tangencyJewel);
+
+// Grab proxy around North Pole region for direct 3D alpha_0 drag
+const poleGrabProxy = new THREE.Mesh(
+  new THREE.SphereGeometry(2.15, 16, 12),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+scene.add(poleGrabProxy);
+
+// 4. Collapsible 2D Mini Scope: Polar Motion (omega_1, omega_2) circular phase portrait + omega_1(t) wave
+const scope = createMiniScope({
+  title: '北极极移圆 (ω₁, ω₂) 与欧拉/钱德勒包络',
+  meta: '|L|, T 守恒',
+  width: 276,
+  height: 152
+});
+
+// ==================== Physics State ====================
+let activePresetMode = 'euler'; // 'euler' | 'chandler' | 'custom'
+let coRotatingFrame = false;
+let playing = true;
+let dragging = false;
+let simDays = 0;
+let met = Phys.earthVacuumMetrics({ fI: 0.00327379, alpha0Deg: 18.0 });
+let state = { q: [1, 0, 0, 0], w: met.wInit.slice() };
+let initT = 1, initL = 1;
+let polSamples = [];
+let nextSampleDay = 0;
+
+const _origin = new THREE.Vector3(0, 0, 0);
+const _vThree = new THREE.Vector3();
+const _qThree = new THREE.Quaternion();
+const _lblE3 = new THREE.Vector3();
+const _lblL = new THREE.Vector3();
+const _lblW = new THREE.Vector3();
+
+function readParams() {
+  return {
+    alpha0Deg: Number($('alpha0').value),
+    fI: Number($('fIVal').value),
+    timeRate: Number($('timeRate').value),
+    exag: $('exagBulge').checked
+  };
+}
+
+function resetVacuumEarth() {
+  const p = readParams();
+  const exactFI = activePresetMode === 'euler'
+    ? 0.00327379
+    : (activePresetMode === 'chandler' ? 0.00230947 : p.fI);
+
+  met = Phys.earthVacuumMetrics({ fI: exactFI, alpha0Deg: p.alpha0Deg, spinRatio: 1.0 });
+  const w0 = met.wInit.slice();
+
+  // Orient q0 so initial L_world aligns strictly with vertical +Z_phys (+Y_three)!
+  // L_body(0) = [I1 * w0[0], 0, I3 * w0[2]] lies at angle +gamma toward +X_body from +Z_body.
+  // Rotating around Y_phys by -gamma maps L_body(0) -> [0, 0, |L|]!
+  const q0 = Phys.quatFromAxisAngle([0, 1, 0], -met.gammaRad);
+  state = { q: q0, w: w0 };
+  simDays = 0;
+  const inv = Phys.freeRigidInvariants(met.I, state);
+  initT = inv.T;
+  initL = inv.Lmag;
+  polSamples = [{ d: 0, w1: w0[0], w2: w0[1] }];
+  nextSampleDay = 0.25;
+}
+
+function advanceSim(dtSec) {
+  const rate = Number($('timeRate').value);
+  let leftDays = Math.min(dtSec, 0.05) * rate;
+  const hMax = 0.008; // ~0.05 rad of diurnal spin per RK4 step -> machine-precision conservation!
+  while (leftDays > 1e-12) {
+    const h = Math.min(hMax, leftDays);
+    state = Phys.freeRigidStepRK4(met.I, state, h);
+    simDays += h;
+    leftDays -= h;
+    if (simDays >= nextSampleDay) {
+      polSamples.push({ d: simDays, w1: state.w[0], w2: state.w[1] });
+      if (polSamples.length > 260) polSamples.shift();
+      nextSampleDay = simDays + Math.max(0.15, met.periodEulerDays / 140);
+    }
+  }
+}
+
+function drawMiniScope(inv) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Left square: Body-frame Polar Motion Circle (omega_1, omega_2)
+  const cx = 66, cy = H * 0.50, rad = 50;
+  ctx.strokeStyle = 'rgba(148, 178, 235, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - rad - 6, cy); ctx.lineTo(cx + rad + 6, cy);
+  ctx.moveTo(cx, cy - rad - 6); ctx.lineTo(cx, cy + rad + 6);
+  ctx.stroke();
+
+  const wPerpMax = Math.max(0.05, met.omegaMag * Math.sin(Math.max(0.02, met.alpha0)));
+  if (polSamples.length >= 2) {
+    ctx.strokeStyle = '#7fe0ff';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    for (let i = 0; i < polSamples.length; i++) {
+      const s = polSamples[i];
+      const px = cx + (s.w1 / wPerpMax) * (rad * 0.85);
+      const py = cy - (s.w2 / wPerpMax) * (rad * 0.85);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+  const curX = cx + (state.w[0] / wPerpMax) * (rad * 0.85);
+  const curY = cy - (state.w[1] / wPerpMax) * (rad * 0.85);
+  ctx.fillStyle = '#ff857a';
+  ctx.beginPath(); ctx.arc(curX, curY, 3.8, 0, Math.PI * 2); ctx.fill();
+
+  // Right half: omega_1(t) & omega_2(t) polar motion time wave
+  const x0 = 136, pw = W - x0 - 10, midY = H * 0.50, ampH = 46;
+  ctx.strokeStyle = 'rgba(148, 178, 235, 0.18)';
+  ctx.beginPath(); ctx.moveTo(x0, midY); ctx.lineTo(x0 + pw, midY); ctx.stroke();
+
+  if (polSamples.length >= 2) {
+    const dEnd = polSamples[polSamples.length - 1].d;
+    const spanD = Math.max(10, Math.min(met.periodEulerDays * 1.15, Math.max(12, dEnd)));
+    const dStart = Math.max(0, dEnd - spanD);
+
+    for (const [key, col] of [['w1', '#7fe0ff'], ['w2', '#ffd27a']]) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      for (let i = 0; i < polSamples.length; i++) {
+        const s = polSamples[i];
+        if (s.d < dStart) continue;
+        const px = x0 + ((s.d - dStart) / spanD) * pw;
+        const py = midY - (s[key] / wPerpMax) * ampH;
+        if (i === 0 || polSamples[i - 1].d < dStart) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+  }
+
+  ctx.fillStyle = 'rgba(196, 210, 238, 0.86)';
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.fillText('极移圆(ω₁,ω₂)', 24, 14);
+  ctx.fillText('极移波形(t)', x0, 14);
+
+  const Tperp = 0.5 * met.I[0] * (state.w[0] * state.w[0] + state.w[1] * state.w[1]);
+  const Tspin = 0.5 * met.I[2] * state.w[2] * state.w[2];
+  scope.setEnergyBars([
+    { label: '横向章动 T_⊥', value: Tperp, color: '#7fe0ff' },
+    { label: '极轴自转 T_3', value: Tspin, color: '#ffd27a' }
+  ], Math.max(1e-5, inv.T));
+}
+
+function updateScene(viewW, viewH) {
+  const p = readParams();
+  const inv = Phys.freeRigidInvariants(met.I, state);
+
+  $('alpha0V').textContent   = `${p.alpha0Deg.toFixed(1)}°`;
+  $('fIValV').textContent    = met.fI.toFixed(5);
+  $('timeRateV').textContent = `${p.timeRate.toFixed(2)} 日/秒`;
+
+  // Oblate Earth visual flattening
+  const polarScale = p.exag
+    ? Math.max(0.70, 1 - Math.max(0.075, met.fI * 0.95))
+    : Math.max(0.72, 1 - met.fI);
+  earthSquashGroup.scale.set(1, polarScale, 1);
+
+  // Reference Frame Transform: Inertial vs Co-Rotating Body Frame
+  physQuatToThree(state.q, _qThree);
+  if (!coRotatingFrame) {
+    worldFrame.quaternion.identity();
+    earthBodyGroup.quaternion.copy(_qThree);
+  } else {
+    earthBodyGroup.quaternion.identity();
+    worldFrame.quaternion.copy(_qThree).invert();
+  }
+
+  // Update Body Cone & Space Cone Dimensions
+  const hasTilt = met.alpha0 > 0.004;
+  bodyConeMesh.visible = bodyConeRim.visible = surfacePolhodeRing.visible = hasTilt;
+  spaceConeMesh.visible = spaceConeRim.visible = tangencyJewel.visible = hasTilt;
+
+  if (hasTilt) {
+    const hBody = CONE_LEN * Math.cos(met.bodyConeHalfRad);
+    const rBody = Math.max(0.015, CONE_LEN * Math.sin(met.bodyConeHalfRad));
+    bodyConeMesh.scale.set(rBody, hBody, rBody);
+    bodyConeRim.scale.set(rBody, rBody, 1);
+    bodyConeRim.position.y = hBody;
+
+    const rSurf = Math.max(0.02, R_EARTH * Math.sin(met.bodyConeHalfRad));
+    const ySurf = R_EARTH * polarScale * Math.cos(met.bodyConeHalfRad);
+    surfacePolhodeRing.scale.set(rSurf, rSurf, 1);
+    surfacePolhodeRing.position.y = ySurf;
+
+    const hSpace = CONE_LEN * Math.cos(met.spaceConeHalfRad);
+    const rSpace = Math.max(0.018, CONE_LEN * Math.sin(met.spaceConeHalfRad));
+    spaceConeMesh.scale.set(rSpace, hSpace, rSpace);
+    spaceConeRim.scale.set(rSpace, rSpace, 1);
+    spaceConeRim.position.y = hSpace;
+  }
+
+  // Fixed L vector inside worldFrame (strictly along +Y_local of worldFrame!)
+  arrowL.setEndpoints(_origin, _lblL.set(0, CONE_LEN + 0.34, 0));
+
+  // Instantaneous omega vector in current viewing frame:
+  // In Inertial Frame: physVecToThree(inv.omegaWorld)
+  // In Body Frame: physVecToThree(state.w)
+  if (!coRotatingFrame) {
+    physVecToThree(inv.omegaWorld, _vThree);
+  } else {
+    physVecToThree(state.w, _vThree);
+  }
+  if (_vThree.lengthSq() > 1e-10) {
+    _vThree.normalize().multiplyScalar(CONE_LEN);
+    arrowOmega.setEndpoints(_origin, _vThree);
+    tangencyJewel.position.copy(_vThree);
+  }
+
+  drawMiniScope(inv);
+
+  // HUD & Telemetry
+  const teStr = Number.isFinite(met.periodEulerDays) ? met.periodEulerDays.toFixed(1) : '∞';
+  $('metaPeriod').textContent   = teStr;
+  $('metaSpaceAng').textContent = `${met.spaceConeHalfDeg.toFixed(3)}°`;
+  $('hudDays').textContent      = simDays.toFixed(2);
+  $('hudTE').textContent        = `${teStr} 天`;
+  $('hudTS').textContent        = `${met.periodSpaceDays.toFixed(3)} 天`;
+  $('hudCones').textContent     = `${met.bodyConeHalfDeg.toFixed(1)}° / ${met.spaceConeHalfDeg.toFixed(3)}°`;
+
+  const driftPct = (Math.abs(inv.T - initT) / Math.max(1e-9, initT)) * 100;
+  $('hudDrift').textContent = `${driftPct.toFixed(4)}%`;
+
+  // 3D Projected Labels
+  northPoleCap.getWorldPosition(_lblE3);
+  labels.update('e3', _lblE3, camera, viewW, viewH, '形状北极 e₃ (本体锥轴)', 'is-cyan', true);
+
+  _lblL.set(0, CONE_LEN + 0.42, 0).applyQuaternion(worldFrame.quaternion);
+  labels.update('L', _lblL, camera, viewW, viewH, '守恒角动量 L (空间锥轴)', 'is-gold', true);
+
+  _lblW.copy(_vThree).add(new THREE.Vector3(0.14, 0.12, 0));
+  labels.update('W', _lblW, camera, viewW, viewH, '瞬时自转轴 ω (两锥无滑滚线)', 'is-coral', hasTilt);
+}
+
+// Direct 3D Drag on Earth North Pole / Cone to adjust polar misalignment alpha_0!
+createDirectManipulator(engine, {
+  tipText: '直接拖拽地球北极轴或滚锥边缘调节极移倾角 α₀，切换上方“随体参考系”直观观察极移圆',
+  targets: [
+    {
+      mesh: poleGrabProxy,
+      hint: '横向拨动自转极轴调节 α₀ ∈ [0°, 55°]：观察本体锥与空间锥张角变化',
+      onDragStart: () => { dragging = true; },
+      onDrag: (hit) => {
+        const horiz = Math.hypot(hit.x, hit.z);
+        const vert = Math.max(0.25, Math.abs(hit.y));
+        const deg = Math.round(Phys.clamp(Math.atan2(horiz, vert) * Phys.RAD2DEG, 0, 55) * 2) / 2;
+        $('alpha0').value = deg.toFixed(1);
+        resetVacuumEarth();
+      },
+      onDragEnd: () => {
+        dragging = false;
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    }
+  ]
+});
+
+$('alpha0').addEventListener('input', resetVacuumEarth);
+$('fIVal').addEventListener('input', () => {
+  activePresetMode = 'custom';
+  resetVacuumEarth();
+});
+$('timeRate').addEventListener('input', () => engine.requestRender());
+$('exagBulge').addEventListener('change', () => engine.requestRender());
+
+$('frameInertial').addEventListener('click', () => {
+  coRotatingFrame = false;
+  $('frameInertial').setAttribute('aria-pressed', 'true');
+  $('frameBody').setAttribute('aria-pressed', 'false');
+  engine.requestRender();
+});
+$('frameBody').addEventListener('click', () => {
+  coRotatingFrame = true;
+  $('frameInertial').setAttribute('aria-pressed', 'false');
+  $('frameBody').setAttribute('aria-pressed', 'true');
+  engine.requestRender();
+});
+
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+
+$('presetEuler').addEventListener('click', () => {
+  activePresetMode = 'euler';
+  $('alpha0').value = '1.0';
+  $('fIVal').value = '0.00327';
+  $('timeRate').value = '6.00';
+  resetVacuumEarth();
+  playing = true; $('play').textContent = '暂停';
+});
+$('presetChandler').addEventListener('click', () => {
+  activePresetMode = 'chandler';
+  $('alpha0').value = '1.0';
+  $('fIVal').value = '0.00231';
+  $('timeRate').value = '8.00';
+  resetVacuumEarth();
+  playing = true; $('play').textContent = '暂停';
+});
+$('presetMacroCone').addEventListener('click', () => {
+  activePresetMode = 'custom';
+  $('alpha0').value = '24.0';
+  $('fIVal').value = '0.2200';
+  $('timeRate').value = '0.45';
+  resetVacuumEarth();
+  playing = true; $('play').textContent = '暂停';
+});
+$('presetAligned').addEventListener('click', () => {
+  activePresetMode = 'euler';
+  $('alpha0').value = '0.0';
+  $('fIVal').value = '0.00327';
+  $('timeRate').value = '0.45';
+  resetVacuumEarth();
+  playing = true; $('play').textContent = '暂停';
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const preset = CAM_PRESETS[btn.getAttribute('data-cam')];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, ok, detail) {
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name}: ${detail}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const mRigid = Phys.earthVacuumMetrics({ fI: 0.00327379, alpha0Deg: 0.2 });
+  const mChand = Phys.earthVacuumMetrics({ fI: 0.00230947, alpha0Deg: 0.2 });
+  const mCone  = Phys.earthVacuumMetrics({ fI: 0.22, alpha0Deg: 24.0 });
+
+  check('ST1 刚体地球欧拉自由章动周期 T_E ≈ 305.45 恒星日',
+    Math.abs(mRigid.periodEulerDays - 305.458) < 0.25,
+    `T_Euler=${mRigid.periodEulerDays.toFixed(3)} d`);
+  check('ST2 弹性地球钱德勒摆动有效周期 T_C ≈ 433.0 恒星日',
+    Math.abs(mChand.periodEulerDays - 433.00) < 0.35,
+    `T_Chandler=${mChand.periodEulerDays.toFixed(3)} d`);
+  check('ST3 扁球滚锥内包络关系 β_space = α₀ - γ > 0',
+    Math.abs((mCone.gammaDeg + mCone.spaceConeHalfDeg) - mCone.bodyConeHalfDeg) < 1e-9 && mCone.spaceConeHalfDeg > 3.5,
+    `α₀=${mCone.bodyConeHalfDeg.toFixed(2)}°, γ=${mCone.gammaDeg.toFixed(2)}°, β=${mCone.spaceConeHalfDeg.toFixed(2)}°`);
+
+  let st = { q: Phys.quatFromAxisAngle([0, 1, 0], -mCone.gammaRad), w: mCone.wInit.slice() };
+  const inv0 = Phys.freeRigidInvariants(mCone.I, st);
+  for (let i = 0; i < 600; i++) st = Phys.freeRigidStepRK4(mCone.I, st, 0.005);
+  const inv1 = Phys.freeRigidInvariants(mCone.I, st);
+
+  check('ST4 真空自转惯性角动量矢量 L_world 严格守恒',
+    Math.hypot(inv1.Lworld[0] - inv0.Lworld[0], inv1.Lworld[1] - inv0.Lworld[1], inv1.Lworld[2] - inv0.Lworld[2]) < 1e-6,
+    `|ΔL|=${Math.hypot(inv1.Lworld[0] - inv0.Lworld[0], inv1.Lworld[1] - inv0.Lworld[1], inv1.Lworld[2] - inv0.Lworld[2]).toExponential(2)}`);
+  check('ST5 真空自转动能 T 与极轴转速 ω₃ 严格守恒',
+    Math.abs(inv1.T - inv0.T) / inv0.T < 1e-8 && Math.abs(st.w[2] - mCone.wInit[2]) < 1e-8,
+    `relErr(T)=${(Math.abs(inv1.T - inv0.T) / inv0.T).toExponential(2)}`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+resetVacuumEarth();
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try { runSelfTest(); } catch (e) {
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !dragging) advanceSim(dt);
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

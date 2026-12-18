@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自然边界条件与移动端点横截条件 · 3D 流形横截与泽梅洛导航</title>
+<meta name="description" content="自然边界条件与移动端点横截条件 3D 微分流形实验：在无平板流形空间中直接拖动边界滑环与三维泽梅洛漂移风向标，观察代价泛函谷幕 J、正交直角标与漂移偏折角的横截几何。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#050a17">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch2-variational-physics.js"></script>
+</head>
+<body data-tm-mx="M18" data-lab-theme="manifold">
+
+<div class="stage">
+  <canvas id="gl" aria-label="自然边界条件与横截条件 3D 微分流形空间"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>自然边界与横截条件</h1>
+      <span class="brand-meta">M18 · <b id="metaStatus">横截残差 R = 0.000</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      在流形空间直接拖动边界曲线上的<strong>黄铜滑环 P</strong>，或拉动左侧<strong>漂移风向矢量 α</strong>：边界正上方立体升起的<strong>内嵌代价谷幕 J</strong> 实时标出极值谷底；当 <span class="c-cyan">α = 0</span> 时极值测地线与边界呈严格<strong>90° 正交直角</strong>，一旦注入泽梅洛漂移流 <span class="c-gold">α ≠ 0</span>，横截条件 <span class="c-gold">R = L + (g' − y')∂L/∂y' = 0</span> 立即把最优交角偏折！
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>泽梅洛代价泛函：$J = \int_0^{x_1} \big(\sqrt{1 + y'^2} + \alpha y'\big)\,dx = x_1\big(\sqrt{1+k^2} + \alpha k\big)$</div>
+      <div>横截条件：$R = L + (g' - y')\dfrac{\partial L}{\partial y'} = 0$；竖直壁自然边界：$\left.\dfrac{\partial L}{\partial y'}\right|_{x_1} = 0 \implies y' = \dfrac{-\alpha}{\sqrt{1-\alpha^2}}$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">流形全景</button>
+      <button type="button" data-cam="top" aria-pressed="false">俯视横截角</button>
+      <button type="button" data-cam="valley" aria-pressed="false">3D 代价谷幕</button>
+      <button type="button" data-cam="collar" aria-pressed="false">端点特写</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="alpha">漂移系数 α</label><span class="ctrl-val" id="alphaV">+0.40</span></div>
+          <input id="alpha" type="range" min="-0.65" max="0.65" step="0.02" value="0.40">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label id="endLabel" for="end">右端点横坐标 x₁</label><span class="ctrl-val" id="endV">1.800</span></div>
+          <input id="end" type="range" min="0.50" max="4.00" step="0.01" value="1.80">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="snap">吸附最优 R=0</button>
+          <button type="button" class="lab-btn" id="pLine0">斜线·α=0 正交</button>
+          <button type="button" class="lab-btn" id="pLine4">斜线·α=0.4 非正交</button>
+          <button type="button" class="lab-btn" id="pPar">抛物线·α=0</button>
+          <button type="button" class="lab-btn" id="pWall">竖直壁·自然边界</button>
+          <button type="button" class="lab-btn" id="reset">重置</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkValley" type="checkbox" checked> 3D 代价谷幕 J</label>
+          <a class="lab-doc-link" href="./note.html">推导讲义 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>漂移 α<b id="hudAlpha" class="is-cyan">+0.40</b></span>
+    <span>夹角 θ<b id="hudAng" class="is-gold">90.0°</b></span>
+    <span>横截残差 R<b id="hudRes" class="is-emerald">0.000</b></span>
+    <span>代价泛函 J<b id="hudJ" class="is-gold">3.120</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../42-second-variation-conjugate/index.html">‹ 上一章 · M17</a>
+    <a data-tm-nav="next" href="../48-grin-ray-bending/index.html">下一章 · M19 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/02-variational/index.html?ret=M18" title="退出模拟，返回变分法章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M18">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createVectorArrow3D,
+  createMiniScope,
+  createDirectManipulator,
+  createLabelManager,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh2Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:    { pos: [1.1, 6.6, 10.2], target: [0.1, 0.85, -0.25] },
+  top:    { pos: [0.0, 12.2, 0.8], target: [0.0, 0.25, -0.25] },
+  valley: { pos: [6.4, 4.1, 6.4],  target: [1.1, 1.45, -0.45] },
+  collar: { pos: [4.0, 3.2, 4.5],  target: [1.4, 0.65, -0.55] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'manifold',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.4,
+    maxDistance: 28,
+    shadowExtent: 9
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials: mats, isSoftwareGl } = engine;
+
+// ==================== 1. Zero-Slab Differential Manifold Halo & Equal-Aspect Mapping ====================
+// Equal-aspect mapping onto XZ manifold plane so 90° orthogonality is geometrically EXACT!
+const RAIL_Y = 0.22;
+const SCALE  = 1.50;
+const OX     = -2.95;
+const OZ     = 1.08;
+
+function toWorld(px, py, wy = RAIL_Y) {
+  return new THREE.Vector3(OX + px * SCALE, wy, OZ - py * SCALE);
+}
+function fromWorldXZ(wx, wz) {
+  return { x: (wx - OX) / SCALE, y: (OZ - wz) / SCALE };
+}
+
+const stageGroup = createSpaceStage(engine, 'manifold', {
+  centerX: 0.1,
+  centerZ: -0.22,
+  radius: 4.55,
+  topY: 0
+});
+scene.add(stageGroup);
+
+// Translucent circular metric reference disc (no rectangular optical bench!)
+const metricDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(4.52, 72),
+  new THREE.MeshBasicMaterial({
+    color: 0x7fb4ff,
+    transparent: true,
+    opacity: 0.065,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+metricDisc.rotation.x = -Math.PI * 0.5;
+metricDisc.position.set(0.1, -0.005, -0.22);
+scene.add(metricDisc);
+
+// ==================== 2. Floating Origin Gimbal O(0,0) & Interactive 3D Drift Vector Vane ====================
+const postO = new THREE.Group();
+const pRingOuter = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.024, 10, 28), mats.satinSteel);
+pRingOuter.rotation.x = Math.PI * 0.5;
+pRingOuter.position.y = RAIL_Y;
+const pRingInner = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.018, 10, 24), mats.brass);
+pRingInner.position.y = RAIL_Y;
+const pCap = new THREE.Mesh(new THREE.SphereGeometry(0.115, 20, 14), mats.glowCyan);
+pCap.position.y = RAIL_Y;
+const pDrop = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, RAIL_Y, 12), mats.darkTitanium);
+pDrop.position.y = RAIL_Y * 0.5;
+postO.add(pRingOuter, pRingInner, pCap, pDrop);
+postO.position.copy(toWorld(0, 0, 0));
+scene.add(postO);
+
+// Interactive 3D Drift Flow Vector Handle on left side of manifold (drag along Z to tune alpha in [-0.65, +0.65])
+const DRIFT_PIVOT = new THREE.Vector3(-3.65, RAIL_Y, -0.20);
+const DRIFT_Z_SCALE = 2.45; // alpha * DRIFT_Z_SCALE -> world delta Z
+const driftPivotRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.020, 10, 24), mats.darkTitanium);
+driftPivotRing.rotation.x = Math.PI * 0.5;
+driftPivotRing.position.copy(DRIFT_PIVOT);
+const driftTrack = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.016, 0.016, 2 * 0.65 * DRIFT_Z_SCALE + 0.3, 10),
+  mats.satinSteel
+);
+driftTrack.rotation.x = Math.PI * 0.5;
+driftTrack.position.copy(DRIFT_PIVOT);
+scene.add(driftPivotRing, driftTrack);
+
+const driftArrow = createVectorArrow3D(0x38bdf8, 0.040);
+scene.add(driftArrow);
+
+const driftHandle = new THREE.Group();
+const driftKnob = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 14), mats.glowCyan);
+const driftHalo = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.020, 10, 24), mats.brass);
+driftHalo.rotation.x = Math.PI * 0.5;
+const driftHit = new THREE.Mesh(
+  new THREE.SphereGeometry(0.52, 10, 8),
+  new THREE.MeshBasicMaterial({ visible: false })
+);
+driftHandle.add(driftKnob, driftHalo, driftHit);
+scene.add(driftHandle);
+
+// ==================== 3. Target Boundary Manifold, Draggable Brass Collar & Extremal Geodesic ====================
+let targetRailMesh = null;
+const railMat = new THREE.MeshStandardMaterial({
+  color: 0xb9a7ff,
+  emissive: 0x6f52e8,
+  emissiveIntensity: 0.45,
+  metalness: 0.65,
+  roughness: 0.25
+});
+
+const collarGroup = new THREE.Group();
+const collarSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.36, 20), mats.brass);
+collarSleeve.rotation.z = Math.PI * 0.5;
+const collarCore = new THREE.Mesh(new THREE.SphereGeometry(0.175, 20, 14), mats.glowGold);
+const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.030, 10, 26), mats.glowGold);
+collarRing.rotation.x = Math.PI * 0.5;
+const collarHit = new THREE.Mesh(
+  new THREE.SphereGeometry(0.64, 12, 10),
+  new THREE.MeshBasicMaterial({ visible: false })
+);
+collarGroup.add(collarSleeve, collarCore, collarRing, collarHit);
+scene.add(collarGroup);
+
+const beamGeo = new THREE.CylinderGeometry(0.042, 0.042, 1, 12);
+beamGeo.rotateZ(Math.PI * 0.5);
+const extremalBeam = new THREE.Mesh(beamGeo, mats.glowCyan);
+scene.add(extremalBeam);
+
+const optLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const optLine = new THREE.Line(
+  optLineGeo,
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.58 })
+);
+scene.add(optLine);
+
+// Local tangent, inward normal, right-angle bracket & deflection arc sector
+const tanLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const tanLine = new THREE.Line(
+  tanLineGeo,
+  new THREE.LineBasicMaterial({ color: 0xffe4ad, transparent: true, opacity: 0.85 })
+);
+scene.add(tanLine);
+
+const normLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const normLine = new THREE.Line(
+  normLineGeo,
+  new THREE.LineBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.48 })
+);
+scene.add(normLine);
+
+// Explicit 3D Right-Angle Square Bracket (visible when |θ - 90°| < 1.2°)
+const orthoGeo = new THREE.BufferGeometry().setFromPoints([
+  new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()
+]);
+const orthoBracket = new THREE.Line(
+  orthoGeo,
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.96 })
+);
+scene.add(orthoBracket);
+
+const ARC_SEG = 24;
+const arcGeo = new THREE.BufferGeometry();
+const arcPos = new Float32Array((ARC_SEG + 2) * 3);
+const arcIdx = [];
+for (let i = 0; i < ARC_SEG; i++) arcIdx.push(0, i + 1, i + 2);
+arcGeo.setIndex(arcIdx);
+arcGeo.setAttribute('position', new THREE.BufferAttribute(arcPos, 3));
+const arcMat = new THREE.MeshBasicMaterial({
+  color: 0x6ef0c8,
+  transparent: true,
+  opacity: 0.34,
+  side: THREE.DoubleSide,
+  depthWrite: false
+});
+const arcMesh = new THREE.Mesh(arcGeo, arcMat);
+scene.add(arcMesh);
+
+// ==================== 4. Embedded 3D Cost Functional Valley Ribbon J(param) ====================
+const VAL_N = 76;
+const valGeo = new THREE.BufferGeometry();
+const valPos = new Float32Array((VAL_N + 1) * 2 * 3);
+const valCol = new Float32Array((VAL_N + 1) * 2 * 3);
+const valIdx = [];
+for (let i = 0; i < VAL_N; i++) {
+  const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+  valIdx.push(a, b, c, b, d, c);
+}
+valGeo.setIndex(valIdx);
+valGeo.setAttribute('position', new THREE.BufferAttribute(valPos, 3));
+valGeo.setAttribute('color', new THREE.BufferAttribute(valCol, 3));
+const valMesh = new THREE.Mesh(
+  valGeo,
+  new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.38,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+scene.add(valMesh);
+
+const valRidgeGeo = new THREE.BufferGeometry();
+const valRidgePos = new Float32Array((VAL_N + 1) * 3);
+valRidgeGeo.setAttribute('position', new THREE.BufferAttribute(valRidgePos, 3));
+const valRidgeLine = new THREE.Line(
+  valRidgeGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.96 })
+);
+scene.add(valRidgeLine);
+
+const valleyMinBead = new THREE.Mesh(new THREE.SphereGeometry(0.125, 18, 14), mats.glowEmerald);
+const valleyCurBead = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), mats.glowGold);
+const valleyDropGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const valleyDropLine = new THREE.Line(
+  valleyDropGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9 })
+);
+scene.add(valleyMinBead, valleyCurBead, valleyDropLine);
+
+// ==================== 5. Animated 3D Zermelo Drift Streamlines (InstancedMesh) ====================
+const STREAM_COLS = 6;
+const STREAM_ROWS = 4;
+const STREAM_COUNT = STREAM_COLS * STREAM_ROWS;
+const dartGeo = new THREE.ConeGeometry(0.075, 0.30, 8);
+const dartMat = new THREE.MeshStandardMaterial({
+  color: 0x7fe0ff,
+  emissive: 0x3ec6ff,
+  emissiveIntensity: 0.72,
+  metalness: 0.4,
+  roughness: 0.25,
+  transparent: true,
+  opacity: 0.82
+});
+const driftInst = new THREE.InstancedMesh(dartGeo, dartMat, STREAM_COUNT);
+driftInst.frustumCulled = false;
+scene.add(driftInst);
+
+// ==================== 6. Collapsible 2D Mini Scope (J(p) & Transversality Residual R(p)) ====================
+const miniScope = createMiniScope({
+  title: '泛函代价 J 与横截残差 R',
+  meta: 'R = 0.000',
+  defaultOpen: true,
+  height: 132
+});
+
+// ==================== 7. State & Physics Rebuild ====================
+const state = {
+  target: 'line', // 'line' | 'parabola' | 'vertical'
+  alpha: 0.40,
+  param: 1.80,
+  showValley: true,
+  time: 0
+};
+
+let optParam = 1.0;
+let curEval = null;
+let minJ = 1, maxJ = 2;
+let railPtsCache = [];
+let samplesCache = [];
+const _driftTip = new THREE.Vector3();
+
+function paramRange() {
+  return state.target === 'vertical' ? { lo: -1.8, hi: 2.6 } : { lo: 0.55, hi: 3.95 };
+}
+
+function jToHeight(J) {
+  const span = Math.max(0.45, maxJ - minJ);
+  return 0.42 + Math.min(2.45, ((J - minJ) / span) * 2.05);
+}
+
+const _cMin = new THREE.Color(0x52e8c0);
+const _cMid = new THREE.Color(0xffd27a);
+const _cHi  = new THREE.Color(0xff7268);
+const _tmpC = new THREE.Color();
+
+function syncEndSliderConfig() {
+  const r = paramRange();
+  $('end').min = r.lo.toFixed(2);
+  $('end').max = r.hi.toFixed(2);
+  state.param = Phys.clamp(state.param, r.lo, r.hi);
+  $('end').value = state.param.toFixed(2);
+  $('endLabel').textContent = state.target === 'vertical' ? '右端点纵坐标 y₁' : '右端点横坐标 x₁';
+}
+
+function drawMiniScope() {
+  if (!miniScope.isOpen() || !samplesCache.length || !curEval) return;
+  const ctx = miniScope.ctx;
+  const W = miniScope.width;
+  const H = miniScope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const r = paramRange();
+  const padL = 14, padR = 12, padT = 16, padB = 18;
+  const pw = W - padL - padR;
+  const ph = H - padT - padB;
+  const pToX = (p) => padL + ((p - r.lo) / (r.hi - r.lo)) * pw;
+
+  // R = 0 horizontal axis in lower band
+  const rZeroY = padT + ph * 0.66;
+  ctx.strokeStyle = 'rgba(148, 184, 255, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, rZeroY);
+  ctx.lineTo(W - padR, rZeroY);
+  ctx.stroke();
+
+  // Optimal p* vertical hairline
+  const optX = pToX(optParam);
+  ctx.strokeStyle = 'rgba(110, 240, 200, 0.35)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(optX, padT);
+  ctx.lineTo(optX, H - padB);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Residual R(p) curve (cyan/coral)
+  let maxR = 0.5;
+  for (let i = 0; i < samplesCache.length; i++) {
+    const ar = Math.abs(samplesCache[i].R);
+    if (ar > maxR) maxR = ar;
+  }
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let i = 0; i < samplesCache.length; i++) {
+    const p = r.lo + (r.hi - r.lo) * (i / VAL_N);
+    const x = pToX(p);
+    const y = rZeroY - (samplesCache[i].R / maxR) * (ph * 0.28);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Cost J(p) curve (gold) in upper band
+  const jSpan = Math.max(0.25, maxJ - minJ);
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let i = 0; i < samplesCache.length; i++) {
+    const p = r.lo + (r.hi - r.lo) * (i / VAL_N);
+    const x = pToX(p);
+    const y = padT + ph * 0.46 - ((samplesCache[i].J - minJ) / jSpan) * (ph * 0.40);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Current endpoint dots on J(p) and R(p)
+  const curX = pToX(state.param);
+  const curJY = padT + ph * 0.46 - ((curEval.J - minJ) / jSpan) * (ph * 0.40);
+  const curRY = rZeroY - (curEval.R / maxR) * (ph * 0.28);
+
+  ctx.fillStyle = '#fde68a';
+  ctx.beginPath();
+  ctx.arc(curX, curJY, 3.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = Math.abs(curEval.R) < 0.015 ? '#34d399' : '#fb7185';
+  ctx.beginPath();
+  ctx.arc(curX, curRY, 3.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#fbbf24';
+  ctx.textAlign = 'left';
+  ctx.fillText('J(p)', padL, 12);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText('R = dJ/dp', padL + 38, 12);
+  ctx.fillStyle = '#6ee7b7';
+  ctx.textAlign = 'right';
+  ctx.fillText(`p*=${optParam.toFixed(2)}`, W - padR, 12);
+}
+
+function rebuildAll() {
+  syncEndSliderConfig();
+  const r = paramRange();
+  optParam = Phys.clamp(Phys.zermeloSolveOptimal(state.target, state.alpha), r.lo, r.hi);
+  curEval = Phys.zermeloEval(state.target, state.param, state.alpha);
+  const optEval = Phys.zermeloEval(state.target, optParam, state.alpha);
+
+  // Update 3D Drift Vector Handle & Arrow
+  const dz = state.alpha * DRIFT_Z_SCALE;
+  driftHandle.position.set(DRIFT_PIVOT.x, RAIL_Y, DRIFT_PIVOT.z + dz);
+  _driftTip.copy(driftHandle.position);
+  if (Math.abs(dz) > 0.06) {
+    driftArrow.setEndpoints(DRIFT_PIVOT, _driftTip);
+  } else {
+    driftArrow.visible = false;
+  }
+
+  // Sample target curve & J range
+  railPtsCache = [];
+  samplesCache = [];
+  minJ = Infinity;
+  maxJ = -Infinity;
+  for (let i = 0; i <= VAL_N; i++) {
+    const p = r.lo + (r.hi - r.lo) * (i / VAL_N);
+    const ev = Phys.zermeloEval(state.target, p, state.alpha);
+    if (ev.J < minJ) minJ = ev.J;
+    if (ev.J > maxJ) maxJ = ev.J;
+    samplesCache.push(ev);
+    railPtsCache.push(toWorld(ev.x1, ev.y1, RAIL_Y));
+  }
+
+  if (targetRailMesh) {
+    targetRailMesh.geometry.dispose();
+    scene.remove(targetRailMesh);
+  }
+  const railCurve = new THREE.CatmullRomCurve3(railPtsCache);
+  targetRailMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(railCurve, 64, 0.052, isSoftwareGl ? 6 : 10, false),
+    railMat
+  );
+  scene.add(targetRailMesh);
+
+  // Position sliding collar & align sleeve along tangent
+  const pO = toWorld(0, 0, RAIL_Y);
+  const pCur = toWorld(curEval.x1, curEval.y1, RAIL_Y);
+  const pOpt = toWorld(optEval.x1, optEval.y1, RAIL_Y);
+  collarGroup.position.copy(pCur);
+
+  let tx, ty;
+  if (state.target === 'vertical') { tx = 0; ty = 1; }
+  else {
+    const inv = 1 / Math.hypot(1, curEval.g1);
+    tx = inv; ty = curEval.g1 * inv;
+  }
+  const tanWorld = new THREE.Vector3(tx, 0, -ty).normalize();
+  collarSleeve.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tanWorld);
+
+  const segLen = pO.distanceTo(pCur);
+  extremalBeam.position.lerpVectors(pO, pCur, 0.5);
+  extremalBeam.scale.set(segLen, 1, 1);
+  extremalBeam.rotation.y = -Math.atan2(pCur.z - pO.z, pCur.x - pO.x);
+
+  const op = optLineGeo.attributes.position;
+  op.setXYZ(0, pO.x, RAIL_Y - 0.05, pO.z);
+  op.setXYZ(1, pOpt.x, RAIL_Y - 0.05, pOpt.z);
+  op.needsUpdate = true;
+
+  const tp = tanLineGeo.attributes.position;
+  tp.setXYZ(0, pCur.x - tanWorld.x * 1.15, RAIL_Y + 0.02, pCur.z - tanWorld.z * 1.15);
+  tp.setXYZ(1, pCur.x + tanWorld.x * 1.15, RAIL_Y + 0.02, pCur.z + tanWorld.z * 1.15);
+  tp.needsUpdate = true;
+
+  const rayIn = new THREE.Vector3().subVectors(pO, pCur).normalize();
+  const normWorld = new THREE.Vector3(-tanWorld.z, 0, tanWorld.x);
+  if (normWorld.dot(rayIn) < 0) normWorld.negate();
+  const np = normLineGeo.attributes.position;
+  np.setXYZ(0, pCur.x, RAIL_Y + 0.02, pCur.z);
+  np.setXYZ(1, pCur.x + normWorld.x * 1.05, RAIL_Y + 0.02, pCur.z + normWorld.z * 1.05);
+  np.needsUpdate = true;
+
+  // Angle sector & explicit 3D Right-Angle Square Bracket
+  const tanUse = tanWorld.clone();
+  if (tanUse.dot(rayIn) < 0) tanUse.negate();
+  const ang1 = Math.atan2(rayIn.z, rayIn.x);
+  const ang2 = Math.atan2(tanUse.z, tanUse.x);
+  let diff = ang2 - ang1;
+  while (diff > Math.PI) diff -= 2 * Math.PI;
+  while (diff < -Math.PI) diff += 2 * Math.PI;
+  const arcR = 0.66;
+  arcPos[0] = pCur.x; arcPos[1] = RAIL_Y + 0.015; arcPos[2] = pCur.z;
+  for (let i = 0; i <= ARC_SEG; i++) {
+    const a = ang1 + diff * (i / ARC_SEG);
+    arcPos[(i + 1) * 3]     = pCur.x + Math.cos(a) * arcR;
+    arcPos[(i + 1) * 3 + 1] = RAIL_Y + 0.015;
+    arcPos[(i + 1) * 3 + 2] = pCur.z + Math.sin(a) * arcR;
+  }
+  arcGeo.attributes.position.needsUpdate = true;
+  const deg = curEval.angle * 180 / Math.PI;
+  const isOrtho = Math.abs(deg - 90) < 1.2;
+  arcMat.color.setHex(isOrtho ? 0x6ef0c8 : 0xffa66b);
+
+  orthoBracket.visible = isOrtho;
+  if (isOrtho) {
+    const sq = 0.34;
+    const ob = orthoGeo.attributes.position;
+    ob.setXYZ(0, pCur.x + rayIn.x * sq, RAIL_Y + 0.024, pCur.z + rayIn.z * sq);
+    ob.setXYZ(1, pCur.x + (rayIn.x + tanUse.x) * sq, RAIL_Y + 0.024, pCur.z + (rayIn.z + tanUse.z) * sq);
+    ob.setXYZ(2, pCur.x + tanUse.x * sq, RAIL_Y + 0.024, pCur.z + tanUse.z * sq);
+    ob.needsUpdate = true;
+  }
+
+  // Embedded 3D Cost Functional Valley Ribbon J(param)
+  valMesh.visible = state.showValley;
+  valRidgeLine.visible = state.showValley;
+  valleyMinBead.visible = state.showValley;
+  valleyCurBead.visible = state.showValley;
+  valleyDropLine.visible = state.showValley;
+
+  for (let i = 0; i <= VAL_N; i++) {
+    const ev = samplesCache[i];
+    const wpt = railPtsCache[i];
+    const h = jToHeight(ev.J);
+    const bi = i * 2;
+    valPos[bi * 3]     = wpt.x;
+    valPos[bi * 3 + 1] = RAIL_Y;
+    valPos[bi * 3 + 2] = wpt.z;
+
+    valPos[(bi + 1) * 3]     = wpt.x;
+    valPos[(bi + 1) * 3 + 1] = RAIL_Y + h;
+    valPos[(bi + 1) * 3 + 2] = wpt.z;
+
+    valRidgePos[i * 3]     = wpt.x;
+    valRidgePos[i * 3 + 1] = RAIL_Y + h;
+    valRidgePos[i * 3 + 2] = wpt.z;
+
+    const fq = Phys.clamp((ev.J - minJ) / Math.max(0.45, maxJ - minJ), 0, 1);
+    if (fq < 0.45) _tmpC.copy(_cMin).lerp(_cMid, fq / 0.45);
+    else _tmpC.copy(_cMid).lerp(_cHi, (fq - 0.45) / 0.55);
+
+    valCol[bi * 3]     = _tmpC.r * 0.42;
+    valCol[bi * 3 + 1] = _tmpC.g * 0.42;
+    valCol[bi * 3 + 2] = _tmpC.b * 0.42;
+    valCol[(bi + 1) * 3]     = _tmpC.r;
+    valCol[(bi + 1) * 3 + 1] = _tmpC.g;
+    valCol[(bi + 1) * 3 + 2] = _tmpC.b;
+  }
+  valGeo.attributes.position.needsUpdate = true;
+  valGeo.attributes.color.needsUpdate = true;
+  valRidgeGeo.attributes.position.needsUpdate = true;
+
+  const hOpt = jToHeight(optEval.J);
+  const hCur = jToHeight(curEval.J);
+  valleyMinBead.position.set(pOpt.x, RAIL_Y + hOpt, pOpt.z);
+  valleyCurBead.position.set(pCur.x, RAIL_Y + hCur, pCur.z);
+  const dp = valleyDropGeo.attributes.position;
+  dp.setXYZ(0, pCur.x, RAIL_Y + 0.16, pCur.z);
+  dp.setXYZ(1, pCur.x, RAIL_Y + hCur, pCur.z);
+  dp.needsUpdate = true;
+
+  driftInst.visible = Math.abs(state.alpha) > 0.02;
+
+  // Update Mini Scope & Cost Decomposition Bar
+  const geomLen = Math.hypot(curEval.x1, curEval.y1);
+  const driftTerm = Math.abs(state.alpha * curEval.y1);
+  miniScope.setMeta(`R = ${(curEval.R >= 0 ? '+' : '') + curEval.R.toFixed(3)}`);
+  miniScope.setEnergyBars([
+    { label: '几何弧长', value: geomLen, color: '#38bdf8', text: `弧长 ${geomLen.toFixed(2)}` },
+    {
+      label: '漂移项',
+      value: driftTerm,
+      color: state.alpha * curEval.y1 >= 0 ? '#fb7185' : '#34d399',
+      text: `漂移 ${(state.alpha * curEval.y1 >= 0 ? '+' : '') + (state.alpha * curEval.y1).toFixed(2)}`
+    }
+  ]);
+  drawMiniScope();
+
+  // HUD & readouts
+  $('alphaV').textContent = (state.alpha >= 0 ? '+' : '') + state.alpha.toFixed(2);
+  $('endV').textContent = state.param.toFixed(3);
+  $('hudAlpha').textContent = (state.alpha >= 0 ? '+' : '') + state.alpha.toFixed(2);
+  $('hudAng').textContent = deg.toFixed(1) + '°';
+  $('hudRes').textContent = (curEval.R >= 0 ? '+' : '') + curEval.R.toFixed(4);
+  $('hudRes').className = Math.abs(curEval.R) < 0.015 ? 'is-emerald' : 'is-coral';
+  $('hudJ').textContent = curEval.J.toFixed(4);
+
+  let st = '';
+  if (Math.abs(curEval.R) < 0.015) {
+    if (state.target === 'vertical') st = '自然边界 ∂L/∂y′ = 0 满足';
+    else if (Math.abs(deg - 90) < 0.8) st = '横截满足且严格正交 (90°)';
+    else st = `横截 R = 0 但非正交 (${deg.toFixed(1)}°)`;
+  } else {
+    st = `未达谷底 · 横截残差 R = ${curEval.R.toFixed(3)}`;
+  }
+  $('metaStatus').textContent = st;
+}
+
+// ==================== 8. Unified Direct 3D Manipulation (Boundary Collar & Drift Flow Handle) ====================
+createDirectManipulator(engine, {
+  tipText: '拖拽边界黄铜滑环 P 寻找代价谷底，或拉动左侧青色风向矢量改变漂移 α',
+  getTargets: () => [
+    {
+      mesh: collarGroup,
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, RAIL_Y, 0),
+      hint: '沿目标边界滑动端点 P：实时对比夹角 θ 与上方 3D 代价谷幕 J',
+      onDrag: (pt) => {
+        const p = fromWorldXZ(pt.x, pt.z);
+        const r = paramRange();
+        state.param = Phys.clamp(state.target === 'vertical' ? p.y : p.x, r.lo, r.hi);
+        rebuildAll();
+      }
+    },
+    {
+      mesh: targetRailMesh,
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, RAIL_Y, 0),
+      hint: '点击或沿边界曲线滑动终端点 P',
+      onDrag: (pt) => {
+        const p = fromWorldXZ(pt.x, pt.z);
+        const r = paramRange();
+        state.param = Phys.clamp(state.target === 'vertical' ? p.y : p.x, r.lo, r.hi);
+        rebuildAll();
+      }
+    },
+    {
+      mesh: driftHandle,
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, RAIL_Y, 0),
+      hint: '前后拖动泽梅洛漂移风向矢量：直接调节流场强度 α ∈ [-0.65, +0.65]',
+      onDrag: (pt) => {
+        const rawA = Phys.clamp((pt.z - DRIFT_PIVOT.z) / DRIFT_Z_SCALE, -0.65, 0.65);
+        state.alpha = Math.round(rawA * 50) / 50;
+        $('alpha').value = state.alpha.toFixed(2);
+        rebuildAll();
+      }
+    }
+  ]
+});
+
+// ==================== 9. Controls & Presets ====================
+function snapOptimal() {
+  const r = paramRange();
+  state.param = Phys.clamp(Phys.zermeloSolveOptimal(state.target, state.alpha), r.lo, r.hi);
+  rebuildAll();
+}
+
+$('alpha').addEventListener('input', (e) => { state.alpha = Number(e.target.value); rebuildAll(); });
+$('end').addEventListener('input', (e) => { state.param = Number(e.target.value); rebuildAll(); });
+$('chkValley').addEventListener('change', (e) => { state.showValley = e.target.checked; rebuildAll(); });
+$('snap').addEventListener('click', snapOptimal);
+
+$('pLine0').addEventListener('click', () => { state.target = 'line'; state.alpha = 0.0; $('alpha').value = '0.00'; snapOptimal(); });
+$('pLine4').addEventListener('click', () => { state.target = 'line'; state.alpha = 0.40; $('alpha').value = '0.40'; snapOptimal(); });
+$('pPar').addEventListener('click', () => { state.target = 'parabola'; state.alpha = 0.0; $('alpha').value = '0.00'; snapOptimal(); });
+$('pWall').addEventListener('click', () => { state.target = 'vertical'; state.alpha = 0.40; $('alpha').value = '0.40'; snapOptimal(); });
+$('reset').addEventListener('click', () => { state.target = 'line'; state.alpha = 0.40; $('alpha').value = '0.40'; state.param = 1.80; rebuildAll(); });
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const p = CAM_PRESETS[key];
+    if (!p) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+// Query param ?mode=natural or ?mode=moving compatibility
+const initModeQ = new URLSearchParams(location.search).get('mode');
+if (initModeQ === 'natural') { state.target = 'vertical'; state.alpha = 0.40; $('alpha').value = '0.40'; }
+else if (initModeQ === 'moving') { state.target = 'line'; state.alpha = 0.40; $('alpha').value = '0.40'; }
+
+// ==================== 10. Animation Loop & 3D Labels ====================
+const _dummy = new THREE.Object3D();
+const pLblO = new THREE.Vector3();
+const pLblCollar = new THREE.Vector3();
+const pLblVal = new THREE.Vector3();
+const pLblDrift = new THREE.Vector3();
+
+function updateScene(dt, w, h) {
+  state.time += dt;
+
+  if (driftInst.visible) {
+    const dirZ = state.alpha >= 0 ? 1 : -1;
+    const spd = Math.abs(state.alpha) * 2.2;
+    let k = 0;
+    for (let c = 0; c < STREAM_COLS; c++) {
+      const wx = -2.9 + c * 1.25;
+      for (let r = 0; r < STREAM_ROWS; r++) {
+        const base = ((r / STREAM_ROWS) + (state.time * spd * 0.16) + c * 0.17) % 1;
+        const wz = dirZ > 0 ? (-2.6 + base * 5.0) : (2.4 - base * 5.0);
+        _dummy.position.set(wx, 0.08, wz);
+        _dummy.rotation.set(dirZ > 0 ? Math.PI * 0.5 : -Math.PI * 0.5, 0, 0);
+        const s = 0.70 + 0.48 * Math.abs(state.alpha);
+        _dummy.scale.set(s, s, s);
+        _dummy.updateMatrix();
+        driftInst.setMatrixAt(k++, _dummy.matrix);
+      }
+    }
+    driftInst.instanceMatrix.needsUpdate = true;
+  }
+
+  pLblO.copy(postO.position).add(new THREE.Vector3(0, RAIL_Y + 0.36, 0));
+  pLblCollar.copy(collarGroup.position).add(new THREE.Vector3(0.0, 0.24, 0.62));
+  pLblVal.copy(valleyMinBead.position).add(new THREE.Vector3(0, 0.52, 0));
+  pLblDrift.copy(driftHandle.position).add(new THREE.Vector3(-0.15, 0.40, 0));
+
+  const deg = curEval ? curEval.angle * 180 / Math.PI : 90;
+  labels.update('O', pLblO, camera, w, h, '固定起点 O(0,0)', 'is-cyan');
+  labels.update('P', pLblCollar, camera, w, h, `滑环 P（可拖）· 夹角 ${deg.toFixed(1)}°`, Math.abs(curEval.R) < 0.015 ? 'is-emerald' : 'is-gold');
+  labels.update('val', pLblVal, camera, w, h, '代价谷底 R = 0', 'is-emerald', state.showValley);
+  labels.update('drift', pLblDrift, camera, w, h, `漂移矢量 α=${(state.alpha >= 0 ? '+' : '') + state.alpha.toFixed(2)}（可拖）`, 'is-cyan');
+}
+
+// ==================== 11. Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function record(name, ok, detail) {
+    lines.push((ok ? '[PASS] ' : '[FAIL] ') + name + (detail ? ' : ' + detail : ''));
+    if (ok) passN++; else failN++;
+  }
+  function relLine(name, exp, act, tol) {
+    const rel = Math.abs(act - exp) / Math.max(Math.abs(exp), 1e-12);
+    const ok = Number.isFinite(rel) && rel <= tol;
+    record(name, ok, `expected=${exp.toExponential(6)} actual=${act.toExponential(6)} relerr=${rel.toExponential(2)} tol=${tol}`);
+  }
+  function absLine(name, exp, act, tol, unit) {
+    const err = Math.abs(act - exp);
+    const ok = Number.isFinite(err) && err <= tol;
+    record(name, ok, `expected=${exp.toFixed(6)} actual=${act.toFixed(6)} ${unit}=${err.toExponential(2)} tol=${tol}`);
+  }
+  function gtLine(name, act, thr) {
+    const ok = Number.isFinite(act) && Math.abs(act) > thr;
+    record(name, ok, `actual=${act.toExponential(6)} 需 |actual|>${thr}`);
+  }
+
+  const x1 = Phys.zermeloSolveOptimal('line', 0);
+  const e1 = Phys.zermeloEval('line', x1, 0);
+  absLine('ST1 α=0 斜线最优满足正交 1+y′g′=0', 0, e1.dot, 1e-6, 'abs');
+  relLine('ST1b α=0 斜线最优斜率 k=-1/g′', -1 / e1.g1, e1.k, 1e-9);
+
+  const xp = Phys.zermeloSolveOptimal('parabola', 0);
+  const ep = Phys.zermeloEval('parabola', xp, 0);
+  absLine('ST2 α=0 抛物线最优满足正交 1+y′g′=0', 0, ep.dot, 1e-6, 'abs');
+  const jpL = Phys.zermeloEval('parabola', xp - 0.05, 0).J;
+  const jpR = Phys.zermeloEval('parabola', xp + 0.05, 0).J;
+  record('ST2b 抛物线最优为极小 J(x*)<J(x*±0.05)', ep.J < jpL && ep.J < jpR, `J*=${ep.J.toFixed(6)} x*=${xp.toFixed(6)}`);
+
+  const x4 = Phys.zermeloSolveOptimal('line', 0.4);
+  const e4 = Phys.zermeloEval('line', x4, 0.4);
+  absLine('ST3 α=0.4 斜线最优横截残差 L+(g′−y′)∂L/∂y′=0', 0, e4.R, 1e-6, 'abs');
+  gtLine('ST4 α=0.4 斜线最优非正交 |1+y′g′|>0.1', e4.dot, 0.1);
+
+  const xq = 1.7, h = 1e-6;
+  const dJ = (Phys.zermeloEval('line', xq + h, 0.4).J - Phys.zermeloEval('line', xq - h, 0.4).J) / (2 * h);
+  relLine('ST5 dJ/dx₁ 等于横截残差', Phys.zermeloEval('line', xq, 0.4).R, dJ, 1e-6);
+
+  const a = 0.4, yopt = Phys.zermeloSolveOptimal('vertical', a);
+  const ew = Phys.zermeloEval('vertical', yopt, a);
+  const want = -a / Math.sqrt(1 - a * a);
+  absLine('ST6 竖直壁自然边界 y′=−α/√(1−α²)', want, ew.k, 1e-8, 'abs');
+  absLine('ST7 竖直壁最优 dJ/dy₁=∂L/∂y′=0', 0, ew.dLdk, 1e-8, 'abs');
+
+  const e8 = Phys.zermeloEval('vertical', 3.0 * 0.75, 0);
+  relLine('ST8 α=0,k=3/4 时 L=5/4', 1.25, e8.L, 1e-12);
+  const e9 = Phys.zermeloEval('vertical', 3.0 * 0.75, 0.4);
+  relLine('ST9 ∂L/∂y′=k/√(1+k²)+α（k=3/4,α=0.4 时为 1）', 1.0, e9.dLdk, 1e-12);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.className = failN ? 'selftest fail' : 'selftest';
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN}` + (failN ? ' ✗' : ' ✓');
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+snapOptimal();
+if (/[?&]selftest=1/.test(location.search)) runSelfTest();
+
+engine.startLoop((dt, w, h) => {
+  updateScene(dt, w, h);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

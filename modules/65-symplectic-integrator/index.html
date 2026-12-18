@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>辛积分器比较 · 3D 哈密顿能量碗与保辛相流剧场</title>
+<meta name="description" content="辛积分器比较 3D 哈密顿能量碗实验室：在三维能量曲面 H(q,p) 上同台对比显式欧拉的非辛能量螺旋外逸 (det DF > 1)、辛欧拉的有界影子哈密顿量环与 Störmer–Verlet 二阶保辛紧贴轨道 (det DF = 1)。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#050816">
+<link rel="canonical" href="https://wck3069.github.io/Theoretical-Mechanics/modules/65-symplectic-integrator/index.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="理论力学：从质点到哈密顿">
+<meta property="og:title" content="辛积分器比较 · 3D 哈密顿能量碗与保辛相流剧场">
+<meta property="og:description" content="三维能量碗同台对比显式欧拉、辛欧拉与 Störmer–Verlet 的长期能量漂移与离散雅可比行列式。">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch6-hamiltonian-physics.js"></script>
+</head>
+<body data-tm-mx="M48" data-tm-chap="chapter-06-hamiltonian" data-lab-theme="phaseland">
+
+<div class="stage">
+  <canvas id="gl" aria-label="辛积分器比较三维哈密顿能量碗与离散保辛映射剧场"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>辛积分器比较</h1>
+      <span class="brand-meta">M48 · 步长 h = <b id="metaStep">0.18</b> · 显式雅可比 det DF = <b id="metaDetExp">1.0324</b> · 辛格式 det DF = <b>1.0000</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      在三维哈密顿能量碗 $H(q,p)$ 上，<span class="c-coral">显式欧拉</span>每步雅可比行列式 $\det DF=1-h^2F'(q)&gt;1$，相面元不断膨胀并沿碗壁向上<strong>螺旋爬升失稳</strong>；而<span class="c-gold">辛欧拉</span>与<span class="c-cyan">Störmer–Verlet</span> 由精确剪切映射复合而成（$\det DF\equiv 1$），长期严格锁定在影子哈密顿量等高环上，能量误差有界不发散！可直接拖拽翠绿色初值信标 $(q_0,p_0)$。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>三种时间推进格式（$F(q)=-\partial_q V$）：$$\text{显式欧拉: }\begin{cases}q_{n+1}=q_n+hp_n\\p_{n+1}=p_n+hF(q_n)\end{cases}\!\!,\quad \text{辛欧拉: }\begin{cases}p_{n+1}=p_n+hF(q_n)\\q_{n+1}=q_n+hp_{n+1}\end{cases}$$</div>
+      <div>二阶对称蛙跳 Störmer–Verlet 与单步雅可比：$$p_{n+\frac{1}{2}}=p_n+\tfrac{h}{2}F(q_n),\;\; q_{n+1}=q_n+hp_{n+\frac{1}{2}},\;\; p_{n+1}=p_{n+\frac{1}{2}}+\tfrac{h}{2}F(q_{n+1}),\quad \det DF_{\text{symp}}\equiv 1$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">三维能量碗全景</button>
+      <button type="button" data-cam="top" aria-pressed="false">相轨迹俯视对比</button>
+      <button type="button" data-cam="wall" aria-pressed="false">碗壁爬升侧视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="scene-select" style="display:none"><div class="row"><label for="sel-scene">场景</label></div><select id="sel-scene" aria-label="场景"><option value="integrator" selected>辛积分器比较</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="selSystem">哈密顿系统</label><span class="ctrl-val" id="selSystemV">线性谐振子</span></div>
+          <select id="selSystem">
+            <option value="harmonic" selected>线性谐振子 H = ½(p² + ω₀²q²)</option>
+            <option value="pendulum">非线性单摆 H = ½p² + ω₀²(1 − cos q)</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="stepH">积分步长 h</label><span class="ctrl-val" id="stepHV">0.18 s</span></div>
+          <input id="stepH" type="range" min="0.04" max="0.42" step="0.01" value="0.18">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="omega0">系统频率 ω₀</label><span class="ctrl-val" id="omega0V">1.00 rad/s</span></div>
+          <input id="omega0" type="range" min="0.65" max="1.45" step="0.05" value="1.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="rateSpd">步进速率</label><span class="ctrl-val" id="rateSpdV">18 步/s</span></div>
+          <input id="rateSpd" type="range" min="6" max="45" step="1" value="18">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">暂停</button>
+          <button type="button" class="lab-btn" id="stepOnceBtn">单步推进 +1</button>
+          <button type="button" class="lab-btn" id="presetStandard">谐振子标准对比 (h=0.18)</button>
+          <button type="button" class="lab-btn" id="presetCoarse">大步长影子环分离 (h=0.34)</button>
+          <button type="button" class="lab-btn" id="presetPendulum">非线性单摆强非谐对比</button>
+          <button type="button" class="lab-btn" id="resetBtn">重置起点</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkQuads" type="checkbox" checked> 显示离散相面元膨胀对比</label>
+          <a class="lab-doc-link" href="../../chapters/06-hamiltonian/manuscripts/book.html#显式euler与辛euler的不同结构">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>步数 n<b id="hudN">0</b></span>
+    <span>精确能量 H₀<b id="hudH0" class="is-emerald">1.000</b></span>
+    <span>显式欧拉 |ΔH|/H₀<b id="hudErrExp" class="is-coral">0.00%</b></span>
+    <span>辛欧拉 |ΔH|/H₀<b id="hudErrSym" class="is-gold">0.00%</b></span>
+    <span>Verlet |ΔH|/H₀<b id="hudErrVer" class="is-cyan">0.00%</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../18-phase-space/index.html">‹ 上一模块 · M47</a>
+    <a data-tm-nav="next" href="../22-legendre-routh/index.html">下一模块 · M49 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/06-hamiltonian/index.html?ret=M48" title="退出模拟，返回哈密顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M48">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh6Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:  { pos: [0.45, 5.45, 7.60], target: [0.0, 0.45, 0.0] },
+  top:  { pos: [0.0, 9.80, 0.25],  target: [0.0, 0.15, 0.0] },
+  wall: { pos: [6.85, 2.35, 3.35], target: [0.0, 0.65, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'phaseland',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.0,
+    maxDistance: 22
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+const Q_MAX = 3.15;
+const P_MAX = 3.15;
+const Q_SCALE = 1.00;
+const P_SCALE = 0.88;
+const BASE_Y = -0.82;
+const H_SCALE = 0.34;
+const H_CAP = 7.2; // visual height cap so exploding Explicit Euler stays smoothly viewable
+
+function bowlY(q, p, sys, w0) {
+  const H = Math.min(H_CAP, Phys.integratorEnergy(q, p, sys, w0));
+  return BASE_Y + H * H_SCALE;
+}
+
+// 1. Zero-Slab Optical Phase-Datum Grid Stage
+const stageGroup = createSpaceStage(engine, 'phaseland', {
+  spanQ: 2 * Q_MAX * Q_SCALE,
+  spanP: 2 * P_MAX * P_SCALE,
+  topY: BASE_Y - 0.05
+});
+scene.add(stageGroup);
+
+// 2. 3D Translucent Hamiltonian Energy Bowl Surface Mesh
+const NQ = 64, NP = 64;
+const vertCount = (NQ + 1) * (NP + 1);
+const bowlPos = new Float32Array(vertCount * 3);
+const bowlCol = new Float32Array(vertCount * 3);
+const bowlIndices = [];
+for (let j = 0; j < NP; j++) {
+  for (let i = 0; i < NQ; i++) {
+    const a = j * (NQ + 1) + i;
+    const b = a + 1;
+    const c = a + (NQ + 1);
+    const d = c + 1;
+    bowlIndices.push(a, c, b, b, c, d);
+  }
+}
+const bowlGeo = new THREE.BufferGeometry();
+bowlGeo.setAttribute('position', new THREE.BufferAttribute(bowlPos, 3));
+bowlGeo.setAttribute('color', new THREE.BufferAttribute(bowlCol, 3));
+bowlGeo.setIndex(bowlIndices);
+
+const bowlMat = new THREE.MeshPhysicalMaterial({
+  vertexColors: true,
+  metalness: 0.08,
+  roughness: 0.28,
+  clearcoat: 0.45,
+  clearcoatRoughness: 0.22,
+  transparent: true,
+  opacity: 0.68,
+  side: THREE.DoubleSide
+});
+const bowlMesh = new THREE.Mesh(bowlGeo, bowlMat);
+scene.add(bowlMesh);
+
+// Exact Iso-Energy Reference Ring at H0
+const REF_PTS = 160;
+const refRingBuf = new Float32Array((REF_PTS + 1) * 3);
+const refRingGeo = new THREE.BufferGeometry();
+refRingGeo.setAttribute('position', new THREE.BufferAttribute(refRingBuf, 3));
+const refRingLine = new THREE.Line(
+  refRingGeo,
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.88 })
+);
+scene.add(refRingLine);
+
+const _cDeep = new THREE.Color(0x0c2147);
+const _cMid = new THREE.Color(0x1b4d89);
+const _cRim = new THREE.Color(0x5a4c8f);
+const _cTmp = new THREE.Color();
+
+function rebuildEnergyBowl(sys, w0, q0, p0) {
+  let idx = 0;
+  const Hmax = Phys.integratorEnergy(Q_MAX, P_MAX, sys, w0);
+  for (let j = 0; j <= NP; j++) {
+    const p = -P_MAX + (2 * P_MAX * j) / NP;
+    for (let i = 0; i <= NQ; i++) {
+      const q = -Q_MAX + (2 * Q_MAX * i) / NQ;
+      const H = Math.min(H_CAP, Phys.integratorEnergy(q, p, sys, w0));
+      bowlPos[idx * 3] = q * Q_SCALE;
+      bowlPos[idx * 3 + 1] = BASE_Y + H * H_SCALE;
+      bowlPos[idx * 3 + 2] = -p * P_SCALE;
+
+      const u = Phys.clamp(H / Math.max(0.5, Hmax * 0.72), 0, 1);
+      if (u < 0.5) _cTmp.lerpColors(_cDeep, _cMid, u * 2);
+      else _cTmp.lerpColors(_cMid, _cRim, (u - 0.5) * 2);
+      bowlCol[idx * 3] = _cTmp.r;
+      bowlCol[idx * 3 + 1] = _cTmp.g;
+      bowlCol[idx * 3 + 2] = _cTmp.b;
+      idx++;
+    }
+  }
+  bowlGeo.attributes.position.needsUpdate = true;
+  bowlGeo.attributes.color.needsUpdate = true;
+  bowlGeo.computeVertexNormals();
+  bowlGeo.computeBoundingSphere();
+
+  updateExactContour(sys, w0, q0, p0);
+}
+
+function updateExactContour(sys, w0, q0, p0) {
+  const H0 = Math.max(1e-5, Phys.integratorEnergy(q0, p0, sys, w0));
+  const yExact = BASE_Y + Math.min(H_CAP, H0) * H_SCALE + 0.015;
+  if (sys === 'harmonic') {
+    const qAmp = Math.sqrt(2 * H0) / w0;
+    const pAmp = Math.sqrt(2 * H0);
+    for (let i = 0; i <= REF_PTS; i++) {
+      const a = (i / REF_PTS) * Math.PI * 2;
+      refRingBuf[i * 3] = qAmp * Math.cos(a) * Q_SCALE;
+      refRingBuf[i * 3 + 1] = yExact;
+      refRingBuf[i * 3 + 2] = -pAmp * Math.sin(a) * P_SCALE;
+    }
+    refRingGeo.setDrawRange(0, REF_PTS + 1);
+  } else {
+    // Nonlinear pendulum contour via RK4 integration over 1 period or sweep
+    const Hc = 2 * w0 * w0;
+    if (H0 < Hc * 0.998) {
+      const qMax = Math.acos(Phys.clamp(1 - H0 / (w0 * w0), -1, 1));
+      const half = REF_PTS / 2;
+      for (let i = 0; i <= half; i++) {
+        const q = -qMax + (2 * qMax * i) / half;
+        const p = Math.sqrt(Math.max(0, 2 * (H0 - w0 * w0 * (1 - Math.cos(q)))));
+        refRingBuf[i * 3] = q * Q_SCALE;
+        refRingBuf[i * 3 + 1] = yExact;
+        refRingBuf[i * 3 + 2] = -p * P_SCALE;
+      }
+      for (let i = 0; i < half; i++) {
+        const q = qMax - (2 * qMax * (i + 1)) / half;
+        const p = -Math.sqrt(Math.max(0, 2 * (H0 - w0 * w0 * (1 - Math.cos(q)))));
+        const k = half + 1 + i;
+        refRingBuf[k * 3] = q * Q_SCALE;
+        refRingBuf[k * 3 + 1] = yExact;
+        refRingBuf[k * 3 + 2] = -p * P_SCALE;
+      }
+      refRingGeo.setDrawRange(0, REF_PTS + 1);
+    } else {
+      const sgn = p0 >= 0 ? 1 : -1;
+      for (let i = 0; i <= REF_PTS; i++) {
+        const q = -Math.PI + (2 * Math.PI * i) / REF_PTS;
+        const p = sgn * Math.sqrt(Math.max(0, 2 * (H0 - w0 * w0 * (1 - Math.cos(q)))));
+        refRingBuf[i * 3] = q * Q_SCALE;
+        refRingBuf[i * 3 + 1] = yExact;
+        refRingBuf[i * 3 + 2] = -p * P_SCALE;
+      }
+      refRingGeo.setDrawRange(0, REF_PTS + 1);
+    }
+  }
+  refRingGeo.attributes.position.needsUpdate = true;
+}
+
+// 3. Three Integrator Composite 3D Actors + 3D Bowl Trails + Discrete Phase-Element Quads
+function makeIntegratorRig(glowMat, trimMat, hexCol) {
+  const head = new THREE.Group();
+  const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.082, 20, 14), glowMat);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.015, 10, 28), trimMat);
+  collar.rotation.x = Math.PI * 0.5;
+  const finial = new THREE.Mesh(new THREE.OctahedronGeometry(0.042, 0), trimMat);
+  finial.position.y = 0.105;
+  const dropStem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.007, 0.007, 1.0, 8),
+    new THREE.MeshBasicMaterial({ color: hexCol, transparent: true, opacity: 0.34 })
+  );
+  head.add(sphere, collar, finial, dropStem);
+  scene.add(head);
+
+  const MAX_PTS = 480;
+  const trailBuf = new Float32Array(MAX_PTS * 3);
+  const trailGeo = new THREE.BufferGeometry();
+  trailGeo.setAttribute('position', new THREE.BufferAttribute(trailBuf, 3));
+  trailGeo.setDrawRange(0, 0);
+  const trailLine = new THREE.Line(
+    trailGeo,
+    new THREE.LineBasicMaterial({ color: hexCol, transparent: true, opacity: 0.90 })
+  );
+  trailLine.frustumCulled = false;
+  scene.add(trailLine);
+
+  const shadowBuf = new Float32Array(MAX_PTS * 3);
+  const shadowGeo = new THREE.BufferGeometry();
+  shadowGeo.setAttribute('position', new THREE.BufferAttribute(shadowBuf, 3));
+  shadowGeo.setDrawRange(0, 0);
+  const shadowLine = new THREE.Line(
+    shadowGeo,
+    new THREE.LineBasicMaterial({ color: hexCol, transparent: true, opacity: 0.32 })
+  );
+  shadowLine.frustumCulled = false;
+  scene.add(shadowLine);
+
+  // Discrete 12-point phase micro-patch loop on datum plane + 3D surface to visualize det DF > 1 expansion vs det DF = 1 preservation
+  const PATCH_N = 16;
+  const patchLoopBuf = new Float32Array((PATCH_N + 1) * 3);
+  const patchLoopGeo = new THREE.BufferGeometry();
+  patchLoopGeo.setAttribute('position', new THREE.BufferAttribute(patchLoopBuf, 3));
+  const patchLoop = new THREE.Line(
+    patchLoopGeo,
+    new THREE.LineBasicMaterial({ color: hexCol, transparent: true, opacity: 0.85 })
+  );
+  patchLoop.frustumCulled = false;
+  scene.add(patchLoop);
+
+  return { head, dropStem, trailBuf, trailGeo, shadowBuf, shadowGeo, patchLoopBuf, patchLoopGeo, patchLoop, MAX_PTS, PATCH_N };
+}
+
+const rigExp = makeIntegratorRig(materials.glowCoral, materials.copper, 0xff857a);
+const rigSym = makeIntegratorRig(materials.glowGold, materials.brass, 0xffd27a);
+const rigVer = makeIntegratorRig(materials.glowCyan, materials.satinSteel, 0x7fe0ff);
+
+// Draggable 5-Part Emerald/Brass Initial-State Launcher Beacon (q0, p0)
+const startBeacon = new THREE.Group();
+const sbCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.10, 0), materials.glowEmerald);
+const sbRing = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.020, 12, 32), materials.brass);
+sbRing.rotation.x = Math.PI * 0.5;
+const sbBase = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.05, 16), materials.satinSteel);
+sbBase.position.y = -0.08;
+const sbHit = new THREE.Mesh(
+  new THREE.SphereGeometry(0.32, 12, 10),
+  new THREE.MeshBasicMaterial({ visible: false })
+);
+startBeacon.add(sbCore, sbRing, sbBase, sbHit);
+scene.add(startBeacon);
+
+// 4. Collapsible Mini-Scope ('G'): Log10 Relative Energy Drift & Jacobian det DF
+const scope = createMiniScope({
+  title: '能量相对误差 log₁₀(|ΔH|/H₀)',
+  meta: '红: 显式欧拉 · 金: 辛欧拉 · 青: Verlet',
+  width: 286,
+  height: 146
+});
+
+// 5. Simulation State
+const params = {
+  system: 'harmonic',
+  h: 0.18,
+  omega0: 1.00,
+  stepsPerSec: 18
+};
+
+let initQP = { q: 1.35, p: 0.45 };
+let stExp = { q: 1.35, p: 0.45 };
+let stSym = { q: 1.35, p: 0.45 };
+let stVer = { q: 1.35, p: 0.45 };
+let patchExp = [], patchSym = [], patchVer = [];
+let stepCount = 0;
+let playing = true;
+
+const trailExp = [], trailSym = [], trailVer = [];
+const errHist = []; // { exp, sym, ver }
+
+function makePatch(q0, p0, r = 0.16, n = 16) {
+  const arr = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    arr.push({ q: q0 + r * Math.cos(a), p: p0 + r * Math.sin(a) });
+  }
+  return arr;
+}
+
+function wrapDisplayQ(q) {
+  return params.system === 'pendulum' ? Phys.wrapAnglePi(q) : Phys.clamp(q, -4.4, 4.4);
+}
+
+function pushTrailPoint(rig, list, st) {
+  const qDisp = wrapDisplayQ(st.q);
+  const pDisp = Phys.clamp(st.p, -4.4, 4.4);
+  // Prevent cross-seam line jump in pendulum rotation
+  if (params.system === 'pendulum' && list.length > 0 && Math.abs(qDisp - list[list.length - 1].q) > 2.2) {
+    list.length = 0;
+  }
+  list.push({ q: qDisp, p: pDisp });
+  if (list.length > rig.MAX_PTS) list.shift();
+  for (let i = 0; i < list.length; i++) {
+    const pt = list[i];
+    const x = pt.q * Q_SCALE;
+    const z = -pt.p * P_SCALE;
+    rig.trailBuf[i * 3] = x;
+    rig.trailBuf[i * 3 + 1] = bowlY(pt.q, pt.p, params.system, params.omega0) + 0.025;
+    rig.trailBuf[i * 3 + 2] = z;
+
+    rig.shadowBuf[i * 3] = x;
+    rig.shadowBuf[i * 3 + 1] = BASE_Y - 0.030;
+    rig.shadowBuf[i * 3 + 2] = z;
+  }
+  rig.trailGeo.attributes.position.needsUpdate = true;
+  rig.trailGeo.setDrawRange(0, list.length);
+  rig.shadowGeo.attributes.position.needsUpdate = true;
+  rig.shadowGeo.setDrawRange(0, list.length);
+}
+
+function resetSimulation() {
+  stExp = { ...initQP };
+  stSym = { ...initQP };
+  stVer = { ...initQP };
+  patchExp = makePatch(initQP.q, initQP.p, 0.16, rigExp.PATCH_N);
+  patchSym = makePatch(initQP.q, initQP.p, 0.16, rigSym.PATCH_N);
+  patchVer = makePatch(initQP.q, initQP.p, 0.16, rigVer.PATCH_N);
+  stepCount = 0;
+  trailExp.length = 0; trailSym.length = 0; trailVer.length = 0;
+  errHist.length = 0;
+  updateExactContour(params.system, params.omega0, initQP.q, initQP.p);
+  pushTrailPoint(rigExp, trailExp, stExp);
+  pushTrailPoint(rigSym, trailSym, stSym);
+  pushTrailPoint(rigVer, trailVer, stVer);
+}
+
+function advanceOneDiscreteStep() {
+  const { h, system, omega0 } = params;
+  // Cap Explicit Euler radius at 4.3 so it remains visible spinning near upper rim rather than flying to infinity
+  if (Math.hypot(stExp.q, stExp.p) < 4.35) {
+    stExp = Phys.stepExplicitEuler(stExp.q, stExp.p, h, system, omega0);
+    patchExp = patchExp.map((pt) => Phys.stepExplicitEuler(pt.q, pt.p, h, system, omega0));
+  }
+  stSym = Phys.stepSymplecticEuler(stSym.q, stSym.p, h, system, omega0);
+  stVer = Phys.stepStormerVerlet(stVer.q, stVer.p, h, system, omega0);
+  patchSym = patchSym.map((pt) => Phys.stepSymplecticEuler(pt.q, pt.p, h, system, omega0));
+  patchVer = patchVer.map((pt) => Phys.stepStormerVerlet(pt.q, pt.p, h, system, omega0));
+  stepCount++;
+
+  pushTrailPoint(rigExp, trailExp, stExp);
+  pushTrailPoint(rigSym, trailSym, stSym);
+  pushTrailPoint(rigVer, trailVer, stVer);
+
+  const H0 = Math.max(1e-6, Phys.integratorEnergy(initQP.q, initQP.p, system, omega0));
+  const eExp = Math.abs(Phys.integratorEnergy(stExp.q, stExp.p, system, omega0) - H0) / H0;
+  const eSym = Math.abs(Phys.integratorEnergy(stSym.q, stSym.p, system, omega0) - H0) / H0;
+  const eVer = Math.abs(Phys.integratorEnergy(stVer.q, stVer.p, system, omega0) - H0) / H0;
+  errHist.push({ exp: eExp, sym: eSym, ver: eVer });
+  if (errHist.length > 220) errHist.shift();
+}
+
+function updateRigPose(rig, st, patchArr, yLift) {
+  const qd = wrapDisplayQ(st.q);
+  const pd = Phys.clamp(st.p, -4.4, 4.4);
+  const x = qd * Q_SCALE;
+  const y = bowlY(qd, pd, params.system, params.omega0) + yLift;
+  const z = -pd * P_SCALE;
+  rig.head.position.set(x, y, z);
+  const stemH = Math.max(0.05, y - (BASE_Y - 0.03));
+  rig.dropStem.scale.set(1, stemH, 1);
+  rig.dropStem.position.y = -stemH * 0.5;
+
+  const showPatch = $('chkQuads').checked;
+  rig.patchLoop.visible = showPatch;
+  if (showPatch && patchArr.length === rig.PATCH_N) {
+    let seamJump = false;
+    for (let i = 0; i <= rig.PATCH_N; i++) {
+      const pt = patchArr[i % rig.PATCH_N];
+      const pq = wrapDisplayQ(pt.q);
+      const pp = Phys.clamp(pt.p, -4.4, 4.4);
+      if (i > 0 && params.system === 'pendulum') {
+        const prevQ = wrapDisplayQ(patchArr[(i - 1) % rig.PATCH_N].q);
+        if (Math.abs(pq - prevQ) > 2.0) seamJump = true;
+      }
+      rig.patchLoopBuf[i * 3] = pq * Q_SCALE;
+      rig.patchLoopBuf[i * 3 + 1] = bowlY(pq, pp, params.system, params.omega0) + yLift - 0.01;
+      rig.patchLoopBuf[i * 3 + 2] = -pp * P_SCALE;
+    }
+    rig.patchLoop.visible = !seamJump;
+    rig.patchLoopGeo.attributes.position.needsUpdate = true;
+  }
+}
+
+const _vLblExp = new THREE.Vector3();
+const _vLblSym = new THREE.Vector3();
+const _vLblVer = new THREE.Vector3();
+const _vStart = new THREE.Vector3();
+
+function updateVisuals(width, height) {
+  const { system, omega0, h } = params;
+  const startY = bowlY(initQP.q, initQP.p, system, omega0) + 0.04;
+  startBeacon.position.set(initQP.q * Q_SCALE, startY, -initQP.p * P_SCALE);
+
+  updateRigPose(rigExp, stExp, patchExp, 0.055);
+  updateRigPose(rigSym, stSym, patchSym, 0.045);
+  updateRigPose(rigVer, stVer, patchVer, 0.038);
+
+  const H0 = Math.max(1e-6, Phys.integratorEnergy(initQP.q, initQP.p, system, omega0));
+  const eExp = Math.abs(Phys.integratorEnergy(stExp.q, stExp.p, system, omega0) - H0) / H0;
+  const eSym = Math.abs(Phys.integratorEnergy(stSym.q, stSym.p, system, omega0) - H0) / H0;
+  const eVer = Math.abs(Phys.integratorEnergy(stVer.q, stVer.p, system, omega0) - H0) / H0;
+  const detExp = Phys.integratorJacobianDet('explicit', stExp.q, h, system, omega0);
+
+  // Projected 3D Labels
+  _vLblExp.copy(rigExp.head.position).y += 0.16;
+  _vLblSym.copy(rigSym.head.position).y += 0.14;
+  _vLblVer.copy(rigVer.head.position).y += 0.12;
+  _vStart.copy(startBeacon.position).y += 0.18;
+
+  labels.update('exp', _vLblExp, camera, width, height, `显式欧拉 (外逸)`, 'is-coral', true);
+  labels.update('sym', _vLblSym, camera, width, height, `辛欧拉 O(h)`, 'is-gold', true);
+  labels.update('ver', _vLblVer, camera, width, height, `Störmer-Verlet O(h²)`, 'is-cyan', true);
+  labels.update('init', _vStart, camera, width, height, `初值 H₀=${H0.toFixed(2)}`, 'is-emerald', true);
+
+  // Header & HUD
+  $('metaStep').textContent = h.toFixed(2);
+  $('metaDetExp').textContent = detExp.toFixed(4);
+  $('hudN').textContent = String(stepCount);
+  $('hudH0').textContent = H0.toFixed(3);
+  $('hudErrExp').textContent = eExp > 9.99 ? '>999%' : `${(eExp * 100).toFixed(2)}%`;
+  $('hudErrSym').textContent = `${(eSym * 100).toFixed(2)}%`;
+  $('hudErrVer').textContent = `${(eVer * 100).toFixed(3)}%`;
+
+  drawMiniScope(detExp, eExp, eSym, eVer);
+}
+
+function drawMiniScope(detExp, eExp, eSym, eVer) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const pL = 34, pR = 10, pT = 16, pB = 14;
+  const pW = W - pL - pR, pH = H - pT - pB;
+
+  ctx.fillStyle = '#93a6ce';
+  ctx.font = '10px monospace';
+  ctx.fillText('红: 显式发散 · 金: 辛欧拉有界 · 青: Verlet', 8, 11);
+
+  const logMin = -5.5, logMax = 1.0;
+  const Y = (errVal) => {
+    const lv = Phys.clamp(Math.log10(Math.max(1e-6, errVal)), logMin, logMax);
+    return pT + (1 - (lv - logMin) / (logMax - logMin)) * pH;
+  };
+
+  // Horizontal log gridlines (-4, -2, 0)
+  ctx.strokeStyle = 'rgba(146, 182, 255, 0.15)';
+  ctx.lineWidth = 1;
+  for (const lg of [-4, -2, 0]) {
+    const yy = pT + (1 - (lg - logMin) / (logMax - logMin)) * pH;
+    ctx.beginPath(); ctx.moveTo(pL, yy); ctx.lineTo(pL + pW, yy); ctx.stroke();
+    ctx.fillStyle = '#93a6ce';
+    ctx.fillText(`1e${lg}`, 3, yy + 3);
+  }
+
+  if (errHist.length > 1) {
+    const plotKey = (key, col, lw) => {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      for (let i = 0; i < errHist.length; i++) {
+        const x = pL + (i / (errHist.length - 1)) * pW;
+        const y = Y(errHist[i][key]);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    };
+    plotKey('exp', '#ff857a', 1.9);
+    plotKey('sym', '#ffd27a', 1.6);
+    plotKey('ver', '#7fe0ff', 2.0);
+  }
+
+  const areaExpRatio = Phys.polygonAreaAbs(patchExp) / Math.max(1e-6, Phys.polygonAreaAbs(patchVer));
+  scope.setEnergyBars([
+    { label: '显式面积', value: Math.min(4, areaExpRatio), color: '#ff857a', text: `${areaExpRatio.toFixed(2)}×` },
+    { label: '辛欧拉误差', value: eSym * 10, color: '#ffd27a', text: `${(eSym * 100).toFixed(1)}%` },
+    { label: 'Verlet误差', value: eVer * 10, color: '#7fe0ff', text: `${(eVer * 100).toFixed(2)}%` }
+  ]);
+}
+
+// 6. Direct 3D Manipulation: Drag Initial-State Beacon (q0, p0) on the Energy Bowl
+const _horizNormal = new THREE.Vector3(0, 1, 0);
+const _dragOrigin = new THREE.Vector3();
+
+createDirectManipulator(engine, {
+  tipText: '在三维能量碗曲面上直接拖拽翠绿色初值信标 (q₀, p₀)，即时重算三种积分格式的演化轨迹',
+  getTargets: () => [
+    {
+      mesh: startBeacon,
+      hint: '拖拽初值信标改变初始相点 (q₀, p₀) 与参考等能环 H₀',
+      planeNormal: _horizNormal,
+      planeOrigin: _dragOrigin.set(0, startBeacon.position.y, 0),
+      onDrag: (hit) => {
+        initQP.q = Phys.clamp(hit.x / Q_SCALE, -2.55, 2.55);
+        initQP.p = Phys.clamp(-hit.z / P_SCALE, -2.55, 2.55);
+        if (Math.hypot(initQP.q, initQP.p) < 0.25) initQP.q = 0.35;
+        resetSimulation();
+      }
+    }
+  ]
+});
+
+// 7. UI Controls & Presets
+function syncUI() {
+  $('selSystemV').textContent = params.system === 'harmonic' ? '线性谐振子' : '非线性单摆';
+  $('stepHV').textContent = `${params.h.toFixed(2)} s`;
+  $('omega0V').textContent = `${params.omega0.toFixed(2)} rad/s`;
+  $('rateSpdV').textContent = `${params.stepsPerSec} 步/s`;
+  $('playBtn').textContent = playing ? '暂停' : '继续';
+}
+
+$('selSystem').addEventListener('change', (e) => {
+  params.system = e.target.value;
+  rebuildEnergyBowl(params.system, params.omega0, initQP.q, initQP.p);
+  syncUI();
+  resetSimulation();
+});
+$('stepH').addEventListener('input', (e) => {
+  params.h = Number(e.target.value);
+  syncUI();
+  resetSimulation();
+});
+$('omega0').addEventListener('input', (e) => {
+  params.omega0 = Number(e.target.value);
+  rebuildEnergyBowl(params.system, params.omega0, initQP.q, initQP.p);
+  syncUI();
+  resetSimulation();
+});
+$('rateSpd').addEventListener('input', (e) => {
+  params.stepsPerSec = Number(e.target.value);
+  syncUI();
+});
+$('playBtn').addEventListener('click', () => {
+  playing = !playing;
+  syncUI();
+});
+$('stepOnceBtn').addEventListener('click', () => {
+  playing = false;
+  advanceOneDiscreteStep();
+  syncUI();
+});
+
+$('presetStandard').addEventListener('click', () => {
+  params.system = 'harmonic'; params.h = 0.18; params.omega0 = 1.00;
+  initQP = { q: 1.35, p: 0.45 };
+  $('selSystem').value = 'harmonic'; $('stepH').value = '0.18'; $('omega0').value = '1.00';
+  rebuildEnergyBowl(params.system, params.omega0, initQP.q, initQP.p);
+  playing = true; syncUI(); resetSimulation();
+});
+$('presetCoarse').addEventListener('click', () => {
+  params.system = 'harmonic'; params.h = 0.34; params.omega0 = 1.05;
+  initQP = { q: 1.45, p: 0.20 };
+  $('selSystem').value = 'harmonic'; $('stepH').value = '0.34'; $('omega0').value = '1.05';
+  rebuildEnergyBowl(params.system, params.omega0, initQP.q, initQP.p);
+  playing = true; syncUI(); resetSimulation();
+});
+$('presetPendulum').addEventListener('click', () => {
+  params.system = 'pendulum'; params.h = 0.22; params.omega0 = 1.00;
+  initQP = { q: 2.05, p: 0.35 };
+  $('selSystem').value = 'pendulum'; $('stepH').value = '0.22'; $('omega0').value = '1.00';
+  rebuildEnergyBowl(params.system, params.omega0, initQP.q, initQP.p);
+  playing = true; syncUI(); resetSimulation();
+});
+$('resetBtn').addEventListener('click', () => {
+  resetSimulation();
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+rebuildEnergyBowl(params.system, params.omega0, initQP.q, initQP.p);
+syncUI();
+resetSimulation();
+
+// 8. Continuous Simulation Loop
+let stepAcc = 0;
+engine.startLoop((dt, width, height) => {
+  if (playing) {
+    stepAcc += Math.min(dt, 0.05) * params.stepsPerSec;
+    while (stepAcc >= 1.0) {
+      stepAcc -= 1.0;
+      advanceOneDiscreteStep();
+    }
+  }
+  updateVisuals(width, height);
+});
+
+// 9. Automated Self-Test (?selftest=1)
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, cond, detail) {
+    if (cond) { passed++; lines.push(`[PASS] ${name} (${detail})`); }
+    else { failed++; lines.push(`[FAIL] ${name} (${detail})`); }
+  }
+
+  const h = 0.20, w0 = 1.1;
+  const detExp = Phys.integratorJacobianDet('explicit', 0.8, h, 'harmonic', w0);
+  const detSym = Phys.integratorJacobianDet('symplectic', 0.8, h, 'harmonic', w0);
+  const detVer = Phys.integratorJacobianDet('verlet', 0.8, h, 'harmonic', w0);
+  check(
+    'ST1 单步雅可比行列式：显式 > 1，辛欧拉与 Verlet === 1',
+    Math.abs(detExp - (1 + h * h * w0 * w0)) < 1e-12 && detSym === 1 && detVer === 1,
+    `detExp=${detExp.toFixed(4)}, detSym=${detSym}, detVer=${detVer}`
+  );
+
+  let e = { q: 1.2, p: 0 }, s = { q: 1.2, p: 0 }, v = { q: 1.2, p: 0 };
+  const E0 = Phys.integratorEnergy(1.2, 0, 'harmonic', 1.0);
+  let maxSymErr = 0, maxVerErr = 0;
+  for (let i = 0; i < 600; i++) {
+    e = Phys.stepExplicitEuler(e.q, e.p, 0.2, 'harmonic', 1.0);
+    s = Phys.stepSymplecticEuler(s.q, s.p, 0.2, 'harmonic', 1.0);
+    v = Phys.stepStormerVerlet(v.q, v.p, 0.2, 'harmonic', 1.0);
+    maxSymErr = Math.max(maxSymErr, Math.abs(Phys.integratorEnergy(s.q, s.p, 'harmonic', 1.0) - E0) / E0);
+    maxVerErr = Math.max(maxVerErr, Math.abs(Phys.integratorEnergy(v.q, v.p, 'harmonic', 1.0) - E0) / E0);
+  }
+  const expFinalRatio = Phys.integratorEnergy(e.q, e.p, 'harmonic', 1.0) / E0;
+  check(
+    'ST2 显式欧拉长期能量指数发散而辛格式严格有界',
+    expFinalRatio > 100 && maxSymErr < 0.25 && maxVerErr < 0.02,
+    `E_exp/E0=${expFinalRatio.toFixed(1)}, maxErrVer=${maxVerErr.toFixed(4)}`
+  );
+
+  check(
+    'ST3 Störmer–Verlet 二阶精度显著优于一阶辛欧拉',
+    maxVerErr < maxSymErr * 0.15,
+    `Verlet=${maxVerErr.toFixed(4)} vs SympEuler=${maxSymErr.toFixed(4)}`
+  );
+
+  check(
+    'ST4 隐藏分拆选择器与三维能量碗网格就绪',
+    Boolean($('sel-scene')) && bowlGeo.attributes.position.count > 1000,
+    `verts=${bowlGeo.attributes.position.count}`
+  );
+
+  const summary = `M48 自检完成：通过 ${passed} / ${passed + failed}`;
+  lines.unshift(summary);
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n');
+  window.__selftest = { passed, failed, lines };
+}
+
+if (new URLSearchParams(location.search).get('selftest') === '1') {
+  setTimeout(runSelfTest, 120);
+}
+</script>
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

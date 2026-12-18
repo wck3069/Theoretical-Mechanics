@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>虚功原理与静力学 · 古典砌石墙角工坊</title>
+<meta name="description" content="虚功原理与静力学 3D 交互实验：砌石墙角梯子静力平衡 tan θ_min = 1/(2μ)、三维库仑摩擦锥、内嵌质心圆弧势能流形与直接拖拽交互。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#0a0d13">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch3-lagrangian-physics.js"></script>
+</head>
+<body data-tm-mx="M20" data-tm-chap="chapter-03-lagrangian" data-lab-theme="workshop">
+
+<div class="stage">
+  <canvas id="gl" aria-label="虚功原理与斜靠梯子 3D 砌石墙角工坊"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>虚功原理与静力学</h1>
+      <span class="brand-meta">M20 · 临界角 θ_min <b id="metaThetaMin">45.0°</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接<strong>拖拽 3D 梯子调节倾角 $\theta$，或横向拨动摩擦锥口调节 $\mu$</strong>：质心沿内嵌 <span class="c-gold">1/4 圆弧势能轨 V(θ)=½PL sin θ</span> 运动；当 <span class="c-emerald">地面总反力 R_f 落在摩擦锥（半角 φ=arctan μ）内</span> 时虚功平衡，越过临界平面即加速滑落直至 <strong>N_w → 0 离墙</strong>。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>虚功平衡：$\delta W = \left(-\dfrac{P}{2}\cos\theta + f\sin\theta\right)\delta\theta = 0 \implies f = N_w = \dfrac{P}{2\tan\theta}$</div>
+      <div>不滑条件：$f \le \mu N_f = \mu P \implies \tan\theta_{\min} = \dfrac{1}{2\mu},\quad \varphi = \arctan\mu$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">砌石墙角</button>
+      <button type="button" data-cam="front" aria-pressed="false">正视受力与势能弧</button>
+      <button type="button" data-cam="cone" aria-pressed="false">摩擦锥特写</button>
+      <button type="button" data-cam="top" aria-pressed="false">俯视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="param-mu">地面摩擦系数 μ</label><span class="ctrl-val" id="val-mu">0.50</span></div>
+          <input id="param-mu" type="range" min="0.05" max="2.00" step="0.01" value="0.50">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="param-theta">梯子倾角 θ</label><span class="ctrl-val" id="val-theta">45.0°</span></div>
+          <input id="param-theta" type="range" min="5" max="85" step="0.5" value="45.0">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="param-speed">动画倍率</label><span class="ctrl-val" id="val-speed">1.0×</span></div>
+          <input id="param-speed" type="range" min="0.1" max="3.0" step="0.1" value="1.0">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="btn-critical">设为临界角 θ_min</button>
+          <button type="button" class="lab-btn" id="btn-slip">触发失稳打滑</button>
+          <button type="button" class="lab-btn" id="btn-pause">暂停</button>
+          <button type="button" class="lab-btn" id="btn-reset">重置</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkCone" type="checkbox" checked> 3D 摩擦锥与总反力</label>
+          <label class="lab-check"><input id="chkVirtual" type="checkbox" checked> 质心势能圆弧与虚位移</label>
+          <a class="lab-doc-link" href="./note.html">推导讲义 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>摩擦系数 μ<b id="hudMu">0.50</b></span>
+    <span>临界角 θ_min<b id="hudTheta" class="is-coral">45.0°</b></span>
+    <span>墙反力 N_w/P<b id="hudNw">0.500</b></span>
+    <span>摩擦上限 μP<b id="hudF" class="is-gold">0.500</b></span>
+    <span>状态<b id="hudState" class="is-emerald">临界平衡</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../48-grin-ray-bending/index.html">‹ 上一章 · M19</a>
+    <a data-tm-nav="next" href="../09-atwood-pulley/index.html">下一章 · M21 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/03-lagrangian/index.html?ret=M20" title="退出模拟，返回拉格朗日力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M20">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createMiniScope,
+  createDirectManipulator,
+  createContactShadowDisc,
+  createVectorArrow3D,
+  createLabelManager,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh3Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:   { pos: [-1.4, 4.5, 9.8],  target: [0.0, 1.85, 0.0] },
+  front: { pos: [0.0, 2.20, 10.6], target: [0.0, 2.00, 0.0] },
+  cone:  { pos: [-2.8, 2.05, 5.0], target: [-0.9, 0.85, 0.0] },
+  top:   { pos: [0.0, 10.6, 2.2],  target: [0.0, 1.20, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'workshop',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.2,
+    maxDistance: 24,
+    shadowExtent: 9.2
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Architectural Masonry Floor Corner Stage + Smooth Vertical Wall (NO rectangular blue optical breadboard!)
+const WALL_X = 2.15;
+const L_WORLD = 4.6;
+const SHOE_LIFT = 0.075;
+const FIXED_DT = 1 / 120;
+const DEFAULTS = { mu: 0.5, theta: 45, speed: 1.0 };
+
+const cornerStage = createSpaceStage(engine, 'workshop', {
+  variant: 'corner',
+  centerX: -2.85,
+  span: 7.2,
+  depth: 2.5,
+  topY: 0
+});
+scene.add(cornerStage);
+
+const P = { mu: DEFAULTS.mu, theta: DEFAULTS.theta, speed: DEFAULTS.speed };
+const lad = {
+  th: Math.PI / 4,
+  om: 0,
+  alpha: 0,
+  mode: 'static',
+  target: Math.PI / 4,
+  hold: 0.35,
+  W: 0.5,
+  N: 1.0,
+  F: 0.5,
+  sepTh: 0,
+  sepBaseU: 0,
+  xB: 0,
+  vB: 0,
+  running: true,
+  showCone: true,
+  showVirtual: true
+};
+
+// 2. Composite 7-Part Smooth Vertical Masonry & Optical-Glass Reaction Wall at x = WALL_X
+const wallGroup = new THREE.Group();
+const wallHeight = 5.15;
+const wallDepth = 2.4;
+const wallBack = new THREE.Mesh(
+  new THREE.BoxGeometry(0.28, wallHeight, wallDepth),
+  materials.warmStone
+);
+wallBack.position.set(WALL_X + 0.18, wallHeight * 0.5, 0);
+wallBack.castShadow = true;
+wallBack.receiveShadow = true;
+
+const wallGlass = new THREE.Mesh(
+  new THREE.BoxGeometry(0.08, wallHeight - 0.14, wallDepth - 0.2),
+  materials.opticalGlass
+);
+wallGlass.position.set(WALL_X + 0.04, wallHeight * 0.5, 0);
+
+const wallBase = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.09, wallDepth + 0.16), materials.agedBronze);
+wallBase.position.set(WALL_X + 0.24, 0.045, 0);
+const wallCap = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.08, wallDepth + 0.08), materials.agedBronze);
+wallCap.position.set(WALL_X + 0.16, wallHeight + 0.04, 0);
+
+const buttGeo = new THREE.BoxGeometry(0.45, 1.45, 0.14);
+const buttF = new THREE.Mesh(buttGeo, materials.castIron);
+buttF.position.set(WALL_X + 0.50, 0.74, 0.84);
+const buttB = buttF.clone();
+buttB.position.z = -0.84;
+
+const tickGroup = new THREE.Group();
+for (let i = 1; i <= 10; i++) {
+  const ty = i * 0.1 * L_WORLD;
+  const w = i % 5 === 0 ? 0.15 : 0.075;
+  const tick = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.016, w), materials.copper);
+  tick.position.set(WALL_X + 0.005, ty, wallDepth * 0.5 - 0.16);
+  tickGroup.add(tick);
+}
+wallGroup.add(wallBack, wallGlass, wallBase, wallCap, buttF, buttB, tickGroup);
+scene.add(wallGroup);
+
+// Detachment marker ring on the wall (shown when N_w drops to 0)
+const sepMarkerGroup = new THREE.Group();
+const sepRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.026, 12, 32), materials.glowCoral);
+sepRing.rotation.y = Math.PI * 0.5;
+const sepCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.34, 0.022), materials.glowCoral);
+const sepCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.022, 0.34), materials.glowCoral);
+sepMarkerGroup.add(sepRing, sepCrossV, sepCrossH);
+sepMarkerGroup.visible = false;
+scene.add(sepMarkerGroup);
+
+// 3. Composite 10-Part 3D Twin-Stile Copper/Brass-Rung Ladder
+const ladderPivot = new THREE.Group();
+scene.add(ladderPivot);
+
+const stileZ = 0.32;
+const stileGeo = new THREE.BoxGeometry(L_WORLD, 0.095, 0.065);
+const stileFront = new THREE.Mesh(stileGeo, materials.satinSteel);
+stileFront.position.set(L_WORLD * 0.5, 0, stileZ);
+stileFront.castShadow = true;
+const stileBack = stileFront.clone();
+stileBack.position.z = -stileZ;
+ladderPivot.add(stileFront, stileBack);
+
+const rungGeo = new THREE.CylinderGeometry(0.028, 0.028, stileZ * 2.02, 14);
+rungGeo.rotateX(Math.PI * 0.5);
+const collarGeo = new THREE.CylinderGeometry(0.044, 0.044, 0.03, 12);
+collarGeo.rotateX(Math.PI * 0.5);
+for (let i = 1; i <= 7; i++) {
+  const rx = (i / 8) * L_WORLD;
+  const rung = new THREE.Mesh(rungGeo, materials.copper);
+  rung.position.set(rx, 0, 0);
+  rung.castShadow = true;
+  const colF = new THREE.Mesh(collarGeo, materials.castIron);
+  colF.position.set(rx, 0, stileZ - 0.02);
+  const colB = colF.clone();
+  colB.position.z = -stileZ + 0.02;
+  ladderPivot.add(rung, colF, colB);
+}
+
+const shoeGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.09, 16);
+shoeGeo.rotateX(Math.PI * 0.5);
+const shoeF = new THREE.Mesh(shoeGeo, materials.castIron);
+shoeF.position.set(0, 0, stileZ);
+const shoeB = shoeF.clone();
+shoeB.position.z = -stileZ;
+
+const rollerGeo = new THREE.CylinderGeometry(0.072, 0.072, 0.08, 18);
+rollerGeo.rotateX(Math.PI * 0.5);
+const rollerF = new THREE.Mesh(rollerGeo, materials.brass);
+rollerF.position.set(L_WORLD, 0, stileZ);
+const rollerB = rollerF.clone();
+rollerB.position.z = -stileZ;
+
+const cmAxle = new THREE.Mesh(rungGeo, materials.castIron);
+cmAxle.position.set(L_WORLD * 0.5, 0, 0);
+const cmSphere = new THREE.Mesh(new THREE.SphereGeometry(0.12, 22, 16), materials.glowGold);
+cmSphere.position.set(L_WORLD * 0.5, 0, 0);
+ladderPivot.add(shoeF, shoeB, rollerF, rollerB, cmAxle, cmSphere);
+
+const footShadow = createContactShadowDisc(0.55, 0.55, 0.44);
+footShadow.position.y = 0.008;
+scene.add(footShadow);
+
+// 4. Critical Angle θ_min Laser Guide Beam & Floor Mark
+const critGroup = new THREE.Group();
+const critBeamMat = new THREE.MeshStandardMaterial({
+  color: 0xff7b70,
+  emissive: 0xff4f45,
+  emissiveIntensity: 0.75,
+  transparent: true,
+  opacity: 0.42,
+  depthWrite: false
+});
+const critBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, L_WORLD, 10), critBeamMat);
+critBeam.geometry.rotateZ(Math.PI * 0.5);
+critBeam.position.x = L_WORLD * 0.5;
+const critPivot = new THREE.Group();
+critPivot.add(critBeam);
+
+const critFloorMark = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.012, 1.35), materials.glowCoral);
+critFloorMark.position.y = 0.01;
+critGroup.add(critPivot, critFloorMark);
+scene.add(critGroup);
+
+// 5. 3D Translucent Coulomb Friction Cone (φ = arctan μ) + Interactive Cone Rim Handle
+const coneGroup = new THREE.Group();
+const coneHeight = 1.65;
+const coneMat = new THREE.MeshStandardMaterial({
+  color: 0x6ef0c8,
+  emissive: 0x1fa882,
+  emissiveIntensity: 0.25,
+  metalness: 0.1,
+  roughness: 0.35,
+  transparent: true,
+  opacity: 0.26,
+  side: THREE.DoubleSide,
+  depthWrite: false
+});
+const unitConeGeo = new THREE.ConeGeometry(1, 1, 36, 1, true);
+unitConeGeo.translate(0, -0.5, 0);
+unitConeGeo.rotateX(Math.PI);
+const coneMesh = new THREE.Mesh(unitConeGeo, coneMat);
+const coneRim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.022, 10, 42), materials.glowEmerald);
+coneRim.rotation.x = Math.PI * 0.5;
+const coneKnob = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), materials.glowEmerald);
+coneGroup.add(coneMesh, coneRim, coneKnob);
+scene.add(coneGroup);
+
+// 6. Embedded 3D Center-of-Mass Quarter-Circle Potential Locus (x_cm = WALL_X - ½L cos θ, y_cm = ½L sin θ)!
+// Replaces the old rear standalone chart frame! The CM sphere literally rides along this embedded 3D circular potential manifold!
+const cmLocusGroup = new THREE.Group();
+const LOCUS_Z = -0.14;
+const locusPts = [];
+for (let i = 0; i <= 64; i++) {
+  const th = (i / 64) * (Math.PI * 0.5);
+  locusPts.push(new THREE.Vector3(
+    WALL_X - 0.5 * L_WORLD * Math.cos(th),
+    SHOE_LIFT + 0.5 * L_WORLD * Math.sin(th),
+    LOCUS_Z
+  ));
+}
+const locusTube = new THREE.Mesh(
+  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(locusPts), 64, 0.024, 10, false),
+  materials.brass
+);
+const locusCritBead = new THREE.Mesh(new THREE.SphereGeometry(0.088, 18, 14), materials.glowCoral);
+const locusPlumbGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]);
+const locusPlumbLine = new THREE.Line(
+  locusPlumbGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.45 })
+);
+cmLocusGroup.add(locusTube, locusCritBead, locusPlumbLine);
+scene.add(cmLocusGroup);
+
+// 7. Composite 3D Force & Virtual-Displacement Vectors
+const FORCE_SCALE = 1.42;
+const arrowP   = createVectorArrow3D(0xff9b7a, 0.038);
+const arrowNw  = createVectorArrow3D(0x7fe0ff, 0.038);
+const arrowNf  = createVectorArrow3D(0x6ef0c8, 0.036);
+const arrowF   = createVectorArrow3D(0xb9a7ff, 0.036);
+const arrowRf  = createVectorArrow3D(0xffd27a, 0.042);
+const arrowDrB = createVectorArrow3D(0x7fe0ff, 0.026);
+const arrowDrC = createVectorArrow3D(0xffd27a, 0.026);
+scene.add(arrowP, arrowNw, arrowNf, arrowF, arrowRf, arrowDrB, arrowDrC);
+
+// 8. Collapsible 2D Mini Scope HUD (Virtual-Work Potential V(θ) & Required Friction f(θ) vs μP)
+const scope = createMiniScope({
+  title: '虚功势能 V(θ) 与临界防滑曲线',
+  meta: 'tan θ_min = 1/(2μ)',
+  defaultOpen: true
+});
+
+// ==================== URL & Physics State Management ====================
+function loadFromURL() {
+  const qs = new URLSearchParams(location.search);
+  if (qs.has('mu')) {
+    const v = parseFloat(qs.get('mu'));
+    if (Number.isFinite(v)) P.mu = Math.min(2.0, Math.max(0.05, v));
+  }
+  if (qs.has('theta')) {
+    const v = parseFloat(qs.get('theta'));
+    if (Number.isFinite(v)) P.theta = Math.min(85, Math.max(5, v));
+  }
+  if (qs.has('speed')) {
+    const v = parseFloat(qs.get('speed'));
+    if (Number.isFinite(v)) P.speed = Math.min(3.0, Math.max(0.1, v));
+  }
+  return qs;
+}
+
+function syncURL() {
+  try {
+    const qs = new URLSearchParams(location.search);
+    const keepSt = qs.get('selftest') === '1' ? '&selftest=1' : '';
+    const s = `?mu=${P.mu.toFixed(2)}&theta=${P.theta.toFixed(1)}&speed=${P.speed.toFixed(1)}${keepSt}`;
+    if (history && history.replaceState) history.replaceState(null, '', s);
+  } catch {}
+}
+
+function readStatic() {
+  const st = Phys.ladderStaticForces(lad.th, 1.0);
+  lad.W = st.Nw;
+  lad.N = st.Nf;
+  lad.F = st.f;
+  lad.alpha = 0;
+}
+
+function initLad(smooth) {
+  lad.target = (P.theta * Math.PI) / 180;
+  lad.om = 0;
+  lad.alpha = 0;
+  lad.mode = 'static';
+  lad.sepTh = 0;
+  lad.sepBaseU = 0;
+  lad.xB = 0;
+  lad.vB = 0;
+  sepMarkerGroup.visible = false;
+  if (smooth) {
+    lad.hold = 0.08;
+  } else {
+    lad.th = lad.target;
+    lad.hold = 0.35;
+  }
+  readStatic();
+}
+
+function stepLad(dt) {
+  const thMinRad = Phys.ladderThetaMinRad(P.mu);
+  if (lad.mode === 'static') {
+    const d = lad.target - lad.th;
+    if (Math.abs(d) > 1e-4) {
+      lad.th += d * Math.min(1, dt * 12);
+      lad.hold = 0.06;
+      readStatic();
+      return;
+    }
+    lad.th = lad.target;
+    readStatic();
+    if (lad.hold > 0) {
+      lad.hold -= dt;
+      return;
+    }
+    if (lad.th < thMinRad - 0.0025) {
+      lad.mode = 'slide';
+      lad.om = 0;
+    }
+    return;
+  }
+
+  if (lad.mode === 'slide') {
+    const r = Phys.ladderStepSlideRK4(lad.th, lad.om, dt, P.mu);
+    if (!Number.isFinite(r.th) || !Number.isFinite(r.om)) {
+      lad.mode = 'down';
+      lad.om = 0;
+      return;
+    }
+    lad.th = r.th;
+    lad.om = r.om;
+    lad.alpha = r.alpha;
+    lad.W = r.W;
+    lad.N = r.N;
+    lad.F = r.F;
+    if (lad.W < 0) {
+      lad.mode = 'detached';
+      lad.sepTh = lad.th;
+      lad.sepBaseU = Math.cos(lad.th);
+      lad.xB = 0;
+      lad.vB = Math.sin(lad.th) * lad.om;
+      lad.W = 0;
+      sepMarkerGroup.position.set(WALL_X - 0.01, Math.max(0.12, L_WORLD * Math.sin(lad.sepTh)), 0);
+      sepMarkerGroup.visible = true;
+      return;
+    }
+    if (lad.th <= 0.018) {
+      lad.th = 0.018;
+      lad.om = 0;
+      lad.mode = 'down';
+    }
+    return;
+  }
+
+  if (lad.mode === 'detached') {
+    const r = Phys.ladderStepFloorRK4(lad.th, lad.om, lad.xB, lad.vB, dt, P.mu);
+    if (!Number.isFinite(r.th) || !Number.isFinite(r.om) || !Number.isFinite(r.xB)) {
+      lad.mode = 'down';
+      lad.om = 0;
+      return;
+    }
+    lad.th = r.th;
+    lad.om = r.om * (1 - 0.2 * dt);
+    lad.xB = r.xB;
+    lad.vB = r.vB;
+    lad.alpha = r.alpha;
+    lad.N = r.N;
+    lad.F = r.F;
+    lad.W = 0;
+    if (lad.th <= 0.018) {
+      lad.th = 0.018;
+      lad.om = 0;
+      lad.mode = 'down';
+    }
+  }
+}
+
+function stateLabel() {
+  const thMinDeg = Phys.ladderThetaMinDeg(P.mu);
+  const curDeg = (lad.th * 180) / Math.PI;
+  if (lad.mode === 'static') {
+    if (Math.abs(curDeg - thMinDeg) < 0.45) return { txt: '临界平衡 (f = μP)', cls: 'is-gold' };
+    if (curDeg > thMinDeg) return { txt: '静力稳定 (δW = 0)', cls: 'is-emerald' };
+    return { txt: '即将打滑', cls: 'is-coral' };
+  }
+  if (lad.mode === 'slide') return { txt: '贴墙加速下滑', cls: 'is-coral' };
+  if (lad.mode === 'detached') return { txt: 'N_w=0 离墙滑落', cls: 'is-coral' };
+  return { txt: '已落地静止', cls: 'is-gold' };
+}
+
+// ==================== Direct 3D Ladder & Friction-Cone Manipulation ====================
+const manip = createDirectManipulator(engine, {
+  tipText: '可直接拖动 3D 梯子改变倾角 θ，或横向拨动翠绿摩擦锥口手柄调节摩擦系数 μ · 按 G 切换示波窗',
+  getTargets: () => [
+    {
+      mesh: ladderPivot,
+      hint: '上下拖动梯子改变倾角 θ ∈ [5°, 85°]，松手检验是否落在临界角 θ_min 之内',
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(0, 1.5, 0),
+      onDrag: (hit) => {
+        const dx = Math.max(0.18, WALL_X - hit.x);
+        const dy = Math.max(0.18, hit.y);
+        const deg = Math.round(Math.min(85, Math.max(5, (Math.atan2(dy, dx) * 180) / Math.PI)) * 2) / 2;
+        P.theta = deg;
+        $('param-theta').value = String(deg);
+        $('val-theta').textContent = deg.toFixed(1) + '°';
+        lad.target = (deg * Math.PI) / 180;
+        lad.th = lad.target;
+        lad.mode = 'static';
+        lad.om = 0;
+        lad.hold = 0.25;
+        sepMarkerGroup.visible = false;
+        readStatic();
+        syncURL();
+      }
+    },
+    {
+      mesh: coneKnob,
+      hint: '横向拉动摩擦锥口手柄直接调节地面摩擦系数 μ = tan φ ∈ [0.05, 2.00]',
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(0, coneHeight, 0),
+      onDrag: (hit) => {
+        const footX = WALL_X - L_WORLD * Math.cos(lad.th);
+        const rDrag = Math.max(0.08, Math.min(3.3, Math.abs(hit.x - footX)));
+        const muNew = Math.max(0.05, Math.min(2.0, Math.round((rDrag / coneHeight) * 100) / 100));
+        P.mu = muNew;
+        $('param-mu').value = String(muNew);
+        $('val-mu').textContent = muNew.toFixed(2);
+        syncURL();
+        initLad(true);
+      }
+    }
+  ]
+});
+
+function drawMiniScope() {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 30, padR = 10, padT = 14, padB = 18;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const yMax = Math.max(1.4, P.mu * 1.35);
+
+  ctx.strokeStyle = 'rgba(138, 176, 255, 0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, padT + ph);
+  ctx.lineTo(padL + pw, padT + ph);
+  ctx.stroke();
+
+  const thMinDeg = Phys.ladderThetaMinDeg(P.mu);
+  const xCrit = padL + ((thMinDeg - 5) / 80) * pw;
+  // Slip zone shade θ < θ_min
+  ctx.fillStyle = 'rgba(255, 133, 122, 0.11)';
+  ctx.fillRect(padL, padT, Math.max(0, Math.min(pw, xCrit - padL)), ph);
+
+  // Horizontal friction limit μ
+  const yMu = padT + ph - (P.mu / yMax) * ph;
+  ctx.strokeStyle = '#6ef0c8';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(padL, yMu);
+  ctx.lineTo(padL + pw, yMu);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Required static friction f(θ)/P = 1/(2 tan θ) (violet)
+  ctx.strokeStyle = '#c084fc';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const deg = 5 + i;
+    const rad = (deg * Math.PI) / 180;
+    const fReq = Math.min(yMax, 1 / (2 * Math.tan(rad)));
+    const x = padL + (i / 80) * pw;
+    const y = padT + ph - (fReq / yMax) * ph;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Gravitational potential V(θ)/(PL) = ½ sin θ (gold)
+  ctx.strokeStyle = '#ffd27a';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const deg = 5 + i;
+    const vPot = 0.5 * Math.sin((deg * Math.PI) / 180);
+    const x = padL + (i / 80) * pw;
+    const y = padT + ph - (vPot / yMax) * ph;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Current θ marker
+  const curDeg = Math.max(5, Math.min(85, (lad.th * 180) / Math.PI));
+  const cx = padL + ((curDeg - 5) / 80) * pw;
+  const cy = padT + ph - (Math.min(yMax, Math.max(0, lad.F)) / yMax) * ph;
+  ctx.fillStyle = curDeg < thMinDeg - 0.2 ? '#ff857a' : '#38bdf8';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 3.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#93a6ce';
+  ctx.font = '10px monospace';
+  ctx.fillText('5°', padL, H - 4);
+  ctx.fillText(`θ_min=${thMinDeg.toFixed(1)}°`, Math.max(padL + 22, Math.min(W - 82, xCrit - 26)), H - 4);
+  ctx.fillText('85°', W - 24, H - 4);
+  ctx.fillText('紫:f/P  金:V(θ)  绿虚:μ', padL + 4, padT + 10);
+
+  const fCur = Math.max(0, lad.F);
+  const margin = Math.max(0, P.mu * Math.max(0, lad.N) - fCur);
+  const cap = Math.max(0.05, P.mu * Math.max(0.2, lad.N), fCur);
+  scope.setMeta(`θ=${((lad.th * 180) / Math.PI).toFixed(1)}° · θ_min=${thMinDeg.toFixed(1)}°`);
+  scope.setEnergyBars([
+    { label: '当前摩擦 f/P', value: fCur, color: '#c084fc' },
+    { label: '静摩擦裕度', value: margin, color: '#6ef0c8' }
+  ], cap);
+}
+
+const _pFoot = new THREE.Vector3();
+const _pTop = new THREE.Vector3();
+const _pCM = new THREE.Vector3();
+const _pEnd = new THREE.Vector3();
+const _vConeLbl = new THREE.Vector3();
+const _vCritLbl = new THREE.Vector3();
+
+function updateSceneVisuals(viewW, viewH) {
+  const th = lad.th;
+  const c = Math.cos(th), s = Math.sin(th);
+
+  let footX;
+  if (lad.mode === 'detached' || (lad.mode === 'down' && lad.sepTh > 0)) {
+    footX = WALL_X - (lad.sepBaseU - lad.xB) * L_WORLD;
+  } else {
+    footX = WALL_X - L_WORLD * c;
+  }
+
+  ladderPivot.position.set(footX, SHOE_LIFT, 0);
+  ladderPivot.rotation.z = th;
+  footShadow.position.x = footX;
+
+  _pFoot.set(footX, SHOE_LIFT, 0);
+  _pTop.set(footX + L_WORLD * c, SHOE_LIFT + L_WORLD * s, 0);
+  _pCM.set(footX + 0.5 * L_WORLD * c, SHOE_LIFT + 0.5 * L_WORLD * s, 0);
+
+  const thMinRad = Phys.ladderThetaMinRad(P.mu);
+  const critFootX = WALL_X - L_WORLD * Math.cos(thMinRad);
+  critPivot.position.set(critFootX, SHOE_LIFT, 0);
+  critPivot.rotation.z = thMinRad;
+  critFloorMark.position.x = critFootX;
+
+  coneGroup.visible = lad.showCone;
+  if (lad.showCone) {
+    const rCone = Math.min(2.6, Math.max(0.08, coneHeight * P.mu));
+    coneGroup.position.copy(_pFoot);
+    coneMesh.scale.set(rCone, coneHeight, rCone);
+    coneRim.position.y = coneHeight;
+    coneRim.scale.set(rCone, rCone, 1);
+    coneKnob.position.set(-rCone, coneHeight, 0);
+    const outside = Math.abs(lad.F) > P.mu * Math.max(0.01, lad.N) + 1e-3 || lad.mode === 'slide' || lad.mode === 'detached';
+    coneMat.color.setHex(outside ? 0xff857a : 0x6ef0c8);
+    coneMat.emissive.setHex(outside ? 0xc83c34 : 0x1fa882);
+  }
+
+  _pEnd.set(_pCM.x, _pCM.y - 1.0 * FORCE_SCALE, 0);
+  arrowP.setEndpoints(_pCM, _pEnd);
+
+  if ((lad.mode === 'static' || lad.mode === 'slide') && lad.W > 0.01) {
+    const nwVis = Math.min(2.8, lad.W * FORCE_SCALE);
+    _pEnd.set(_pTop.x - nwVis, _pTop.y, 0);
+    arrowNw.setEndpoints(_pTop, _pEnd);
+  } else {
+    arrowNw.visible = false;
+  }
+
+  const nfVis = Math.min(2.6, Math.max(0, lad.N) * FORCE_SCALE);
+  _pEnd.set(_pFoot.x, _pFoot.y + nfVis, 0);
+  arrowNf.setEndpoints(_pFoot, _pEnd);
+
+  const fVis = Math.min(2.6, Math.max(-2.6, lad.F * FORCE_SCALE));
+  if (Math.abs(fVis) > 0.04) {
+    _pEnd.set(_pFoot.x + fVis, _pFoot.y + 0.04, 0.14);
+    arrowF.setEndpoints(new THREE.Vector3(_pFoot.x, _pFoot.y + 0.04, 0.14), _pEnd);
+  } else {
+    arrowF.visible = false;
+  }
+
+  if (lad.showCone && nfVis > 0.03) {
+    _pEnd.set(_pFoot.x + fVis, _pFoot.y + nfVis, 0);
+    arrowRf.setEndpoints(_pFoot, _pEnd);
+  } else {
+    arrowRf.visible = false;
+  }
+
+  // Update Embedded 3D Quarter-Circle CM Potential Locus & Virtual Displacement Vectors
+  cmLocusGroup.visible = lad.showVirtual;
+  if (lad.showVirtual) {
+    locusCritBead.position.set(
+      WALL_X - 0.5 * L_WORLD * Math.cos(thMinRad),
+      SHOE_LIFT + 0.5 * L_WORLD * Math.sin(thMinRad),
+      LOCUS_Z
+    );
+    const pa = locusPlumbGeo.attributes.position.array;
+    pa[0] = _pCM.x; pa[1] = 0.01; pa[2] = LOCUS_Z;
+    pa[3] = _pCM.x; pa[4] = _pCM.y; pa[5] = LOCUS_Z;
+    locusPlumbGeo.attributes.position.needsUpdate = true;
+  }
+
+  if (lad.showVirtual && lad.mode === 'static') {
+    const dScale = 0.78;
+    _pEnd.set(_pFoot.x - s * dScale, _pFoot.y + 0.12, -0.22);
+    arrowDrB.setEndpoints(new THREE.Vector3(_pFoot.x, _pFoot.y + 0.12, -0.22), _pEnd);
+    _pEnd.set(_pCM.x - 0.5 * s * dScale, _pCM.y - 0.5 * c * dScale, -0.22);
+    arrowDrC.setEndpoints(new THREE.Vector3(_pCM.x, _pCM.y, -0.22), _pEnd);
+  } else {
+    arrowDrB.visible = false;
+    arrowDrC.visible = false;
+  }
+
+  drawMiniScope();
+
+  // 3D Projected Labels
+  labels.update(
+    'P',
+    new THREE.Vector3(_pCM.x + 0.22, _pCM.y + 0.28, 0),
+    camera, viewW, viewH,
+    lad.showVirtual ? `质心势能高度 V(θ) = ${(0.5 * Math.sin(Math.max(0, th))).toFixed(3)} PL` : '重力 P = 1.00',
+    'is-gold',
+    true
+  );
+  labels.update(
+    'Nw',
+    new THREE.Vector3(_pTop.x - Math.min(2.6, Math.max(0.3, lad.W * FORCE_SCALE)) * 0.65, _pTop.y + 0.2, 0),
+    camera, viewW, viewH,
+    `N_w = ${lad.W.toFixed(2)}`,
+    'is-cyan',
+    arrowNw.visible
+  );
+  labels.update(
+    'Rf',
+    new THREE.Vector3(_pFoot.x + fVis + 0.05, _pFoot.y + nfVis + 0.16, 0),
+    camera, viewW, viewH,
+    lad.showCone ? `R_f (f=${lad.F.toFixed(2)})` : `N_f = ${lad.N.toFixed(2)}`,
+    'is-emerald',
+    true
+  );
+
+  _vConeLbl.set(_pFoot.x - Math.min(2.2, coneHeight * P.mu) - 0.14, _pFoot.y + coneHeight + 0.12, 0);
+  labels.update(
+    'cone',
+    _vConeLbl,
+    camera, viewW, viewH,
+    `拖拽锥口 φ = ${(Phys.ladderFrictionConeRad(P.mu) * 180 / Math.PI).toFixed(1)}°`,
+    'is-emerald',
+    lad.showCone
+  );
+
+  _vCritLbl.set(critFootX + 0.62 * L_WORLD * Math.cos(thMinRad), SHOE_LIFT + 0.62 * L_WORLD * Math.sin(thMinRad) + 0.22, 0);
+  labels.update(
+    'crit',
+    _vCritLbl,
+    camera, viewW, viewH,
+    `θ_min = ${Phys.ladderThetaMinDeg(P.mu).toFixed(1)}°`,
+    'is-coral',
+    true
+  );
+
+  labels.update(
+    'sep',
+    new THREE.Vector3(sepMarkerGroup.position.x - 0.2, sepMarkerGroup.position.y + 0.28, 0),
+    camera, viewW, viewH,
+    `离墙点 θ = ${(lad.sepTh * 180 / Math.PI).toFixed(1)}° (N_w=0)`,
+    'is-coral',
+    sepMarkerGroup.visible
+  );
+
+  const thMinDeg = Phys.ladderThetaMinDeg(P.mu);
+  $('metaThetaMin').textContent = thMinDeg.toFixed(1) + '°';
+  $('hudMu').textContent = P.mu.toFixed(2);
+  $('hudTheta').textContent = thMinDeg.toFixed(1) + '°';
+  $('hudNw').textContent = (lad.mode === 'detached' || lad.mode === 'down') ? '0 (离墙)' : lad.W.toFixed(3);
+  $('hudF').textContent = P.mu.toFixed(3);
+  const st = stateLabel();
+  const hudSt = $('hudState');
+  hudSt.textContent = st.txt;
+  hudSt.className = st.cls;
+}
+
+// ==================== Controls Wiring ====================
+function syncSlidersUI() {
+  $('param-mu').value = String(P.mu);
+  $('val-mu').textContent = P.mu.toFixed(2);
+  $('param-theta').value = String(P.theta);
+  $('val-theta').textContent = P.theta.toFixed(1) + '°';
+  $('param-speed').value = String(P.speed);
+  $('val-speed').textContent = P.speed.toFixed(1) + '×';
+}
+
+$('param-mu').addEventListener('input', (e) => {
+  P.mu = parseFloat(e.target.value);
+  $('val-mu').textContent = P.mu.toFixed(2);
+  syncURL();
+  initLad(true);
+});
+
+$('param-theta').addEventListener('input', (e) => {
+  P.theta = parseFloat(e.target.value);
+  $('val-theta').textContent = P.theta.toFixed(1) + '°';
+  syncURL();
+  initLad(true);
+});
+
+$('param-speed').addEventListener('input', (e) => {
+  P.speed = parseFloat(e.target.value);
+  $('val-speed').textContent = P.speed.toFixed(1) + '×';
+  syncURL();
+});
+
+$('btn-critical').addEventListener('click', () => {
+  P.theta = Math.round(Phys.ladderThetaMinDeg(P.mu) * 10) / 10;
+  syncSlidersUI();
+  syncURL();
+  initLad(true);
+});
+
+$('btn-slip').addEventListener('click', () => {
+  const thMin = Phys.ladderThetaMinDeg(P.mu);
+  P.theta = Math.max(5, Math.round((thMin - 7.5) * 10) / 10);
+  lad.running = true;
+  $('btn-pause').textContent = '暂停';
+  syncSlidersUI();
+  syncURL();
+  initLad(false);
+  lad.hold = 0.05;
+});
+
+$('btn-pause').addEventListener('click', () => {
+  lad.running = !lad.running;
+  $('btn-pause').textContent = lad.running ? '暂停' : '继续';
+});
+
+$('btn-reset').addEventListener('click', () => {
+  P.mu = DEFAULTS.mu;
+  P.theta = DEFAULTS.theta;
+  P.speed = DEFAULTS.speed;
+  lad.running = true;
+  $('btn-pause').textContent = '暂停';
+  syncSlidersUI();
+  syncURL();
+  initLad(true);
+});
+
+$('chkCone').addEventListener('change', (e) => {
+  lad.showCone = e.target.checked;
+});
+$('chkVirtual').addEventListener('change', (e) => {
+  lad.showVirtual = e.target.checked;
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const preset = CAM_PRESETS[key];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelftest() {
+  const details = [];
+  let passN = 0;
+  function T(name, ok, msg) {
+    details.push({ name, pass: Boolean(ok), msg });
+    if (ok) passN++;
+  }
+  try {
+    const tm1 = Phys.ladderThetaMinDeg(0.5);
+    T('ST1 theta_min(mu=0.5) = 45°', Math.abs(tm1 - 45.0) < 1e-9, `theta_min=${tm1.toFixed(4)} ref=45.0`);
+
+    const tm2 = Phys.ladderThetaMinDeg(0.25);
+    T('ST2 theta_min(mu=0.25) = 63.4349°', Math.abs(tm2 - 63.4349488) < 0.01, `theta_min=${tm2.toFixed(4)} ref=63.4349`);
+
+    const thCrit = Phys.ladderThetaMinRad(0.5);
+    const stCrit = Phys.ladderStaticForces(thCrit, 1.0);
+    const qZero = Phys.ladderGeneralizedForce(thCrit, stCrit.f, 1.0);
+    T('ST3 virtual work Q_theta=0 & Nw=mu*P at critical', Math.abs(stCrit.Nw - 0.5) < 1e-9 && Math.abs(qZero) < 1e-12,
+      `Nw=${stCrit.Nw.toFixed(6)} Q=${qZero.toExponential(2)}`);
+
+    const tm3 = Phys.ladderThetaMinDeg(0.3);
+    const err = Math.abs(tm3 - (Math.atan(1 / 0.6) * 180) / Math.PI);
+    T('ST4 critical angle formula error < 1%', err < 0.01 * tm3, `err=${err.toExponential(2)}`);
+
+    T('ST5 monotonic mu -> theta_min decreases', Phys.ladderThetaMinDeg(0.25) > Phys.ladderThetaMinDeg(1.0),
+      `t(0.25)=${tm2.toFixed(2)} > t(1.0)=${Phys.ladderThetaMinDeg(1.0).toFixed(2)}`);
+
+    let th = (38 * Math.PI) / 180, om = 0, detached = false;
+    for (let i = 0; i < 400; i++) {
+      const r = Phys.ladderStepSlideRK4(th, om, 1 / 120, 0.25);
+      th = r.th; om = r.om;
+      if (r.W < 0) { detached = true; break; }
+    }
+    T('ST6 dynamic 3x3 slide triggers wall detachment Nw->0', detached && th > 0.1, `sep_theta=${(th * 180 / Math.PI).toFixed(2)}°`);
+  } catch (e) {
+    T('ST-EXC', false, String(e));
+  }
+  return { passed: passN, failed: details.length - passN, details };
+}
+
+const qsInit = loadFromURL();
+syncSlidersUI();
+initLad(false);
+
+if (qsInit.get('selftest') === '1') {
+  const rep = runSelftest();
+  window.__selftest = rep;
+  const stEl = $('selftestPanel');
+  stEl.hidden = false;
+  stEl.className = rep.failed ? 'selftest fail' : 'selftest';
+  let txt = `SELFTEST ${rep.passed}/${rep.passed + rep.failed} PASS`;
+  for (const d of rep.details) {
+    txt += `\n[${d.pass ? 'PASS' : 'FAIL'}] ${d.name} : ${d.msg}`;
+  }
+  stEl.textContent = txt;
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (lad.running && !manip.isDragging()) {
+    const simDt = dt * P.speed;
+    const steps = Math.max(1, Math.ceil(simDt / FIXED_DT));
+    const h = simDt / steps;
+    for (let i = 0; i < steps; i++) stepLad(h);
+  }
+  updateSceneVisuals(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

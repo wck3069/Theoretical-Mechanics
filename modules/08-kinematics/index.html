@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>圆柱滑落脱离与自然坐标系：单侧约束失效 cos θ_c = 2/3 与抛射曲率 · 3D 实验室</title>
+<meta name="description" content="光滑水平圆柱面滑块脱离与自然坐标系本征分解原生 3D 实验室：实时显示切向/法向加速度 (a_t, a_n)、法向支承反力 N(θ) 及 cos θ_c = (2/3)cos θ₀ + v₀²/(3gR) 单侧约束失效临界母线，支持直接沿圆柱弧面拖拽释放角 θ₀。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#080b14">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch1-newton-physics.js"></script>
+</head>
+<body data-tm-mx="M9" data-tm-chap="chapter-01-newton" data-lab-theme="rotframe">
+
+<div class="stage">
+  <canvas id="gl" aria-label="光滑圆柱滑块单侧约束脱离与自然坐标系三维实验台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>圆柱滑落脱离与自然坐标系</h1>
+      <span class="brand-meta">M9 · 理论脱离角 θ_c = <b id="metaThC">48.19°</b> (cos θ_c = <b id="metaCosC">0.667</b>)</span>
+    </div>
+    <div class="insight" id="insightBox">
+      在自然坐标系 $(\hat{\mathbf{e}}_t,\hat{\mathbf{e}}_n)$ 下，滑块沿半径 $R$ 光滑圆柱下滑时法向方程为 $mg\cos\theta - N = m v^2/R$：结合机械能守恒消去 $v^2$ 得 $N(\theta)=mg(3\cos\theta - 2\cos\theta_0) - mv_0^2/R$。一旦 $N\to 0^+$，单侧表面无法提供拉力，滑块在<strong>精确临界母线 $\cos\theta_c = \frac{2}{3}\cos\theta_0 + \frac{v_0^2}{3gR}$</strong> 处脱离圆柱转入自由抛物线，曲率半径 $\rho = v^2/a_n$ 随之连续演化！直接沿圆柱顶弧拖拽<span class="c-gold">初值角手柄 $\theta_0$</span> 体验。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>自然坐标系切向/法向分解与单侧法向反力 $N(\theta)\ge 0$：$$a_t = \dot v = g\sin\theta,\qquad a_n = \frac{v^2}{\rho} = \frac{v^2}{R},\qquad N(\theta) = mg(3\cos\theta - 2\cos\theta_0) - \frac{m v_0^2}{R}$$</div>
+      <div>单侧约束失效脱离判据（$N(\theta_c)=0$）与抛射阶段密切圆曲率半径：$$\cos\theta_c = \frac{2}{3}\cos\theta_0 + \frac{v_0^2}{3gR}\quad(\theta_0\to 0,v_0=0\implies \theta_c=\arccos\tfrac{2}{3}\approx 48.19^\circ),\qquad \rho(t) = \frac{v^3}{|\mathbf{v}\times\mathbf{g}|}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools" id="stageTools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">三维圆柱台斜视</button>
+      <button type="button" data-cam="profile" aria-pressed="false">正交截面运动学</button>
+      <button type="button" data-cam="crest" aria-pressed="false">脱离母线特写</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="group" style="display:none"><div class="row"><label for="sel-mode">实验场景</label></div><select id="sel-mode"><option value="main" selected>圆柱滑落脱离</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slTh0">释放极角 θ₀ (°)</label><span class="ctrl-val" id="slTh0V">3.0°</span></div>
+          <input id="slTh0" type="range" min="1.0" max="65.0" step="0.5" value="3.0">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slV0">切向初速 v₀ / √(gR)</label><span class="ctrl-val" id="slV0V">0.00</span></div>
+          <input id="slV0" type="range" min="0.00" max="1.20" step="0.02" value="0.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slR">圆柱半径 R (m)</label><span class="ctrl-val" id="slRV">1.85</span></div>
+          <input id="slR" type="range" min="1.20" max="2.40" step="0.05" value="1.85">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slSpeed">时间倍率</label><span class="ctrl-val" id="slSpeedV">0.85×</span></div>
+          <input id="slSpeed" type="range" min="0.25" max="1.60" step="0.05" value="0.85">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">暂停</button>
+          <button type="button" class="lab-btn" id="presetClassic">顶点微扰经典 cos θ_c = 2/3 (48.19°)</button>
+          <button type="button" class="lab-btn" id="presetMid">半坡静止释放 (θ₀=35° → θ_c=56.9°)</button>
+          <button type="button" class="lab-btn" id="presetFly">高初速顶点即刻飞离 (v₀ = √(gR))</button>
+          <button type="button" class="lab-btn" id="resetBtn">重放滑落</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkOsc" type="checkbox" checked> 显示密切圆曲率中心环 (ρ = v²/a_n)</label>
+          <a class="lab-doc-link" href="./note.html">阅读推导讲义 →</a>
+          <a class="lab-doc-link" href="../../chapters/01-newton/manuscripts/book.html#自然坐标系与内禀方程">本章书稿 §1.1.4 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>法向支承反力 N/(mg)<b id="hudN" class="is-gold">1.000</b></span>
+    <span>本征加速度 (a_t, a_n)/g<b id="hudAcc" class="is-cyan">0.05 / 0.00</b></span>
+    <span>曲率半径 ρ / R<b id="hudRho" class="is-emerald">1.00×</b></span>
+    <span>当前状态<b id="hudStatus" class="is-violet">柱面约束滑行</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../31-rocket-massflow/index.html">‹ 上一模块 · M8</a>
+    <a data-tm-nav="next" href="../32-two-link-jacobian/index.html">下一模块 · M10 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/01-newton/index.html?ret=M9" title="退出模拟，返回牛顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M9">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh1Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const FLOOR_Y = -1.85;
+const CAM_PRESETS = {
+  iso:     { pos: [3.8, 2.5, 7.6], target: [1.1, -0.1, 0.0] },
+  profile: { pos: [1.1, 0.2, 8.8], target: [1.1, -0.1, 0.0] },
+  crest:   { pos: [2.6, 2.3, 4.4], target: [1.0, 0.9, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'rotframe',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.8,
+    maxDistance: 22
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, materials } = engine;
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+const stageGroup = createSpaceStage(engine, 'rotframe', {
+  variant: 'bench-cradle',
+  topY: FLOOR_Y,
+  centerX: 1.0,
+  radius: 4.5
+});
+scene.add(stageGroup);
+
+// Horizontal Polished Cylinder Assembly (axis along Z, center at (0, cylCenterY, 0) so bottom rests on cradle at FLOOR_Y)
+const CYL_LEN = 1.9;
+const cylAssembly = new THREE.Group();
+scene.add(cylAssembly);
+
+const drumBody = new THREE.Mesh(
+  new THREE.CylinderGeometry(1, 1, CYL_LEN, 64),
+  materials.satinSteel
+);
+drumBody.rotation.x = Math.PI * 0.5;
+drumBody.receiveShadow = true;
+
+const flangeF = new THREE.Mesh(new THREE.TorusGeometry(1.01, 0.028, 12, 64), materials.brass);
+flangeF.position.z = CYL_LEN * 0.5;
+const flangeB = flangeF.clone();
+flangeB.position.z = -CYL_LEN * 0.5;
+const axleHub = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, CYL_LEN + 0.24, 24), materials.castIron);
+axleHub.rotation.x = Math.PI * 0.5;
+cylAssembly.add(drumBody, flangeF, flangeB, axleHub);
+
+// Glowing Detachment Meridian Bar along the exact analytical theta_c generator line on cylinder surface!
+const detachMeridian = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.024, 0.024, CYL_LEN + 0.08, 14),
+  materials.glowEmerald
+);
+detachMeridian.rotation.x = Math.PI * 0.5;
+scene.add(detachMeridian);
+
+// Draggable Initial Release Handle on Cylinder Crest
+const th0Handle = new THREE.Group();
+const th0Ring = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.024, 10, 28), materials.brass);
+const th0Gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.10, 0), materials.glowGold);
+th0Handle.add(th0Ring, th0Gem);
+scene.add(th0Handle);
+
+// Composite Sliding Brass Puck / Carriage
+const puckGroup = new THREE.Group();
+const puckBody = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.34), materials.agedBronze);
+puckBody.position.y = 0.08;
+const puckCap = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 0.06, 18), materials.brass);
+puckCap.position.y = 0.19;
+puckGroup.add(puckBody, puckCap);
+scene.add(puckGroup);
+
+// Precomputed Full Analytical Trajectory (surface arc in gold + free parabolic flight in cyan)
+const MAX_TRAJ = 600;
+const arcLineGeo = new THREE.BufferGeometry();
+arcLineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_TRAJ * 3), 3));
+const arcLine = new THREE.Line(arcLineGeo, new THREE.LineBasicMaterial({ color: 0xffd27a }));
+
+const paraLineGeo = new THREE.BufferGeometry();
+paraLineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_TRAJ * 3), 3));
+const paraLine = new THREE.Line(paraLineGeo, new THREE.LineBasicMaterial({ color: 0x7fe0ff }));
+scene.add(arcLine, paraLine);
+
+// Osculating Circle of Curvature (radius rho = v^2 / a_n)
+const oscCircle = new THREE.LineLoop(
+  new THREE.BufferGeometry().setFromPoints(
+    Array.from({ length: 72 }, (_, k) => {
+      const a = (k / 72) * Math.PI * 2;
+      return new THREE.Vector3(Math.cos(a), Math.sin(a), 0);
+    })
+  ),
+  new THREE.LineBasicMaterial({ color: 0xc4b5fd, transparent: true, opacity: 0.42 })
+);
+scene.add(oscCircle);
+
+// 3D Intrinsic Vectors: Normal force N (gold outward), tangential acc a_t (cyan), normal acc a_n (coral inward)
+const arrowN = createVectorArrow3D({ color: 0xffd27a, shaftRadius: 0.022 });
+const arrowAt = createVectorArrow3D({ color: 0x7fe0ff, shaftRadius: 0.020 });
+const arrowAn = createVectorArrow3D({ color: 0xff857a, shaftRadius: 0.020 });
+scene.add(arrowN, arrowAt, arrowAn);
+
+const lblDrag = labels.add('沿弧面拖拽释放角 θ₀', { color: '#ffd27a' });
+const lblCrit = labels.add('脱离临界母线 θ_c (N=0)', { color: '#6ef0c8' });
+const lblPuck = labels.add('滑块 P', { color: '#7fe0ff' });
+
+const scope = createMiniScope({
+  title: '法向反力衰减曲线 N(θ)/(mg)',
+  meta: 'N → 0 触发单侧脱离'
+});
+
+const state = {
+  th0Deg: 3.0,
+  v0Norm: 0.00, // v0 / sqrt(g * R)
+  R: 1.85,
+  g: 9.8,
+  m: 1.0,
+  speed: 0.85,
+  playing: true,
+  critInfo: null,
+  sim: null
+};
+
+function cylCenterY() {
+  return FLOOR_Y + state.R;
+}
+
+function makeInitialSimState(th0, v0) {
+  const nInit = state.m * (state.g * Math.cos(th0) - (v0 * v0) / state.R);
+  const imm = nInit <= 0;
+  const anInit = imm ? state.g * Math.abs(Math.cos(th0)) : (v0 * v0) / state.R;
+  const rhoInit = imm ? (anInit > 1e-8 ? (v0 * v0) / anInit : Infinity) : state.R;
+  return {
+    detached: imm,
+    detachTheta: imm ? th0 : null,
+    theta: th0,
+    omega: v0 / state.R,
+    x: state.R * Math.sin(th0),
+    y: state.R * Math.cos(th0),
+    vx: v0 * Math.cos(th0),
+    vy: -v0 * Math.sin(th0),
+    normalForce: imm ? 0 : nInit,
+    at: state.g * Math.sin(th0),
+    an: anInit,
+    curvatureRadius: rhoInit,
+    t: 0
+  };
+}
+
+function resetAndRebuild() {
+  const th0 = (state.th0Deg * Math.PI) / 180;
+  const v0 = state.v0Norm * Math.sqrt(state.g * state.R);
+  const cy = cylCenterY();
+
+  drumBody.scale.set(state.R, 1, state.R);
+  flangeF.scale.set(state.R, state.R, 1);
+  flangeB.scale.set(state.R, state.R, 1);
+  cylAssembly.position.set(0, cy, 0);
+
+  state.critInfo = Phys.cylinderDetachAngle({ R: state.R, g: state.g, theta0: th0, v0 });
+  const thC = state.critInfo.thetaCrit;
+  detachMeridian.position.set(state.R * Math.sin(thC), cy + state.R * Math.cos(thC), 0);
+  th0Handle.position.set(state.R * Math.sin(th0), cy + state.R * Math.cos(th0), CYL_LEN * 0.42);
+
+  state.sim = makeInitialSimState(th0, v0);
+
+  // Pre-trace full trajectory for reference curves
+  let probe = Object.assign({}, state.sim);
+  const arcBuf = arcLineGeo.attributes.position.array;
+  const paraBuf = paraLineGeo.attributes.position.array;
+  let nArc = 0, nPara = 0;
+  for (let i = 0; i < 900; i++) {
+    const wx = probe.x;
+    const wy = cy + probe.y;
+    if (!probe.detached) {
+      if (nArc < MAX_TRAJ) {
+        arcBuf[nArc * 3] = wx; arcBuf[nArc * 3 + 1] = wy + 0.02; arcBuf[nArc * 3 + 2] = 0;
+        nArc++;
+      }
+    } else {
+      if (nPara === 0 && nArc > 0) {
+        paraBuf[0] = arcBuf[(nArc - 1) * 3];
+        paraBuf[1] = arcBuf[(nArc - 1) * 3 + 1];
+        paraBuf[2] = 0;
+        nPara = 1;
+      }
+      if (nPara < MAX_TRAJ) {
+        paraBuf[nPara * 3] = wx; paraBuf[nPara * 3 + 1] = wy + 0.02; paraBuf[nPara * 3 + 2] = 0;
+        nPara++;
+      }
+      if (probe.y <= -state.R + 1e-4) break;
+    }
+    probe = Phys.stepCylinderSlide(probe, { R: state.R, g: state.g, m: state.m }, 0.008);
+  }
+  arcLineGeo.setDrawRange(0, nArc);
+  arcLineGeo.attributes.position.needsUpdate = true;
+  paraLineGeo.setDrawRange(0, nPara);
+  paraLineGeo.attributes.position.needsUpdate = true;
+
+  syncUI();
+}
+
+function syncUI() {
+  const ci = state.critInfo;
+  const s = state.sim;
+  $('slTh0V').textContent = state.th0Deg.toFixed(1) + '°';
+  $('slV0V').textContent = state.v0Norm.toFixed(2);
+  $('slRV').textContent = state.R.toFixed(2);
+  $('slSpeedV').textContent = state.speed.toFixed(2) + '×';
+
+  $('metaThC').textContent = ci.thetaCritDeg.toFixed(2) + '°';
+  $('metaCosC').textContent = ci.cosCrit.toFixed(3);
+
+  $('hudN').textContent = (s.normalForce / (state.m * state.g)).toFixed(3);
+  $('hudAcc').textContent = `${(s.at / state.g).toFixed(2)} / ${(s.an / state.g).toFixed(2)}`;
+  $('hudRho').textContent = isFinite(s.curvatureRadius) && s.curvatureRadius < 99
+    ? (s.curvatureRadius / state.R).toFixed(2) + '×'
+    : '∞';
+  $('hudStatus').textContent = s.detached ? (s.y <= -state.R + 1e-3 ? '落地静止' : '自由抛物线飞行 (N=0)') : '柱面单侧约束滑行';
+
+  const vSq = s.vx * s.vx + s.vy * s.vy;
+  const T = 0.5 * state.m * vSq;
+  const V = state.m * state.g * (s.y + state.R);
+  scope.setEnergyBars([
+    { label: '动能 T', value: T, color: '#7fe0ff' },
+    { label: '重力势能 V', value: Math.max(0, V), color: '#ffd27a' }
+  ]);
+}
+
+function drawMiniScope() {
+  if (!scope.isOpen() || !state.critInfo || !state.sim) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 32, padR = 14, padT = 14, padB = 22;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const mapX = (deg) => padL + (Math.max(0, Math.min(90, deg)) / 90) * pw;
+  const mapY = (nmg) => padT + ph - (Math.max(0, Math.min(1.05, nmg)) / 1.05) * ph;
+
+  // Vertical line at theta_c
+  const thCDeg = state.critInfo.thetaCritDeg;
+  ctx.strokeStyle = 'rgba(110, 240, 200, 0.5)';
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(mapX(thCDeg), padT); ctx.lineTo(mapX(thCDeg), H - padB);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Analytical N(theta)/(mg) = max(0, 3 cos(theta) - 2 cos(theta0) - v0Norm^2)
+  const th0 = (state.th0Deg * Math.PI) / 180;
+  ctx.strokeStyle = '#ffd27a';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let i = 0; i <= 90; i++) {
+    const deg = i;
+    const rad = (deg * Math.PI) / 180;
+    const nmg = deg < state.th0Deg ? NaN : Math.max(0, 3 * Math.cos(rad) - 2 * Math.cos(th0) - state.v0Norm * state.v0Norm);
+    if (isNaN(nmg)) continue;
+    const x = mapX(deg), y = mapY(nmg);
+    if (Math.abs(deg - Math.ceil(state.th0Deg)) < 1e-6) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  const curDeg = Math.max(state.th0Deg, (state.sim.theta * 180) / Math.PI);
+  const curN = state.sim.normalForce / (state.m * state.g);
+  ctx.fillStyle = state.sim.detached ? '#6ef0c8' : '#7fe0ff';
+  ctx.beginPath();
+  ctx.arc(mapX(Math.min(90, curDeg)), mapY(curN), 4.2, 0, Math.PI * 2);
+  ctx.fill();
+  scope.setMeta(`θ=${curDeg.toFixed(1)}° · N/mg=${curN.toFixed(3)}`);
+}
+
+createDirectManipulator(engine, {
+  tipText: '直接沿圆柱前缘弧面拖拽金色初值手柄设定释放角 θ₀',
+  targets: [
+    {
+      mesh: th0Handle,
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(0, 0, CYL_LEN * 0.42),
+      hint: '沿圆柱圆弧拖拽调节释放极角 θ₀ (1° ~ 65°)',
+      onDrag(hit) {
+        const cy = cylCenterY();
+        const ang = Math.atan2(Math.max(0.01, hit.x), Math.max(0.1, hit.y - cy));
+        const deg = Math.max(1.0, Math.min(65.0, (ang * 180) / Math.PI));
+        state.th0Deg = deg;
+        $('slTh0').value = deg.toFixed(1);
+        resetAndRebuild();
+      }
+    }
+  ]
+});
+
+['slTh0', 'slV0', 'slR', 'slSpeed'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    state.th0Deg = parseFloat($('slTh0').value);
+    state.v0Norm = parseFloat($('slV0').value);
+    state.R = parseFloat($('slR').value);
+    state.speed = parseFloat($('slSpeed').value);
+    if (id !== 'slSpeed') resetAndRebuild();
+    else syncUI();
+  });
+});
+
+$('playBtn').addEventListener('click', () => {
+  state.playing = !state.playing;
+  $('playBtn').textContent = state.playing ? '暂停' : '继续';
+});
+$('resetBtn').addEventListener('click', () => { resetAndRebuild(); state.playing = true; $('playBtn').textContent = '暂停'; });
+
+$('presetClassic').addEventListener('click', () => {
+  state.th0Deg = 2.0; state.v0Norm = 0.00;
+  $('slTh0').value = '2.0'; $('slV0').value = '0.00';
+  resetAndRebuild();
+});
+$('presetMid').addEventListener('click', () => {
+  state.th0Deg = 35.0; state.v0Norm = 0.00;
+  $('slTh0').value = '35.0'; $('slV0').value = '0.00';
+  resetAndRebuild();
+});
+$('presetFly').addEventListener('click', () => {
+  state.th0Deg = 2.0; state.v0Norm = 1.02;
+  $('slTh0').value = '2.0'; $('slV0').value = '1.02';
+  resetAndRebuild();
+});
+
+resetAndRebuild();
+
+const _pos = new THREE.Vector3();
+const _dir = new THREE.Vector3();
+
+function updateScene(dt, viewW, viewH) {
+  if (state.playing && state.sim) {
+    const sub = 6;
+    const h = (dt * state.speed) / sub;
+    for (let k = 0; k < sub; k++) {
+      state.sim = Phys.stepCylinderSlide(state.sim, { R: state.R, g: state.g, m: state.m }, h);
+    }
+    if (state.sim.detached && state.sim.y <= -state.R + 1e-4) {
+      state.sim.holdTimer = (state.sim.holdTimer || 0) + dt;
+      if (state.sim.holdTimer > 0.85) {
+        const th0 = (state.th0Deg * Math.PI) / 180;
+        const v0 = state.v0Norm * Math.sqrt(state.g * state.R);
+        state.sim = makeInitialSimState(th0, v0);
+      }
+    }
+  }
+
+  const s = state.sim;
+  const cy = cylCenterY();
+  const wx = s.x;
+  const wy = cy + s.y;
+
+  puckGroup.position.set(wx, wy, 0);
+  // Orient puck tangent to trajectory
+  const tangentAng = Math.atan2(s.vy, s.vx);
+  puckGroup.rotation.z = (!s.detached) ? -s.theta : tangentAng;
+
+  // Intrinsic unit vectors e_t and inward normal e_n
+  const vMag = Math.hypot(s.vx, s.vy);
+  let etX = Math.cos(s.theta), etY = -Math.sin(s.theta);
+  if (s.detached && vMag > 1e-4) {
+    etX = s.vx / vMag;
+    etY = s.vy / vMag;
+  }
+  const enX = etY, enY = -etX; // clockwise inward normal for downward-right motion (etX >= 0)
+  // Wait: check at crest theta=0: et = (1, 0), inward normal toward cylinder center (0,0) is (0, -1) = (etY, -etX)! Exact!
+
+  _pos.set(wx, wy + 0.08, 0);
+  // Outward normal reaction N along -e_n
+  _dir.set(-enX, -enY, 0);
+  arrowN.update(_pos, _dir, 1.35 * (s.normalForce / (state.m * state.g)));
+
+  // Tangential acceleration a_t along e_t
+  _dir.set(etX, etY, 0);
+  arrowAt.update(_pos, _dir, 1.15 * (s.at / state.g));
+
+  // Centripetal / normal acceleration a_n along +e_n
+  _dir.set(enX, enY, 0);
+  arrowAn.update(_pos, _dir, 1.15 * Math.min(1.6, s.an / state.g));
+
+  // Osculating circle centered at P + rho * e_n
+  const rho = s.curvatureRadius;
+  const showOsc = $('chkOsc').checked && isFinite(rho) && rho > 0.1 && rho < 8.5;
+  oscCircle.visible = showOsc;
+  if (showOsc) {
+    oscCircle.position.set(wx + enX * rho, wy + enY * rho, -0.05);
+    oscCircle.scale.setScalar(rho);
+  }
+
+  labels.update(lblDrag, _pos.set(th0Handle.position.x, th0Handle.position.y + 0.25, th0Handle.position.z), engine.camera, viewW, viewH);
+  labels.update(lblCrit, _pos.set(detachMeridian.position.x + 0.2, detachMeridian.position.y + 0.22, 0), engine.camera, viewW, viewH);
+  labels.update(lblPuck, _pos.set(wx + 0.15, wy + 0.36, 0), engine.camera, viewW, viewH);
+
+  syncUI();
+  drawMiniScope();
+}
+
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, ok, detail) {
+    if (ok) passed++; else failed++;
+    lines.push(`${ok ? 'PASS' : 'FAIL'} ${name} (${detail})`);
+  }
+
+  const top = Phys.cylinderDetachAngle({ R: 2.0, g: 9.8, theta0: 1e-4, v0: 0 });
+  check('ST1 顶点静止微扰理论脱离角 cos θ_c = 2/3 (48.19°)', Math.abs(top.cosCrit - 2 / 3) < 1e-6,
+    `cos θ_c=${top.cosCrit.toFixed(6)}, θ_c=${top.thetaCritDeg.toFixed(2)}°`);
+
+  // Step numerical RK4 simulation from theta0 = 0.02 rad and verify detachment occurs at exact theta_c!
+  let st = { detached: false, theta: 0.02, omega: 0, x: 2 * Math.sin(0.02), y: 2 * Math.cos(0.02), vx: 0, vy: 0, normalForce: 9.8, t: 0 };
+  const exact = Phys.cylinderDetachAngle({ R: 2.0, g: 9.8, theta0: 0.02, v0: 0 });
+  for (let i = 0; i < 2000 && !st.detached; i++) {
+    st = Phys.stepCylinderSlide(st, { R: 2.0, g: 9.8, m: 1.0 }, 0.002);
+  }
+  check('ST2 RK4 数值积分单侧脱离角与解析理论误差 < 0.05°', st.detached && Math.abs(st.detachTheta - exact.thetaCrit) < 8e-4,
+    `num=${(st.detachTheta * 180 / Math.PI).toFixed(3)}° vs th=${exact.thetaCritDeg.toFixed(3)}°`);
+
+  const fly = Phys.cylinderDetachAngle({ R: 2.0, g: 9.8, theta0: 0.05, v0: Math.sqrt(9.8 * 2.0) * 1.02 });
+  check('ST3 超临界切向初速 v₀ > √(gR cos θ₀) 触发即刻飞离', fly.immediateDetach === true, `immediate=${fly.immediateDetach}`);
+
+  check('ST4 脱离后法向支承反力严格归零 N = 0', st.normalForce === 0, `N=${st.normalForce}`);
+
+  const stFree = Phys.stepCylinderSlide(st, { R: 2.0, g: 9.8, m: 1.0 }, 0.05);
+  const vSq = stFree.vx * stFree.vx + stFree.vy * stFree.vy;
+  check('ST5 抛射阶段密切圆曲率半径严格满足 ρ = v² / a_n', Math.abs(stFree.curvatureRadius * stFree.an - vSq) < 1e-8,
+    `ρ·a_n=${(stFree.curvatureRadius * stFree.an).toFixed(4)} vs v²=${vSq.toFixed(4)}`);
+
+  const vImm = 1.1 * Math.sqrt(9.8 * 2.0);
+  const stImm = Phys.stepCylinderSlide({ detached: false, theta: 0.02, omega: vImm / 2.0, t: 0 }, { R: 2.0, g: 9.8, m: 1.0 }, 0.005);
+  check('ST6 超临界初速即刻飞离时曲率半径严格大于柱半径 ρ > R', stImm.detached && stImm.curvatureRadius > 2.0 * 1.15,
+    `ρ=${stImm.curvatureRadius.toFixed(3)} > R=2.000`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passed}/${passed + failed}`;
+  window.__selftest = { passed, failed, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  setTimeout(runSelfTest, 80);
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  updateScene(dt, viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

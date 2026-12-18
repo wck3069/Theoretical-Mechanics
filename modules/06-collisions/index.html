@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>二维圆球碰撞：最大偏转角包络锥、恢复系数与质心系 · 3D 动量气垫台实验室</title>
+<meta name="description" content="二维光滑圆球斜碰撞原生 3D 实验室：在精密低摩擦气垫台上直接拖拽瞄准距 b，实时可视化法向冲量 J、实验室系/质心系速度矢量及 m₁ > e·m₂ 时的最大偏转角包络扇形 sin β_max = m₂(1+e)/(2m₁+m₂(1-e))。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#070c16">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch1-newton-physics.js"></script>
+</head>
+<body data-tm-mx="M6" data-tm-chap="chapter-01-newton" data-lab-theme="propulsion">
+
+<div class="stage">
+  <canvas id="gl" aria-label="二维光滑圆球斜碰撞、质心系变换与最大偏转角三维气垫台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>二维圆球碰撞</h1>
+      <span class="brand-meta">M6 · 偏转角 β₁ = <b id="metaBeta">24.8°</b> · 理论极值 β_max = <b id="metaBetaMax">28.9°</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      光滑双球斜碰时冲量 $J=\mu(1+e)(\mathbf{v}_1-\mathbf{v}_2)\cdot\hat{\mathbf{n}}$ 严格沿连心线法向：当重球撞轻球满足 $m_1 > e m_2$ 时，质心系散射速度圆整体偏在实验室原点右侧，入射球偏转角存在<strong>严格几何上限</strong> $\sin\beta_{\max}=\frac{m_2(1+e)}{2m_1+m_2(1-e)}$！直接沿气垫台横向拖拽<span class="c-gold">入射球发射滑块 $b$</span> 即可扫过最大偏转包络扇面。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>连心线法向冲量与恢复系数定律（$\sin\alpha = b/(R_1+R_2)$）：$$J = \frac{m_1 m_2}{m_1+m_2}(1+e)v_0\cos\alpha,\qquad \mathbf{v}_1' = \mathbf{v}_0 - \frac{J}{m_1}\hat{\mathbf{n}},\qquad \mathbf{v}_2' = \frac{J}{m_2}\hat{\mathbf{n}}$$</div>
+      <div>重球撞轻球（$m_1 > e m_2$）的最大偏转角包络定理与耗散动能：$$\sin\beta_{\max} = \frac{m_2(1+e)}{2m_1 + m_2(1-e)},\qquad \Delta E_{\mathrm{loss}} = \frac{1}{2}\mu(1-e^2)v_0^2\cos^2\alpha$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools" id="stageTools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">三维气垫台斜视</button>
+      <button type="button" data-cam="top" aria-pressed="false">动量矢量俯视</button>
+      <button type="button" data-cam="contact" aria-pressed="false">碰撞接触面特写</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnFrame" aria-pressed="false">切换至质心系 CM</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="group" style="display:none"><div class="row"><label for="sel-mode">实验场景</label></div><select id="sel-mode"><option value="main" selected>二维圆球碰撞</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slB">瞄准距 b / (R₁+R₂)</label><span class="ctrl-val" id="slBV">0.56</span></div>
+          <input id="slB" type="range" min="-0.98" max="0.98" step="0.01" value="0.56">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slRatio">质量比 m₁ / m₂</label><span class="ctrl-val" id="slRatioV">2.20</span></div>
+          <input id="slRatio" type="range" min="0.40" max="5.00" step="0.05" value="2.20">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slE">恢复系数 e (0 完全非弹 ~ 1 弹性)</label><span class="ctrl-val" id="slEV">0.88</span></div>
+          <input id="slE" type="range" min="0.00" max="1.00" step="0.02" value="0.88">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slV0">入射初速 v₀</label><span class="ctrl-val" id="slV0V">3.20</span></div>
+          <input id="slV0" type="range" min="1.20" max="5.20" step="0.10" value="3.20">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">暂停</button>
+          <button type="button" class="lab-btn" id="presetOpt">一键对准 β_max 最优瞄准距</button>
+          <button type="button" class="lab-btn" id="presetEqual">等质量弹性90°分叉 (m₁=m₂, e=1)</button>
+          <button type="button" class="lab-btn" id="presetInel">非弹性重撞轻 (e=0.35)</button>
+          <button type="button" class="lab-btn" id="replayBtn">重放碰撞</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkEnvelope" type="checkbox" checked> 显示 β_max 禁区包络扇形</label>
+          <a class="lab-doc-link" href="./note.html">阅读推导讲义 →</a>
+          <a class="lab-doc-link" href="../../chapters/01-newton/manuscripts/book.html#碰撞质心系为什么能简化计算">本章书稿 §1.5.6 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>法向冲量 J<b id="hudJ" class="is-gold">3.41</b></span>
+    <span>最佳瞄准距 b_opt<b id="hudBopt" class="is-cyan">0.625</b></span>
+    <span>碰撞后速率 (v₁', v₂')<b id="hudSpeeds" class="is-emerald">2.08 / 2.75</b></span>
+    <span>动能耗散率 ΔE/E₀<b id="hudLoss" class="is-violet">5.4%</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../03-two-body/index.html">‹ 上一模块 · M5</a>
+    <a data-tm-nav="next" href="../55-raindrop-accretion/index.html">下一模块 · M7 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/01-newton/index.html?ret=M6" title="退出模拟，返回牛顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M6">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  createContactShadowDisc,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh1Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:     { pos: [-1.4, 5.4, 7.6], target: [0.3, 0.25, 0.0] },
+  top:     { pos: [0.2, 10.6, 0.25], target: [0.2, 0.2, 0.0] },
+  contact: { pos: [-0.8, 2.3, 4.1], target: [-0.3, 0.42, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'propulsion',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.0,
+    maxDistance: 22
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, materials } = engine;
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+const stageGroup = createSpaceStage(engine, 'propulsion', { variant: 'air-table', radius: 4.8 });
+scene.add(stageGroup);
+
+const R1 = 0.45, R2 = 0.45;
+const R_SUM = R1 + R2; // 0.90 world units (strictly coplanar centers at Y = 0.45)
+
+// Composite Incident Sphere 1 (polished brass core + equatorial steel vernier band + contact shadow)
+function createPrecisionSphere(radius, bodyMat, bandMat) {
+  const g = new THREE.Group();
+  const sphere = new THREE.Mesh(new THREE.SphereGeometry(radius, 36, 26), bodyMat);
+  sphere.castShadow = true;
+  const band = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.005, radius * 0.045, 10, 40), bandMat);
+  band.rotation.x = Math.PI * 0.5;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.22, radius * 0.26, radius * 0.14, 18), bandMat);
+  cap.position.y = radius * 0.94;
+  const shadow = createContactShadowDisc(radius * 1.05, radius * 1.05, 0.45);
+  shadow.position.y = -radius + 0.008;
+  g.add(sphere, band, cap, shadow);
+  return g;
+}
+
+const ball1 = createPrecisionSphere(R1, materials.brass, materials.satinSteel);
+const ball2 = createPrecisionSphere(R2, materials.satinSteel, materials.copper);
+const ghost1 = new THREE.Mesh(
+  new THREE.SphereGeometry(R1, 24, 18),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a, wireframe: true, transparent: true, opacity: 0.24 })
+);
+const ghost2 = new THREE.Mesh(
+  new THREE.SphereGeometry(R2, 24, 18),
+  new THREE.MeshBasicMaterial({ color: 0x7fe0ff, wireframe: true, transparent: true, opacity: 0.20 })
+);
+scene.add(ball1, ball2, ghost1, ghost2);
+
+// Launcher Traverse Rail at x = -3.4 with Draggable Impact-Parameter Carriage
+const X_LAUNCH = -3.4;
+const railGroup = new THREE.Group();
+const railBar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 3.2, 14), materials.darkTitanium);
+railBar.rotation.x = Math.PI * 0.5;
+railBar.position.set(X_LAUNCH, 0.16, 0);
+for (const sz of [-1.55, 1.55]) {
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.28, 0.16), materials.castIron);
+  post.position.set(X_LAUNCH, 0.14, sz);
+  railGroup.add(post);
+}
+scene.add(railGroup, railBar);
+
+const bHandle = new THREE.Group();
+const bhBlock = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.28), materials.agedBronze);
+const bhBeacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), materials.glowGold);
+bhBeacon.position.y = 0.20;
+bHandle.add(bhBlock, bhBeacon);
+scene.add(bHandle);
+
+// Trajectory Lines (incoming, outgoing 1, outgoing 2, line-of-centers normal)
+function makeRayLine(color, opacity = 0.9) {
+  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity }));
+  scene.add(line);
+  return line;
+}
+const lineIn = makeRayLine(0xffd27a, 0.55);
+const lineOut1 = makeRayLine(0xffd27a, 0.95);
+const lineOut2 = makeRayLine(0x7fe0ff, 0.92);
+const lineNormal = makeRayLine(0xff857a, 0.72);
+
+// Maximum Deflection Cone Sector Fan (shows +-beta_max envelope from contact vertex!)
+const envGroup = new THREE.Group();
+const envGeo = new THREE.BufferGeometry();
+const ENV_SEGS = 36;
+const envVerts = new Float32Array((ENV_SEGS + 2) * 3);
+const envIndices = [];
+for (let i = 1; i <= ENV_SEGS; i++) envIndices.push(0, i, i + 1);
+envGeo.setIndex(envIndices);
+envGeo.setAttribute('position', new THREE.BufferAttribute(envVerts, 3));
+const envMesh = new THREE.Mesh(
+  envGeo,
+  new THREE.MeshBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false })
+);
+const envEdgeGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]);
+const envEdge = new THREE.Line(envEdgeGeo, new THREE.LineBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.65 }));
+envGroup.add(envMesh, envEdge);
+scene.add(envGroup);
+
+// 3D Velocity & Impulse Vector Arrows
+const arrowV1 = createVectorArrow3D({ color: 0xffd27a, shaftRadius: 0.024 });
+const arrowV2 = createVectorArrow3D({ color: 0x7fe0ff, shaftRadius: 0.024 });
+const arrowImp = createVectorArrow3D({ color: 0xff857a, shaftRadius: 0.020 });
+const cmMarker = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), materials.glowEmerald);
+scene.add(arrowV1, arrowV2, arrowImp, cmMarker);
+
+const lblDrag = labels.add('横向拖拽瞄准距 b', { color: '#ffd27a' });
+const lblB1 = labels.add('入射球 m₁', { color: '#ffe3a3' });
+const lblB2 = labels.add('靶球 m₂', { color: '#7fe0ff' });
+const lblEnv = labels.add('最大偏转包络 ±β_max', { color: '#6ef0c8' });
+
+const scope = createMiniScope({
+  title: '偏转角曲线 β₁(b) 与理论极值 β_max',
+  meta: 'b/R_sum ∈ [0, 1]'
+});
+
+const state = {
+  bNorm: 0.56, // b / R_SUM
+  ratio: 2.20, // m1 / m2
+  m2: 1.0,
+  e: 0.88,
+  v0: 3.20,
+  cmFrame: false,
+  playing: true,
+  simTime: -0.55, // t = 0 is exact collision instant!
+  sol: null
+};
+
+function setLinePts(line, x1, y1, z1, x2, y2, z2) {
+  const attr = line.geometry.attributes.position;
+  attr.setXYZ(0, x1, y1, z1);
+  attr.setXYZ(1, x2, y2, z2);
+  attr.needsUpdate = true;
+}
+
+function recomputeCollision() {
+  const bActual = state.bNorm * R_SUM;
+  state.sol = Phys.solveSphereCollision({
+    m1: state.m2 * state.ratio,
+    m2: state.m2,
+    v0: state.v0,
+    e: state.e,
+    Rsum: R_SUM,
+    b: bActual
+  });
+
+  bHandle.position.set(X_LAUNCH, 0.24, bActual);
+
+  // Contact geometry at t = 0: target ball2 at (0, R2, 0), ball1 at (xContact, R1, bActual)
+  const sinA = Math.max(-0.999, Math.min(0.999, state.bNorm));
+  const cosA = Math.sqrt(Math.max(1e-6, 1 - sinA * sinA));
+  const xContact = state.sol.miss ? 0 : -R_SUM * cosA;
+
+  ghost1.visible = !state.sol.miss;
+  ghost2.visible = !state.sol.miss;
+  ghost1.position.set(xContact, R1, bActual);
+  ghost2.position.set(0, R2, 0);
+
+  setLinePts(lineIn, X_LAUNCH, R1, bActual, state.sol.miss ? 3.8 : xContact, R1, bActual);
+
+  const vcmX = state.cmFrame ? state.sol.vcm[0] : 0;
+  const v1fX = state.sol.v1After[0] - vcmX;
+  const v1fZ = state.sol.v1After[1];
+  const v2fX = state.sol.v2After[0] - vcmX;
+  const v2fZ = state.sol.v2After[1];
+
+  const L_RAY = 3.6;
+  const n1 = Math.max(1e-5, Math.hypot(v1fX, v1fZ));
+  setLinePts(lineOut1, xContact, R1, bActual, xContact + (v1fX / n1) * L_RAY, R1, bActual + (v1fZ / n1) * L_RAY);
+
+  if (!state.sol.miss && Math.hypot(v2fX, v2fZ) > 1e-5) {
+    lineOut2.visible = true;
+    const n2 = Math.hypot(v2fX, v2fZ);
+    setLinePts(lineOut2, 0, R2, 0, (v2fX / n2) * L_RAY, R2, (v2fZ / n2) * L_RAY);
+    lineNormal.visible = true;
+    setLinePts(lineNormal, xContact - state.sol.normal[0] * 0.9, 0.04, bActual - state.sol.normal[1] * 0.9,
+      state.sol.normal[0] * 1.4, 0.04, state.sol.normal[1] * 1.4);
+  } else {
+    lineOut2.visible = false;
+    lineNormal.visible = false;
+  }
+
+  // Update +-beta_max envelope fan on air table (only meaningful in Lab frame when betaMax < pi/2)
+  const showFan = $('chkEnvelope').checked && !state.cmFrame && state.sol.betaMax < Math.PI * 0.499;
+  envGroup.visible = showFan;
+  if (showFan) {
+    const fanR = 3.8;
+    const bm = state.sol.betaMax;
+    envVerts[0] = xContact; envVerts[1] = 0.022; envVerts[2] = bActual;
+    for (let i = 0; i <= ENV_SEGS; i++) {
+      const ang = -bm + (2 * bm * i) / ENV_SEGS;
+      envVerts[(i + 1) * 3] = xContact + fanR * Math.cos(ang);
+      envVerts[(i + 1) * 3 + 1] = 0.022;
+      envVerts[(i + 1) * 3 + 2] = bActual + fanR * Math.sin(ang);
+    }
+    envGeo.attributes.position.needsUpdate = true;
+    const eAttr = envEdgeGeo.attributes.position;
+    eAttr.setXYZ(0, xContact + fanR * Math.cos(-bm), 0.026, bActual + fanR * Math.sin(-bm));
+    eAttr.setXYZ(1, xContact, 0.026, bActual);
+    eAttr.setXYZ(2, xContact + fanR * Math.cos(bm), 0.026, bActual + fanR * Math.sin(bm));
+    eAttr.needsUpdate = true;
+  }
+
+  syncReadouts();
+}
+
+function syncReadouts() {
+  const s = state.sol;
+  $('slBV').textContent = state.bNorm.toFixed(2);
+  $('slRatioV').textContent = state.ratio.toFixed(2);
+  $('slEV').textContent = state.e.toFixed(2);
+  $('slV0V').textContent = state.v0.toFixed(2);
+
+  const betaDeg = (s.deflection1 * 180 / Math.PI).toFixed(1) + '°';
+  const bMaxDeg = s.betaMax < Math.PI - 1e-3 ? (s.betaMax * 180 / Math.PI).toFixed(1) + '°' : '180.0° (可后散射)';
+  $('metaBeta').textContent = betaDeg;
+  $('metaBetaMax').textContent = bMaxDeg;
+
+  $('hudJ').textContent = s.impulse.toFixed(2);
+  $('hudBopt').textContent = (s.bOpt / R_SUM).toFixed(3) + ' R';
+  const sp1 = Math.hypot(s.v1After[0], s.v1After[1]);
+  const sp2 = Math.hypot(s.v2After[0], s.v2After[1]);
+  $('hudSpeeds').textContent = `${sp1.toFixed(2)} / ${sp2.toFixed(2)}`;
+  const lossPct = (100 * s.energyLoss / Math.max(1e-6, s.energyBefore)).toFixed(1) + '%';
+  $('hudLoss').textContent = lossPct;
+
+  scope.setEnergyBars([
+    { label: '入射球末动能', value: 0.5 * s.m1 * sp1 * sp1, color: '#ffd27a' },
+    { label: '靶球末动能', value: 0.5 * s.m2 * sp2 * sp2, color: '#7fe0ff' },
+    { label: '非弹耗散 ΔE', value: s.energyLoss, color: '#fb7185' }
+  ], s.energyBefore);
+}
+
+function drawMiniScope() {
+  if (!scope.isOpen() || !state.sol) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 32, padR = 14, padT = 14, padB = 22;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const maxDeg = state.sol.betaMax < Math.PI * 0.55 ? 95 : 185;
+  const mapX = (bn) => padL + Math.max(0, Math.min(1, bn)) * pw;
+  const mapY = (deg) => padT + ph - (Math.max(0, Math.min(maxDeg, deg)) / maxDeg) * ph;
+
+  // beta_max horizontal asymptote line
+  const bmDeg = (state.sol.betaMax * 180) / Math.PI;
+  ctx.strokeStyle = 'rgba(110, 240, 200, 0.45)';
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(padL, mapY(bmDeg));
+  ctx.lineTo(W - padR, mapY(bmDeg));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Deflection curve beta_1(b/R_sum)
+  ctx.strokeStyle = '#ffd27a';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const bn = Math.max(0.004, (i / 80) * 0.995);
+    const r = Phys.solveSphereCollision({
+      m1: state.m2 * state.ratio,
+      m2: state.m2,
+      v0: state.v0,
+      e: state.e,
+      Rsum: R_SUM,
+      b: bn * R_SUM
+    });
+    const deg = (r.deflection1 * 180) / Math.PI;
+    const x = mapX(bn), y = mapY(deg);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Current operating point
+  const curBn = Math.abs(state.bNorm);
+  const curDeg = (state.sol.deflection1 * 180) / Math.PI;
+  ctx.fillStyle = '#7fe0ff';
+  ctx.beginPath();
+  ctx.arc(mapX(curBn), mapY(curDeg), 4.2, 0, Math.PI * 2);
+  ctx.fill();
+  scope.setMeta(`|b|/R=${curBn.toFixed(2)} · β₁=${curDeg.toFixed(1)}°`);
+}
+
+createDirectManipulator(engine, {
+  tipText: '直接沿左侧发射滑轨横向拖拽瞄准距手柄 b',
+  targets: [
+    {
+      mesh: bHandle,
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(X_LAUNCH, 0.24, 0),
+      hint: '前后拖拽调节无量纲瞄准距 b / (R₁+R₂)',
+      onDrag(hit) {
+        const bn = Math.max(-0.98, Math.min(0.98, hit.z / R_SUM));
+        state.bNorm = bn;
+        $('slB').value = bn.toFixed(2);
+        state.simTime = -0.35;
+        recomputeCollision();
+      }
+    }
+  ]
+});
+
+['slB', 'slRatio', 'slE', 'slV0'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    state.bNorm = parseFloat($('slB').value);
+    state.ratio = parseFloat($('slRatio').value);
+    state.e = parseFloat($('slE').value);
+    state.v0 = parseFloat($('slV0').value);
+    recomputeCollision();
+  });
+});
+
+$('btnFrame').addEventListener('click', () => {
+  state.cmFrame = !state.cmFrame;
+  $('btnFrame').setAttribute('aria-pressed', String(state.cmFrame));
+  $('btnFrame').textContent = state.cmFrame ? '当前：质心系 CM' : '切换至质心系 CM';
+  state.simTime = -0.55;
+  recomputeCollision();
+});
+
+$('chkEnvelope').addEventListener('change', recomputeCollision);
+$('playBtn').addEventListener('click', () => {
+  state.playing = !state.playing;
+  $('playBtn').textContent = state.playing ? '暂停' : '继续';
+});
+$('replayBtn').addEventListener('click', () => { state.simTime = -0.75; state.playing = true; $('playBtn').textContent = '暂停'; });
+
+$('presetOpt').addEventListener('click', () => {
+  const m1 = state.m2 * state.ratio;
+  const s = Phys.solveSphereCollision({ m1, m2: state.m2, v0: state.v0, e: state.e, Rsum: R_SUM, b: 0.3 });
+  const optBn = s.bOpt > 0
+    ? Math.min(0.98, s.bOpt / R_SUM)
+    : (Math.abs(m1 - state.e * state.m2) < 1e-6 ? 0.04 : 0.00);
+  state.bNorm = optBn;
+  $('slB').value = optBn.toFixed(2);
+  state.simTime = -0.65;
+  recomputeCollision();
+});
+
+$('presetEqual').addEventListener('click', () => {
+  state.ratio = 1.00; state.e = 1.00; state.bNorm = 0.60;
+  $('slRatio').value = '1.00'; $('slE').value = '1.00'; $('slB').value = '0.60';
+  state.simTime = -0.65;
+  recomputeCollision();
+});
+
+$('presetInel').addEventListener('click', () => {
+  state.ratio = 2.60; state.e = 0.35; state.bNorm = 0.72;
+  $('slRatio').value = '2.60'; $('slE').value = '0.35'; $('slB').value = '0.72';
+  state.simTime = -0.65;
+  recomputeCollision();
+});
+
+recomputeCollision();
+
+const _p1 = new THREE.Vector3();
+const _p2 = new THREE.Vector3();
+const _vDir = new THREE.Vector3();
+const _lblPt = new THREE.Vector3();
+
+function updateScene(dt, viewW, viewH) {
+  const s = state.sol;
+  if (!s) return;
+
+  if (state.playing) {
+    state.simTime += dt * 0.85;
+    if (state.simTime > 1.15) state.simTime = -0.75;
+  }
+
+  const bActual = state.bNorm * R_SUM;
+  const sinA = Math.max(-0.999, Math.min(0.999, state.bNorm));
+  const cosA = Math.sqrt(Math.max(1e-6, 1 - sinA * sinA));
+  const xContact = s.miss ? 0 : -R_SUM * cosA;
+  const vcmX = state.cmFrame ? s.vcm[0] : 0;
+
+  let x1, z1, x2, z2, v1x, v1z, v2x, v2z;
+  if (state.simTime <= 0 || s.miss) {
+    const t = state.simTime;
+    v1x = state.v0 - vcmX; v1z = 0;
+    v2x = -vcmX; v2z = 0;
+    x1 = xContact + v1x * t;
+    z1 = bActual;
+    x2 = v2x * t;
+    z2 = 0;
+  } else {
+    const t = state.simTime;
+    v1x = s.v1After[0] - vcmX; v1z = s.v1After[1];
+    v2x = s.v2After[0] - vcmX; v2z = s.v2After[1];
+    x1 = xContact + v1x * t;
+    z1 = bActual + v1z * t;
+    x2 = v2x * t;
+    z2 = v2z * t;
+  }
+
+  ball1.position.set(x1, R1, z1);
+  ball2.position.set(x2, R2, z2);
+
+  const cmX = (s.m1 * x1 + s.m2 * x2) / (s.m1 + s.m2);
+  const cmZ = (s.m1 * z1 + s.m2 * z2) / (s.m1 + s.m2);
+  cmMarker.position.set(cmX, 0.14, cmZ);
+
+  _p1.set(x1, R1, z1);
+  _vDir.set(v1x, 0, v1z);
+  arrowV1.update(_p1, _vDir, Math.min(1.8, 0.36 * Math.hypot(v1x, v1z)));
+
+  _p2.set(x2, R2, z2);
+  _vDir.set(v2x, 0, v2z);
+  arrowV2.update(_p2, _vDir, Math.min(1.8, 0.36 * Math.hypot(v2x, v2z)));
+
+  // Flash impulse arrow near t ≈ 0
+  if (!s.miss && Math.abs(state.simTime) < 0.14) {
+    const cPt = _lblPt.set(xContact * 0.5, (R1 + R2) * 0.5, bActual * 0.5);
+    _vDir.set(s.normal[0], 0, s.normal[1]);
+    arrowImp.update(cPt, _vDir, Math.min(1.5, 0.32 * s.impulse));
+  } else {
+    arrowImp.visible = false;
+  }
+
+  labels.update(lblDrag, _lblPt.set(X_LAUNCH, 0.56, bActual), engine.camera, viewW, viewH);
+  labels.update(lblB1, _lblPt.set(x1, R1 * 2 + 0.14, z1), engine.camera, viewW, viewH);
+  labels.update(lblB2, _lblPt.set(x2, R2 * 2 + 0.14, z2), engine.camera, viewW, viewH);
+  labels.update(lblEnv, _lblPt.set(2.2, 0.18, bActual + 2.2 * Math.sin(Math.min(1.2, s.betaMax))), engine.camera, viewW, viewH,
+    undefined, undefined, envGroup.visible);
+
+  drawMiniScope();
+}
+
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, ok, detail) {
+    if (ok) passed++; else failed++;
+    lines.push(`${ok ? 'PASS' : 'FAIL'} ${name} (${detail})`);
+  }
+
+  const eq90 = Phys.solveSphereCollision({ m1: 1, m2: 1, v0: 4, e: 1, Rsum: 1, b: 0.6 });
+  const dot = eq90.v1After[0] * eq90.v2After[0] + eq90.v1After[1] * eq90.v2After[1];
+  check('ST1 等质量完全弹性斜碰末速度正交 v₁\'·v₂\' = 0', Math.abs(dot) < 1e-10, `dot=${dot.toExponential(2)}`);
+
+  const heavyRef = Phys.solveSphereCollision({ m1: 2, m2: 1, v0: 3, e: 1, Rsum: 1, b: 0.5 });
+  const heavy = Phys.solveSphereCollision({ m1: 2, m2: 1, v0: 3, e: 1, Rsum: 1, b: heavyRef.bOpt });
+  check('ST2 m₁=2m₂ 弹性斜碰最大偏转角精确等于 30°', Math.abs(heavy.betaMax - Math.PI / 6) < 1e-10 && Math.abs(heavy.deflection1 - Math.PI / 6) < 1e-10,
+    `β_max=${(heavy.betaMax * 180 / Math.PI).toFixed(3)}°`);
+
+  const inel = Phys.solveSphereCollision({ m1: 2, m2: 1.5, v0: 3.5, e: 0.4, Rsum: 1, b: 0.45 });
+  const pxAfter = inel.m1 * inel.v1After[0] + inel.m2 * inel.v2After[0];
+  const pyAfter = inel.m1 * inel.v1After[1] + inel.m2 * inel.v2After[1];
+  check('ST3 非弹性斜碰总动量严格守恒', Math.abs(pxAfter - 2 * 3.5) < 1e-10 && Math.abs(pyAfter) < 1e-10,
+    `p'=(${pxAfter.toFixed(4)}, ${pyAfter.toFixed(4)})`);
+  check('ST4 非弹性斜碰机械能耗散 ΔE > 0', inel.energyLoss > 0.5, `ΔE=${inel.energyLoss.toFixed(3)}`);
+
+  const miss = Phys.solveSphereCollision({ m1: 2, m2: 1, v0: 3, e: 0.8, Rsum: 1, b: 1.15 });
+  check('ST5 |b| > R₁+R₂ 掠过零冲量判据', miss.miss === true && miss.impulse === 0, `J=${miss.impulse}`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passed}/${passed + failed}`;
+  window.__selftest = { passed, failed, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  setTimeout(runSelfTest, 80);
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  updateScene(dt, viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

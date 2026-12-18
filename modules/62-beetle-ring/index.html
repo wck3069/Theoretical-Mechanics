@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>甲虫转环与零角动量守恒：自由圆环 -120° 反转与质心不动定理 · 3D 无摩擦气浮台</title>
+<meta name="description" content="甲虫转环与角动量守恒 3D 无摩擦气浮圆台实验：自由圆环总质心严格锚定原点，甲虫爬行一圈圆环反向旋转 -360°·m/(M+2m)（m=M 时 -120°），支持自由圆环与固定中心轴 (-180°) 一键对比及三维拖拽甲虫。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#040815">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch5-rigid-body-physics.js"></script>
+</head>
+<body data-tm-mx="M34" data-tm-chap="chapter-05-rigid-body" data-lab-theme="contact">
+
+<div class="stage">
+  <canvas id="gl" aria-label="甲虫转环与零角动量守恒 3D 无摩擦气浮圆台舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>甲虫转环与零角动量守恒：自由环平移反旋</h1>
+      <span class="brand-meta">M34 · 质量比 m/M = <b id="metaRatio">1.00</b> · 爬满一圈环转角 = <b id="metaOneLap">-120.0°</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      在无摩擦水平气浮台上，<strong>自由圆环并非绕自身圆心原地打转</strong>——系统总质心严格钉在原点 $(0,0)$，环心与甲虫沿直径两端反相公转！正因约化质量项 $\tfrac{Mm}{M+m}R^2$ 的分担，$m=M$ 时甲虫相对圆环爬满一圈 $\theta=360^\circ$，圆环仅反转<span class="c-coral"> $\Delta\varphi=-120^\circ$</span>（对比中心钉死轴的 $-180^\circ$）。可直接拖拽 3D 机械甲虫拨动爬行角。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>自由圆环（总质心静止 $\vec R_{\mathrm{cm}}\equiv\vec 0$）：$$L_{\mathrm{total}}=MR^2\dot\varphi+\frac{Mm}{M+m}R^2(\dot\varphi+\dot\theta)=0 \implies \varphi(\theta)=-\frac{m}{M+2m}\,\theta$$</div>
+      <div>中心固定轴对比（外约束力抵消环心平移）：$$MR^2\dot\varphi+mR^2(\dot\varphi+\dot\theta)=0 \implies \varphi_{\mathrm{pin}}(\theta)=-\frac{m}{M+m}\,\theta$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">气浮台全景</button>
+      <button type="button" data-cam="top" aria-pressed="false">正俯视角度扇面</button>
+      <button type="button" data-cam="beetle" aria-pressed="false">机械甲虫特写</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="group" style="display:none"><div class="row"><label for="sel-mode">模式</label></div><select id="sel-mode" aria-label="模式"><option value="beetle" selected>甲虫转环</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="constraintSel">约束条件对比</label><span class="ctrl-val" id="constraintSelV">自由气浮环</span></div>
+          <select id="constraintSel">
+            <option value="free" selected>无摩擦自由圆环 (作业原题: -120°)</option>
+            <option value="pinned">中心固定转轴圆环 (对照: -180°)</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="massRatio">甲虫/圆环质量比 m / M</label><span class="ctrl-val" id="massRatioV">1.00</span></div>
+          <input id="massRatio" type="range" min="0.10" max="4.00" step="0.05" value="1.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="ringR">圆环半径 R</label><span class="ctrl-val" id="ringRV">1.65 m</span></div>
+          <input id="ringR" type="range" min="1.05" max="2.20" step="0.05" value="1.65">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="crawlSpeed">甲虫爬行角速率 θ̇</label><span class="ctrl-val" id="crawlSpeedV">1.05 rad/s</span></div>
+          <input id="crawlSpeed" type="range" min="0.25" max="2.50" step="0.05" value="1.05">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="reset">归零重爬 (θ=0°)</button>
+          <button type="button" class="lab-btn" id="presetEqual">等质量自由环 (m=M → -120°)</button>
+          <button type="button" class="lab-btn" id="presetOneLap">精准定格爬满 1 圈 (θ=360°)</button>
+          <button type="button" class="lab-btn" id="presetPinned">切至固定轴对照 (-180°)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="showSectors" type="checkbox" checked> 环反转角 φ 与公转角 ψ 扇面</label>
+          <a class="lab-doc-link" href="../../chapters/05-rigid-body/manuscripts/book.html#动量与角动量">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>相对爬行角 θ<b id="hudTheta">0.0°</b></span>
+    <span>圆环反转角 φ<b id="hudPhi" class="is-coral">0.0°</b></span>
+    <span>惯性系方位 ψ<b id="hudPsi" class="is-cyan">0.0°</b></span>
+    <span>L_环 / L_虫<b id="hudLpair" class="is-gold">0.00 / 0.00</b></span>
+    <span>总质心偏移 |R_cm|<b id="hudCmErr" class="is-emerald">0.0000</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../07-rigid-body/index.html">‹ 上一章 · M33</a>
+    <a data-tm-nav="next" href="../63-newton-shell/index.html">下一章 · M35 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/05-rigid-body/index.html?ret=M34" title="退出模拟，返回刚体力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M34">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  createContactShadowDisc,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh5Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:    { pos: [0.0, 5.40, 6.20], target: [0.0, 0.25, 0.0] },
+  top:    { pos: [0.0, 8.75, 0.45], target: [0.0, 0.0, 0.0] },
+  beetle: { pos: [2.35, 2.30, 3.15], target: [0.65, 0.30, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'contact',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.8,
+    maxDistance: 20,
+    shadowExtent: 6.5
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Frictionless Sapphire Air-Table Stage
+const airTable = createSpaceStage(engine, 'contact', {
+  variant: 'frictionless-ice',
+  radius: 3.95,
+  topY: 0
+});
+scene.add(airTable);
+
+const RING_Y = 0.20;
+
+// Fixed System-CM Beacon at World Origin (0, 0, 0) + Optional Pinned Axle Hub
+const cmBeacon = new THREE.Group();
+const cmPin = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.42, 20), materials.glowEmerald);
+cmPin.position.y = 0.21;
+const cmHalo = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.016, 10, 36), materials.glowEmerald);
+cmHalo.rotation.x = Math.PI * 0.5;
+cmHalo.position.y = 0.025;
+const pinnedClamp = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 0.36, 24), materials.agedBronze);
+pinnedClamp.position.y = 0.18;
+cmBeacon.add(cmPin, cmHalo, pinnedClamp);
+scene.add(cmBeacon);
+
+// Line linking Ring Center <-> Origin CM <-> Beetle (collinear fulcrum lever!)
+const leverPts = [new THREE.Vector3(), new THREE.Vector3()];
+const leverGeo = new THREE.BufferGeometry().setFromPoints(leverPts);
+const leverLine = new THREE.Line(
+  leverGeo,
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.75 })
+);
+scene.add(leverLine);
+
+// Orbits traced by Ring Center (coral dashed circle of radius a_C) and Beetle (cyan circle of radius a_B)
+const ringCenterOrbit = new THREE.Mesh(
+  new THREE.TorusGeometry(1, 0.012, 8, 72),
+  new THREE.MeshBasicMaterial({ color: 0xff857a, transparent: true, opacity: 0.38 })
+);
+ringCenterOrbit.rotation.x = Math.PI * 0.5;
+ringCenterOrbit.position.y = 0.022;
+const beetleOrbit = new THREE.Mesh(
+  new THREE.TorusGeometry(1, 0.012, 8, 84),
+  new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.36 })
+);
+beetleOrbit.rotation.x = Math.PI * 0.5;
+beetleOrbit.position.y = 0.022;
+scene.add(ringCenterOrbit, beetleOrbit);
+
+// 2. Dynamic Swept-Angle Fan Sectors (in XZ horizontal plane: Z_three = -Y_phys so CCW physics angle rotates around +Y_three!)
+const FAN_SEGS = 40;
+function makeAngleFan(hex, yPos) {
+  const pos = new Float32Array(FAN_SEGS * 9);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.MeshBasicMaterial({
+    color: hex,
+    transparent: true,
+    opacity: 0.28,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.y = yPos;
+  return { mesh, pos, geo };
+}
+const phiFan = makeAngleFan(0xff857a, RING_Y + 0.01); // attached to ring center showing ring reverse rotation φ!
+const psiFan = makeAngleFan(0x7fe0ff, 0.032);         // attached to origin showing beetle inertial azimuth ψ!
+scene.add(phiFan.mesh, psiFan.mesh);
+
+function updateFanSector(fan, angEnd, radius) {
+  const span = Math.max(-Math.PI * 2, Math.min(Math.PI * 2, angEnd));
+  for (let i = 0; i < FAN_SEGS; i++) {
+    const a0 = (i / FAN_SEGS) * span;
+    const a1 = ((i + 1) / FAN_SEGS) * span;
+    const k = i * 9;
+    // Map Z-up physics (x = r cos a, y = r sin a) -> Three.js Y-up (x = r cos a, z = -r sin a)
+    fan.pos[k]     = 0; fan.pos[k + 1] = 0; fan.pos[k + 2] = 0;
+    fan.pos[k + 3] = Math.cos(a0) * radius; fan.pos[k + 4] = 0; fan.pos[k + 5] = -Math.sin(a0) * radius;
+    fan.pos[k + 6] = Math.cos(a1) * radius; fan.pos[k + 7] = 0; fan.pos[k + 8] = -Math.sin(a1) * radius;
+  }
+  fan.geo.attributes.position.needsUpdate = true;
+}
+
+// 3. Multi-Part Graduated Free Metallic Ring Assembly
+const ringGroup = new THREE.Group();
+ringGroup.position.y = RING_Y;
+scene.add(ringGroup);
+
+const ringTorus = new THREE.Mesh(new THREE.TorusGeometry(1, 0.068, 20, 96), materials.satinSteel);
+ringTorus.rotation.x = Math.PI * 0.5;
+ringTorus.castShadow = true;
+
+const ringCenterHub = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.12, 0.09, 24), materials.darkTitanium);
+const ringShadow = createContactShadowDisc(1.1, 1.1, 0.34);
+ringShadow.position.y = -RING_Y + 0.012;
+
+// Fiducial coral marker spoke on ring (at ring-fixed angle 0, so its world angle equals φ!)
+const fiducialGroup = new THREE.Group();
+const fidSpoke = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.022, 0.032), materials.copper);
+fidSpoke.position.x = 0.5;
+const fidFlag = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.16, 18), materials.glowCoral);
+fidFlag.position.x = 1.0;
+fiducialGroup.add(fidSpoke, fidFlag);
+
+// 12 degree vernier studs on ring
+const ringTicks = new THREE.Group();
+for (let i = 0; i < 12; i++) {
+  const a = (i / 12) * Math.PI * 2;
+  const stud = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.145, 0.03), i === 0 ? materials.glowCoral : materials.brass);
+  stud.position.set(Math.cos(a), 0, -Math.sin(a));
+  stud.rotation.y = a;
+  ringTicks.add(stud);
+}
+ringGroup.add(ringTorus, ringCenterHub, ringShadow, fiducialGroup, ringTicks);
+
+// 4. Composite 9-Part Articulated Mechanical Clockwork Beetle
+const beetleGroup = new THREE.Group();
+scene.add(beetleGroup);
+
+const carapace = new THREE.Mesh(new THREE.SphereGeometry(0.18, 22, 16), materials.brass);
+carapace.scale.set(1.38, 0.68, 0.96);
+carapace.position.y = 0.09;
+carapace.castShadow = true;
+
+const dorsalStripe = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.05), materials.darkTitanium);
+dorsalStripe.position.set(-0.02, 0.19, 0);
+
+const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 14), materials.copper);
+thorax.scale.set(0.95, 0.76, 0.92);
+thorax.position.set(0.22, 0.10, 0);
+
+const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), materials.glowCyan);
+eyeL.position.set(0.30, 0.13, -0.055);
+const eyeR = eyeL.clone();
+eyeR.position.z = 0.055;
+
+const beetleLegs = [];
+for (let side of [-1, 1]) {
+  for (let k = -1; k <= 1; k++) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.13, 0.16), materials.darkTitanium);
+    leg.position.set(k * 0.11, 0.04, side * 0.16);
+    leg.rotation.x = side * 0.42;
+    beetleGroup.add(leg);
+    beetleLegs.push({ mesh: leg, side, phase: k * 1.1 });
+  }
+}
+
+const beetleGrabProxy = new THREE.Mesh(
+  new THREE.SphereGeometry(0.46, 16, 12),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+beetleGrabProxy.position.y = 0.12;
+beetleGroup.add(carapace, dorsalStripe, thorax, eyeL, eyeR, beetleGrabProxy);
+
+// Opposite Angular Momentum Vectors at Origin (L_ring downward coral vs L_beetle upward cyan => L_total = 0!)
+const arrowLbeetle = createVectorArrow3D(0x7fe0ff, 0.034);
+const arrowLring   = createVectorArrow3D(0xff857a, 0.034);
+scene.add(arrowLbeetle, arrowLring);
+
+// 5. Collapsible 2D Mini Scope
+const scope = createMiniScope({
+  title: '角动量对消 L_虫 + L_环 ≡ 0 与反转曲线',
+  meta: 'm=M → -120°',
+  width: 282,
+  height: 150
+});
+
+// ==================== State & Controls ====================
+let theta = 0;
+let playing = true;
+let dragging = false;
+
+const _origin = new THREE.Vector3(0, RING_Y, 0);
+const _tipUp  = new THREE.Vector3();
+const _tipDn  = new THREE.Vector3();
+const _lblBeetle = new THREE.Vector3();
+const _lblRing   = new THREE.Vector3();
+const _lblCm     = new THREE.Vector3(0, 0.56, 0);
+
+function readParams() {
+  return {
+    pinned: $('constraintSel').value === 'pinned',
+    massRatio: Number($('massRatio').value),
+    R: Number($('ringR').value),
+    crawlRate: Number($('crawlSpeed').value),
+    showSectors: $('showSectors').checked
+  };
+}
+
+function drawMiniScope(p, st) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Plot |Delta phi_1lap| vs m/M in [0, 4]: Free ring curve (gold) vs Pinned curve (dashed cyan)
+  const padL = 34, padR = 12, padT = 14, padB = 22;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const mapX = (u) => padL + (u / 4.0) * pw;
+  const mapY = (degAbs) => padT + ph * (1 - degAbs / 360);
+
+  ctx.strokeStyle = 'rgba(148, 178, 235, 0.16)';
+  ctx.lineWidth = 1;
+  for (const dRef of [120, 180, 360]) {
+    const yy = mapY(dRef);
+    ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL + pw, yy); ctx.stroke();
+  }
+
+  // Pinned curve: 360 * u / (1 + u)
+  ctx.strokeStyle = 'rgba(127, 224, 255, 0.65)';
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const u = (4.0 * i) / 80;
+    const deg = (360 * u) / (1 + u);
+    const px = mapX(u), py = mapY(deg);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Free ring curve: 360 * u / (1 + 2u) (asymptote 180 deg!)
+  ctx.strokeStyle = '#ffd27a';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const u = (4.0 * i) / 80;
+    const deg = (360 * u) / (1 + 2 * u);
+    const px = mapX(u), py = mapY(deg);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Operating point
+  const ox = mapX(p.massRatio);
+  const oy = mapY(Math.abs(st.oneLapRingDeg));
+  ctx.fillStyle = p.pinned ? '#7fe0ff' : '#ff857a';
+  ctx.beginPath(); ctx.arc(ox, oy, 4.2, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = 'rgba(196, 210, 238, 0.84)';
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.fillText('-120°', 2, mapY(120) + 3);
+  ctx.fillText('-180°', 2, mapY(180) + 3);
+  ctx.fillText('m/M=0', padL, H - 5);
+  ctx.fillText('m=M', mapX(1) - 10, H - 5);
+  ctx.fillText('4.0', padL + pw - 20, H - 5);
+
+  scope.setMeta(`1圈 Δφ = ${st.oneLapRingDeg.toFixed(1)}°`);
+  const absL = Math.max(1e-4, Math.abs(st.Lbeetle));
+  scope.setEnergyBars([
+    { label: 'L_甲虫 (+)', value: absL, color: '#7fe0ff', text: `L_虫 +${st.Lbeetle.toFixed(2)}` },
+    { label: 'L_圆环 (−)', value: Math.abs(st.Lring), color: '#ff857a', text: `L_环 ${st.Lring.toFixed(2)}` }
+  ]);
+}
+
+function updateScene(viewW, viewH) {
+  const p = readParams();
+  const st = Phys.beetleRingState({
+    M: 1.0,
+    m: p.massRatio,
+    R: p.R,
+    theta,
+    crawlRate: playing ? p.crawlRate : 0,
+    pinned: p.pinned
+  });
+
+  $('constraintSelV').textContent = p.pinned ? '中心固定轴' : '自由气浮环';
+  $('massRatioV').textContent     = p.massRatio.toFixed(2);
+  $('ringRV').textContent         = `${p.R.toFixed(2)} m`;
+  $('crawlSpeedV').textContent    = `${p.crawlRate.toFixed(2)} rad/s`;
+  $('metaRatio').textContent      = p.massRatio.toFixed(2);
+  $('metaOneLap').textContent     = `${st.oneLapRingDeg.toFixed(1)}°`;
+
+  pinnedClamp.visible = p.pinned;
+
+  // Map Z-up physics (x, y) -> Three.js Y-up (x, Y_height, z = -y), rotation around +Y by angle!
+  const rCx = st.ringCenter[0], rCz = -st.ringCenter[1];
+  const rBx = st.beetlePos[0],  rBz = -st.beetlePos[1];
+
+  ringGroup.position.set(rCx, RING_Y, rCz);
+  ringGroup.rotation.y = st.phi;
+  ringTorus.scale.set(p.R, p.R, 1);
+  ringShadow.scale.set(p.R, 1, p.R);
+  fidSpoke.scale.set(p.R, 1, 1);
+  fidSpoke.position.x = p.R * 0.5;
+  fidFlag.position.x = p.R;
+  ringTicks.scale.setScalar(p.R);
+
+  // Orbits around system CM (0,0)
+  ringCenterOrbit.visible = !p.pinned && st.aC > 0.03;
+  ringCenterOrbit.scale.set(Math.max(0.01, st.aC), Math.max(0.01, st.aC), 1);
+  beetleOrbit.scale.set(Math.max(0.01, st.aB), Math.max(0.01, st.aB), 1);
+
+  // Collinear CM lever line
+  const lArr = leverGeo.attributes.position.array;
+  lArr[0] = rCx; lArr[1] = RING_Y; lArr[2] = rCz;
+  lArr[3] = rBx; lArr[4] = RING_Y; lArr[5] = rBz;
+  leverGeo.attributes.position.needsUpdate = true;
+
+  // Position & orient beetle tangent to ring at world angle psi + pi/2
+  beetleGroup.position.set(rBx, RING_Y + 0.055, rBz);
+  beetleGroup.rotation.y = st.psi + Math.PI * 0.5;
+  const carapaceScale = Math.pow(Math.max(0.25, Math.min(2.6, p.massRatio)), 0.18);
+  carapace.scale.set(1.38 * carapaceScale, 0.68 * carapaceScale, 0.96 * carapaceScale);
+  for (const lg of beetleLegs) {
+    lg.mesh.rotation.z = Math.sin(theta * 6 + lg.phase) * 0.28 * lg.side;
+  }
+
+  // Swept-angle sectors
+  phiFan.mesh.visible = p.showSectors;
+  psiFan.mesh.visible = p.showSectors;
+  if (p.showSectors) {
+    phiFan.mesh.position.set(rCx, RING_Y + 0.008, rCz);
+    updateFanSector(phiFan, st.phi, p.R * 0.96);
+    updateFanSector(psiFan, st.psi, Math.max(0.25, st.aB * 0.92));
+  }
+
+  // Opposite Angular Momentum Vectors at Origin
+  const stRef = Phys.beetleRingState({ M: 1.0, m: p.massRatio, R: p.R, theta, crawlRate: p.crawlRate, pinned: p.pinned });
+  const lScale = 0.55;
+  _tipUp.set(0, RING_Y + Math.min(2.1, Math.abs(stRef.Lbeetle) * lScale), 0);
+  _tipDn.set(0, RING_Y - Math.min(2.1, Math.abs(stRef.Lring) * lScale), 0);
+  arrowLbeetle.setEndpoints(_origin, _tipUp);
+  arrowLring.setEndpoints(_origin, _tipDn);
+
+  drawMiniScope(p, stRef);
+
+  // HUD
+  const cmErr = Math.hypot(st.systemCm[0], st.systemCm[1]);
+  $('hudTheta').textContent = `${st.thetaDeg.toFixed(1)}°`;
+  $('hudPhi').textContent   = `${st.phiDeg.toFixed(1)}°`;
+  $('hudPsi').textContent   = `${st.psiDeg.toFixed(1)}°`;
+  $('hudLpair').textContent = `${stRef.Lring.toFixed(2)} / +${stRef.Lbeetle.toFixed(2)}`;
+  $('hudCmErr').textContent = cmErr.toFixed(4);
+
+  // 3D Labels
+  _lblBeetle.set(rBx, RING_Y + 0.50, rBz);
+  labels.update('beetle', _lblBeetle, camera, viewW, viewH, `机械甲虫 θ=${st.thetaDeg.toFixed(0)}° (可拖拽)`, 'is-cyan', true);
+  const fidWX = rCx + Math.cos(st.phi) * p.R;
+  const fidWZ = rCz - Math.sin(st.phi) * p.R;
+  _lblRing.set(fidWX, RING_Y + 0.36, fidWZ);
+  labels.update('fid', _lblRing, camera, viewW, viewH, `圆环基准点 φ=${st.phiDeg.toFixed(1)}°`, 'is-coral', true);
+  labels.update(
+    'cm',
+    _lblCm,
+    camera,
+    viewW,
+    viewH,
+    p.pinned ? '固定转轴支点 (外约束力≠0)' : '静止总质心 R_cm=(0,0) · L_总≡0',
+    'is-emerald',
+    true
+  );
+}
+
+// Direct 3D Drag on Mechanical Beetle to scrub crawl angle theta continuously!
+const _horizPlane = new THREE.Vector3(0, 1, 0);
+const _planeOrg = new THREE.Vector3(0, RING_Y + 0.12, 0);
+
+createDirectManipulator(engine, {
+  tipText: '直接沿水平圆周拖拽机械甲虫拨动爬行角 θ，观察圆环实时反向平移与旋转',
+  targets: [
+    {
+      mesh: beetleGrabProxy,
+      planeNormal: _horizPlane,
+      planeOrigin: _planeOrg,
+      hint: '绕原点拖动甲虫：惯性方位角 ψ 实时换算爬行角 θ 与圆环反转角 φ',
+      onDragStart: () => { dragging = true; },
+      onDrag: (hit) => {
+        const p = readParams();
+        const psiRaw = Math.atan2(-hit.z, hit.x);
+        const factor = p.pinned ? ((1 + p.massRatio) / 1.0) : ((1 + 2 * p.massRatio) / (1 + p.massRatio));
+        // Unwrap continuously near current theta
+        const curPsi = theta / factor;
+        let dPsi = psiRaw - ((curPsi % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2));
+        if (dPsi > Math.PI) dPsi -= Math.PI * 2;
+        if (dPsi < -Math.PI) dPsi += Math.PI * 2;
+        theta = Math.max(0, theta + dPsi * factor);
+      },
+      onDragEnd: () => { dragging = false; }
+    }
+  ]
+});
+
+['constraintSel', 'massRatio', 'ringR', 'crawlSpeed', 'showSectors'].forEach((id) => {
+  $(id).addEventListener('input', () => engine.requestRender());
+  $(id).addEventListener('change', () => engine.requestRender());
+});
+
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+$('reset').addEventListener('click', () => {
+  theta = 0;
+  playing = true;
+  $('play').textContent = '暂停';
+});
+$('presetEqual').addEventListener('click', () => {
+  $('constraintSel').value = 'free';
+  $('massRatio').value = '1.00';
+  theta = 0;
+  playing = true;
+  $('play').textContent = '暂停';
+});
+$('presetOneLap').addEventListener('click', () => {
+  theta = Math.PI * 2;
+  playing = false;
+  $('play').textContent = '继续';
+});
+$('presetPinned').addEventListener('click', () => {
+  $('constraintSel').value = 'pinned';
+  $('massRatio').value = '1.00';
+  theta = Math.PI * 2;
+  playing = false;
+  $('play').textContent = '继续';
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const preset = CAM_PRESETS[btn.getAttribute('data-cam')];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, exp, act, tol) {
+    const err = Math.abs(act - exp);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name}: exp=${exp.toFixed(6)} act=${act.toFixed(6)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const freeEq = Phys.beetleRingState({ M: 1, m: 1, R: 1.6, theta: Math.PI * 2, crawlRate: 1.2, pinned: false });
+  check('ST1 自由圆环 m=M 爬满一圈反转角 Δφ = -120°', -120, freeEq.phiDeg, 1e-10);
+  check('ST2 自由圆环总质心 X 严格静止于 0', 0, freeEq.systemCm[0], 1e-12);
+  check('ST3 自由圆环总质心 Y 严格静止于 0', 0, freeEq.systemCm[1], 1e-12);
+  check('ST4 自由圆环总角动量 L_total ≡ 0', 0, freeEq.Ltotal, 1e-12);
+
+  const pinEq = Phys.beetleRingState({ M: 1, m: 1, R: 1.6, theta: Math.PI * 2, crawlRate: 1.2, pinned: true });
+  check('ST5 中心固定轴 m=M 爬满一圈反转角 Δφ = -180°', -180, pinEq.phiDeg, 1e-10);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try { runSelfTest(); } catch (e) {
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !dragging) {
+    const rate = Number($('crawlSpeed').value);
+    theta += rate * dt;
+    if (theta > Math.PI * 12) theta -= Math.PI * 12;
+  }
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

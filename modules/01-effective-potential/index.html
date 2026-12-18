@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>有效势与轨道稳定性：离心势垒地形井与伯特兰定理 · 3D 天体力学实验室</title>
+<meta name="description" content="中心力有效势 V_eff(r)=V(r)+L²/(2mr²) 与伯特兰定理原生 3D 实验室：三维旋转对称有效势地形曲面、可拖拽总能量切面 E、转折点圆环 (r_min, r_max) 与所有束缚轨道闭合的唯二幂律势 k=-1、k=2 验证。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#040713">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch1-newton-physics.js"></script>
+</head>
+<body data-tm-mx="M2" data-tm-chap="chapter-01-newton" data-lab-theme="gravwell">
+
+<div class="stage">
+  <canvas id="gl" aria-label="三维有效势旋转地形曲面、离心势垒与伯特兰闭合轨道实验台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>有效势与轨道稳定性</h1>
+      <span class="brand-meta">M2 · 势幂次 k = <b id="metaK">-1.00</b> · <b id="metaBertrand">伯特兰严格闭合 ✓</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      将角动量离心势垒 $\frac{L^2}{2mr^2}$ 叠加入中心势 $V(r)=\frac{\beta}{k}r^k$，在三维空间旋转成<strong>有效势地形碗 $V_{\mathrm{eff}}(r)$</strong>：直接上下拖拽<span class="c-gold">半透明总能量水平切面 $E$</span>，切面与地形碗的内外两条交线即为<strong>近心/远心转折环 $(r_{\min}, r_{\max})$</strong>！当 $k&gt;-2$ 时谷底圆轨道稳定，且仅当 $k=-1$（引力）与 $k=2$（各向同性谐振子）时，任意振幅束缚轨道均严格闭合（伯特兰定理）。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>有效势约化与圆轨道稳定性判据（吸引中心力 $F(r)=-\beta r^{k-1}$）：$$V_{\mathrm{eff}}(r)=V(r)+\frac{L^2}{2mr^2},\qquad r_0=\left(\frac{L^2}{m\beta}\right)^{\!\frac{1}{k+2}},\qquad V_{\mathrm{eff}}''(r_0)=(k+2)\beta r_0^{k-2}&gt;0\iff k&gt;-2$$</div>
+      <div>径向小振动频率比、近远拱点夹角与伯特兰定理：$$\frac{\omega_r}{\omega_\theta}=\sqrt{k+2},\qquad \Delta\theta_{\mathrm{apsis}}=\frac{\pi}{\sqrt{k+2}},\qquad \text{一切束缚轨道闭合}\iff k\in\{-1,\;2\}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools" id="stageTools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">三维势碗全景</button>
+      <button type="button" data-cam="section" aria-pressed="false">V_eff(r) 径向剖面</button>
+      <button type="button" data-cam="top" aria-pressed="false">转折圆环俯视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slK">中心势幂指数 k (F = -β r^(k-1))</label><span class="ctrl-val" id="slKV">-1.00 (牛顿引力)</span></div>
+          <input id="slK" type="range" min="-2.30" max="2.50" step="0.05" value="-1.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slL">角动量 L</label><span class="ctrl-val" id="slLV">1.10</span></div>
+          <input id="slL" type="range" min="0.55" max="1.85" step="0.05" value="1.10">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slEexc" id="lblSlE">总能量激发度 (E = -0.32)</label><span class="ctrl-val" id="slEexcV">ΔE=+0.09</span></div>
+          <input id="slEexc" type="range" min="0.00" max="0.95" step="0.01" value="0.18">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slSpeed">演化速率</label><span class="ctrl-val" id="slSpeedV">1.0×</span></div>
+          <input id="slSpeed" type="range" min="0.2" max="2.4" step="0.1" value="1.0">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">暂停</button>
+          <button type="button" class="lab-btn" id="presetKepler">牛顿引力 k = -1 (闭合椭圆)</button>
+          <button type="button" class="lab-btn" id="presetHooke">谐振子势 k = +2 (中心闭合椭圆)</button>
+          <button type="button" class="lab-btn" id="presetPrecess">非伯特兰进动花瓣 (k = -0.5)</button>
+          <button type="button" class="lab-btn" id="presetUnstable">临界失稳坠心 (k = -2.2 &lt; -2)</button>
+          <button type="button" class="lab-btn" id="resetBtn">清轨重置</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkBowl" type="checkbox" checked> 显示 3D 有效势碗</label>
+          <a class="lab-doc-link" href="./note.html">阅读推导讲义 →</a>
+          <a class="lab-doc-link" href="../../chapters/01-newton/manuscripts/book.html#有效势能轨道分类与稳定性">本章书稿 §1.7.3 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>圆轨道极值 r₀<b id="hudR0" class="is-gold">1.210</b></span>
+    <span>转折环 [r_min, r_max]<b id="hudTurn" class="is-cyan">[0.76, 2.94]</b></span>
+    <span>频率比 ω_r / ω_θ<b id="hudRatio" class="is-emerald">1.000</b></span>
+    <span>拱点角 Δθ<b id="hudApsis" class="is-violet">180.0°</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../00-binet/index.html">‹ 上一模块 · M1</a>
+    <a data-tm-nav="next" href="../36-virial-power-law/index.html">下一模块 · M3 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/01-newton/index.html?ret=M2" title="退出模拟，返回牛顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M2">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh1Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:     { pos: [5.4, 4.8, 8.2], target: [0.0, 0.2, 0.0] },
+  section: { pos: [0.0, 1.3, 10.6], target: [0.0, 0.25, 0.0] },
+  top:     { pos: [0.05, 11.8, 0.3], target: [0.0, 0.0, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'gravwell',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.4,
+    maxDistance: 26
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, materials } = engine;
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+const FLOOR_Y = -1.75;
+const stageGroup = createSpaceStage(engine, 'gravwell', { radius: 4.9, rings: 4, floorY: FLOOR_Y });
+scene.add(stageGroup);
+
+// Central Force Source Beacon on orbital projection plane
+const centerStar = new THREE.Group();
+const csCore = new THREE.Mesh(
+  new THREE.SphereGeometry(0.18, 28, 20),
+  new THREE.MeshStandardMaterial({ color: 0xffdf94, emissive: 0xf59e0b, emissiveIntensity: 1.0, roughness: 0.25 })
+);
+const csAxis = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.015, 0.015, 4.6, 12),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.35 })
+);
+csAxis.position.y = 2.1;
+centerStar.position.y = FLOOR_Y;
+centerStar.add(csCore, csAxis);
+scene.add(centerStar);
+
+// 3D Rotational Effective-Potential Bowl V_eff(r) (cut open 290° front sector so interior is crystal clear!)
+const bowlGroup = new THREE.Group();
+scene.add(bowlGroup);
+const NR = 46, NA = 68;
+const bowlGeo = new THREE.BufferGeometry();
+const bowlPos = new Float32Array((NR + 1) * (NA + 1) * 3);
+const bowlCol = new Float32Array((NR + 1) * (NA + 1) * 3);
+const bowlIdx = [];
+for (let i = 0; i < NR; i++) {
+  for (let j = 0; j < NA; j++) {
+    const a = i * (NA + 1) + j;
+    const b = a + NA + 1;
+    bowlIdx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+}
+bowlGeo.setIndex(bowlIdx);
+bowlGeo.setAttribute('position', new THREE.BufferAttribute(bowlPos, 3));
+bowlGeo.setAttribute('color', new THREE.BufferAttribute(bowlCol, 3));
+
+const bowlMesh = new THREE.Mesh(
+  bowlGeo,
+  new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
+    roughness: 0.30,
+    metalness: 0.16,
+    transparent: true,
+    opacity: 0.56,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+const bowlWire = new THREE.Mesh(
+  bowlGeo,
+  new THREE.MeshBasicMaterial({ color: 0x93c5fd, wireframe: true, transparent: true, opacity: 0.12 })
+);
+bowlGroup.add(bowlMesh, bowlWire);
+
+// Translucent Draggable Total-Energy Plane E + Inner/Outer Turning Rings (r_min, r_max) + Circular r_0 Ring
+const energyDisc = new THREE.Mesh(
+  new THREE.CylinderGeometry(4.6, 4.6, 0.025, 64),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.15, depthWrite: false })
+);
+const energyHandle = new THREE.Group();
+const ehKnob = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), materials.glowGold);
+const ehCollar = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.024, 10, 28), materials.brass);
+ehCollar.rotation.x = Math.PI * 0.5;
+energyHandle.add(ehKnob, ehCollar);
+scene.add(energyDisc, energyHandle);
+
+function makeTurnRing(colorHex) {
+  const m = new THREE.Mesh(
+    new THREE.TorusGeometry(1, 0.022, 12, 84),
+    new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.78 })
+  );
+  m.rotation.x = Math.PI * 0.5;
+  scene.add(m);
+  return m;
+}
+const ringR0 = makeTurnRing(0x6ef0c8);
+const ringRmin = makeTurnRing(0xff857a);
+const ringRmax = makeTurnRing(0x7fe0ff);
+const floorRmin = makeTurnRing(0xff857a);
+const floorRmax = makeTurnRing(0x7fe0ff);
+
+// Trail on floor plane + Trail riding 3D V_eff surface
+const TRAIL_MAX = 1400;
+const floorTrailGeo = new THREE.BufferGeometry();
+const floorTrailBuf = new Float32Array(TRAIL_MAX * 3);
+floorTrailGeo.setAttribute('position', new THREE.BufferAttribute(floorTrailBuf, 3));
+const floorTrail = new THREE.Line(floorTrailGeo, new THREE.LineBasicMaterial({ color: 0xffd27a }));
+scene.add(floorTrail);
+
+const surfTrailGeo = new THREE.BufferGeometry();
+const surfTrailBuf = new Float32Array(TRAIL_MAX * 3);
+surfTrailGeo.setAttribute('position', new THREE.BufferAttribute(surfTrailBuf, 3));
+const surfTrail = new THREE.Line(surfTrailGeo, new THREE.LineBasicMaterial({ color: 0x7fe0ff }));
+bowlGroup.add(surfTrail);
+
+// Particle on floor & conjugate bead riding V_eff(r) bowl
+const floorBall = new THREE.Mesh(new THREE.SphereGeometry(0.11, 22, 16), materials.brass);
+const bowlBall = new THREE.Mesh(new THREE.SphereGeometry(0.11, 22, 16), materials.glowCyan);
+const linkLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const linkLine = new THREE.Line(
+  linkLineGeo,
+  new THREE.LineBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.45 })
+);
+scene.add(floorBall, bowlBall, linkLine);
+
+const lblEnergy = labels.add('上下拖拽总能量面 E', { color: '#ffd27a' });
+const lblR0 = labels.add('圆轨道极小值 r₀', { color: '#6ef0c8' });
+
+const scope = createMiniScope($('stage'), {
+  toolsContainer: $('stageTools'),
+  title: '有效势曲线 V_eff(r) 与径向转折点',
+  meta: 'T_r + V_eff(r) = E'
+});
+
+const state = {
+  k: -1.00,
+  beta: 1.0,
+  L: 1.10,
+  m: 1.0,
+  dE: 0.18,
+  speed: 1.0,
+  playing: true,
+  info: null,
+  vOffset: 0,
+  vScale: 1.2,
+  sim: { x: 1, y: 0, vx: 0, vy: 1, r: 1, T: 0, V: 0, E: 0 },
+  trailPts: []
+};
+
+function mapVtoY(v) {
+  const y = (v - state.vOffset) * state.vScale;
+  return Math.max(FLOOR_Y + 0.25, Math.min(2.9, y));
+}
+
+function mapYtoE(y) {
+  return y / state.vScale + state.vOffset;
+}
+
+function rebuildEffectiveBowl() {
+  const base = Phys.analyzeEffectivePotential({ k: state.k, beta: state.beta, L: state.L, m: state.m });
+  const vRef = base.vEffExtremum !== null && isFinite(base.vEffExtremum) ? base.vEffExtremum : 0;
+  // Choose vertical mapping so extremum sits around y = -0.55
+  const spanRef = Math.max(0.45, Math.abs(vRef) * 1.1 + 0.65);
+  state.vScale = 1.65 / spanRef;
+  state.vOffset = vRef + 0.55 / state.vScale;
+
+  let E;
+  if (base.stable && base.vEffMin !== null) {
+    if (state.k < 0 && state.k > -2) {
+      // Keep bound energy below 0 when dE < 0.82, allow escape above 0.85
+      E = base.vEffMin + state.dE * Math.abs(base.vEffMin) * 1.12;
+    } else {
+      E = base.vEffMin + state.dE * 1.6;
+    }
+  } else {
+    E = vRef - 0.15 + state.dE;
+  }
+
+  state.info = Phys.analyzeEffectivePotential({ k: state.k, beta: state.beta, L: state.L, m: state.m, E });
+
+  // Update 3D revolution surface (open sector from 25° to 335° facing camera +Z gap slightly angled so profile is clear)
+  const rMin = 0.34, rMax = 4.55;
+  const angStart = 0.26 * Math.PI, angSpan = 1.66 * Math.PI;
+  const col = new THREE.Color();
+  let ptr = 0;
+  for (let i = 0; i <= NR; i++) {
+    const r = rMin + (rMax - rMin) * Math.pow(i / NR, 1.2);
+    const veff = Phys.effectivePotential(r, state.k, state.beta, state.L, state.m);
+    const yy = mapVtoY(veff);
+    const tCol = Math.max(0, Math.min(1, (yy - (FLOOR_Y + 0.25)) / 4.2));
+    col.setHSL(0.55 - 0.42 * tCol, 0.74, 0.26 + 0.26 * tCol);
+    for (let j = 0; j <= NA; j++) {
+      const th = angStart + (j / NA) * angSpan;
+      bowlPos[ptr * 3] = r * Math.cos(th);
+      bowlPos[ptr * 3 + 1] = yy;
+      bowlPos[ptr * 3 + 2] = r * Math.sin(th);
+      bowlCol[ptr * 3] = col.r;
+      bowlCol[ptr * 3 + 1] = col.g;
+      bowlCol[ptr * 3 + 2] = col.b;
+      ptr++;
+    }
+  }
+  bowlGeo.attributes.position.needsUpdate = true;
+  bowlGeo.attributes.color.needsUpdate = true;
+  bowlGeo.computeVertexNormals();
+
+  const yE = mapVtoY(state.info.E);
+  energyDisc.position.y = yE;
+  const rHandle = Math.min(4.2, Math.max(1.4, (state.info.rMax && state.info.rMax < 4.3) ? state.info.rMax : 2.6));
+  energyHandle.position.set(rHandle, yE, 0);
+
+  if (state.info.r0 && state.info.r0 < 4.6) {
+    ringR0.visible = true;
+    ringR0.scale.setScalar(state.info.r0);
+    ringR0.position.y = mapVtoY(state.info.vEffExtremum);
+    ringR0.material.color.setHex(state.info.stable ? 0x6ef0c8 : 0xff857a);
+  } else {
+    ringR0.visible = false;
+  }
+
+  if (state.info.rMin && state.info.rMin < 4.6) {
+    ringRmin.visible = floorRmin.visible = true;
+    ringRmin.scale.setScalar(state.info.rMin);
+    ringRmin.position.y = yE;
+    floorRmin.scale.setScalar(state.info.rMin);
+    floorRmin.position.y = FLOOR_Y + 0.015;
+  } else {
+    ringRmin.visible = floorRmin.visible = false;
+  }
+
+  if (state.info.rMax && state.info.rMax < 4.6) {
+    ringRmax.visible = floorRmax.visible = true;
+    ringRmax.scale.setScalar(state.info.rMax);
+    ringRmax.position.y = yE;
+    floorRmax.scale.setScalar(state.info.rMax);
+    floorRmax.position.y = FLOOR_Y + 0.015;
+  } else {
+    ringRmax.visible = floorRmax.visible = false;
+  }
+
+  resetOrbitToEnergy();
+  syncReadouts();
+}
+
+function resetOrbitToEnergy() {
+  const inf = state.info;
+  let rInit = 1.2;
+  if (inf.stable && inf.rMin) {
+    rInit = Math.max(0.36, inf.rMin);
+  } else if (inf.r0) {
+    rInit = Math.min(3.5, Math.max(0.5, inf.r0 * 0.92));
+  }
+  const veffInit = Phys.effectivePotential(rInit, state.k, state.beta, state.L, state.m);
+  const vrSq = Math.max(0, (2 / state.m) * (inf.E - veffInit));
+  const vTheta = state.L / (state.m * rInit);
+  state.sim = {
+    x: rInit,
+    y: 0,
+    vx: Math.sqrt(vrSq),
+    vy: vTheta,
+    r: rInit,
+    T: 0.5 * state.m * (vrSq + vTheta * vTheta),
+    V: Phys.centralPotentialV(rInit, state.k, state.beta),
+    E: inf.E
+  };
+  state.trailPts = [];
+  updateTrailBuffers();
+}
+
+function updateTrailBuffers() {
+  const n = state.trailPts.length;
+  for (let i = 0; i < n; i++) {
+    const p = state.trailPts[i];
+    floorTrailBuf[i * 3] = p[0];
+    floorTrailBuf[i * 3 + 1] = FLOOR_Y + 0.025;
+    floorTrailBuf[i * 3 + 2] = -p[1];
+
+    surfTrailBuf[i * 3] = p[0];
+    surfTrailBuf[i * 3 + 1] = p[2] + 0.02;
+    surfTrailBuf[i * 3 + 2] = -p[1];
+  }
+  floorTrailGeo.setDrawRange(0, n);
+  floorTrailGeo.attributes.position.needsUpdate = true;
+  surfTrailGeo.setDrawRange(0, n);
+  surfTrailGeo.attributes.position.needsUpdate = true;
+}
+
+function syncReadouts() {
+  const inf = state.info;
+  let kTag = '';
+  if (Math.abs(state.k + 1) < 0.03) kTag = ' (牛顿引力)';
+  else if (Math.abs(state.k - 2) < 0.03) kTag = ' (谐振子)';
+  else if (Math.abs(state.k) < 0.03) kTag = ' (对数势)';
+  $('slKV').textContent = state.k.toFixed(2) + kTag;
+  $('slLV').textContent = state.L.toFixed(2);
+  $('lblSlE').textContent = `总机械能切面 (E = ${inf.E.toFixed(2)})`;
+  const dEphys = inf.vEffExtremum !== null ? (inf.E - inf.vEffExtremum) : inf.E;
+  $('slEexcV').textContent = `ΔE=${dEphys >= 0 ? '+' : ''}${dEphys.toFixed(2)}`;
+  $('slSpeedV').textContent = state.speed.toFixed(1) + '×';
+
+  $('metaK').textContent = state.k.toFixed(2);
+  if (!inf.stable) {
+    $('metaBertrand').textContent = '圆轨道势垒峰失稳 (k ≤ -2)';
+  } else if (inf.isBertrandClosed) {
+    $('metaBertrand').textContent = '伯特兰严格闭合 ✓';
+  } else {
+    $('metaBertrand').textContent = '进动花瓣轨道 (不闭合)';
+  }
+
+  $('hudR0').textContent = inf.r0 ? inf.r0.toFixed(3) : '无极值';
+  $('hudTurn').textContent = (inf.rMin !== null)
+    ? `[${inf.rMin.toFixed(2)}, ${inf.rMax !== null ? inf.rMax.toFixed(2) : '∞'}]`
+    : '非束缚/坠心';
+  $('hudRatio').textContent = inf.freqRatio !== null ? inf.freqRatio.toFixed(3) : '虚频失稳';
+  $('hudApsis').textContent = inf.apsidalAngle !== null ? ((inf.apsidalAngle * 180) / Math.PI).toFixed(1) + '°' : '—';
+}
+
+function drawMiniScope() {
+  if (!scope.isOpen() || !state.info) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 32, padR = 14, padT = 14, padB = 22;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const rLo = 0.34, rHi = 4.5;
+  const mapX = (r) => padL + ((r - rLo) / (rHi - rLo)) * pw;
+  const mapY = (v) => {
+    const yn = (mapVtoY(v) - (FLOOR_Y + 0.25)) / (2.9 - (FLOOR_Y + 0.25));
+    return padT + ph * (1 - Math.max(0, Math.min(1, yn)));
+  };
+
+  // Energy line E
+  const yE = mapY(state.info.E);
+  ctx.strokeStyle = 'rgba(255, 210, 122, 0.55)';
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(padL, yE); ctx.lineTo(W - padR, yE);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // V_eff(r) curve
+  ctx.strokeStyle = '#7fe0ff';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let i = 0; i <= 90; i++) {
+    const r = rLo + (rHi - rLo) * (i / 90);
+    const v = Phys.effectivePotential(r, state.k, state.beta, state.L, state.m);
+    const x = mapX(r), y = mapY(v);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Current particle radial dot
+  const rCur = Math.min(rHi, Math.max(rLo, state.sim.r));
+  const vCur = Phys.effectivePotential(rCur, state.k, state.beta, state.L, state.m);
+  ctx.fillStyle = '#ffd27a';
+  ctx.beginPath();
+  ctx.arc(mapX(rCur), mapY(vCur), 4.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tr = Math.max(0, state.info.E - vCur);
+  const vrot = (state.L * state.L) / (2 * state.m * rCur * rCur);
+  scope.setEnergyBars([
+    { label: '径向动能 T_r', value: tr, color: '#ffd27a' },
+    { label: '离心动能 T_θ', value: vrot, color: '#7fe0ff' }
+  ]);
+  scope.setMeta(`r=${state.sim.r.toFixed(2)} · E=${state.info.E.toFixed(2)}`);
+}
+
+createDirectManipulator(engine, {
+  tipText: '直接上下拖拽琥珀色能量手柄改变总能量切面 E',
+  targets: [
+    {
+      mesh: energyHandle,
+      getPlane(plane, hit, cam) {
+        const dir = new THREE.Vector3();
+        cam.getWorldDirection(dir);
+        dir.y = 0;
+        if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1);
+        plane.setFromNormalAndCoplanarPoint(dir.normalize(), hit);
+      },
+      hint: '上下拖拽能量切面改变近心/远心转折点区间',
+      onDrag(hit) {
+        const yClamped = Math.max(FLOOR_Y + 0.35, Math.min(2.6, hit.y));
+        const Enew = mapYtoE(yClamped);
+        const vmin = state.info.vEffMin ?? 0;
+        const denom = (state.k < 0 && state.k > -2) ? Math.max(0.1, Math.abs(vmin) * 1.12) : 1.6;
+        state.dE = Math.max(0, Math.min(0.95, (Enew - vmin) / denom));
+        $('slEexc').value = state.dE.toFixed(2);
+        rebuildEffectiveBowl();
+      }
+    }
+  ]
+});
+
+['slK', 'slL', 'slEexc'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    state.k = parseFloat($('slK').value);
+    state.L = parseFloat($('slL').value);
+    state.dE = parseFloat($('slEexc').value);
+    rebuildEffectiveBowl();
+  });
+});
+$('slSpeed').addEventListener('input', () => {
+  state.speed = parseFloat($('slSpeed').value);
+  $('slSpeedV').textContent = state.speed.toFixed(1) + '×';
+});
+
+$('chkBowl').addEventListener('change', (e) => {
+  bowlGroup.visible = e.target.checked;
+  bowlBall.visible = e.target.checked;
+  linkLine.visible = e.target.checked;
+});
+
+$('playBtn').addEventListener('click', () => {
+  state.playing = !state.playing;
+  $('playBtn').textContent = state.playing ? '暂停' : '继续';
+});
+
+function setPreset(k, L, dE) {
+  state.k = k; state.L = L; state.dE = dE;
+  $('slK').value = k; $('slL').value = L; $('slEexc').value = dE;
+  rebuildEffectiveBowl();
+}
+$('presetKepler').addEventListener('click', () => setPreset(-1.00, 1.10, 0.22));
+$('presetHooke').addEventListener('click', () => setPreset(2.00, 1.10, 0.32));
+$('presetPrecess').addEventListener('click', () => setPreset(-0.50, 1.15, 0.24));
+$('presetUnstable').addEventListener('click', () => setPreset(-2.20, 1.05, 0.08));
+$('resetBtn').addEventListener('click', () => resetOrbitToEnergy());
+
+rebuildEffectiveBowl();
+
+const _tmpV = new THREE.Vector3();
+
+function advanceSim(dt) {
+  const sub = 8;
+  const h = (dt * state.speed * 1.35) / sub;
+  for (let i = 0; i < sub; i++) {
+    state.sim = Phys.stepCentralForceVerlet(state.sim, { k: state.k, beta: state.beta, m: state.m }, h);
+    if (state.sim.r < 0.24 || state.sim.r > 6.2) {
+      resetOrbitToEnergy();
+      break;
+    }
+  }
+  const veffCur = Phys.effectivePotential(state.sim.r, state.k, state.beta, state.L, state.m);
+  const ySurf = mapVtoY(veffCur);
+  state.trailPts.push([state.sim.x, state.sim.y, ySurf]);
+  if (state.trailPts.length > TRAIL_MAX) state.trailPts.shift();
+  updateTrailBuffers();
+}
+
+function updateScene(viewW, viewH) {
+  // Right-handed orbital mapping (X = x, Z = -y) so L = +L Y_hat orbits CCW viewed from +Y
+  const px = state.sim.x, pz = -state.sim.y;
+  const veffCur = Phys.effectivePotential(state.sim.r, state.k, state.beta, state.L, state.m);
+  const ySurf = mapVtoY(veffCur);
+
+  floorBall.position.set(px, FLOOR_Y + 0.06, pz);
+  bowlBall.position.set(px, ySurf, pz);
+
+  const la = linkLineGeo.attributes.position;
+  la.setXYZ(0, px, FLOOR_Y + 0.06, pz);
+  la.setXYZ(1, px, ySurf, pz);
+  la.needsUpdate = true;
+
+  labels.update(lblEnergy, _tmpV.set(energyHandle.position.x, energyHandle.position.y + 0.28, 0), engine.camera, viewW, viewH);
+  if (state.info && state.info.r0 && state.info.r0 < 4.5) {
+    const r0Text = state.info.stable ? '稳定圆轨极小 r₀' : '不稳定势垒峰 r₀';
+    labels.update(lblR0, _tmpV.set(-state.info.r0, ringR0.position.y - 0.16, 0), engine.camera, viewW, viewH, r0Text);
+  } else {
+    labels.hide(lblR0);
+  }
+  drawMiniScope();
+}
+
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, ok, detail) {
+    if (ok) passed++; else failed++;
+    lines.push(`${ok ? 'PASS' : 'FAIL'} ${name} (${detail})`);
+  }
+
+  const kep = Phys.analyzeEffectivePotential({ k: -1, beta: 1, L: 1.1, m: 1, E: -0.25 });
+  check('ST1 牛顿引力 k=-1 满足伯特兰闭合 Δθ=π', kep.isBertrandClosed && Math.abs(kep.apsidalAngle - Math.PI) < 1e-10, `Δθ=${kep.apsidalAngle.toFixed(4)}`);
+
+  const hk = Phys.analyzeEffectivePotential({ k: 2, beta: 1, L: 1.1, m: 1, E: 1.6 });
+  check('ST2 谐振子 k=2 满足伯特兰闭合 ω_r/ω_θ=2', hk.isBertrandClosed && Math.abs(hk.freqRatio - 2) < 1e-10, `ratio=${hk.freqRatio.toFixed(4)}`);
+
+  const un = Phys.analyzeEffectivePotential({ k: -2.2, beta: 1, L: 1.1, m: 1 });
+  check('ST3 k <= -2 圆轨道失稳判别正确', un.stable === false, `stable=${un.stable}`);
+
+  let s = { x: kep.rMin, y: 0, vx: 0, vy: 1.1 / kep.rMin };
+  const e0 = 0.5 * s.vy * s.vy + Phys.centralPotentialV(s.x, -1, 1);
+  for (let i = 0; i < 600; i++) s = Phys.stepCentralForceVerlet(s, { k: -1, beta: 1, m: 1 }, 0.004);
+  check('ST4 辛 Verlet 积分机械能守恒 |ΔE| < 5e-4', Math.abs(s.E - e0) < 5e-4, `|ΔE|=${Math.abs(s.E - e0).toExponential(2)}`);
+  check('ST5 角动量精确守恒 |ΔL| < 1e-11', Math.abs(s.L - 1.1) < 1e-11, `|ΔL|=${Math.abs(s.L - 1.1).toExponential(2)}`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passed}/${passed + failed}`;
+  window.__selftest = { passed, failed, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  setTimeout(runSelfTest, 80);
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (state.playing) advanceSim(dt);
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

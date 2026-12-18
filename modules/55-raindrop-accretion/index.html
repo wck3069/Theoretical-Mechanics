@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>雨滴凝结吸积：变质量动量通量与 g/4 渐近加速度 · 3D 云室风洞实验室</title>
+<meta name="description" content="变质量雨滴凝结吸积原生 3D 云室风洞实验室：水滴穿过静止过饱和水汽云层线性长大 r=r₀+λt，由 d(mv)/dt=mg 产生吸积动量制动项 -(ṁ/m)v，直观对比自由落体参考球并验证渐近加速度严格收敛至 g/4！">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#070c16">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch1-newton-physics.js"></script>
+</head>
+<body data-tm-mx="M7" data-tm-chap="chapter-01-newton" data-lab-theme="propulsion">
+
+<div class="stage">
+  <canvas id="gl" aria-label="变质量雨滴凝结吸积与自由落体对比三维云室风洞"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>雨滴凝结吸积</h1>
+      <span class="brand-meta">M7 · 瞬时加速度 a/g = <b id="metaAog">1.000</b> → 渐近极限 <b class="c-emerald">0.250 (g/4)</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      球形雨滴穿过静止水汽（$\mathbf{u}=0$）按表面积均匀凝结长大 $r(t)=r_0+\lambda t$ 时，变质量方程 $\frac{\mathrm{d}(mv)}{\mathrm{d}t}=mg$ 展开出<strong>吸积动量制动项</strong> $a = g - \frac{\dot m}{m}v = g - \frac{3\lambda}{r}v$：无需任何空气粘滞阻力，仅靠不断吞并静止水汽分子分摊动量，雨滴加速度便在 $r\gg r_0$ 时严格锁定在<strong>$g/4$</strong>！直接上下拖拽<span class="c-gold">初始凝结核尺寸环 $r_0$</span> 观察收敛快慢。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>静止水汽凝结变质量动力学方程（$m=\frac{4}{3}\pi\rho r^3,\;\dot r=\lambda$）：$$\frac{\mathrm{d}(mv)}{\mathrm{d}t} = m\dot v + \dot m v = mg \implies \dot v + \frac{3\lambda}{r_0+\lambda t}v = g$$</div>
+      <div>精确闭式解与 $r\to\infty$ 渐近 $g/4$ 定律：$$v(t)=\frac{g}{4\lambda}\!\left(r-\frac{r_0^4}{r^3}\right)+v_0\!\left(\frac{r_0}{r}\right)^3,\qquad a(t)=\frac{g}{4}\!\left[1+3\!\left(\frac{r_0}{r}\right)^4\right]-\frac{3\lambda v_0 r_0^3}{r^4}\xrightarrow{t\to\infty}\frac{g}{4}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools" id="stageTools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">三维云室全景</button>
+      <button type="button" data-cam="drop" aria-pressed="false">雨滴吸积特写</button>
+      <button type="button" data-cam="race" aria-pressed="false">双球下落侧视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="group" style="display:none"><div class="row"><label for="sel-mode">实验场景</label></div><select id="sel-mode"><option value="main" selected>雨滴凝结吸积</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slR0">初始凝结核半径 r₀</label><span class="ctrl-val" id="slR0V">0.18</span></div>
+          <input id="slR0" type="range" min="0.08" max="0.55" step="0.01" value="0.18">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slLambda">径向凝结生长率 λ = dr/dt</label><span class="ctrl-val" id="slLambdaV">0.22</span></div>
+          <input id="slLambda" type="range" min="0.05" max="0.50" step="0.01" value="0.22">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slV0">注入初速 v₀</label><span class="ctrl-val" id="slV0V">0.00</span></div>
+          <input id="slV0" type="range" min="0.00" max="4.00" step="0.10" value="0.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slTime">演化时间洗片 t (s)</label><span class="ctrl-val" id="slTimeV">0.00 s</span></div>
+          <input id="slTime" type="range" min="0.00" max="4.20" step="0.02" value="0.00">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">暂停</button>
+          <button type="button" class="lab-btn" id="presetMicro">微米云滴快速收敛 (r₀=0.10, λ=0.30)</button>
+          <button type="button" class="lab-btn" id="presetFastV0">高速射入过度制动 (a &lt; g/4)</button>
+          <button type="button" class="lab-btn" id="resetBtn">重放凝结下落</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkFree" type="checkbox" checked> 同屏对比恒质量自由落体球 (a = g)</label>
+          <a class="lab-doc-link" href="../06-collisions/note.html#sub:raindrop">阅读推导讲义 →</a>
+          <a class="lab-doc-link" href="../../chapters/01-newton/manuscripts/book.html#质点系动量定理与动量守恒">本章书稿 §1.5.2 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>粒径增长倍数 r/r₀<b id="hudRratio" class="is-gold">1.00×</b></span>
+    <span>质量增长 m/m₀<b id="hudMratio" class="is-cyan">1.00×</b></span>
+    <span>吸积制动项 (ṁ/m)v / g<b id="hudBrake" class="is-emerald">0.000</b></span>
+    <span>下落高度 z vs z_free<b id="hudDepth" class="is-violet">0.0 / 0.0</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../06-collisions/index.html">‹ 上一模块 · M6</a>
+    <a data-tm-nav="next" href="../31-rocket-massflow/index.html">下一模块 · M8 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/01-newton/index.html?ret=M7" title="退出模拟，返回牛顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M7">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh1Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const TOP_Y = 2.85;
+const BOT_Y = -2.85;
+const CHAMBER_H = TOP_Y - BOT_Y;
+
+const CAM_PRESETS = {
+  iso:  { pos: [4.6, 1.4, 7.8], target: [0.0, 0.0, 0.0] },
+  drop: { pos: [1.6, 0.8, 4.2], target: [-0.6, 0.2, 0.0] },
+  race: { pos: [0.0, 0.2, 9.4], target: [0.0, 0.0, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'propulsion',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.2,
+    maxDistance: 22
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, materials } = engine;
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+const stageGroup = createSpaceStage(engine, 'propulsion', {
+  variant: 'cloud-column',
+  topY: BOT_Y,
+  height: CHAMBER_H,
+  radius: 2.75
+});
+scene.add(stageGroup);
+
+// Instanced Stationary Vapor Mist Droplets inside the Cloud Column
+const VAPOR_COUNT = 260;
+const vaporGeo = new THREE.SphereGeometry(0.026, 8, 6);
+const vaporMat = new THREE.MeshBasicMaterial({ color: 0xa5e8ff, transparent: true, opacity: 0.36 });
+const vaporInst = new THREE.InstancedMesh(vaporGeo, vaporMat, VAPOR_COUNT);
+const _m4 = new THREE.Matrix4();
+for (let i = 0; i < VAPOR_COUNT; i++) {
+  const u = ((Math.sin(i * 12.9898 + 0.5) * 43758.5453) % 1 + 1) % 1;
+  const v = ((Math.sin(i * 78.233 + 1.3) * 24634.6345) % 1 + 1) % 1;
+  const w = ((Math.sin(i * 41.71 + 2.9) * 19283.4123) % 1 + 1) % 1;
+  const rad = 0.25 + Math.sqrt(u) * 2.25;
+  const ang = v * Math.PI * 2;
+  const yy = BOT_Y + 0.2 + w * (CHAMBER_H - 0.4);
+  _m4.makeTranslation(rad * Math.cos(ang), yy, rad * Math.sin(ang));
+  vaporInst.setMatrixAt(i, _m4);
+}
+vaporInst.instanceMatrix.needsUpdate = true;
+vaporInst.computeBoundingSphere();
+scene.add(vaporInst);
+
+// Accreting Optical Water Raindrop (x = -0.78) + Accretion Wake Halo Ring
+const X_DROP = -0.78;
+const X_FREE = 0.95;
+
+const dropGroup = new THREE.Group();
+const dropMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 36, 28),
+  materials.opticalGlass
+);
+const dropCore = new THREE.Mesh(
+  new THREE.SphereGeometry(0.32, 20, 14),
+  new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.45 })
+);
+const fluxHalo = new THREE.Mesh(
+  new THREE.TorusGeometry(1.18, 0.035, 10, 48),
+  new THREE.MeshBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.68 })
+);
+fluxHalo.rotation.x = Math.PI * 0.5;
+dropGroup.add(dropMesh, dropCore, fluxHalo);
+scene.add(dropGroup);
+
+// Reference Constant-Mass Brass Sphere in Free Fall (x = +0.95)
+const freeBall = new THREE.Mesh(new THREE.SphereGeometry(0.18, 28, 20), materials.brass);
+scene.add(freeBall);
+
+// Draggable Initial Nucleus Collar at Top Injection Nozzle (x = X_DROP, y = TOP_Y)
+const nozzleHandle = new THREE.Group();
+const nhRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.032, 12, 36), materials.brass);
+nhRing.rotation.x = Math.PI * 0.5;
+const nhKnob = new THREE.Mesh(new THREE.OctahedronGeometry(0.10, 0), materials.glowGold);
+nhKnob.position.x = 0.34;
+nozzleHandle.position.set(X_DROP, TOP_Y, 0);
+nozzleHandle.add(nhRing, nhKnob);
+scene.add(nozzleHandle);
+
+// Force & Momentum-Brake Vectors on Raindrop
+const arrowGravity = createVectorArrow3D({ color: 0xffd27a, shaftRadius: 0.022 });
+const arrowBrake = createVectorArrow3D({ color: 0xff857a, shaftRadius: 0.022 });
+const arrowNetAcc = createVectorArrow3D({ color: 0x6ef0c8, shaftRadius: 0.024 });
+scene.add(arrowGravity, arrowBrake, arrowNetAcc);
+
+const lblDrop = labels.add('凝结长大雨滴 r(t)', { color: '#7fe0ff' });
+const lblFree = labels.add('恒质量自由落体 (a = g)', { color: '#ffd27a' });
+const lblNozzle = labels.add('横向拖拽改变初核半径 r₀', { color: '#ffe3a3' });
+
+const scope = createMiniScope({
+  title: '加速度收敛曲线 a(t)/g → 1/4',
+  meta: '渐近锁定 0.250 g'
+});
+
+const T_MAX = 4.20;
+const state = {
+  r0: 0.18,
+  lambda: 0.22,
+  v0: 0.00,
+  g: 9.8,
+  t: 0.0,
+  playing: true
+};
+
+function mapFallZToY(z) {
+  // Normalize against free-fall distance at T_MAX so both spheres map cleanly onto the 5.7m chamber column
+  const zMaxRef = Math.max(8, state.v0 * T_MAX + 0.5 * state.g * T_MAX * T_MAX);
+  const norm = Math.min(1.0, Math.max(0, z / zMaxRef));
+  return TOP_Y - 0.32 - norm * (CHAMBER_H - 0.68);
+}
+
+function syncUI(cur) {
+  $('slR0V').textContent = state.r0.toFixed(2);
+  $('slLambdaV').textContent = state.lambda.toFixed(2);
+  $('slV0V').textContent = state.v0.toFixed(2);
+  $('slTimeV').textContent = state.t.toFixed(2) + ' s';
+  $('slTime').value = state.t.toFixed(2);
+
+  $('metaAog').textContent = cur.aOverG.toFixed(3);
+  $('hudRratio').textContent = cur.rOverR0.toFixed(2) + '×';
+  $('hudMratio').textContent = (cur.massRatio >= 100 ? cur.massRatio.toFixed(0) : cur.massRatio.toFixed(1)) + '×';
+  $('hudBrake').textContent = (cur.accretionBrake / state.g).toFixed(3);
+  $('hudDepth').textContent = `${cur.z.toFixed(1)} / ${cur.freeFallZ.toFixed(1)} m`;
+
+  scope.setEnergyBars([
+    { label: '净下坠加速度 a/g', value: Math.max(0, cur.aOverG), color: '#6ef0c8', text: `a=${cur.aOverG.toFixed(2)}g` },
+    { label: '吸积动量制动 (ṁ/m)v/g', value: Math.max(0, cur.accretionBrake / state.g), color: '#fb7185', text: `制动=${(cur.accretionBrake / state.g).toFixed(2)}g` }
+  ], Math.max(1.0, cur.aOverG + cur.accretionBrake / state.g));
+}
+
+function drawMiniScope(cur) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 34, padR = 12, padT = 14, padB = 22;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const mapX = (t) => padL + (t / T_MAX) * pw;
+  const mapY = (aog) => padT + ph - (Math.max(-0.1, Math.min(1.1, aog) + 0.1) / 1.2) * ph;
+
+  // Free fall a/g = 1.0 reference & g/4 = 0.25 asymptote
+  ctx.strokeStyle = 'rgba(255, 210, 122, 0.25)';
+  ctx.beginPath();
+  ctx.moveTo(padL, mapY(1.0)); ctx.lineTo(W - padR, mapY(1.0));
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(110, 240, 200, 0.55)';
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(padL, mapY(0.25)); ctx.lineTo(W - padR, mapY(0.25));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = '#7fe0ff';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let i = 0; i <= 84; i++) {
+    const tt = (i / 84) * T_MAX;
+    const s = Phys.raindropAccretionState(state, tt);
+    const x = mapX(tt), y = mapY(s.aOverG);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffd27a';
+  ctx.beginPath();
+  ctx.arc(mapX(state.t), mapY(cur.aOverG), 4.2, 0, Math.PI * 2);
+  ctx.fill();
+  scope.setMeta(`t=${state.t.toFixed(2)}s · a/g=${cur.aOverG.toFixed(3)}`);
+}
+
+createDirectManipulator(engine, {
+  tipText: '横向拖拽云室顶部凝结核环直接调节初始半径 r₀',
+  targets: [
+    {
+      mesh: nozzleHandle,
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(X_DROP, TOP_Y, 0),
+      hint: '向外/向内拖拽改变初始雨滴半径 r₀',
+      onDrag(hit) {
+        const dist = Math.hypot(hit.x - X_DROP, hit.z);
+        const nr0 = Math.max(0.08, Math.min(0.55, dist * 0.55));
+        state.r0 = nr0;
+        $('slR0').value = nr0.toFixed(2);
+      }
+    }
+  ]
+});
+
+['slR0', 'slLambda', 'slV0'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    state.r0 = parseFloat($('slR0').value);
+    state.lambda = parseFloat($('slLambda').value);
+    state.v0 = parseFloat($('slV0').value);
+  });
+});
+
+$('slTime').addEventListener('input', () => {
+  state.t = parseFloat($('slTime').value);
+  state.playing = false;
+  $('playBtn').textContent = '继续';
+});
+
+$('playBtn').addEventListener('click', () => {
+  state.playing = !state.playing;
+  $('playBtn').textContent = state.playing ? '暂停' : '继续';
+});
+
+$('presetMicro').addEventListener('click', () => {
+  state.r0 = 0.10; state.lambda = 0.30; state.v0 = 0.00; state.t = 0;
+  $('slR0').value = '0.10'; $('slLambda').value = '0.30'; $('slV0').value = '0.00';
+  state.playing = true; $('playBtn').textContent = '暂停';
+});
+
+$('presetFastV0').addEventListener('click', () => {
+  state.r0 = 0.24; state.lambda = 0.25; state.v0 = 3.60; state.t = 0;
+  $('slR0').value = '0.24'; $('slLambda').value = '0.25'; $('slV0').value = '3.60';
+  state.playing = true; $('playBtn').textContent = '暂停';
+});
+
+$('resetBtn').addEventListener('click', () => {
+  state.t = 0; state.playing = true; $('playBtn').textContent = '暂停';
+});
+
+const _pos = new THREE.Vector3();
+const _dir = new THREE.Vector3();
+
+function updateScene(dt, viewW, viewH) {
+  if (state.playing) {
+    state.t += dt * 0.72;
+    if (state.t > T_MAX) state.t = 0;
+  }
+
+  const cur = Phys.raindropAccretionState(state, state.t);
+  const visRadius = Math.max(0.11, Math.min(0.76, 0.14 + 0.42 * cur.r));
+  const yDrop = mapFallZToY(cur.z);
+  const yFree = mapFallZToY(cur.freeFallZ);
+
+  dropGroup.position.set(X_DROP, yDrop, 0);
+  dropMesh.scale.setScalar(visRadius);
+  dropCore.scale.setScalar(Math.max(0.06, 0.14 + 0.42 * state.r0));
+  fluxHalo.scale.setScalar(visRadius * (0.95 + 0.08 * Math.sin(state.t * 9)));
+
+  nozzleHandle.scale.setScalar(0.65 + state.r0 * 1.6);
+
+  freeBall.visible = $('chkFree').checked;
+  freeBall.position.set(X_FREE, yFree, 0);
+
+  // Vectors on raindrop: downward g (gold), upward momentum-flux brake (coral), net acceleration a (emerald)
+  _pos.set(X_DROP - visRadius - 0.16, yDrop, 0);
+  _dir.set(0, -1, 0);
+  arrowGravity.update(_pos, _dir, 1.15);
+
+  _pos.set(X_DROP + visRadius + 0.16, yDrop, 0);
+  _dir.set(0, 1, 0);
+  arrowBrake.update(_pos, _dir, 1.15 * Math.min(1.3, cur.accretionBrake / state.g));
+
+  _pos.set(X_DROP, yDrop - visRadius - 0.04, 0);
+  _dir.set(0, cur.a >= 0 ? -1 : 1, 0);
+  arrowNetAcc.update(_pos, _dir, 1.15 * Math.abs(cur.aOverG));
+
+  labels.update(lblNozzle, _pos.set(X_DROP, TOP_Y + 0.34, 0), engine.camera, viewW, viewH);
+  labels.update(lblDrop, _pos.set(X_DROP, yDrop + visRadius + 0.22, 0), engine.camera, viewW, viewH);
+  labels.update(lblFree, _pos.set(X_FREE, yFree + 0.34, 0), engine.camera, viewW, viewH, undefined, undefined, freeBall.visible);
+
+  syncUI(cur);
+  drawMiniScope(cur);
+}
+
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, ok, detail) {
+    if (ok) passed++; else failed++;
+    lines.push(`${ok ? 'PASS' : 'FAIL'} ${name} (${detail})`);
+  }
+
+  const s0 = Phys.raindropAccretionState({ r0: 0.2, lambda: 0.25, g: 9.8, v0: 0 }, 0);
+  check('ST1 初态静止释放瞬时加速度精确等于 g', Math.abs(s0.aOverG - 1.0) < 1e-12, `a(0)/g=${s0.aOverG.toFixed(6)}`);
+
+  const sAsymp = Phys.raindropAccretionState({ r0: 0.05, lambda: 0.5, g: 9.8, v0: 0 }, 40);
+  check('ST2 大粒径极限渐近加速度严格收敛于 g/4 = 0.25', Math.abs(sAsymp.aOverG - 0.25) < 1e-5, `a(∞)/g=${sAsymp.aOverG.toFixed(6)}`);
+  check('ST3 渐近吸积动量制动项收敛于 3g/4 = 0.75', Math.abs(sAsymp.accretionBrake / 9.8 - 0.75) < 1e-5,
+    `brake/g=${(sAsymp.accretionBrake / 9.8).toFixed(6)}`);
+
+  // ODE consistency d(mv)/dt = m*g via central finite difference
+  const dt = 1e-4;
+  const pA = Phys.raindropAccretionState({ r0: 0.18, lambda: 0.22, g: 9.8, v0: 1.4 }, 1.5 - dt);
+  const pB = Phys.raindropAccretionState({ r0: 0.18, lambda: 0.22, g: 9.8, v0: 1.4 }, 1.5 + dt);
+  const pM = Phys.raindropAccretionState({ r0: 0.18, lambda: 0.22, g: 9.8, v0: 1.4 }, 1.5);
+  const dmvDt = (pB.mass * pB.v - pA.mass * pA.v) / (2 * dt);
+  check('ST4 闭式解严格满足变质量动量方程 d(mv)/dt = mg', Math.abs(dmvDt - pM.mass * 9.8) / (pM.mass * 9.8) < 1e-7,
+    `d(mv)/dt=${dmvDt.toFixed(4)} vs mg=${(pM.mass * 9.8).toFixed(4)}`);
+
+  check('ST5 吸积雨滴下落深度严格小于恒质量自由落体', pM.z < pM.freeFallZ, `z=${pM.z.toFixed(2)} < z_free=${pM.freeFallZ.toFixed(2)}`);
+
+  const qA = Phys.raindropAccretionState({ r0: 0.24, lambda: 0.25, g: 9.8, v0: 2.8 }, 1.2 - dt);
+  const qB = Phys.raindropAccretionState({ r0: 0.24, lambda: 0.25, g: 9.8, v0: 2.8 }, 1.2 + dt);
+  const qM = Phys.raindropAccretionState({ r0: 0.24, lambda: 0.25, g: 9.8, v0: 2.8 }, 1.2);
+  const dzDt = (qB.z - qA.z) / (2 * dt);
+  check('ST6 含非零初速 v₀ 位移闭式积分严格满足 dz/dt = v(t)', Math.abs(dzDt - qM.v) < 1e-6,
+    `dz/dt=${dzDt.toFixed(5)} vs v=${qM.v.toFixed(5)}`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passed}/${passed + failed}`;
+  window.__selftest = { passed, failed, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  setTimeout(runSelfTest, 80);
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  updateScene(dt, viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

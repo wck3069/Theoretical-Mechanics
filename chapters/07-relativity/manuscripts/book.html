@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>狭义相对论 · 理论力学</title>
+<link rel="stylesheet" href="../../../assets/manuscript.css">
+<link rel="stylesheet" href="../../../assets/ui-liquid.css">
+<script>
+window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']],tags:'ams'},svg:{fontCache:'local'}};
+</script>
+<!-- TM-SEO:START -->
+<meta name="description" content="狭义相对论 · 理论力学：手写手稿 HTML 版，MathJax 本地渲染，含 SVG 插图。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#05060f">
+<link rel="canonical" href="https://wck3069.github.io/Theoretical-Mechanics/chapters/07-relativity/manuscripts/book.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="理论力学：从质点到哈密顿">
+<meta property="og:title" content="狭义相对论 · 理论力学">
+<meta property="og:description" content="狭义相对论 · 理论力学：手写手稿 HTML 版，MathJax 本地渲染，含 SVG 插图。">
+<meta property="og:url" content="https://wck3069.github.io/Theoretical-Mechanics/chapters/07-relativity/manuscripts/book.html">
+<meta property="og:image" content="https://wck3069.github.io/Theoretical-Mechanics/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="理论力学：从质点到哈密顿">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="狭义相对论 · 理论力学">
+<meta name="twitter:description" content="狭义相对论 · 理论力学：手写手稿 HTML 版，MathJax 本地渲染，含 SVG 插图。">
+<meta name="twitter:image" content="https://wck3069.github.io/Theoretical-Mechanics/assets/og-cover.png">
+<!-- TM-SEO:END -->
+</head>
+<body class="ms-reader ms-generated">
+<header class="ms-header"><div class="in">
+<a class="ms-brand" href="../../../index.html">✦ 理论力学</a>
+<nav class="ms-nav"><a href="../index.html">← 章节门户</a><a class="ms-nav-gold" href="../../../manuscript/book.html#ch07">全书七章合集</a><a href="../../../manuscript/index.html">书稿总览</a><a href="../../../index.html">星图</a></nav>
+</div><nav class="ms-chbar" aria-label="七章书稿快速跳转"><span class="ms-chbar-label">七章互跳</span><a href="../../01-newton/manuscripts/book.html">1 牛顿力学</a><a href="../../02-variational/manuscripts/book.html">2 变分法</a><a href="../../03-lagrangian/manuscripts/book.html">3 拉格朗日力学</a><a href="../../04-oscillations/manuscripts/book.html">4 小振动</a><a href="../../05-rigid-body/manuscripts/book.html">5 刚体力学</a><a href="../../06-hamiltonian/manuscripts/book.html">6 哈密顿力学</a><a href="../../07-relativity/manuscripts/book.html" class="active" aria-current="page">7 狭义相对论</a><a href="../../../manuscript/book.html#ch07">全书合集 ↗</a></nav></header>
+<main class="ms-wrap">
+<div class="ms-hero">
+<div class="ms-eyebrow">书稿 · 网页阅读版</div>
+<h1>狭义相对论</h1>
+<p class="ms-lead">本章书稿全文，可检索、可复制。</p>
+<div class="ms-links"><b>相关</b><a href="../index.html">本章交互模拟</a><a href="../../../manuscript/book.html#ch07">全书七章合集</a><a href="../../../manuscript/index.html">书稿总览</a><a href="../../06-hamiltonian/manuscripts/book.html">← 第6章 哈密顿力学</a></div>
+</div>
+<div class="ms-shell">
+<nav class="ms-toc" id="ms-toc" aria-label="目录">
+<details open><summary>目录</summary>
+<ul>
+<li class="l2"><a href="#事件同步与相对性原理">7.1事件、同步与相对性原理</a></li>
+<li class="l3"><a href="#先规定怎样测量">7.1.1先规定怎样测量</a></li>
+<li class="l3"><a href="#为什么要改变时间变换">7.1.2为什么要改变时间变换</a></li>
+<li class="l2"><a href="#洛伦兹变换从原理到公式">7.2洛伦兹变换：从原理到公式</a></li>
+<li class="l3"><a href="#标准构型与逐步推导">7.2.1标准构型与逐步推导</a></li>
+<li class="l3"><a href="#低速极限需要什么条件">7.2.2低速极限需要什么条件</a></li>
+<li class="l2"><a href="#同时性钟慢和尺缩每次都选择事件">7.3同时性、钟慢和尺缩：每次都选择事件</a></li>
+<li class="l3"><a href="#同时不等于同时看见">7.3.1同时不等于同时看见</a></li>
+<li class="l3"><a href="#同一只钟时间膨胀">7.3.2同一只钟：时间膨胀</a></li>
+<li class="l3"><a href="#同一时刻的两个端点长度收缩">7.3.3同一时刻的两个端点：长度收缩</a></li>
+<li class="l2"><a href="#闵可夫斯基时空与固有时">7.4闵可夫斯基时空与固有时</a></li>
+<li class="l3"><a href="#不变间隔与因果分类">7.4.1不变间隔与因果分类</a></li>
+<li class="l3"><a href="#倾斜坐标轴也需要校准">7.4.2倾斜坐标轴也需要校准</a></li>
+<li class="l3"><a href="#变速世界线与双生子">7.4.3变速世界线与双生子</a></li>
+<li class="l2"><a href="#速度合成光行差与多普勒效应">7.5速度合成、光行差与多普勒效应</a></li>
+<li class="l3"><a href="#对坐标变换取微分">7.5.1对坐标变换取微分</a></li>
+<li class="l3"><a href="#光的方向怎样改变">7.5.2光的方向怎样改变</a></li>
+<li class="l3"><a href="#由波相位推导频率变换">7.5.3由波相位推导频率变换</a></li>
+<li class="l2"><a href="#四矢量四动量与不变质量">7.6四矢量、四动量与不变质量</a></li>
+<li class="l3"><a href="#不定内积与四速度">7.6.1不定内积与四速度</a></li>
+<li class="l3"><a href="#能量与动量属于同一个四矢量">7.6.2能量与动量属于同一个四矢量</a></li>
+<li class="l3"><a href="#能动量变换与观察者的能量">7.6.3能动量变换与观察者的能量</a></li>
+<li class="l3"><a href="#系统的不变质量与质心系">7.6.4系统的不变质量与质心系</a></li>
+<li class="l2"><a href="#相对论动力学与分析力学的衔接">7.7相对论动力学与分析力学的衔接</a></li>
+<li class="l3"><a href="#三力功率和四力">7.7.1三力、功率和四力</a></li>
+<li class="l3"><a href="#恒力运动与固有加速度">7.7.2恒力运动与固有加速度</a></li>
+<li class="l3"><a href="#自由粒子的作用量与哈密顿量">7.7.3自由粒子的作用量与哈密顿量</a></li>
+<li class="l2"><a href="#sec:sr-collision">7.8碰撞、衰变与反应阈能</a></li>
+<li class="l3"><a href="#先求不变量再选最简单的系">7.8.1先求不变量，再选最简单的系</a></li>
+<li class="l3"><a href="#两体衰变的通用解">7.8.2两体衰变的通用解</a></li>
+<li class="l3"><a href="#sec:sr-two-to-two">7.8.3两体到两体散射的通用步骤</a></li>
+<li class="l3"><a href="#光子核子弹性散射与康普顿运动学">7.8.4光子–核子弹性散射与康普顿运动学</a></li>
+<li class="l3"><a href="#sec:sr-nn-scatter">7.8.5核子–核子弹性散射</a></li>
+<li class="l3"><a href="#固定靶阈能与对撞机">7.8.6固定靶阈能与对撞机</a></li>
+<li class="l2"><a href="#计算与模拟沿世界线积累固有时">7.9计算与模拟：沿世界线积累固有时</a></li>
+<li class="l2"><a href="#关键概念与常见误区">关键概念与常见误区</a></li>
+<li class="l2"><a href="#本章小结">本章小结</a></li>
+<li class="l2"><a href="#分层习题">分层习题</a></li>
+<li class="l2"><a href="#习题解答">习题解答</a></li>
+<li class="l2"><a href="#进一步阅读与来源">进一步阅读与来源</a></li>
+</ul>
+</details>
+</nav>
+<article class="ms-body">
+<div class="guidebox"><div class="ms-callout-title">本章导读 · CHAPTER GUIDE</div>
+<p>设想两站各有一盏灯。要判断灯是不是同时闪，得先约定两站怎样对表。狭义相对论从这种可操作的测量出发，重新问时间、距离和速度怎样在不同惯性系之间换算。</p>
+<p>做题先写出正在比较的两个事件，例如杆头和杆尾各经过探测器一次。再标出每个事件的位置和时刻由哪一套钟和标尺测量。掌握这一步后，再用间隔与四动量处理旅行、衰变和碰撞。</p>
+</div>
+<h2 id="事件同步与相对性原理"><span class="ms-secno">7.1</span>事件、同步与相对性原理</h2>
+<p>想比较两地的闪光是否同时，先得让两地的钟有共同的对时办法。本节用光信号约定怎样给每一次闪光标上时间。</p>
+<h3 id="先规定怎样测量"><span class="ms-secno">7.1.1</span>先规定怎样测量</h3>
+<p>一盏灯何时闪，与我们何时收到它的光，是两次不同的事件。要给第一次事件定时间，可以读灯旁边已经同步的钟。</p>
+<p>一次闪光、两粒子相遇或一只钟的一次滴答，都发生在确定地点和时刻，称为<strong>事件</strong>（event）。惯性系 <span class="math inline">\(S\)</span> 用 <span class="math inline">\((t,x,y,z)\)</span> 标记事件：空间坐标由静止标尺网络确定，<span class="math inline">\(t\)</span> 由事件发生地点的静止钟读取。这里的时间不是远处观察者看到闪光的时刻；后者还包含信号传播所需的时间。</p>
+<p>怎样使空间分离的钟同步？设钟 <span class="math inline">\(A,B\)</span> 相对静止，<span class="math inline">\(A\)</span> 在 <span class="math inline">\(t_1\)</span> 发光，光在 <span class="math inline">\(B\)</span> 反射后于 <span class="math inline">\(t_2\)</span> 返回 <span class="math inline">\(A\)</span>。采用<strong>爱因斯坦同步约定</strong>，把反射事件的 <span class="math inline">\(B\)</span> 钟读数设为 <span class="math inline">\((t_1+t_2)/2\)</span>，两钟距离为 <span class="math inline">\(c(t_2-t_1)/2\)</span>。在惯性系中，这与各方向相同的真空光速相容。同步约定针对同一惯性系的静止钟网络；不能不加说明地沿用到转动参考系。</p>
+<figure id="fig:sr-sync">
+<img src="figs/ch07-fig1.svg" style="width:86.0%" />
+<figcaption>静止钟的雷达同步。此图为光路示意，横纵绘图比例不同；不以图上斜率读取光速。</figcaption>
+</figure>
+<h3 id="为什么要改变时间变换"><span class="ms-secno">7.1.2</span>为什么要改变时间变换</h3>
+<p>如果照常认为不同惯性系共用同一时间，追着光跑的人会算出较小的光速。要让每个惯性系都测得同一真空光速，就必须重新考虑时间和位置怎样换算。</p>
+<p>第一章的伽利略变换（式 (1.125)）<span class="math inline">\(x&#39;=x-vt,t&#39;=t\)</span> 导出 <span class="math inline">\(u&#39;_x=u_x-v\)</span>。若 <span class="math inline">\(u_x=c\)</span>，另一惯性系就得到 <span class="math inline">\(c-v\)</span>，与真空光速不变冲突。需要改变的是时空变换，而不是在牛顿方程中临时更换一个质量函数。</p>
+<div class="keybox"><div class="ms-callout-title">核心结论 · KEY RESULT</div>
+<p><strong>相对性原理：</strong>物理定律在所有惯性系中具有相同形式。 <strong>光速不变原理：</strong>真空光速为 <span class="math inline">\(c\)</span>，与光源运动状态无关，在所有惯性系中相同。</p>
+<p>本章讨论平直时空。<span class="math inline">\(c\)</span> 是时空结构的不变速度，也是局域因果信号的极限速度；介质中的光速不用于定义洛伦兹变换。</p>
+</div>
+<p>狭义相对论可以描述加速粒子，只需在惯性坐标中写出它的世界线。排除引力时空曲率，不等于排除加速度；涉及引力钟差时则需要额外理论。</p>
+<h2 id="洛伦兹变换从原理到公式"><span class="ms-secno">7.2</span>洛伦兹变换：从原理到公式</h2>
+<p>变换公式要告诉我们，同一次事件在两套钟和标尺网络中各得到什么读数。先约定两个原点何时重合，以及它们相对运动的方向。</p>
+<h3 id="标准构型与逐步推导"><span class="ms-secno">7.2.1</span>标准构型与逐步推导</h3>
+<p>把两个惯性系的轴对齐，只让它们沿一条轴相对滑动。先用移动原点的轨迹确定位置变换的形式，再用光信号确定时间变换。</p>
+<p>取坐标轴平行的惯性系 <span class="math inline">\(S,S&#39;\)</span>，<span class="math inline">\(S&#39;\)</span> 沿 <span class="math inline">\(S\)</span> 的 <span class="math inline">\(+x\)</span> 方向以恒速 <span class="math inline">\(v\)</span> 运动；两原点在 <span class="math inline">\(t=t&#39;=0\)</span> 重合。时空均匀性要求坐标差的映射不依赖基点，故变换为线性；原点世界线 <span class="math inline">\(x=vt\)</span> 又要求 <span class="math display">\[x&#39;=A(v)(x-vt),\qquad t&#39;=B(v)t+D(v)x.\]</span> 原点沿正、负 <span class="math inline">\(x\)</span> 发出的光分别满足 <span class="math inline">\(x=\pm ct,x&#39;=\pm ct&#39;\)</span>，所以 <span class="math display">\[A(c-v)=cB+c^2D,\qquad A(c+v)=cB-c^2D.\]</span> 相加、相减得 <span class="math inline">\(B=A,D=-Av/c^2\)</span>。反转 <span class="math inline">\(x\)</span> 轴使 <span class="math inline">\(v\to-v\)</span>，空间各向同性给出 <span class="math inline">\(A(-v)=A(v)\)</span>。沿 <span class="math inline">\(S\)</span> 的原点世界线 <span class="math inline">\(x=0\)</span>，有 <span class="math inline">\(x&#39;/t&#39;=-v\)</span>。所以由相对性原理，逆变换应使用同一形式而取速度 <span class="math inline">\(-v\)</span>，即 <span class="math inline">\(x=A(-v)(x&#39;+vt&#39;)\)</span>。将 <span class="math inline">\(x&#39;\)</span> 与 <span class="math inline">\(t&#39;\)</span> 代入，并用 <span class="math inline">\(A(-v)=A(v)\)</span>，得到 <span class="math display">\[x=A^2(1-v^2/c^2)x.\]</span> 选择从 <span class="math inline">\(v=0\)</span> 恒等变换连续延伸的正根，定义 <span class="math inline">\(\beta=v/c\)</span> 与 <span class="math inline">\(\gamma=(1-\beta^2)^{-1/2}\)</span>，得到 <span class="math display">\[\boxed{\begin{aligned}
+x&#39;&amp;=\gamma(x-vt),&amp; ct&#39;&amp;=\gamma(ct-\beta x),\\
+y&#39;&amp;=y,&amp;z&#39;&amp;=z.
+\end{aligned}}
+\tag{7.1}\]</span> 其中 <span class="math inline">\(|v|&lt;c\)</span>。这种只改变惯性系相对速度的变换称为<strong>洛伦兹推进</strong>（boost）。横向变换由绕运动轴的对称性可写为 <span class="math inline">\(y&#39;=a(v)y,z&#39;=a(v)z\)</span>；互易与各向同性给出 <span class="math inline">\(a^2=1\)</span>，连续性选 <span class="math inline">\(a=1\)</span>。这里采用相同的标尺单位，并排除了额外的空间转动。</p>
+<p>逆变换只需交换撇号并令 <span class="math inline">\(v\to-v\)</span>： <span class="math display">\[x=\gamma(x&#39;+vt&#39;),\qquad t=\gamma(t&#39;+vx&#39;/c^2).\]</span> 不能只改空间公式的符号，而让时间保持不变。对事件坐标差也使用同样的线性变换。</p>
+<div class="example">
+<p><strong>例 1.1</strong> (先变换，再反变换).  <em>用 <span class="math inline">\(\ell\)</span> 为长度单位，设事件在 <span class="math inline">\(S\)</span> 中为 <span class="math inline">\((ct,x)=(5\ell,3\ell)\)</span>，取 <span class="math inline">\(v=0.6c,\gamma=5/4\)</span>。则 <span class="math inline">\(ct&#39;=4\ell,x&#39;=0\)</span>；这正是运动原点上的事件。逆变换给出 <span class="math inline">\(ct=5\ell,x=3\ell\)</span>。两系均有 <span class="math inline">\(c^2t^2-x^2=16\ell^2\)</span>，已显露出比坐标更稳定的几何量。</em></p>
+<p><em>直接代入为 <span class="math inline">\(ct&#39;=(5/4)(5-0.6\times3)\ell\)</span>、<span class="math inline">\(x&#39;=(5/4)(3-0.6\times5)\ell\)</span>。在逆变换中 <span class="math inline">\(x&#39;=0\)</span>，于是 <span class="math inline">\(ct=\gamma ct&#39;\)</span>、<span class="math inline">\(x=\gamma\beta ct&#39;\)</span>。</em></p>
+</div>
+<h3 id="低速极限需要什么条件"><span class="ms-secno">7.2.2</span>低速极限需要什么条件</h3>
+<p>日常车速与光速相比很小，许多相对论修正可以忽略。但若比较相隔很远的两次事件，位置对时间变换的贡献也应单独估计。</p>
+<p>用 <span class="math inline">\(\gamma-1=\beta^2/2+O(\beta^4)\)</span>，写出相对于伽利略变换的差： <span class="math display">\[x&#39;-(x-vt)=(\gamma-1)(x-vt),\qquad
+t&#39;-t=-\frac{vx}{c^2}+(\gamma-1)(t-vx/c^2).\]</span> 第一项 <span class="math inline">\(-vx/c^2\)</span> 是同时性修正。后一项来自 <span class="math inline">\(\gamma\)</span>，若精度达到 <span class="math inline">\(\beta^2\)</span> 量级，也须保留。若研究过程的典型长度、时间为 <span class="math inline">\(L,T\)</span>，除了 <span class="math inline">\(|v|/c\ll1\)</span>，还须在要求的精度内有 <span class="math inline">\(|v|L/c^2\ll T\)</span>，才能把时间也近似看作绝对时间。对长距离精密授时，即使速度不大，同时性修正仍可能重要。</p>
+<h2 id="同时性钟慢和尺缩每次都选择事件"><span class="ms-secno">7.3</span>同时性、钟慢和尺缩：每次都选择事件</h2>
+<p>钟慢、尺缩和同时性用的是不同的事件对。先写清两次事件发生在哪里、由哪套钟读数，再决定用哪条关系。</p>
+<h3 id="同时不等于同时看见"><span class="ms-secno">7.3.1</span>同时不等于同时看见</h3>
+<p>近处和远处的灯即使同时发光，光也可能先后到达同一观察者。比较发光时刻时，应查看各盏灯旁已经同步的钟。</p>
+<p>对两个事件作差： <span class="math display">\[\Delta t&#39;=\gamma(\Delta t-v\Delta x/c^2).\]</span> <span class="math inline">\(S\)</span> 中同时而异地的事件满足 <span class="math inline">\(\Delta t=0,\Delta x\ne0\)</span>，通常有 <span class="math inline">\(\Delta t&#39;\ne0\)</span>。这是同步钟读数的差异，已经与光到达眼睛的先后区分开。</p>
+<div class="example">
+<p><strong>例 1.2</strong> (两灯闪光).  <em>实验室两灯位于 <span class="math inline">\(x=0,L\)</span>，在 <span class="math inline">\(t=0\)</span> 闪光。对向右运动的 <span class="math inline">\(S&#39;\)</span>，右灯事件减左灯事件的时间差为 <span class="math inline">\(-\gamma vL/c^2\)</span>，右灯先闪。若改问运动观察者何时收到两束光，则还须求其世界线与光线的交点，不能直接用这个时间差回答。</em></p>
+</div>
+<h3 id="同一只钟时间膨胀"><span class="ms-secno">7.3.2</span>同一只钟：时间膨胀</h3>
+<p>让同一只钟在两次滴答时留下记录。钟自己的参考系里两次滴答发生在同一位置，这就是推导时间膨胀需要的事件条件。</p>
+<p>静止于 <span class="math inline">\(S&#39;\)</span> 原点的一只钟，两次滴答的事件差满足 <span class="math inline">\(\Delta x&#39;=0\)</span>。这只钟自身记录的时间称为<strong>固有时</strong>（proper time）<span class="math inline">\(\Delta\tau=\Delta t&#39;\)</span>。由逆变换 <span class="math display">\[\boxed{\Delta t=\gamma\Delta\tau.}
+\tag{7.2}\]</span> 实验室的 <span class="math inline">\(\Delta t\)</span> 由经过的不同位置处的同步钟比较，<span class="math inline">\(\Delta\tau\)</span> 则由同一只移动钟记录。两种测量操作并不对称。</p>
+<p>光钟给出直观推导。两镜在钟的静止系中沿横向相距 <span class="math inline">\(h\)</span>，一次往返周期为 <span class="math inline">\(\Delta\tau=2h/c\)</span>。实验室看到钟横向运动，半周期光路为斜线，故 <span class="math display">\[(c\Delta t/2)^2=h^2+(v\Delta t/2)^2
+\quad\Longrightarrow\quad \Delta t=\gamma\Delta\tau.\]</span> 这里比较下镜发射与下一次返回下镜的两个事件。</p>
+<figure id="fig:sr-lightclock">
+<img src="figs/ch07-fig2.svg" style="width:86.0%" />
+<figcaption>横向光钟。右图按 <span class="math inline">\(v=0.6c\)</span> 绘制，半周期光路、横移、镜距构成 <span class="math inline">\(5:3:4\)</span> 直角三角形；它是空间路径图，不是时空图。</figcaption>
+</figure>
+<div class="example">
+<p><strong>例 1.3</strong> (寿命与飞行距离).  <em>一种模型粒子的固有平均寿命为 <span class="math inline">\(\tau_0\)</span>，实验室速率为 <span class="math inline">\(0.8c\)</span>，忽略能损。实验室平均寿命为 <span class="math inline">\(5\tau_0/3\)</span>，平均飞行距离为 <span class="math inline">\(4c\tau_0/3\)</span>。若固有时衰变律为 <span class="math inline">\(N=N_0e^{-\tau/\tau_0}\)</span>，实验室飞行距离 <span class="math inline">\(d\)</span> 后的存活比例为 <span class="math inline">\(e^{-d/(\gamma u\tau_0)}\)</span>。平均距离不是所有粒子的共同飞行终点；此例未采用实际实验数据。</em></p>
+</div>
+<h3 id="同一时刻的两个端点长度收缩"><span class="ms-secno">7.3.3</span>同一时刻的两个端点：长度收缩</h3>
+<p>测运动的杆有多长，应在测量者的同一时刻读出两端位置。换到杆的静止系，这两次读数对应的事件一般不再同时。</p>
+<p>杆静止于 <span class="math inline">\(S&#39;\)</span>，端点为 <span class="math inline">\(x&#39;_L=0,x&#39;_R=L_0\)</span>，<span class="math inline">\(L_0\)</span> 为<strong>固有长度</strong>。实验室必须在同一 <span class="math inline">\(t\)</span> 记录两端位置。令两测量事件差 <span class="math inline">\(\Delta t=0\)</span>，便有 <span class="math inline">\(L_0=\gamma L\)</span>，所以 <span class="math display">\[\boxed{L=L_0/\gamma.}\]</span> 表中选 <span class="math inline">\(t=0\)</span> 的测量事件，清楚显示它们在杆系并不同时：</p>
+<div class="center">
+<table>
+<thead>
+<tr>
+<th style="text-align: center;">事件</th>
+<th style="text-align: center;"><span class="math inline">\(t\)</span></th>
+<th style="text-align: center;"><span class="math inline">\(x\)</span></th>
+<th style="text-align: center;"><span class="math inline">\(t&#39;\)</span></th>
+<th style="text-align: center;"><span class="math inline">\(x&#39;\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;"><span class="math inline">\(A\)</span>：记录左端</td>
+<td style="text-align: center;"><span class="math inline">\(0\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0\)</span></td>
+</tr>
+<tr>
+<td style="text-align: center;"><span class="math inline">\(B\)</span>：记录右端</td>
+<td style="text-align: center;"><span class="math inline">\(0\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(L_0/\gamma\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(-vL_0/c^2\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(L_0\)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<figure id="fig:sr-rod">
+<img src="figs/ch07-fig3.svg" style="width:86.0%" />
+<figcaption>运动杆的两种事件选择。<span class="math inline">\(AB\)</span> 是实验室同时测量，<span class="math inline">\(AC\)</span> 是杆系同时测量；不能把 <span class="math inline">\(AC\)</span> 的水平投影当作实验室杆长。取 <span class="math inline">\(v=0.5c\)</span>，横纵轴等尺度。</figcaption>
+</figure>
+<div class="example">
+<p><strong>例 1.4</strong> (杆通过一个探测器).  <em>固有长 <span class="math inline">\(L_0\)</span> 的杆以 <span class="math inline">\(0.6c\)</span> 通过实验室固定探测器。实验室杆长为 <span class="math inline">\(0.8L_0\)</span>，两端经过探测器的时间差为 <span class="math inline">\(\Delta t=L/u=4L_0/(3c)\)</span>。这两个事件在实验室同地，故探测器记录的固有时就是 <span class="math inline">\(\Delta t\)</span>。在杆系它们的时间差为 <span class="math inline">\(\gamma\Delta t=5L_0/(3c)=L_0/u\)</span>。辨认同地条件后，钟慢关系没有矛盾。</em></p>
+</div>
+<div class="physicsbox"><div class="ms-callout-title">物理图像与理解 · PHYSICAL INSIGHT</div>
+<p>“各看对方钟慢”比较的是不同同时切片选出的事件对。若两只钟最后真正重逢，则比较沿两条完整世界线累积的固有时。长度收缩也由同时切片定义；一张照片所记录的是到达相机同一时刻的光，仍需处理光行时，不能直接读作收缩长度。</p>
+</div>
+<h2 id="闵可夫斯基时空与固有时"><span class="ms-secno">7.4</span>闵可夫斯基时空与固有时</h2>
+<p>同一次旅行的时间差与空间位移会随参考系改变，但可以组合成大家都算出同一值的间隔。它帮助判断两事件能否用光或物体的运动联系起来。</p>
+<span id="不变间隔" class="ms-anchor-alias" aria-hidden="true"></span><h3 id="不变间隔与因果分类"><span class="ms-secno">7.4.1</span>不变间隔与因果分类 <a class="ms-demo" href="../../../modules/13-lightcone-worldlines/index.html">✦ 交互模拟：光锥与世界线 ↗</a></h3>
+<p>先计算由时间差和空间位移组成的量，再根据它的正、零、负分类。类时、类光和类空分别对应不同的因果联系可能性。</p>
+<p>代入洛伦兹变换并展开，有 <span class="math display">\[\begin{aligned}
+c^2\Delta t&#39;^2-\Delta x&#39;^2
+&amp;=\gamma^2\big[(c\Delta t-\beta\Delta x)^2-(\Delta x-\beta c\Delta t)^2\big]\\
+&amp;=c^2\Delta t^2-\Delta x^2.
+\end{aligned}\]</span> 因此四维间隔 <span class="math display">\[\boxed{\Delta s^2=c^2\Delta t^2-|\Delta\mathbf{r}|^2}
+\tag{7.3}\]</span> 不依赖惯性系。本章固定采用 <span class="math inline">\((+,-,-,-)\)</span> 号差。粒子的事件轨迹称<strong>世界线</strong>（worldline）。沿 <span class="math inline">\(x\)</span> 的时空图取 <span class="math inline">\(x,ct\)</span> 相同尺度时，真空光线为 <span class="math inline">\(45^\circ\)</span>，有质量粒子的未来世界线位于未来光锥内。</p>
+<figure id="fig:sr-cone">
+<img src="figs/ch07-fig4.svg" style="width:86.0%" />
+<figcaption>光锥按相同横纵尺度绘制。<span class="math inline">\(O\)</span> 与 <span class="math inline">\(T\)</span> 可由亚光速信号连接；<span class="math inline">\(O\)</span> 与 <span class="math inline">\(Q\)</span> 不能建立这样的因果联系。图仅显示一个空间方向。</figcaption>
+</figure>
+<p>沿分离方向取 <span class="math inline">\(\Delta x&gt;0\)</span>，三种情形可用变换直接判断：</p>
+<div class="center">
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">间隔</th>
+<th style="text-align: left;">可选择的参考系</th>
+<th style="text-align: left;">物理含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">类时：<span class="math inline">\(\Delta s^2&gt;0\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(v=\Delta x/\Delta t\)</span> 使 <span class="math inline">\(\Delta x&#39;=0\)</span></td>
+<td style="text-align: left;">存在两事件同地的惯性系；未来先后对所有惯性系相同。</td>
+</tr>
+<tr>
+<td style="text-align: left;">类空：<span class="math inline">\(\Delta s^2&lt;0\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(v=c^2\Delta t/\Delta x\)</span> 使 <span class="math inline">\(\Delta t&#39;=0\)</span></td>
+<td style="text-align: left;">存在同时系；先后可反转，但不存在亚光速因果连接。</td>
+</tr>
+<tr>
+<td style="text-align: left;">类光：<span class="math inline">\(\Delta s^2=0\)</span></td>
+<td style="text-align: left;">使其同地需 <span class="math inline">\(|v|=c\)</span>，不是惯性系</td>
+<td style="text-align: left;">没有光子的静止系；沿光线固有时间隔为零。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>因果次序不变还需限制于保持时间方向的洛伦兹变换，本章使用的连续标准推进满足此条件。</p>
+<div class="example">
+<p><strong>例 1.5</strong> (事件先后何时能反转？).  <em>设 <span class="math inline">\(\Delta x=4\ell,c\Delta t=2\ell\)</span>，则 <span class="math inline">\(\Delta s^2=-12\ell^2\)</span>，在 <span class="math inline">\(v=0.5c\)</span> 的系中同时，<span class="math inline">\(v&gt;0.5c\)</span> 时 <span class="math inline">\(\Delta t&#39;&lt;0\)</span>。若改为 <span class="math inline">\(\Delta x=2\ell,c\Delta t=4\ell\)</span>，则类时；<span class="math inline">\(\Delta t&#39;=\gamma(4-2\beta)\ell/c&gt;0\)</span> 对所有 <span class="math inline">\(|\beta|&lt;1\)</span> 成立。坐标先后能变的恰是没有亚光速因果关联的事件对。</em></p>
+</div>
+<h3 id="倾斜坐标轴也需要校准"><span class="ms-secno">7.4.2</span>倾斜坐标轴也需要校准</h3>
+<p>时空图上的斜线可以画出运动观察者的坐标轴。为了用它量长度或时间，还要确定斜轴上一格对应多少单位。</p>
+<p>在 <span class="math inline">\(S\)</span> 的时空图上，<span class="math inline">\(ct&#39;\)</span> 轴满足 <span class="math inline">\(x&#39;=0\)</span>，即 <span class="math inline">\(x=\beta ct\)</span>；<span class="math inline">\(x&#39;\)</span> 轴满足 <span class="math inline">\(t&#39;=0\)</span>，即 <span class="math inline">\(ct=\beta x\)</span>。二者向光线方向倾斜。图上并非欧氏直角坐标，不能作垂足读出撇号坐标。</p>
+<p>若原系长度单位为 <span class="math inline">\(\ell\)</span>，则 <span class="math inline">\(ct&#39;=\ell,x&#39;=0\)</span> 的单位点为 <span class="math inline">\((ct,x)=(\gamma\ell,\gamma\beta\ell)\)</span>；<span class="math inline">\(ct&#39;=0,x&#39;=\ell\)</span> 的单位点为 <span class="math inline">\((\gamma\beta\ell,\gamma\ell)\)</span>。前者位于 <span class="math inline">\(c^2t^2-x^2=\ell^2\)</span>，后者位于 <span class="math inline">\(x^2-c^2t^2=\ell^2\)</span>。不变双曲线校准了新坐标轴。</p>
+<figure id="fig:sr-axes">
+<img src="figs/ch07-fig5.svg" style="width:86.0%" />
+<figcaption>取 <span class="math inline">\(\beta=1/2\)</span> 的校准坐标图。新轴单位点的欧氏距离并非原轴单位长度；虚线为光线，双曲线分别校准时间与空间单位。</figcaption>
+</figure>
+<h3 id="变速世界线与双生子"><span class="ms-secno">7.4.3</span>变速世界线与双生子</h3>
+<p>变速旅行可分成许多小段，每一段用当时的速率计算旅行者钟走了多少。把这些时间加起来，就是出发到重逢的固有时间。</p>
+<p>对有质量粒子，把相邻事件的间隔除以 <span class="math inline">\(c^2\)</span>，定义 <span class="math display">\[\mathrm{d}\tau=\mathrm{d}t\sqrt{1-u^2(t)/c^2},\qquad
+\boxed{\tau=\int_{t_A}^{t_B}\sqrt{1-u^2(t)/c^2}\,\mathrm{d}t.}
+\tag{7.4}\]</span> 这使用粒子相对所选惯性系的瞬时速率 <span class="math inline">\(u(t)\)</span>。理想钟测量此固有时；积分对任意亚光速光滑世界线成立，分段光滑运动可分段积分。</p>
+<div class="example">
+<p><strong>例 1.6</strong> (双生子的年龄和同时性切换).  <em>地球钟留在 <span class="math inline">\(x=0\)</span>，旅行者以 <span class="math inline">\(u=\beta c\)</span> 出发，在地球时刻 <span class="math inline">\(T/2\)</span>、位置 <span class="math inline">\(uT/2\)</span> 瞬时掉头，再于 <span class="math inline">\(T\)</span> 回到原点。忽略掉头所占时间是极限模型。地球累积 <span class="math inline">\(T\)</span>，旅行者累积 <span class="math inline">\(T/\gamma\)</span>；取 <span class="math inline">\(T=20\)</span> 年、<span class="math inline">\(\beta=0.8\)</span>，分别为 <span class="math inline">\(20\)</span> 年与 <span class="math inline">\(12\)</span> 年。</em></p>
+<p><em>为何旅行者不能在整个旅程中使用一个惯性系，反说地球年轻？掉头事件处，出发段共动系的同时线给地球时刻 <span class="math display">\[t_-=\frac{T}{2}-\frac{u(uT/2)}{c^2}=\frac{T}{2}(1-\beta^2),\]</span> 返回段共动系的同时线则给 <span class="math display">\[t_+=\frac{T}{2}+\frac{u(uT/2)}{c^2}=\frac{T}{2}(1+\beta^2).\]</span> 二者相差 <span class="math inline">\(\beta^2T\)</span>，是更换惯性系时对远处同时事件的重新归属，不是地球钟突然跳动。<span class="math inline">\(\beta=0.8\)</span> 时为 <span class="math inline">\(3.6\)</span> 年与 <span class="math inline">\(16.4\)</span> 年。实际看到的光信号连续传播，也不会出现这种读数跳跃。</em></p>
+</div>
+<figure id="fig:sr-twins">
+<img src="figs/ch07-fig6.svg" style="width:86.0%" />
+<figcaption>双生子世界线与掉头处两套同时线，<span class="math inline">\(\beta=0.8\)</span>。坐标以 <span class="math inline">\(cT\)</span> 归一化，图上每单位对应四个绘图单位；两轴等尺度。地球钟两交点为 <span class="math inline">\(0.18T,0.82T\)</span>。</figcaption>
+</figure>
+<div class="mathbox"><div class="ms-callout-title">数学注记：直线世界线使固有时最大</div>
+<p>在同一惯性系中，固定两端事件、总坐标时间 <span class="math inline">\(T\)</span> 和位移 <span class="math inline">\(\Delta\mathbf{r}\)</span>。函数 <span class="math inline">\(f(\mathbf{u})=\sqrt{1-|\mathbf{u}|^2/c^2}\)</span> 在 <span class="math inline">\(|\mathbf{u}|&lt;c\)</span> 内严格凹。由凹函数的积分不等式， <span class="math display">\[\tau=\int_0^T f(\mathbf{u})\,\mathrm{d}t
+\le T f\!\left(\frac1T\int_0^T\mathbf{u}\,\mathrm{d}t\right)
+=T\sqrt{1-\frac{|\Delta\mathbf{r}|^2}{c^2T^2}}.\]</span> 等号仅在速度恒定时成立。因此平直时空中固定类时端点之间，惯性直线具有最大固有时。双生子年龄差取决于路径；加速度使路径改变，却不是在钟旁额外扣除时间的独立项。</p>
+</div>
+<div class="modernbox"><div class="ms-callout-title">进一步探索：快度把同向速度合成变成加法</div>
+<p>令<strong>快度</strong> <span class="math inline">\(\chi=\operatorname{artanh}\beta\)</span>，则 <span class="math inline">\(\gamma=\cosh\chi,\gamma\beta=\sinh\chi\)</span>，推进写为 <span class="math display">\[\begin{pmatrix}ct&#39;\\x&#39;\end{pmatrix}
+=\begin{pmatrix}\cosh\chi&amp;-\sinh\chi\\-\sinh\chi&amp;\cosh\chi\end{pmatrix}
+\begin{pmatrix}ct\\x\end{pmatrix}.\]</span> 双曲函数加法公式表明，同一直线上的连续推进快度相加，速度则为 <span class="math inline">\(c\tanh(\chi_1+\chi_2)\)</span>。它揭示洛伦兹推进是保持双曲型间隔的变换。只需矩阵乘法和双曲函数即可验证；非共线推进还会涉及空间转动，不能直接推广成三维速度的逐分量相加。</p>
+</div>
+<h2 id="速度合成光行差与多普勒效应"><span class="ms-secno">7.5</span>速度合成、光行差与多普勒效应</h2>
+<p>改变参考系后，速度、光的传播方向和频率都可能变。下面分别从事件坐标的变化和光波相位的变化求出它们。</p>
+<h3 id="对坐标变换取微分"><span class="ms-secno">7.5.1</span>对坐标变换取微分</h3>
+<p>速度是位移除以时间。洛伦兹变换会同时改变这个分式的分子和分母，因此连横向速度分量也需要重新计算。</p>
+<p>设粒子在 <span class="math inline">\(S\)</span> 中速度为 <span class="math inline">\(\mathbf{u}\)</span>，用 <span class="math inline">\(\mathrm{d}t&#39;=\gamma(1-vu_x/c^2)\mathrm{d}t\)</span> 作分母，得到 <span class="math display">\[\boxed{u&#39;_x=\frac{u_x-v}{1-vu_x/c^2},\quad
+u&#39;_y=\frac{u_y}{\gamma(1-vu_x/c^2)},\quad
+u&#39;_z=\frac{u_z}{\gamma(1-vu_x/c^2)}.}
+\tag{7.5}\]</span> 横向速度也会改变，因为时间间隔改变。反解时 <span class="math inline">\(v\to-v\)</span>。沿粒子世界线，间隔可写为 <span class="math inline">\(\mathrm{d}s^2=c^2\mathrm{d}t^2(1-u^2/c^2)\)</span>，在 <span class="math inline">\(S&#39;\)</span> 中则为 <span class="math inline">\(c^2\mathrm{d}t&#39;^2(1-u&#39;^2/c^2)\)</span>。两式相等，再代入 <span class="math inline">\(\mathrm{d}t&#39;/\mathrm{d}t\)</span>，得到 <span class="math display">\[1-\frac{u&#39;^2}{c^2}=\frac{1-u^2/c^2}{\gamma^2(1-vu_x/c^2)^2}.\]</span> 因此亚光速仍为亚光速，光速仍为光速。若有人使用 <span class="math inline">\(u_x+v\)</span> 作为高速合成，便破坏这个性质。</p>
+<div class="example">
+<p><strong>例 1.7</strong> (飞船发射探测器).  <em>飞船相对实验室以 <span class="math inline">\(0.6c\)</span> 向右运动，探测器在飞船系中也以 <span class="math inline">\(0.6c\)</span> 向右运动。使用逆速度变换，实验室速度为 <span class="math display">\[u_x=\frac{0.6c+0.6c}{1+0.36}=\frac{15}{17}c,\]</span> 小于 <span class="math inline">\(c\)</span>。对应快度为两倍 <span class="math inline">\(\operatorname{artanh}(0.6)\)</span>，结果相同。</em></p>
+</div>
+<h3 id="光的方向怎样改变"><span class="ms-secno">7.5.2</span>光的方向怎样改变</h3>
+<p>一束光在某个惯性系中垂直于运动方向，在另一个系中可能变斜。把它的速度分量重新算一遍，合起来的大小仍为光速。</p>
+<p>光在 <span class="math inline">\(S\)</span> 中沿与 <span class="math inline">\(+x\)</span> 夹角 <span class="math inline">\(\theta\)</span> 的方向传播，取 <span class="math inline">\(u_x=c\cos\theta,u_y=c\sin\theta\)</span>，则 <span class="math display">\[\cos\theta&#39;=\frac{\cos\theta-\beta}{1-\beta\cos\theta},\qquad
+\sin\theta&#39;=\frac{\sin\theta}{\gamma(1-\beta\cos\theta)}.\]</span> 这是<strong>光行差</strong>（aberration），两个角各自属于不同参考系。对一般象限应同时使用正弦、余弦判别方向。</p>
+<div class="example">
+<p><strong>例 1.8</strong> (横向光并非在另一系仍横向).  <em>在 <span class="math inline">\(S\)</span> 中沿 <span class="math inline">\(+y\)</span> 传播的光有 <span class="math inline">\(\theta=\pi/2\)</span>。对 <span class="math inline">\(v=0.6c\)</span> 的 <span class="math inline">\(S&#39;\)</span>，<span class="math inline">\(\cos\theta&#39;=-0.6,\sin\theta&#39;=0.8\)</span>。合成后仍有 <span class="math inline">\(u&#39;^2=c^2\)</span>，但光线向 <span class="math inline">\(-x&#39;\)</span> 偏斜；只变纵向速度而保留横向速度会给出错误光速。</em></p>
+</div>
+<span id="纵向多普勒效应" class="ms-anchor-alias" aria-hidden="true"></span><h3 id="由波相位推导频率变换"><span class="ms-secno">7.5.3</span>由波相位推导频率变换 <a class="ms-demo" href="../../../modules/16-doppler-beaming/index.html">✦ 交互模拟：相对论多普勒与车头灯效应 ↗</a></h3>
+<p>同一波峰到达某个事件时，两系应认出同一个波峰。利用相位一致，就能把频率和传播方向放在同一套变换中求解。</p>
+<p>平面光波相位为 <span class="math inline">\(\Phi=\omega t-\mathbf{k}\cdot\mathbf{r}\)</span>。同一事件的相位不依赖坐标标记，把逆洛伦兹变换代入得 <span class="math display">\[\omega&#39;=\gamma(\omega-vk_x),\quad
+k&#39;_x=\gamma(k_x-v\omega/c^2),\quad k&#39;_y=k_y,\quad k&#39;_z=k_z.\]</span> 真空光波 <span class="math inline">\(|\mathbf{k}|=\omega/c\)</span>，若 <span class="math inline">\(\theta\)</span> 是<em>光传播方向在 <span class="math inline">\(S\)</span> 中</em>与 <span class="math inline">\(+x\)</span> 的夹角，便有 <span class="math display">\[\boxed{\omega&#39;=\gamma\omega(1-\beta\cos\theta).}
+\tag{7.6}\]</span> 这里 <span class="math inline">\(S&#39;\)</span> 中静止的观察者测得 <span class="math inline">\(\omega&#39;\)</span>。若沿 <span class="math inline">\(+x\)</span> 追赶光，即 <span class="math inline">\(\theta=0,v&gt;0\)</span>，则 <span class="math display">\[\omega&#39;=\omega\sqrt{\frac{1-\beta}{1+\beta}}.\]</span> 迎光运动则频率升高。波矢与角度也要一起变换。</p>
+<div class="example">
+<p><strong>例 1.9</strong> (两种“横向”条件).  <em>若 <span class="math inline">\(\theta=\pi/2\)</span>，则 <span class="math inline">\(\omega&#39;=\gamma\omega\)</span>。若要求接收系中光线横向，即 <span class="math inline">\(\theta&#39;=\pi/2\)</span>，光行差给出 <span class="math inline">\(\cos\theta=\beta\)</span>，从而 <span class="math inline">\(\omega&#39;=\omega/\gamma\)</span>。两结果并不冲突：横向条件属于不同参考系，所选光线不同。使用“横向多普勒”一词时必须注明这个条件。</em></p>
+</div>
+<h2 id="四矢量四动量与不变质量"><span class="ms-secno">7.6</span>四矢量、四动量与不变质量</h2>
+<p>能量和动量在换参考系时会相互混合。把它们合起来处理，能找出所有观察者都同意的质量。</p>
+<h3 id="不定内积与四速度"><span class="ms-secno">7.6.1</span>不定内积与四速度</h3>
+<p>在普通空间里，向量的各分量平方相加。时空中时间和空间项的符号不同，这使光的方向能够有零间隔，也使四速度有固定的长度平方。</p>
+<p>定义位置四矢量 <span class="math inline">\(x^\mu=(ct,x,y,z)\)</span>，指标 <span class="math inline">\(\mu=0,1,2,3\)</span>。对任意四矢量 <span class="math inline">\(A,B\)</span>，约定 <span class="math display">\[A\cdot B=\eta_{\mu\nu}A^\mu B^\nu=A^0B^0-\mathbf{A}\cdot\mathbf{B},\qquad
+\eta=\operatorname{diag}(1,-1,-1,-1).\]</span> 重复指标求和，空间三维点积仍为欧氏点积。矩阵条件 <span class="math inline">\(\Lambda^{\mathsf T}\eta\Lambda=\eta\)</span> 保证四维内积不变。降指标 <span class="math inline">\(A_\mu=\eta_{\mu\nu}A^\nu\)</span>，所以 <span class="math inline">\(A_\mu=(A^0,-\mathbf{A})\)</span>；指标位置在此有实际符号意义。</p>
+<p>有质量粒子的四速度为 <span class="math display">\[U^\mu=\frac{\mathrm{d}x^\mu}{\mathrm{d}\tau}=\gamma_u(c,\mathbf{u}),\qquad U\cdot U=c^2,
+\quad \gamma_u=(1-u^2/c^2)^{-1/2}.\]</span> 不变量 <span class="math inline">\(\tau\)</span> 作分母保证 <span class="math inline">\(U\)</span> 按四矢量变换。光线没有以自身固有时定义的四速度，不能代入 <span class="math inline">\(u=c\)</span> 强行计算。</p>
+<h3 id="能量与动量属于同一个四矢量"><span class="ms-secno">7.6.2</span>能量与动量属于同一个四矢量</h3>
+<p>把四速度乘以粒子的质量，时间分量与能量有关，空间分量就是相对论动量。把它们组成不变间隔式，就得到能量和动量的关系。</p>
+<p>对自由有质量粒子定义不变质量 <span class="math inline">\(m\)</span> 和四动量 <span class="math display">\[P^\mu=mU^\mu=(E/c,\mathbf{p}),\quad
+\boxed{E=\gamma_umc^2,\quad \mathbf{p}=\gamma_um\mathbf{u}.}
+\tag{7.7}\]</span> <span class="math inline">\(m\)</span> 与惯性系无关。本书不把 <span class="math inline">\(\gamma_um\)</span> 称作随速度变化的质量。四动量的时间分量为 <span class="math inline">\(P^0=E/c\)</span>，其物理归一化由静止能 <span class="math inline">\(mc^2\)</span> 确定；后面将从作用量重新得到这些量。 <span class="math display">\[P\cdot P=m^2c^2\quad\Longrightarrow\quad
+\boxed{E^2=p^2c^2+m^2c^4,\quad\mathbf{u}=\frac{c^2\mathbf{p}}{E}.}
+\tag{7.8}\]</span> 固定 <span class="math inline">\(m\)</span> 时，式中的能量–动量约束曲面称为<strong>质量壳</strong>。对正能量自由粒子取正根。动能 <span class="math inline">\(K=E-mc^2\)</span>，低速展开为 <span class="math display">\[K=\tfrac12mu^2+\tfrac38mu^4/c^2+O(mu^6/c^4),\qquad
+\mathbf{p}=m\mathbf{u}\,[1+u^2/(2c^2)+O(u^4/c^4)].\]</span> 动量小参数形式则为 <span class="math inline">\(E=mc^2+p^2/(2m)-p^4/(8m^3c^2)+\cdots\)</span>，不要把两个不同自变量的展开混用。</p>
+<figure id="fig:sr-mass-shell">
+<img src="figs/ch07-fig7.svg" style="width:86.0%" />
+<figcaption>正能量质量壳。图用一个固定的非零参考质量 <span class="math inline">\(m\)</span> 归一化，光子曲线也使用该参考单位；光子自身的质量为零。低动量近似只在 <span class="math inline">\(p\ll mc\)</span> 时可靠。</figcaption>
+</figure>
+<div class="example">
+<p><strong>例 1.10</strong> (动能和动量不能使用同一个修正因子).  <em>粒子速率为 <span class="math inline">\(0.8c\)</span>，则 <span class="math inline">\(E=5mc^2/3,K=2mc^2/3,p=4mc/3\)</span>。若把牛顿动能 <span class="math inline">\(mu^2/2\)</span> 简单乘 <span class="math inline">\(\gamma\)</span>，得到 <span class="math inline">\(8mc^2/15\)</span>，并非正确动能。正确方式是先用总能量，再减静止能。</em></p>
+<p><em>由 <span class="math inline">\(\gamma_u=(1-0.8^2)^{-1/2}=5/3\)</span>，分别代入 <span class="math inline">\(E=\gamma_umc^2\)</span>、<span class="math inline">\(K=(\gamma_u-1)mc^2\)</span>、<span class="math inline">\(p=\gamma_umu\)</span>。将 <span class="math inline">\(E\)</span> 和 <span class="math inline">\(p\)</span> 放回 <span class="math inline">\(E^2-p^2c^2\)</span>，得到 <span class="math inline">\((25-16)m^2c^4/9=m^2c^4\)</span>。</em></p>
+</div>
+<h3 id="能动量变换与观察者的能量"><span class="ms-secno">7.6.3</span>能动量变换与观察者的能量</h3>
+<p>迎着粒子运动的观察者与追着粒子运动的观察者，测得的能量可能不同。选定观察者的速度后，就能从粒子的四动量读出这个能量。</p>
+<p>四动量变换与位置相同： <span class="math display">\[E&#39;=\gamma(E-vp_x),\quad p&#39;_x=\gamma(p_x-vE/c^2),\quad p&#39;_y=p_y,\quad p&#39;_z=p_z.\]</span> 对指定观察者，设其四速度为 <span class="math inline">\(W=\gamma_w(c,\mathbf{w})\)</span>，它测得的粒子能量可写为 <span class="math display">\[E_{\rm obs}=P\cdot W=\gamma_w(E-\mathbf{p}\cdot\mathbf{w}).\]</span> 在观察者静止系中 <span class="math inline">\(W=(c,0,0,0)\)</span>，这个式子就是该系能量，所以结论成立。<span class="math inline">\(P\cdot W\)</span> 对同时变换两个四矢量不变；更换观察者则改变 <span class="math inline">\(W\)</span>，能量仍会改变。</p>
+<div class="example">
+<p><strong>例 1.11</strong> (追赶一个光子).  <em>自由光子取 <span class="math inline">\(m=0\)</span>，故 <span class="math inline">\(E=pc\)</span>，四动量为 <span class="math inline">\((E/c,(E/c)\mathbf{n})\)</span>。沿光方向以 <span class="math inline">\(0.6c\)</span> 运动的观察者测得 <span class="math inline">\(E&#39;=\gamma E(1-0.6)=E/2\)</span>。加上量子关系 <span class="math inline">\(E=\hbar\omega\)</span>，即得到同方向多普勒结果。这个量子关系是额外物理输入，并非单由洛伦兹变换推出。</em></p>
+</div>
+<span id="系统的不变质量" class="ms-anchor-alias" aria-hidden="true"></span><h3 id="系统的不变质量与质心系"><span class="ms-secno">7.6.4</span>系统的不变质量与质心系 <a class="ms-demo" href="../../../modules/19-relativistic-collisions/index.html">✦ 交互模拟：相对论碰撞与不变质量 ↗</a></h3>
+<p>研究一群粒子时，先把它们的能量和动量分别相加，再由总量求不变质量。若存在总动量为零的参考系，系统的不变质量就是该系总能量除以光速平方。</p>
+<p>孤立系统的总四动量守恒。对可视为互不作用的碰撞入射态或出射态，将全部粒子与辐射的四动量相加：<span class="math inline">\(P_{\rm tot}=\sum_aP_a\)</span>。相互作用期间须按完整模型计入场或相互作用的能动量，不能只加粒子的机械四动量。与第一章的动量收支相同，只取外场中的测试粒子通常得不到孤立系统。定义系统不变质量 <span class="math inline">\(M\)</span>： <span class="math display">\[\boxed{M^2c^4=E_{\rm tot}^2-c^2|\mathbf{P}_{\rm tot}|^2.}\]</span> 若 <span class="math inline">\(M&gt;0\)</span>，取 <span class="math inline">\(\mathbf{V}=c^2\mathbf{P}_{\rm tot}/E_{\rm tot}\)</span> 可到总三动量为零的<strong>质心系</strong>（也称动量中心系）；此系总能量为 <span class="math inline">\(Mc^2\)</span>。<span class="math inline">\(M\)</span> 包含内部相对运动能、辐射能和相互作用能，通常不等于各静质量的和。相互作用体系的总能动量还必须计入场。</p>
+<div class="example">
+<p><strong>例 1.12</strong> (两个无质量粒子组成有质量系统).  <em>两光子能量为 <span class="math inline">\(E_1,E_2\)</span>，传播夹角为 <span class="math inline">\(\theta\)</span>。将总能动量平方，得到 <span class="math display">\[M^2c^4=(E_1+E_2)^2-|E_1\mathbf{n}_1+E_2\mathbf{n}_2|^2
+=2E_1E_2(1-\cos\theta).\]</span> 等能反向光子有 <span class="math inline">\(M=2E_1/c^2\)</span>，尽管每个光子质量都为零。同向光子系统 <span class="math inline">\(M=0\)</span>，不存在总动量为零的惯性系；不能对所有粒子系统无条件指定质心静止系。</em></p>
+</div>
+<figure id="fig:sr-photons">
+<img src="figs/ch07-fig8.svg" style="width:86.0%" />
+<figcaption>双光子三动量的矢量合成，图取等能光子与 <span class="math inline">\(\theta=120^\circ\)</span>。系统不变质量由能量和动量共同决定，不能只将两个光子的静质量相加。</figcaption>
+</figure>
+<h2 id="相对论动力学与分析力学的衔接"><span class="ms-secno">7.7</span>相对论动力学与分析力学的衔接</h2>
+<p>在高速情况下，仍能用力求动量的变化，也能用功率求能量的变化。需要换掉的是低速下速度与动量之间的简单比例。</p>
+<h3 id="三力功率和四力"><span class="ms-secno">7.7.1</span>三力、功率和四力</h3>
+<p>先用实验室的时间定义三力和功率，再用粒子自己的钟定义四力。写方程时要分清导数对哪一种时间求。</p>
+<p>在所选惯性系中定义三力 <span class="math inline">\(\mathbf{F}=\mathrm{d}\mathbf{p}/\mathrm{d}t\)</span>。对不变质量恒定的粒子，<span class="math inline">\(\mathrm{d}\gamma_u/\mathrm{d}t=\gamma_u^3\mathbf{u}\cdot\mathbf{a}/c^2\)</span>，因而 <span class="math display">\[\mathbf{F}=m\gamma_u\mathbf{a}+\frac{m\gamma_u^3}{c^2}(\mathbf{u}\cdot\mathbf{a})\mathbf{u}.
+\tag{7.9}\]</span> 分解加速度为沿速度和垂直速度的分量，有 <span class="math display">\[F_\parallel=m\gamma_u^3a_\parallel,\qquad
+\mathbf{F}_\perp=m\gamma_u\mathbf{a}_\perp.\]</span> 同样大小的力在不同方向产生不同的加速度，所以不能保留 <span class="math inline">\(\mathbf{F}=m_{\rm eff}\mathbf{a}\)</span> 并用一个标量替代所有动力学。由能量动量关系微分， <span class="math display">\[2E\dot E=2c^2\mathbf{p}\cdot\dot{\mathbf{p}}
+\quad\Longrightarrow\quad\boxed{\dot E=\mathbf{F}\cdot\mathbf{u}.}\]</span> 在 <span class="math inline">\(m\)</span> 不变时总能量和动能导数相同，功率关系保持熟悉的形式。</p>
+<p>四力定义为 <span class="math display">\[f^\mu=\frac{\mathrm{d}P^\mu}{\mathrm{d}\tau}
+=\gamma_u\left(\frac{\mathbf{F}\cdot\mathbf{u}}{c},\mathbf{F}\right).\]</span> 由于 <span class="math inline">\(P=mU\)</span> 与 <span class="math inline">\(U\cdot U=c^2\)</span>，有 <span class="math inline">\(f\cdot U=0\)</span>。若粒子因吸热、辐射等改变自身不变质量，<span class="math inline">\(\mathrm{d}P/\mathrm{d}\tau=m\mathrm{d}U/\mathrm{d}\tau+\frac{\mathrm{d}m}{\mathrm{d}\tau}U\)</span>，正交结论需要相应修正；此处动力学公式均以恒定 <span class="math inline">\(m\)</span> 为条件。</p>
+<div class="example">
+<p><strong>例 1.13</strong> (为什么磁场能弯曲轨迹而不做功).  <em>带电粒子处于均匀静磁场，忽略辐射与其他作用。洛伦兹力 <span class="math inline">\(e\mathbf{u}\times\mathbf{B}\)</span> 与速度垂直，故 <span class="math inline">\(\dot E=0\)</span>，<span class="math inline">\(u,\gamma_u\)</span> 均不变。在垂直磁场的平面内运动时，<span class="math inline">\(p=|e|B\rho\)</span>，角频率为 <span class="math inline">\(|e|B/(\gamma_um)\)</span>。磁场改变动量方向，不能给粒子补充动能；加速器增加能量还需要电场。</em></p>
+</div>
+<span id="三维力与功率" class="ms-anchor-alias" aria-hidden="true"></span><h3 id="恒力运动与固有加速度"><span class="ms-secno">7.7.2</span>恒力运动与固有加速度 <a class="ms-demo" href="../../../modules/23-hyperbolic-motion/index.html">✦ 交互模拟：双曲运动与恒固有加速度 ↗</a></h3>
+<p>恒力能让动量随实验室时间匀速增加，但速度越接近光速，继续增加就越慢。先求动量，再换回速度和位置。</p>
+<p>粒子从实验室原点静止出发，受沿 <span class="math inline">\(+x\)</span> 的恒定三力 <span class="math inline">\(F&gt;0\)</span>。先积分动量方程而非猜测加速度：<span class="math inline">\(p=Ft\)</span>。由质量壳求速度并积分： <span class="math display">\[\begin{aligned}
+u(t)&amp;=\frac{Ft/m}{\sqrt{1+(Ft/mc)^2}},\\
+x(t)&amp;=\frac{mc^2}{F}\left[\sqrt{1+(Ft/mc)^2}-1\right],\\
+E(t)&amp;=mc^2\sqrt{1+(Ft/mc)^2}.
+\end{aligned}
+\tag{7.10}\]</span> 短时间 <span class="math inline">\(Ft\ll mc\)</span> 时恢复 <span class="math inline">\(u=Ft/m,x=Ft^2/(2m)\)</span>；任意有限时间内 <span class="math inline">\(u&lt;c\)</span>。坐标加速度为 <span class="math inline">\(\mathrm{d}u/\mathrm{d}t=(F/m)[1+(Ft/mc)^2]^{-3/2}\)</span>，逐渐减小。</p>
+<p>定义<strong>固有加速度</strong> <span class="math inline">\(\alpha=\sqrt{-A\cdot A}\)</span>，其中 <span class="math inline">\(A=\mathrm{d}U/\mathrm{d}\tau\)</span>。一维运动令 <span class="math inline">\(u=c\tanh\chi\)</span>，则 <span class="math inline">\(U=c(\cosh\chi,\sinh\chi)\)</span>，故 <span class="math inline">\(\alpha=c|\mathrm{d}\chi/\mathrm{d}\tau|\)</span>。从静止开始、沿正向且恒定 <span class="math inline">\(\alpha\)</span> 的运动满足 <span class="math display">\[\chi=\alpha\tau/c,\quad
+t=\frac{c}{\alpha}\sinh\frac{\alpha\tau}{c},\quad
+x=\frac{c^2}{\alpha}\left(\cosh\frac{\alpha\tau}{c}-1\right).\]</span> 消去 <span class="math inline">\(\tau\)</span> 得 <span class="math inline">\((x+c^2/\alpha)^2-c^2t^2=(c^2/\alpha)^2\)</span>。与式 (7.10) 比较，<em>本例一维、恒质量情形</em>有 <span class="math inline">\(\alpha=F/m\)</span>；恒固有加速度并不意味着恒坐标加速度。</p>
+<figure id="fig:sr-constant-force">
+<img src="figs/ch07-fig9.svg" style="width:86.0%" />
+<figcaption>恒力使动量持续线性增加，但速度趋近 <span class="math inline">\(c\)</span>。横轴 <span class="math inline">\(z\)</span> 无量纲，纵轴分别表示速率和位移的无量纲值，不表示两者具有相同量纲。</figcaption>
+</figure>
+<div class="example">
+<p><strong>例 1.14</strong> (恒力做功的闭合核查).  <em>令 <span class="math inline">\(Ft/(mc)=3/4\)</span>，则 <span class="math inline">\(\gamma_u=5/4,u=3c/5,x=mc^2/(4F)\)</span>，于是 <span class="math inline">\(Fx=mc^2/4=E-mc^2\)</span>。同一时刻固有时满足 <span class="math inline">\(F\tau/(mc)=\operatorname{arsinh}(3/4)=\ln2\)</span>。由双曲形式计算 <span class="math inline">\(t,x\)</span> 又得到同一结果，验证了坐标时间与固有时两种描述。</em></p>
+</div>
+<h3 id="自由粒子的作用量与哈密顿量"><span class="ms-secno">7.7.3</span>自由粒子的作用量与哈密顿量</h3>
+<p>前几章从作用量求运动方程。在相对论里，先用各惯性系都同意的固有时间写自由粒子的作用量，再用同一套变分和变量变换求动力学。</p>
+<p>前面使用了能动量的四矢量结构；现在回到第2、3、6章的方法。自由粒子作用量应是洛伦兹标量，取世界线固有长度的一次积分： <span class="math display">\[S=-mc^2\int\mathrm{d}\tau=\int L\,\mathrm{d}t,\qquad
+L=-mc^2\sqrt{1-u^2/c^2}.\]</span> 系数和符号由低速展开 <span class="math inline">\(L=-mc^2+mu^2/2+\cdots\)</span> 与牛顿动能匹配确定。对坐标速度求偏导，得到正则动量 <span class="math display">\[p_i=\frac{\partial L}{\partial u_i}=m\gamma_uu_i.\]</span> 自由粒子的正则动量与机械动量相同。勒让德变换给出 <span class="math display">\[H=\mathbf{p}\cdot\mathbf{u}-L
+=m\gamma_uu^2+\frac{mc^2}{\gamma_u}
+=\gamma_umc^2=\sqrt{m^2c^4+c^2p^2}.\]</span> 于是哈密顿方程直接导出 <span class="math inline">\(\dot{\mathbf{r}}=c^2\mathbf{p}/H=\mathbf{u},\dot{\mathbf{p}}=0\)</span>，与自由直线世界线一致。式 (6.1) 定义的速度海森矩阵在这里为 <span class="math display">\[\frac{\partial^2L}{\partial u_i\partial u_j}
+=m\gamma_u\delta_{ij}+\frac{m\gamma_u^3}{c^2}u_iu_j.\]</span> 在 <span class="math inline">\(m&gt;0,u&lt;c\)</span> 内正定，纵横本征值分别为 <span class="math inline">\(m\gamma_u^3,m\gamma_u\)</span>，所以此区域的勒让德反解良好。它同时解释了式 (7.9) 的方向差别。</p>
+<div class="physicsbox"><div class="ms-callout-title">物理图像与理解：作用量驻值与最大固有时</div>
+<p>自由惯性世界线在固定类时端点之间使固有时最大，而 <span class="math inline">\(S=-mc^2\tau\)</span> 有负系数，因此该作用量取最小值，当然也满足驻值条件。低速时常数 <span class="math inline">\(-mc^2\)</span> 不影响欧拉–拉格朗日方程，可以从计算运动的拉格朗日量中略去；若把自由粒子哈密顿量解释为总能量 <span class="math inline">\(E=cP^0\)</span>，就要恢复静止能的归一化。不能一边任意平移能量零点，一边仍把平移后的量直接代入质量壳。</p>
+</div>
+<div class="modernbox"><div class="ms-callout-title">进一步探索：带电粒子的哈密顿量</div>
+<p>沿用第6章电荷符号 <span class="math inline">\(e\)</span> 和给定外场势 <span class="math inline">\((\phi,\mathbf{A})\)</span>，最小耦合为 <span class="math display">\[L=-mc^2\sqrt{1-u^2/c^2}+e\mathbf{A}\cdot\mathbf{u}-e\phi.\]</span> 正则动量（即第六章的 <span class="math inline">\(\mathbf{p}\)</span>） <span class="math inline">\(\mathbf{p}_{\rm can}=\gamma_um\mathbf{u}+e\mathbf{A}\)</span> 与机械动量 <span class="math inline">\(\mathbf{\pi}=\gamma_um\mathbf{u}\)</span> 不同。勒让德变换给出 <span class="math display">\[H=\sqrt{m^2c^4+c^2|\mathbf{p}_{\rm can}-e\mathbf{A}|^2}+e\phi.\]</span> 由欧拉–拉格朗日方程可得 <span class="math display">\[\dot\pi_i=e(-\partial_i\phi-\partial_t A_i)
++e\sum_j u_j(\partial_i A_j-\partial_j A_i),\]</span> 即 <span class="math inline">\(\dot{\mathbf{\pi}}=e(\mathbf{E}+\mathbf{u}\times\mathbf{B})\)</span>，机械能变化为 <span class="math inline">\(\mathrm{d}(\gamma_umc^2)/\mathrm{d}t=e\mathbf{E}\cdot\mathbf{u}\)</span>。这里只处理给定外场且忽略辐射反作用；外场可对粒子交换能量，粒子单独未必是孤立系统。所需数学是偏导与向量恒等式，可结合第六章的规范变换进一步学习。 在 <span class="math inline">\(|\mathbf\pi|\ll mc\)</span> 时，根号展开为 <span class="math inline">\(mc^2+|\mathbf\pi|^2/(2m)+O(|\mathbf\pi|^4/(m^3c^2))\)</span>。减去静止能后，恢复式 (6.6)。</p>
+</div>
+<p>自由光子的 <span class="math inline">\(H=c|\mathbf{p}|\)</span> 可给出速率 <span class="math inline">\(c\)</span>，但不能直接在 <span class="math inline">\(-mc^2\int\mathrm{d}\tau\)</span> 中令 <span class="math inline">\(m=0\)</span> 来推导光子运动：该作用量此时退化。无质量粒子的变分描述需要另引约束形式，留待后续课程。</p>
+<h2 id="sec:sr-collision"><span class="ms-secno">7.8</span>碰撞、衰变与反应阈能</h2>
+<p>碰撞和衰变题通常可先用总能量和总动量求一个不变量，再到总动量为零的系里做较简单的计算。</p>
+<p>第1.5.6节用质心系分离整体运动；高速时仍可用这一思路，但守恒量要换成总四动量。</p>
+<h3 id="先求不变量再选最简单的系"><span class="ms-secno">7.8.1</span>先求不变量，再选最简单的系</h3>
+<p>若题目给的是实验室里的入射量，先在实验室写出总四动量。它的平方在换系时保持不变，因而可直接用于求复合质量或反应阈值。</p>
+<p>碰撞前后把所有粒子与逸出辐射计入，使用 <span class="math display">\[\sum_{\rm in}P_a^\mu=\sum_{\rm out}P_b^\mu.\]</span> 实际求解可按四步进行：列出初态四动量；求总不变质量；在质心系或某粒子静止系求解；需要时再变回实验室。若把不变质量守恒误写成各粒子静质量总和守恒，就会排除内部能和新粒子的产生。</p>
+<div class="example">
+<p><strong>例 1.15</strong> (完全非弹性碰撞：动能去了哪里？).  <em>两个静质量均为 <span class="math inline">\(m\)</span> 的粒子在质心系以速率 <span class="math inline">\(u\)</span> 相向运动，碰后黏成一个静止复合体，不释放辐射。初态总动量为零，总能量 <span class="math inline">\(2\gamma_umc^2\)</span>，所以复合体质量 <span class="math display">\[M=2\gamma_um&gt;2m.\]</span> 相对运动动能成为内部能，增加复合体的不变质量；不是能量消失。若有光子逸出，则应将光子的能动量列入守恒，剩余复合体质量会不同。</em></p>
+<p><em>具体地，<span class="math inline">\(\Delta E_{\rm int}=(M-2m)c^2=2(\gamma_u-1)mc^2\)</span>，正好等于两粒子碰前在质心系的总动能。</em></p>
+</div>
+<div class="example">
+<p><strong>例 1.16</strong> (固定靶黏合与复合体速度).  <em>一粒子质量 <span class="math inline">\(m\)</span>、总能量 <span class="math inline">\(E\)</span>，与实验室静止的同质量粒子黏合，无辐射。初态总能量为 <span class="math inline">\(E+mc^2\)</span>，入射动量满足 <span class="math inline">\(p^2c^2=E^2-m^2c^4\)</span>。因此 <span class="math display">\[M^2=2m^2+\frac{2mE}{c^2},\qquad V=\frac{pc^2}{E+mc^2}.\]</span> 取 <span class="math inline">\(E=5mc^2/3\)</span>，得 <span class="math inline">\(p=4mc/3,M=4m/\sqrt3,V=c/2\)</span>。复合体的机械动量为 <span class="math inline">\(\gamma_VM V=4mc/3\)</span>，总能量为 <span class="math inline">\(\gamma_VM c^2=8mc^2/3\)</span>，可复核两条守恒。</em></p>
+</div>
+<h3 id="两体衰变的通用解"><span class="ms-secno">7.8.2</span>两体衰变的通用解</h3>
+<p>一个静止粒子变成两个粒子时，末态动量必须等大反向。若两个粒子质量不同，用各自的能量关系就能确定怎样分配总能量。</p>
+<p>静止母粒子质量为 <span class="math inline">\(M\)</span>，衰变为自由粒子 <span class="math inline">\(1,2\)</span>，质量 <span class="math inline">\(m_1,m_2\)</span>。母粒子静止系用星号标记，三动量反向且等大，<span class="math inline">\(\mathbf{p}_1^*=-\mathbf{p}_2^*\)</span>。由 <span class="math inline">\(P_2=P_0-P_1\)</span> 两边各自平方，右侧为 <span class="math inline">\(P_0^2+P_1^2-2P_0\cdot P_1\)</span>。在母粒子静止系，<span class="math inline">\(P_0=(Mc,\mathbf0)\)</span>，所以 <span class="math inline">\(P_0\cdot P_1=ME_1^*\)</span>。将三个质量壳代入得 <span class="math display">\[m_2^2c^2=M^2c^2+m_1^2c^2-2ME_1^*,\]</span> 所以 <span class="math display">\[E_1^*=\frac{M^2+m_1^2-m_2^2}{2M}c^2,\quad
+E_2^*=\frac{M^2+m_2^2-m_1^2}{2M}c^2.
+\tag{7.11}\]</span> 再将 <span class="math inline">\(p_*^2c^2=(E_1^*)^2-m_1^2c^4\)</span> 因式分解，得到 <span class="math display">\[p_* =\frac{c}{2M}\sqrt{[M^2-(m_1+m_2)^2][M^2-(m_1-m_2)^2]}.\]</span> 阈值直接来自 <span class="math inline">\(Mc^2=E_1^*+E_2^*\)</span> 与 <span class="math inline">\(E_i^*\ge m_i c^2\)</span>，故需 <span class="math inline">\(M\ge m_1+m_2\)</span>。根号中的乘积即使在 <span class="math inline">\(M&lt;|m_1-m_2|\)</span> 时也可为正，但那不满足此正能量条件。若有无质量末态，等号处的零能量仅表示阈值极限，不能认为一个非零能量光子在静止。</p>
+<div class="example">
+<p><strong>例 1.17</strong> (运动母粒子衰变为两光子).  <em>母粒子静止时两光子能量均为 <span class="math inline">\(Mc^2/2\)</span>。若母粒子在实验室以 <span class="math inline">\(V=\beta c\)</span> 沿 <span class="math inline">\(+x\)</span> 运动，第一束光在母系的方向余弦为 <span class="math inline">\(\cos\theta^*\)</span>，用逆变换得到 <span class="math display">\[E_1=\frac{\gamma Mc^2}{2}(1+\beta\cos\theta^*),\quad
+E_2=\frac{\gamma Mc^2}{2}(1-\beta\cos\theta^*).\]</span> 两能量之和为母粒子实验室总能量。若沿运动轴发射且 <span class="math inline">\(\beta=0.6\)</span>，两光子分别为 <span class="math inline">\(Mc^2\)</span> 与 <span class="math inline">\(Mc^2/4\)</span>；能量不等却仍满足总四动量守恒。仅由运动学不能推断发射角的概率分布。</em></p>
+</div>
+<h3 id="sec:sr-two-to-two"><span class="ms-secno">7.8.3</span>两体到两体散射的通用步骤</h3>
+<p>两辆小车碰撞时，跟着质心一起走，就能把整个系统的平动扣掉。对高速散射也可以这样做。在质心系，两粒子从相反方向入射，散射后又沿相反方向飞出。能量守恒决定末态动量的大小。它们朝哪个方向飞，则用散射角来描述。</p>
+<p>把过程记为 <span class="math inline">\(1+2\to3+4\)</span>，<span class="math inline">\(P_i=(E_i/c,\mathbf{p}_i)\)</span>，<span class="math inline">\(m_i\)</span> 为各粒子质量。设实验室系中粒子2静止，入射粒子1沿 <span class="math inline">\(+x\)</span> 方向。定义能量平方不变量 <span class="math inline">\(\mathcal S\)</span>，并用 <span class="math inline">\(W=\sqrt{\mathcal S}\)</span> 表示质心系总能量。由 <span class="math inline">\((P_1+P_2)^2\)</span> 得 <span class="math display">\[\begin{aligned}
+\mathcal S&amp;=c^2(P_1+P_2)^2
+=(E_1+m_2c^2)^2-p_1^2c^2
+=m_1^2c^4+m_2^2c^4+2m_2c^2E_1,\\
+\beta_{\rm cm}&amp;=\frac{p_1 c}{E_1+m_2c^2},
+\qquad
+\gamma_{\rm cm}=\frac{E_1+m_2c^2}{W}.
+
+\end{aligned}\tag{7.12}\]</span> 这里 <span class="math inline">\(E_1\)</span> 是入射粒子的<em>总能量</em>，光子取 <span class="math inline">\(m_1=0\)</span>、<span class="math inline">\(p_1c=E_1\)</span>。<span class="math inline">\(\beta_{\rm cm}\)</span> 是使总纵向动量变成零的参考系速度除以 <span class="math inline">\(c\)</span>。</p>
+<p>求末态时，把总四动量看成一个不变质量为 <span class="math inline">\(W/c^2\)</span> 的两体系统。用式 (7.11) 的同一计算，有 <span class="math display">\[\begin{aligned}
+E_3^*&amp;=\frac{\mathcal S+m_3^2c^4-m_4^2c^4}{2W},
+&amp; E_4^*&amp;=W-E_3^*,\\
+p_f^*c&amp;=\frac{\sqrt{[\mathcal S-(m_3+m_4)^2c^4]
+                              [\mathcal S-(m_3-m_4)^2c^4]}}{2W}.
+
+\end{aligned}\tag{7.13}\]</span> 公式用于正能量允许区 <span class="math inline">\(W\ge(m_3+m_4)c^2\)</span>。用同一公式对初态质量 <span class="math inline">\(m_1,m_2\)</span> 计算，可得入射质心动量大小 <span class="math inline">\(p_i^*\)</span>。若是弹性散射，即 <span class="math inline">\(m_3=m_1,\ m_4=m_2\)</span> 且粒子种类不变，则 <span class="math inline">\(p_f^*=p_i^*=p_*\)</span>，散射只改变质心系动量的方向。</p>
+<p>以入射方向为基准，令粒子3在质心系的角为 <span class="math inline">\(\theta^*\)</span>，选散射平面为 <span class="math inline">\(xy\)</span> 平面，使粒子3的横向动量非负。记 <span class="math inline">\(\sigma_3=+1,\ \sigma_4=-1\)</span>，则两个末态粒子变回实验室系后满足 <span class="math display">\[\begin{aligned}
+ E_j&amp;=\gamma_{\rm cm}\bigl(E_j^*
+        +\sigma_j\beta_{\rm cm}cp_f^*\cos\theta^*\bigr),\\
+ p_{jx}&amp;=\gamma_{\rm cm}\bigl(\sigma_jp_f^*\cos\theta^*
+                          +\beta_{\rm cm}E_j^*/c\bigr),&amp;
+ p_{jy}&amp;=\sigma_jp_f^*\sin\theta^*,\qquad j=3,4.
+
+\end{aligned}\tag{7.14}\]</span> 横向分量仍相消，纵向分量各自多了一项。因此在实验室系，两个粒子一般不再背对背。实验室极角可用 <span class="math inline">\(\theta_j=\operatorname{atan2}(|p_{jy}|,p_{jx})\)</span> 求出，范围为 <span class="math inline">\([0,\pi]\)</span>。这里 <span class="math inline">\(\operatorname{atan2}(y,x)\)</span> 按两个分量的符号选择象限。动量为零时没有出射方向。</p>
+<figure id="fig:sr-two-to-two">
+<img src="figs/ch07-fig10.svg" style="width:86.0%" />
+<figcaption>同一次等质量弹性散射在两个参考系中的末态三动量。图中取 <span class="math inline">\(K=m_Nc^2\)</span>、<span class="math inline">\(\theta^*=60^\circ\)</span>。转回实验室系时，横向分量不变，两个纵向分量都朝前。</figcaption>
+</figure>
+<h5 id="用不变量记录动量转移">用不变量记录动量转移</h5>
+<p>有时实验给的是四动量差的平方。按本书保留 <span class="math inline">\(c\)</span> 的单位，定义 <span class="math display">\[\mathcal T=c^2(P_1-P_3)^2,\qquad
+\mathcal U=c^2(P_1-P_4)^2,\qquad
+\mathcal S+\mathcal T+\mathcal U=(m_1^2+m_2^2+m_3^2+m_4^2)c^4 .\]</span> 最后一式由展开平方并用 <span class="math inline">\(P_3+P_4=P_1+P_2\)</span> 得到。在自然单位 <span class="math inline">\(c=1\)</span> 下，这三个量通常写成曼德尔斯塔姆变量 <span class="math inline">\(s,t,u\)</span>。弹性散射时，粒子1与3在质心系的能量相同，故 <span class="math display">\[\mathcal T=-2(p_*c)^2(1-\cos\theta^*),
+\qquad -4(p_*c)^2\le\mathcal T\le0 .
+\tag{7.15}\]</span> 因而 <span class="math inline">\(\mathcal T=0\)</span> 是正向散射端点，<span class="math inline">\(-\mathcal T\)</span> 随偏转角增大。这里用 <span class="math inline">\(\mathcal T\)</span> 表示能量平方，用 <span class="math inline">\(K\)</span> 表示动能。</p>
+<h3 id="光子核子弹性散射与康普顿运动学"><span class="ms-secno">7.8.4</span>光子–核子弹性散射与康普顿运动学 <a class="ms-demo" href="../../../modules/34-compton-scattering/index.html">✦ 交互模拟：康普顿散射运动学 ↗</a></h3>
+<p>光子偏转后，靶会得到反冲动量。用能量和动量守恒求出射光子的能量，若还要换成波长，再用光子的量子关系。</p>
+<p>一个能量为 <span class="math inline">\(\varepsilon\)</span> 的光子与初始静止、质量为 <span class="math inline">\(m\)</span> 的自由粒子散射，出射光子能量 <span class="math inline">\(\varepsilon&#39;\)</span>、实验室散射角为 <span class="math inline">\(\theta\)</span>。光子四动量记为 <span class="math inline">\(Q,Q&#39;\)</span>，靶初态为 <span class="math inline">\(P=(mc,\mathbf{0})\)</span>；末态靶满足 <span class="math inline">\((P+Q-Q&#39;)^2=m^2c^2\)</span>。因 <span class="math inline">\(Q^2=Q&#39;^2=0\)</span>，展开得 <span class="math display">\[2P\cdot(Q-Q&#39;)=2Q\cdot Q&#39;
+\quad\Longrightarrow\quad
+m(\varepsilon-\varepsilon&#39;)=\frac{\varepsilon\varepsilon&#39;}{c^2}(1-\cos\theta).\]</span> 因此 <span class="math display">\[\boxed{\varepsilon&#39;=\frac{\varepsilon}{1+[\varepsilon/(mc^2)](1-\cos\theta)}}.\]</span> 再使用量子关系 <span class="math inline">\(\varepsilon=hc/\lambda\)</span>，才得到 <span class="math inline">\(\lambda&#39;-\lambda=h(1-\cos\theta)/(mc)\)</span>。相对论给出能动量守恒，光子关系则来自量子物理；两者的作用要分清。这里不讨论散射概率，也不把束缚粒子无条件视作静止自由靶。</p>
+<div class="example">
+<p><strong>例 1.18</strong> (反向散射与低能极限).  <em>若 <span class="math inline">\(\varepsilon=mc^2\)</span> 且 <span class="math inline">\(\theta=\pi\)</span>，则 <span class="math inline">\(\varepsilon&#39;=mc^2/3\)</span>，反冲靶的动能为 <span class="math inline">\(2mc^2/3\)</span>，动量大小为 <span class="math inline">\((\varepsilon+\varepsilon&#39;)/c=4mc/3\)</span>，正好满足靶的质量壳。若 <span class="math inline">\(\varepsilon\ll mc^2\)</span>，相对能量转移很小，与经典低能散射的运动学极限相容。</em></p>
+<p><em>出射与入射反向，故两光子动量差沿入射方向，大小为 <span class="math inline">\((\varepsilon+\varepsilon&#39;)/c\)</span>。靶的末能量是 <span class="math inline">\(5mc^2/3\)</span>，其质量壳为 <span class="math inline">\([(5/3)^2-(4/3)^2]m^2c^4=m^2c^4\)</span>。</em></p>
+</div>
+<h5 id="自由核子靶及其反冲">自由核子靶及其反冲</h5>
+<p>以自由质子或中子 <span class="math inline">\(N\)</span> 作固定靶，选定弹性道 <span class="math inline">\(\gamma+N\to\gamma+N\)</span>。上面的康普顿运动学可直接使用，只需取 <span class="math inline">\(m=m_N\)</span>。若核子束缚在原子核内，或末态另外产生粒子，须按实际初态与末态重列四动量。</p>
+<p>为看清两个参考系怎样对应，记 <span class="math inline">\(a=m_Nc^2\)</span>。由式 (7.12) 和 (7.13)， <span class="math display">\[W=\sqrt{a^2+2a\varepsilon},\qquad
+\beta_{\rm cm}=\frac{\varepsilon}{a+\varepsilon},\qquad
+\varepsilon^*=p_*c=\frac{a\varepsilon}{W}.\]</span> 实验室中的光子角记为 <span class="math inline">\(\theta_\gamma\)</span>。对光子的纵向动量除以能量，有 <span class="math display">\[\cos\theta_\gamma=\frac{\cos\theta^*+\beta_{\rm cm}}
+                       {1+\beta_{\rm cm}\cos\theta^*},\qquad
+\varepsilon&#39;=\gamma_{\rm cm}\varepsilon^*(1+\beta_{\rm cm}\cos\theta^*)
+=\frac{\varepsilon}{1+(\varepsilon/a)(1-\cos\theta_\gamma)}.\]</span> 最后一式可通过消去 <span class="math inline">\(\cos\theta^*\)</span> 得到，与靶质量壳的结果一致。靶的反冲动能 <span class="math inline">\(K_N=\varepsilon-\varepsilon&#39;\)</span>，反冲动量是入射光子动量减去出射光子动量，因此 <span class="math display">\[p_{Nx}c=\varepsilon-\varepsilon&#39;\cos\theta_\gamma,\qquad
+p_{Ny}c=-\varepsilon&#39;\sin\theta_\gamma .\]</span> 另一个实用关系来自 <span class="math inline">\(\mathcal T=c^2(P_N&#39;-P_N)^2\)</span>。由于初态核子静止，展开得 <span class="math display">\[-\mathcal T=2a K_N=2\varepsilon\varepsilon&#39;(1-\cos\theta_\gamma).
+\tag{7.16}\]</span> 所以测得反冲核子的动能也能确定动量转移。</p>
+<div class="example">
+<p><strong>例 1.19</strong> (光子散射到 <span class="math inline">\(60^\circ\)</span> 时的核子反冲).  <em>取入射能量 <span class="math inline">\(\varepsilon=a/3\)</span>，测得光子在实验室偏转 <span class="math inline">\(60^\circ\)</span>。出射光子能量为 <span class="math inline">\((a/3)/(1+1/6)=2a/7\)</span>，核子动能为 <span class="math inline">\(a/3-2a/7=a/21\)</span>。其纵、横动量分别为 <span class="math inline">\(4a/(21c)\)</span>、<span class="math inline">\(-\sqrt3a/(7c)\)</span>，所以 <span class="math inline">\(|\mathbf{p}_N|c=\sqrt{43}\,a/21\)</span>，反冲角为 <span class="math inline">\(\arctan(3\sqrt3/4)\simeq52.4^\circ\)</span>，位于入射轴的另一侧。质量壳给 <span class="math inline">\((22a/21)^2-(\sqrt{43}a/21)^2=a^2\)</span>。再用 <span class="math inline">\(\beta_{\rm cm}=1/4\)</span> 反变换光子的方向，得 <span class="math inline">\(\cos\theta^*=2/7\)</span>，可见 <span class="math inline">\(60^\circ\)</span> 只属于实验室系。</em></p>
+</div>
+<h3 id="sec:sr-nn-scatter"><span class="ms-secno">7.8.5</span>核子–核子弹性散射</h3>
+<p>让一个核子打到静止核子上。两粒子在质心系中动量大小相同，散射后只改变方向。实验室还看到两者共同向前的运动，因此同一个质心散射角会对应不同的两支实验室角。</p>
+<p>以两个质子或两个中子的等质量情形为例，仍记 <span class="math inline">\(a=m_Nc^2\)</span>，入射核子动能为 <span class="math inline">\(K\)</span>，故 <span class="math inline">\(E_1=a+K\)</span>。代入式 (7.12) 得 <span class="math display">\[\begin{aligned}
+\mathcal S&amp;=4a^2+2aK,&amp; p_1c&amp;=\sqrt{K(K+2a)},\\
+E_3^*&amp;=E_4^*=\frac{W}{2},&amp;
+p_*c&amp;=\sqrt{aK/2},\\
+\beta_{\rm cm}&amp;=\sqrt{\frac{K}{K+2a}},&amp;
+\gamma_{\rm cm}&amp;=\sqrt{1+\frac{K}{2a}} .
+\end{aligned}\]</span> 这里 <span class="math inline">\(p_*^2c^2=W^2/4-a^2\)</span>，并且 <span class="math inline">\(\beta_{\rm cm}E_3^*/c=p_*\)</span>。因此式 (7.14) 的两个纵向分量化为 <span class="math inline">\(\gamma_{\rm cm}p_*(1\pm\cos\theta^*)\)</span>，均非负。两粒子动能和实验室极角为 <span class="math display">\[\begin{aligned}
+K_3&amp;=\frac K2(1+\cos\theta^*),&amp;
+K_4&amp;=\frac K2(1-\cos\theta^*),\\
+\tan\theta_3&amp;=\frac{1}{\gamma_{\rm cm}}\tan\frac{\theta^*}{2},&amp;
+\tan\theta_4&amp;=\frac{1}{\gamma_{\rm cm}}\cot\frac{\theta^*}{2}.
+
+\end{aligned}\tag{7.17}\]</span> 能量式可用 <span class="math inline">\(\gamma_{\rm cm}W/2=(2a+K)/2\)</span> 和 <span class="math inline">\(\gamma_{\rm cm}\beta_{\rm cm}cp_*=K/2\)</span> 复核。极角式适用于 <span class="math inline">\(K&gt;0\)</span>、<span class="math inline">\(0&lt;\theta^*&lt;\pi\)</span>。在两个端点，有一个末态核子静止，不能给它定义散射角。对有两个出射方向的事件，横向动量反向，实验室两轨迹的夹角是 <span class="math inline">\(\theta_3+\theta_4\)</span>。由于 <span class="math inline">\(\tan\theta_3\tan\theta_4=1/\gamma_{\rm cm}^2&lt;1\)</span>，夹角小于 <span class="math inline">\(90^\circ\)</span>，在低速极限趋于熟悉的直角关系。</p>
+<div class="example">
+<p><strong>例 1.20</strong> (质心系直角散射怎样分配动能).  <em>取 <span class="math inline">\(K=a\)</span> 且 <span class="math inline">\(\theta^*=90^\circ\)</span>。先得 <span class="math inline">\(W=\sqrt6\,a\)</span>、<span class="math inline">\(p_*c=a/\sqrt2\)</span>。回到实验室，两个核子各得动能 <span class="math inline">\(a/2\)</span>，各有 <span class="math inline">\(p_xc=\sqrt3\,a/2\)</span>，横向分量 <span class="math inline">\(p_yc=\pm a/\sqrt2\)</span>。两极角均为 <span class="math inline">\(\arctan\sqrt{2/3}\simeq39.2^\circ\)</span>，轨迹夹角约 <span class="math inline">\(78.5^\circ\)</span>。两粒子纵向动量之和为 <span class="math inline">\(\sqrt3\,a/c\)</span>，等于入射动量。每个粒子的 <span class="math inline">\(E^2-p^2c^2=(3a/2)^2-5a^2/4=a^2\)</span>，也符合各自的质量壳。</em></p>
+</div>
+<p>若是质子–中子散射且需保留质量差，在通式中分别代入 <span class="math inline">\(m_p,m_n\)</span>，不能沿用等质量时的半角和能量分配公式。对于 <span class="math inline">\(pp\)</span> 或 <span class="math inline">\(nn\)</span>，末态3、4只是给两条出射轨迹贴的标签。交换两个标签相当于用 <span class="math inline">\(\pi-\theta^*\)</span> 描述另一支轨迹，<span class="math inline">\(\mathcal T\)</span> 和 <span class="math inline">\(\mathcal U\)</span> 也随之互换。上述计算给出允许的能量和角度。核子内部结构、自旋及相互作用决定各方向出现的概率，需要用散射动力学处理。</p>
+<span id="固定靶反应的阈能" class="ms-anchor-alias" aria-hidden="true"></span><h3 id="固定靶阈能与对撞机"><span class="ms-secno">7.8.6</span>固定靶阈能与对撞机 <a class="ms-demo" href="../../../modules/40-threshold-collider/index.html">✦ 交互模拟：固定靶阈能与对撞机 ↗</a></h3>
+<p>同样的实验室输入能量，固定靶和对撞机可用于产生新粒子的能量不同。先算总动量，再比较质心系中的总能量。</p>
+<p>设质量 <span class="math inline">\(m_a\)</span> 的入射粒子总能量为 <span class="math inline">\(E_a\)</span>，靶粒子质量 <span class="math inline">\(m_b\)</span> 且在实验室静止。沿用本节的能量平方不变量 <span class="math inline">\(\mathcal S=E_{\rm tot}^2-c^2P_{\rm tot}^2\)</span>。利用入射粒子质量壳， <span class="math display">\[\mathcal S=(E_a+m_bc^2)^2-p_a^2c^2
+=m_a^2c^4+m_b^2c^4+2m_bc^2E_a.\]</span> 若末态全为自由有质量粒子，质量和为 <span class="math inline">\(M_f\)</span>，其质心系总能量在相对速度均趋零时最小，为 <span class="math inline">\(M_fc^2\)</span>。因此吸能反应的运动学阈值为 <span class="math display">\[E_{a,\rm th}=\frac{M_f^2-m_a^2-m_b^2}{2m_b}c^2,\qquad
+K_{a,\rm th}=E_{a,\rm th}-m_ac^2.
+\tag{7.18}\]</span> 若代数阈值为负且末态包含至少两个自由有质量粒子，运动学上可取最低入射动能 <span class="math inline">\(0\)</span>，剩余能量进入末态相对运动。若末态只有一个粒子，则必须恰有 <span class="math inline">\(\mathcal S=M_f^2c^4\)</span>，不能用相对运动吸收剩余能量。含光子末态需单独讨论零能极限；“所有末态粒子在质心系静止”不能照搬给非零能量光子。满足运动学阈值也不保证实际反应会发生，还需相互作用与其他守恒量允许。</p>
+<div class="example">
+<p><strong>例 1.21</strong> (达到同一产生阈值，固定靶和对撞各需多少动能？).  <em>取 <span class="math inline">\(m_a=m_b=m\)</span>，假想允许产生总静质量 <span class="math inline">\(M_f=4m\)</span> 的全有质量末态。固定靶需要 <span class="math inline">\(E_a=7mc^2\)</span>，即入射动能 <span class="math inline">\(6mc^2\)</span>；等能反向对撞只需每束总能量 <span class="math inline">\(2mc^2\)</span>，总输入动能 <span class="math inline">\(2mc^2\)</span>。固定靶的大部分额外能量被整个末态系统的平动占用，对撞可让总三动量为零，更多能量用于内部产生。反过来，若给定同样的总动能 <span class="math inline">\(2mc^2\)</span>，固定靶的质心能量为 <span class="math inline">\(\sqrt{8}\,mc^2\)</span>，等能对撞为 <span class="math inline">\(4mc^2\)</span>。此处只比较碰撞运动学。</em></p>
+<p><em>固定靶的阈条件为 <span class="math inline">\(2m^2c^4+2mc^2E_a=(4mc^2)^2\)</span>。若入射动能只有 <span class="math inline">\(2mc^2\)</span>，则 <span class="math inline">\(E_a=3mc^2\)</span>，左端为 <span class="math inline">\(8m^2c^4\)</span>。对撞时总动量相消，质心能量就是两束总能量之和。</em></p>
+</div>
+<figure id="fig:sr-collider">
+<img src="figs/ch07-fig11.svg" style="width:86.0%" />
+<figcaption>固定靶与等能反向对撞的初态动量。箭头只表示入射方向，不按两装置所需动量比例绘制；定量比较由 <span class="math inline">\(\mathcal S\)</span> 完成。</figcaption>
+</figure>
+<div class="modernbox"><div class="ms-callout-title">进一步探索：光子产生粒子对为什么需要第二个物体？</div>
+<p>单个自由光子在真空中不能变成两个有质量粒子：其初态总四动量平方为零，而两未来指向的有质量粒子总四动量为类时，无法相等。两光子可提供非零系统不变质量。产生两个质量均为 <span class="math inline">\(m\)</span> 的粒子，运动学条件为 <span class="math display">\[2E_1E_2(1-\cos\theta)\ge4m^2c^4.\]</span> 若光子打到质量为 <span class="math inline">\(M_T\)</span> 的静止靶上，靶参与反冲、末态靶质量保持 <span class="math inline">\(M_T\)</span>，则总末态静质量至少为 <span class="math inline">\(M_T+2m\)</span>，由同一不变量方法得到光子阈能 <span class="math display">\[\varepsilon_{\rm th}=2mc^2\left(1+\frac{m}{M_T}\right).\]</span> 有限靶反冲使阈值高于 <span class="math inline">\(2mc^2\)</span>；反应概率仍需量子理论确定。</p>
+</div>
+<h2 id="计算与模拟沿世界线积累固有时"><span class="ms-secno">7.9</span>计算与模拟：沿世界线积累固有时</h2>
+<p>知道每个时刻的速率，就可以把旅行切成许多短时间片，逐片算旅行者的钟走了多少。加密时间片，检查总固有时间是否收敛。</p>
+<p>对平滑往返速度 <span class="math inline">\(u(t)=u_0\sin(2\pi t/T)\)</span>，令 <span class="math inline">\(s=t/T\)</span>，用复合辛普森求积计算 <span class="math display">\[\frac{\tau}{T}=\int_0^1\sqrt{1-(u_0/c)^2\sin^2(2\pi s)}\,\mathrm{d}s.\]</span> 用偶数个子区间，减半步长比较结果，并检查位移积分为零。伴随脚本 <code>review/verify_ch07.py</code> 给出核查值；使用 <span class="math inline">\(c=1\)</span> 时速度仍须小于1。</p>
+<h2 class="unnumbered" id="关键概念与常见误区">关键概念与常见误区</h2>
+<p>写式子之前，先在草图上标明是谁相对谁运动。<span class="math inline">\(v\)</span> 表示两参考系的相对速度，<span class="math inline">\(u\)</span> 表示选定系中粒子的速度。做碰撞题时，再用 <span class="math inline">\(m\)</span> 和 <span class="math inline">\(M\)</span> 区分单粒子质量与系统质量，注明用的是总能量还是动能。若题里有角度，也应标出由哪一系测量。算完可用量纲、守恒和低速极限检验结果。</p>
+<h2 class="unnumbered" id="本章小结">本章小结</h2>
+<div class="keybox"><div class="ms-callout-title">核心结论 · KEY RESULT</div>
+<p><strong>事件与测量：</strong>先选事件，再写变换。钟慢要求同一只钟的两个事件；测长要求所选系的同时端点事件；收到信号的时刻还要计算光行时。</p>
+<p><strong>时空与不变量：</strong><span class="math inline">\(\Delta s^2=c^2\Delta t^2-\Delta r^2\)</span>，固有时沿世界线积分；惯性系对坐标值可有不同判断，对因果类型和同一条世界线的固有时一致。</p>
+<p><strong>动力学与守恒：</strong><span class="math inline">\(P=(E/c,\mathbf{p})\)</span>，<span class="math inline">\(E^2=p^2c^2+m^2c^4\)</span>。总四动量守恒，系统不变质量包括内部能；作用量和勒让德变换延续第2、3、6章的方法。 <strong>两体散射。</strong>先由初态求 <span class="math inline">\(W=\sqrt{\mathcal S}\)</span>，再在质心系求末态动量大小。选定质心散射角后，变回实验室系即可预测两条轨迹的能量和方向。</p>
+</div>
+<h2 class="unnumbered" id="分层习题">分层习题</h2>
+<p>先列事件及所属参考系。碰撞或衰变题可先把能量和三动量分别相加，再选择能简化计算的参考系。</p>
+<p>以下均忽略引力；有质量粒子的 <span class="math inline">\(m\)</span> 恒定，除非题目另有说明。</p>
+<div class="bookexercises">
+<ol>
+<li><p><span class="sans-serif">〔基础〕</span>  <strong>事件与接收。</strong>两盏实验室静止灯在 <span class="math inline">\(x=\pm L\)</span>、<span class="math inline">\(t=0\)</span> 闪光。观察者从原点以 <span class="math inline">\(v&gt;0\)</span> 匀速出发。求其接收左右光的实验室时刻及自身钟读数；说明这与两发光事件的坐标时间差有何不同。</p></li>
+<li><p><span class="sans-serif">〔基础〕</span>  <strong>同步钟。</strong>静止钟 <span class="math inline">\(A\)</span> 发光时为 <span class="math inline">\(2t_0\)</span>，收回反射光时为 <span class="math inline">\(8t_0\)</span>。求远处反射事件的同步时间及两钟距离。若改由运动观察者描述，是否仍可把这两个 <span class="math inline">\(A\)</span> 钟读数直接当作其坐标时间？</p></li>
+<li><p><span class="sans-serif">〔基础〕</span>  <strong>洛伦兹变换。</strong>取 <span class="math inline">\(v=0.6c\)</span>，将 <span class="math inline">\((ct,x)=(5\ell,\ell)\)</span> 变换到 <span class="math inline">\(S&#39;\)</span>，核查间隔并作逆变换。</p></li>
+<li><p><span class="sans-serif">〔基础〕</span>  <strong>同时系与同地系。</strong>分别对事件差 <span class="math inline">\((c\Delta t,\Delta x)=(3\ell,5\ell)\)</span> 和 <span class="math inline">\((5\ell,3\ell)\)</span>，判断类型并找出同时系或同地系，求不变量大小。</p></li>
+<li><p><span class="sans-serif">〔基础〕</span>  <strong>长度与通过时间。</strong>静止长 <span class="math inline">\(L_0\)</span> 的杆以 <span class="math inline">\(0.8c\)</span> 经过实验室固定探测器，求实验室杆长和探测器记录的通过时间；再到杆系复核。</p></li>
+<li><p><span class="sans-serif">〔基础〕</span>  <strong>寿命。</strong>粒子按固有时作指数衰变，平均寿命为 <span class="math inline">\(\tau_0\)</span>，实验室速率 <span class="math inline">\(0.6c\)</span>。求经过距离 <span class="math inline">\(d=c\tau_0\)</span> 后的存活比例，并解释平均寿命与确定寿命的区别。</p></li>
+<li><p><span class="sans-serif">〔基础〕</span>  <strong>双生子。</strong>地球总历时 <span class="math inline">\(10\)</span> 年，旅行者以 <span class="math inline">\(0.6c\)</span> 对称往返。求旅行者固有时及瞬时掉头前后同时线在地球钟上的两个交点。</p></li>
+<li><p><span class="sans-serif">〔基础〕</span>  <strong>速度与光行差。</strong>飞船沿实验室 <span class="math inline">\(+x\)</span> 以 <span class="math inline">\(0.6c\)</span> 运动，两系坐标轴平行。在飞船系沿 <span class="math inline">\(+y&#39;\)</span> 以 <span class="math inline">\(0.8c\)</span> 发射探测器，求实验室速度分量和速率。若改成光束，求其实验室方向。</p></li>
+<li><p><span class="sans-serif">〔基础〕</span>  <strong>多普勒角度。</strong>在 <span class="math inline">\(S\)</span> 中光线与 <span class="math inline">\(+x\)</span> 成 <span class="math inline">\(60^\circ\)</span>，<span class="math inline">\(S&#39;\)</span> 沿 <span class="math inline">\(+x\)</span> 以 <span class="math inline">\(0.6c\)</span> 运动，两系坐标轴平行。求 <span class="math inline">\(\omega&#39;/\omega,\cos\theta&#39;\)</span>，并用反变换复核。</p></li>
+<li><p><span class="sans-serif">〔基础〕</span>  <strong>能动量。</strong>粒子动能为 <span class="math inline">\(mc^2\)</span>，求 <span class="math inline">\(E,p,u\)</span>。沿其运动方向以 <span class="math inline">\(u\)</span> 运动的观察者测得什么能量？</p></li>
+<li><p><span class="sans-serif">〔基础〕</span>  <strong>双光子。</strong>两光子等能 <span class="math inline">\(\varepsilon\)</span>，夹角 <span class="math inline">\(120^\circ\)</span>。求总能量、总动量大小、系统不变质量及质心系速度；若夹角趋零会怎样？</p></li>
+<li><p><span class="sans-serif">〔基础〕</span>  <strong>恒力。</strong>粒子从 <span class="math inline">\(x=0\)</span> 处静止释放后受沿 <span class="math inline">\(+x\)</span> 的恒力 <span class="math inline">\(F&gt;0\)</span>，在 <span class="math inline">\(Ft/(mc)=1\)</span> 时求速率、位移、动能、固有时与坐标加速度。</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>作用量。</strong>从自由粒子 <span class="math inline">\(L\)</span> 推导速度海森矩阵的纵横本征值，并从 <span class="math inline">\(H\)</span> 求 <span class="math inline">\(\partial H/\partial p_i\)</span>，核查两种速度表达式互逆。解释为什么直接令 <span class="math inline">\(m=0\)</span> 的固有时作用量失效。</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>黏合。</strong>质量 <span class="math inline">\(m\)</span>、总能量 <span class="math inline">\(3mc^2\)</span> 的粒子打到静止同质量靶并黏合，无辐射。求复合体质量与实验室速度，在复合体静止系检验总能量。</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>不等质量衰变。</strong>母粒子质量 <span class="math inline">\(5m\)</span>，衰变为质量 <span class="math inline">\(m,2m\)</span> 的两个粒子。求母系两能量和动量大小，并说明两个能量一般不相等的原因。</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>康普顿散射。</strong>入射光子能量 <span class="math inline">\(mc^2/2\)</span>、散射角 <span class="math inline">\(90^\circ\)</span>。求出射光子能量、靶反冲动能与动量大小，核查质量壳。</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>阈能。</strong>质量均为 <span class="math inline">\(m\)</span> 的入射粒子和静止靶，产生允许的全有质量末态，末态静质量和为 <span class="math inline">\(3m\)</span>。求固定靶入射动能阈值；比较等能反向对撞所需的总动能。</p></li>
+<li><p><span class="sans-serif">〔拓展〕</span>  <strong>粒子对阈值。</strong>两反向等能光子产生质量均为 <span class="math inline">\(m\)</span> 的一对粒子，各光子至少需多少能量？若光子改打质量 <span class="math inline">\(M_T=10m\)</span> 的静止靶且靶保持原质量，求光子阈能。</p></li>
+<li><p><span class="sans-serif">〔拓展〕</span>  <strong>平滑掉头。</strong>构造世界线 <span class="math inline">\(u(t)=u_0\sin(2\pi t/T)\)</span>，<span class="math inline">\(0&lt;u_0&lt;c\)</span>，<span class="math inline">\(0\le t\le T\)</span>。证明回到出发位置；用数值积分算 <span class="math inline">\(u_0=0.8c\)</span> 时 <span class="math inline">\(\tau/T\)</span>，比较同端点惯性钟及同样峰值速度的瞬时掉头模型。缩小积分步长检查收敛。</p></li>
+<li><p><span class="sans-serif">〔拓展〕</span>  <strong>加速器。</strong>均匀磁场中粒子垂直入射，忽略辐射。由轨迹半径 <span class="math inline">\(\rho\)</span> 推导 <span class="math inline">\(E,\gamma_u\)</span> 和回旋角频率；固定 <span class="math inline">\(B\)</span> 时增大能量，半径和角频率怎样变化？指出电场补充能量与磁场转向的区别。</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>从反冲动能还原光子方向。</strong> 能量 <span class="math inline">\(\varepsilon=m_Nc^2/2\)</span> 的光子打到自由静止核子，弹性散射后测得核子反冲动能为 <span class="math inline">\(m_Nc^2/8\)</span>。求出射光子能量、实验室与质心系的散射角，以及 <span class="math inline">\(-\mathcal T\)</span>。对同一入射能量，核子反冲动能最大是多少？</p></li>
+<li><p><span class="sans-serif">〔综合〕</span>  <strong>固定靶核子–核子散射。</strong> 等质量核子的入射动能为 <span class="math inline">\(K=2m_Nc^2\)</span>，出射粒子3的质心散射角为 <span class="math inline">\(60^\circ\)</span>。求两个末态核子的实验室动能和极角，计算 <span class="math inline">\(\mathcal T,\mathcal U\)</span>。交换末态标签会怎样？</p></li>
+</ol>
+</div>
+<h2 class="unnumbered" id="习题解答">习题解答</h2>
+<p>先用同一题号找到解答。核对时，从第一条方程开始比较自己的做法，再检查最后的符号、单位和适用条件。</p>
+<div class="bookexercises">
+<ol>
+<li><p>右灯光线 <span class="math inline">\(x=L-ct\)</span> 与 <span class="math inline">\(x=vt\)</span> 相交，<span class="math inline">\(t_R=L/(c+v)\)</span>；左灯光线 <span class="math inline">\(x=-L+ct\)</span> 给 <span class="math inline">\(t_L=L/(c-v)\)</span>。各接收时刻的固有时为 <span class="math inline">\(t_{R,L}/\gamma\)</span>。发光事件则有 <span class="math inline">\(t&#39;_R=-\gamma vL/c^2,t&#39;_L=+\gamma vL/c^2\)</span>，它们是另一组事件。</p>
+<p>上述固有时以观察者经过原点的出发事件为零点。由 <span class="math inline">\(t&#39;=\gamma(t-vx/c^2)\)</span>，在观察者的接收世界线上代入 <span class="math inline">\(x=vt\)</span> 得 <span class="math inline">\(t&#39;=t/\gamma\)</span>；在灯的发光事件上则应代入 <span class="math inline">\(t=0,x=\pm L\)</span>。</p></li>
+<li><p>反射时间 <span class="math inline">\(5t_0\)</span>，距离 <span class="math inline">\(3ct_0\)</span>。<span class="math inline">\(A\)</span> 钟只在其静止系中直接给该位置坐标时间；运动系需变换事件，不能照搬读数。</p>
+<p>静止系中去程与回程等长，所用时间均为 <span class="math inline">\((8-2)t_0/2=3t_0\)</span>。故反射时刻是两读数的中点 <span class="math inline">\((2+8)t_0/2\)</span>，距离是单程时间乘以 <span class="math inline">\(c\)</span>。</p></li>
+<li><p><span class="math inline">\(ct&#39;=11\ell/2,x&#39;=-5\ell/2\)</span>，间隔为 <span class="math inline">\(24\ell^2\)</span>；逆变换恢复原坐标。</p>
+<p>这里 <span class="math inline">\(\gamma=5/4\)</span>。直接检查 <span class="math inline">\((11\ell/2)^2-(-5\ell/2)^2=24\ell^2\)</span>。逆变换给 <span class="math inline">\(ct=(5/4)(11/2-3/2)\ell=5\ell\)</span>、<span class="math inline">\(x=(5/4)(-5/2+33/10)\ell=\ell\)</span>。</p></li>
+<li><p>第一组类空，<span class="math inline">\(v=3c/5\)</span> 使同时，此系空间间隔 <span class="math inline">\(4\ell\)</span>；第二组类时，<span class="math inline">\(v=3c/5\)</span> 使同地，固有时为 <span class="math inline">\(4\ell/c\)</span>。</p>
+<p>第一组令 <span class="math inline">\(c\Delta t&#39;=\gamma(c\Delta t-\beta\Delta x)=0\)</span>，故 <span class="math inline">\(\beta=3/5\)</span>。第二组令 <span class="math inline">\(\Delta x&#39;=\gamma(\Delta x-\beta c\Delta t)=0\)</span>，也得 <span class="math inline">\(\beta=3/5\)</span>。两组 <span class="math inline">\(\Delta s^2\)</span> 分别为 <span class="math inline">\(-16\ell^2\)</span> 和 <span class="math inline">\(16\ell^2\)</span>，所以分别取纯空间和纯时间间隔时得到上述数值。</p></li>
+<li><p><span class="math inline">\(L=3L_0/5\)</span>，<span class="math inline">\(\Delta t=3L_0/(4c)\)</span>。杆系探测器以 <span class="math inline">\(0.8c\)</span> 通过距离 <span class="math inline">\(L_0\)</span>，<span class="math inline">\(\Delta t&#39;=5L_0/(4c)=\gamma\Delta t\)</span>。</p>
+<p>由 <span class="math inline">\(\gamma=5/3\)</span> 得 <span class="math inline">\(L=L_0/\gamma\)</span>。固定探测器处两端经过同一位置，故实验室时间差为 <span class="math inline">\(L/(0.8c)\)</span>，也是探测器的固有时间。杆系中的两次通过发生在不同位置，故其坐标时间差为 <span class="math inline">\(\gamma\Delta t\)</span>。</p></li>
+<li><p><span class="math inline">\(\gamma u\tau_0=3c\tau_0/4\)</span>，故比例 <span class="math inline">\(e^{-4/3}\simeq0.2636\)</span>。平均寿命是指数分布的均值，单个粒子衰变时刻不确定。</p>
+<p>实验室飞行时间为 <span class="math inline">\(d/u=5\tau_0/3\)</span>，粒子钟只经过 <span class="math inline">\((d/u)/\gamma=4\tau_0/3\)</span>。对固有时指数衰变模型，存活概率为 <span class="math inline">\(\exp[-(d/u)/(\gamma\tau_0)]\)</span>。</p></li>
+<li><p>旅行者 <span class="math inline">\(8\)</span> 年；地球交点为 <span class="math inline">\(5(1-0.36)=3.2\)</span> 年与 <span class="math inline">\(5(1+0.36)=6.8\)</span> 年。</p>
+<p>地球系中掉头事件为 <span class="math inline">\((t_A,x_A)=(5\,\mathrm{yr},3\,\text{光年})\)</span>。旅行者的两段固有时各为 <span class="math inline">\(5/\gamma=4\)</span> 年。设地球钟交点为 <span class="math inline">\((t_E,0)\)</span>，与掉头事件同时要求 <span class="math inline">\((t_E-t_A)-v_{\rm leg}(0-x_A)/c^2=0\)</span>，分别用 <span class="math inline">\(v_{\rm leg}=+0.6c\)</span> 和 <span class="math inline">\(-0.6c\)</span>，得到 <span class="math inline">\(t_E=t_A\mp1.8\,\mathrm{yr}\)</span>。</p></li>
+<li><p>探测器 <span class="math inline">\(u_x=0.6c,u_y=0.64c\)</span>，速率 <span class="math inline">\(\sqrt{0.7696}c\simeq0.8773c\)</span>。光束则 <span class="math inline">\(u_x=0.6c,u_y=0.8c\)</span>，方向余弦为 <span class="math inline">\(0.6\)</span>，仍为光速。</p>
+<p>逆速度变换给 <span class="math inline">\(u_x=(u_x&#39;+v)/(1+vu_x&#39;/c^2)\)</span>、<span class="math inline">\(u_y=u_y&#39;/[\gamma(1+vu_x&#39;/c^2)]\)</span>。这里 <span class="math inline">\(u_x&#39;=0\)</span>，所以分母分别为1和 <span class="math inline">\(5/4\)</span>。光束情形用 <span class="math inline">\(u_y&#39;=c\)</span>，其在 <span class="math inline">\(xy\)</span> 平面内与 <span class="math inline">\(+x\)</span> 成 <span class="math inline">\(\arccos(0.6)\simeq53.13^\circ\)</span>。</p></li>
+<li><p>频率比 <span class="math inline">\(7/8\)</span>，<span class="math inline">\(\cos\theta&#39;=-1/7\)</span>。反变换因子 <span class="math inline">\(\gamma(1+\beta\cos\theta&#39;)=8/7\)</span>，乘积为 <span class="math inline">\(1\)</span>。</p>
+<p>四维波矢变换给 <span class="math inline">\(\omega&#39;/\omega=\gamma(1-\beta\cos\theta)=(5/4)(1-0.6/2)\)</span>，而 <span class="math inline">\(\cos\theta&#39;=(\cos\theta-\beta)/(1-\beta\cos\theta)=(1/2-0.6)/(1-0.6/2)\)</span>。反向角变换给 <span class="math inline">\((\cos\theta&#39;+\beta)/(1+\beta\cos\theta&#39;)=1/2\)</span>。</p></li>
+<li><p><span class="math inline">\(E=2mc^2,p=\sqrt3mc,u=\sqrt3c/2\)</span>。共动观察者测 <span class="math inline">\(mc^2\)</span>，可用 <span class="math inline">\(P\cdot U\)</span> 直接核查。</p>
+<p>用 <span class="math inline">\(p^2c^2=E^2-m^2c^4\)</span> 得 <span class="math inline">\(p\)</span>，再用 <span class="math inline">\(u=pc^2/E\)</span> 得速率。共动观察者的洛伦兹因子为2，故 <span class="math inline">\(E&#39;=2(E-up)=mc^2\)</span>。</p></li>
+<li><p>总能量 <span class="math inline">\(2\varepsilon\)</span>，总动量 <span class="math inline">\(\varepsilon/c\)</span>，<span class="math inline">\(M=\sqrt3\varepsilon/c^2,V=c/2\)</span>。夹角趋零时 <span class="math inline">\(M\to0,V\to c\)</span>，不存在极限的惯性质心系。</p>
+<p>两动量沿角平分线叠加，大小为 <span class="math inline">\(2(\varepsilon/c)\cos60^\circ=\varepsilon/c\)</span>。由 <span class="math inline">\(M^2c^4=(2\varepsilon)^2-|\mathbf{p}_{\rm tot}|^2c^2\)</span> 得不变质量。沿角平分线作速度 <span class="math inline">\(V=c^2|\mathbf{p}_{\rm tot}|/E_{\rm tot}\)</span> 的洛伦兹变换可使总动量为零。</p></li>
+<li><p><span class="math inline">\(u=c/\sqrt2,x=(\sqrt2-1)mc^2/F,K=(\sqrt2-1)mc^2\)</span>，<span class="math inline">\(\tau=(mc/F)\ln(1+\sqrt2)\)</span>，<span class="math inline">\(a=F/(2\sqrt2m)\)</span>。</p>
+<p>令 <span class="math inline">\(z=Ft/(mc)\)</span>，有 <span class="math inline">\(p=Ft\)</span>、<span class="math inline">\(u/c=z/\sqrt{1+z^2}\)</span>。由 <span class="math inline">\(x(0)=0\)</span> 积分得 <span class="math display">\[x=\frac{mc^2}{F}\bigl(\sqrt{1+z^2}-1\bigr),\]</span> 动能也等于 <span class="math inline">\(Fx\)</span>。因 <span class="math inline">\(\gamma_u=\sqrt{1+z^2}\)</span>，积分 <span class="math inline">\(\mathrm{d}\tau=\mathrm{d}t/\gamma_u\)</span> 得 <span class="math inline">\(\tau=(mc/F)\operatorname{arsinh}z\)</span>。对 <span class="math inline">\(u\)</span> 求导得 <span class="math inline">\(a=(F/m)(1+z^2)^{-3/2}\)</span>，最后令 <span class="math inline">\(z=1\)</span>。</p></li>
+<li><p>海森矩阵为 <span class="math inline">\(m\gamma_u I+m\gamma_u^3\mathbf{u}\mathbf{u}^{\mathsf T}/c^2\)</span>，作用在纵向给 <span class="math inline">\(m\gamma_u^3\)</span>，横向给 <span class="math inline">\(m\gamma_u\)</span>。<span class="math inline">\(\partial H/\partial p_i=c^2p_i/H=u_i\)</span>。<span class="math inline">\(m=0\)</span> 的原作用量恒零，不能产生光子运动方程。</p>
+<p>从 <span class="math inline">\(L=-mc^2\sqrt{1-|\mathbf{u}|^2/c^2}\)</span> 先求 <span class="math inline">\(p_i=m\gamma_u u_i\)</span>。再用 <span class="math inline">\(\partial\gamma_u/\partial u_j=\gamma_u^3u_j/c^2\)</span> 即得海森矩阵。纵向本征值化简依赖 <span class="math inline">\(1+\gamma_u^2|\mathbf{u}|^2/c^2=\gamma_u^2\)</span>。反过来，<span class="math inline">\(H=\sqrt{m^2c^4+c^2|\mathbf{p}|^2}\)</span> 给 <span class="math inline">\(\mathbf{u}=c^2\mathbf{p}/H\)</span>，因此 <span class="math inline">\(1-|\mathbf{u}|^2/c^2=m^2c^4/H^2\)</span>，恢复 <span class="math inline">\(\mathbf{p}=m\gamma_u\mathbf{u}\)</span>。</p></li>
+<li><p><span class="math inline">\(p=\sqrt8mc,M=\sqrt8m,V=c/\sqrt2\)</span>。质心能量为 <span class="math inline">\(Mc^2\)</span>，<span class="math inline">\(\gamma_V=\sqrt2\)</span> 给回实验室总能量 <span class="math inline">\(4mc^2\)</span>。</p>
+<p>碰前总能量 <span class="math inline">\(4mc^2\)</span>、总动量 <span class="math inline">\(\sqrt8mc\)</span>，故 <span class="math inline">\(Mc^2=\sqrt{(4mc^2)^2-(\sqrt8mc^2)^2}\)</span>，而 <span class="math inline">\(V=c^2p_{\rm tot}/E_{\rm tot}\)</span>。推动到复合体静止系，<span class="math inline">\(p^*=\gamma_V(p_{\rm tot}-VE_{\rm tot}/c^2)=0\)</span>，<span class="math inline">\(E^*=\gamma_V(E_{\rm tot}-Vp_{\rm tot})=\sqrt8mc^2\)</span>。</p></li>
+<li><p><span class="math inline">\(E_1^*=11mc^2/5,E_2^*=14mc^2/5,p_*=4\sqrt6mc/5\)</span>。相反等大的是三动量；质量不同使能量不同，且两能量和为 <span class="math inline">\(5mc^2\)</span>。</p>
+<p>母粒子静止时两动量为 <span class="math inline">\(\pm\mathbf{p}_*\)</span>，故质量壳相减给 <span class="math inline">\((E_2^*)^2-(E_1^*)^2=3m^2c^4\)</span>，同时 <span class="math inline">\(E_2^*+E_1^*=5mc^2\)</span>。解得 <span class="math inline">\(E_2^*-E_1^*=3mc^2/5\)</span>，再由 <span class="math inline">\(p_*c=\sqrt{(E_1^*)^2-m^2c^4}\)</span> 得动量大小。</p></li>
+<li><p><span class="math inline">\(\varepsilon&#39;=mc^2/3\)</span>，反冲 <span class="math inline">\(K=mc^2/6\)</span>；<span class="math inline">\(p=\sqrt{13}mc/6\)</span>，于是 <span class="math inline">\((mc^2+K)^2-p^2c^2=m^2c^4\)</span>。</p>
+<p>取入射沿 <span class="math inline">\(+x\)</span>，出射沿 <span class="math inline">\(+y\)</span>，则靶动量分量为 <span class="math inline">\((\varepsilon/c,-\varepsilon&#39;/c)\)</span>，末能量为 <span class="math inline">\(mc^2+\varepsilon-\varepsilon&#39;\)</span>。代入质量壳并约去公共项，得 <span class="math inline">\(mc^2(\varepsilon-\varepsilon&#39;)=\varepsilon\varepsilon&#39;\)</span>，即 <span class="math inline">\(\varepsilon&#39;=\varepsilon/(1+\varepsilon/(mc^2))\)</span>。数值代入后，能量平方与动量项之差为 <span class="math inline">\((49-13)m^2c^4/36\)</span>。</p></li>
+<li><p>固定靶 <span class="math inline">\(E_a=7mc^2/2,K_a=5mc^2/2\)</span>；对撞每束 <span class="math inline">\(E=3mc^2/2\)</span>，总动能 <span class="math inline">\(mc^2\)</span>。两方案总初态静质量均为 <span class="math inline">\(2m\)</span>。</p>
+<p>固定靶初态的不变量为 <span class="math inline">\(E_{\rm cm}^2=2m^2c^4+2mc^2E_a\)</span>。令它达到 <span class="math inline">\((3mc^2)^2\)</span> 求 <span class="math inline">\(E_a\)</span>，再减去 <span class="math inline">\(mc^2\)</span> 得阈动能。对撞总动量为零，阈值是 <span class="math inline">\(2E=3mc^2\)</span>，总动能由 <span class="math inline">\(2E-2mc^2\)</span> 给出。</p></li>
+<li><p>两等能反向光子的总动量为零，阈条件 <span class="math inline">\(2\varepsilon=2mc^2\)</span> 给出每个光子至少需 <span class="math inline">\(mc^2\)</span>。固定靶初态的不变量为 <span class="math display">\[E_{\rm cm}^2=(M_Tc^2+\varepsilon)^2-\varepsilon^2
+=M_T^2c^4+2M_Tc^2\varepsilon .\]</span> 阈值处末态各粒子在质心系没有相对运动，故令 <span class="math inline">\(E_{\rm cm}=(M_T+2m)c^2\)</span>，解得 <span class="math inline">\(\varepsilon_{\rm th}=2mc^2+2m^2c^2/M_T=2.2mc^2\)</span>。其中 <span class="math inline">\(2mc^2\)</span> 用于新增静质量，额外的 <span class="math inline">\(0.2mc^2\)</span> 是末态整体在实验室系运动所需的动能，包含原靶和新生粒子的动能。</p></li>
+<li><p><span class="math inline">\(\int_0^T u\,\mathrm{d}t=0\)</span>。<span class="math inline">\(\tau/T=\int_0^1\sqrt{1-0.64\sin^2(2\pi s)}\,\mathrm{d}s\simeq0.81255\)</span>；介于地球钟 <span class="math inline">\(1\)</span> 和恒速绝对值 <span class="math inline">\(0.8c\)</span> 的往返模型 <span class="math inline">\(0.6\)</span> 之间。峰值相同并不意味着整段速率相同。</p>
+<p>以 <span class="math inline">\(f(s)=\sqrt{1-0.64\sin^2(2\pi s)}\)</span>，等分 <span class="math inline">\([0,1]\)</span>，复合 Simpson 公式用权重 <span class="math inline">\(1,4,2,\ldots,4,1\)</span>，加权和乘 <span class="math inline">\(1/(3N)\)</span>。所得数值为 <span class="math display">\[\begin{array}{c|ccc}
+N &amp; 16 &amp; 32 &amp; 64\\ \hline
+\tau/T &amp; 0.812628877930 &amp; 0.812549714011 &amp; 0.812549610283
+\end{array}\]</span> 相邻差值由约 <span class="math inline">\(7.92\times10^{-5}\)</span> 缩小到 <span class="math inline">\(1.04\times10^{-7}\)</span>。</p></li>
+<li><p><span class="math inline">\(p=|e|B\rho\)</span>，<span class="math inline">\(E=\sqrt{m^2c^4+e^2B^2\rho^2c^2}\)</span>，<span class="math inline">\(\gamma_u=E/(mc^2)\)</span>，<span class="math inline">\(\omega_c=|e|B/(\gamma_um)\)</span>。固定 <span class="math inline">\(B\)</span> 下能量增加使半径增大、角频率降低；磁场本身不做功。</p>
+<p>磁力垂直速度，故 <span class="math inline">\(E\)</span>、<span class="math inline">\(p\)</span> 的大小恒定。匀速转向使 <span class="math inline">\(|\dot{\mathbf{p}}|=pu/\rho\)</span>，与 <span class="math inline">\(|e|uB\)</span> 相等给磁刚度关系。再用 <span class="math inline">\(\omega_c=u/\rho\)</span>、<span class="math inline">\(p=\gamma_um u\)</span> 得角频率。电场若沿运动方向有分量，功率为 <span class="math inline">\(e\mathbf{E}\cdot\mathbf{u}\)</span>，可改变能量。</p></li>
+<li><p>记 <span class="math inline">\(a=m_Nc^2\)</span>。能量守恒给 <span class="math inline">\(\varepsilon&#39;=a/2-a/8=3a/8\)</span>。由康普顿关系， <span class="math display">\[1-\cos\theta_\gamma=\frac{aK_N}{\varepsilon\varepsilon&#39;}=\frac23 ,
+\qquad
+-\mathcal T=2aK_N=\frac{a^2}{4}.\]</span> 所以 <span class="math inline">\(\theta_\gamma=\arccos(1/3)\simeq70.5^\circ\)</span>。由 <span class="math inline">\(\beta_{\rm cm}=\varepsilon/(a+\varepsilon)=1/3\)</span>，逆光行差给 <span class="math inline">\(\cos\theta^*=(\cos\theta_\gamma-\beta_{\rm cm})/(1-\beta_{\rm cm}\cos\theta_\gamma)=0\)</span>，即 <span class="math inline">\(\theta^*=90^\circ\)</span>。光子在实验室反向散射时 <span class="math inline">\(1-\cos\theta_\gamma\)</span> 最大，<span class="math inline">\(\varepsilon&#39;\)</span> 最小，为 <span class="math inline">\((a/2)/(1+1)=a/4\)</span>，故 <span class="math inline">\(K_{N,\max}=a/4\)</span>。</p></li>
+<li><p>记 <span class="math inline">\(a=m_Nc^2\)</span>。有 <span class="math inline">\(\gamma_{\rm cm}=\sqrt2\)</span>、<span class="math inline">\(p_*c=a\)</span>。将 <span class="math inline">\(\cos\theta^*=1/2\)</span> 代入式 (7.17)，得 <span class="math inline">\(K_3=3a/2,\ K_4=a/2\)</span>，两者之和为 <span class="math inline">\(2a\)</span>。两极角满足 <span class="math display">\[\tan\theta_3=\frac1{\sqrt6},\qquad
+\tan\theta_4=\sqrt{\frac32},\]</span> 分别约为 <span class="math inline">\(22.2^\circ\)</span> 与 <span class="math inline">\(50.8^\circ\)</span>，位于束轴两侧。由式 (7.15) 得 <span class="math inline">\(\mathcal T=-a^2\)</span>，对粒子4用 <span class="math inline">\(\pi-\theta^*\)</span> 得 <span class="math inline">\(\mathcal U=-3a^2\)</span>。亦可由 <span class="math inline">\(\mathcal S=8a^2\)</span> 核对 <span class="math inline">\(\mathcal S+\mathcal T+\mathcal U=4a^2\)</span>。交换标签会交换两份动能、两个角度和 <span class="math inline">\(\mathcal T,\mathcal U\)</span>，对应同一对末态轨迹。</p></li>
+</ol>
+</div>
+<h2 class="unnumbered" id="进一步阅读与来源">进一步阅读与来源</h2>
+<p>本章采用事件表、世界线和不变量组织推导。以下为可核实的官方或作者原始资料，正文例题和插图按本书符号独立构造（链接复核：2026-11-08）：</p>
+<div class="bookreading">
+<ol>
+<li><p><a href="https://ocw.mit.edu/courses/8-033-introduction-to-relativity-and-spacetime-physics-fall-2024/mit8_033_f24_lec04.pdf">MIT 8.033，2024，Lecture 4</a>：时空图与同时性。可比较不同事件选择如何改变时间和长度测量。</p></li>
+<li><p><a href="https://ocw.mit.edu/courses/8-033-introduction-to-relativity-and-spacetime-physics-fall-2024/mit8_033_f24_lec08.pdf">MIT 8.033，2024，Lecture 8</a>：四动量应用与观察者能量。该资料采用 <span class="math inline">\((-,+,+,+)\)</span>，与本书号差相反；转换时需同时改变内积与质量壳的符号。</p></li>
+<li><p><a href="https://davidtong.org/pdfs/teaching/dynamics-and-relativity/dynrel7.pdf">David Tong：Special Relativity</a>：本科相对论讲义。可选读快度与碰撞；后部旋量等内容超出本书要求。</p></li>
+<li><p><a href="https://pdg.lbl.gov/2024/reviews/rpp2024-rev-kinematics.pdf">Particle Data Group，Kinematics，第49章</a>。可对照固定靶的质心系变换和两体散射不变量。该资料使用自然单位 <span class="math inline">\(c=1\)</span>。</p></li>
+</ol>
+</div>
+<p>牛顿力学并未被丢弃，而是在 <span class="math inline">\(u/c\ll1\)</span>、测量精度允许时成为相对论的近似；变分法、拉格朗日和哈密顿方法则通过改变作用量继续适用。全书的共同线索是：先明确物理对象和可测量量，再选择合适变量，用对称性与不变量建立可检验的运动规律。</p>
+<nav class="ms-chapter-pager" aria-label="章节翻页">
+<a class="ms-pager-card" href="../../06-hamiltonian/manuscripts/book.html"><span class="ms-pager-kicker">← 上一章 · CH 06</span><span class="ms-pager-title">第6章 哈密顿力学</span></a>
+<a class="ms-pager-card is-hub" href="../../../manuscript/book.html#ch07"><span class="ms-pager-kicker">FULL BOOK</span><span class="ms-pager-title">全书七章合集</span></a>
+<div class="ms-pager-spacer" aria-hidden="true"></div>
+</nav>
+</article>
+</div>
+</main>
+<footer class="ms-footer"><span>第7章 狭义相对论 · 书稿网页版</span><span><a href="../index.html">返回本章门户</a> · <a href="../../../manuscript/book.html#ch07">全书七章合集</a> · <a href="../../../manuscript/index.html">书稿总览</a></span></footer>
+<script src="../../../assets/manuscript-nav.js"></script>
+<script src="../../../assets/tm-i18n-data.js"></script>
+<script src="../../../assets/tm-i18n.js"></script>
+<script src="../../../assets/mathjax/tex-svg.js"></script>
+<script src="../../../assets/ui-motion.js" defer></script>
+</body>
+</html>

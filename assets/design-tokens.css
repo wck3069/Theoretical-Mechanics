@@ -1,0 +1,209 @@
+@import url("fonts/fonts.css");
+
+/* ============================================================================
+   Theoretical Mechanics · Deep-Space Observatory Foundation Tokens
+   全站唯一设计令牌真相源（60-30-10 深空天文台 · 精密仪器风）
+   覆盖：首页星图 / 七大章节门户 / 55 交互模拟 / 书稿总览 / 推导阅读器 / 知识网络 / 浮层
+   ============================================================================ */
+
+:root {
+  color-scheme: dark;
+
+  /* —— 60% 深空夜幕画布 —— */
+  --tm-canvas: #050811;
+  --tm-canvas-deep: #03050c;
+  --tm-canvas-elevated: #080e1c;
+  --tm-nebula-a: rgba(34, 62, 124, 0.24);
+  --tm-nebula-b: rgba(18, 86, 114, 0.16);
+  --tm-nebula-c: rgba(58, 42, 112, 0.14);
+
+  /* —— 30% 精密仪器结构面（克制磨砂，无过饱和霓虹） —— */
+  --tm-surface: rgba(10, 16, 31, 0.78);
+  --tm-surface-raised: rgba(14, 22, 42, 0.86);
+  --tm-surface-strong: rgba(8, 13, 26, 0.93);
+  --tm-surface-solid: #0a1020;
+  --tm-surface-subtle: rgba(148, 184, 248, 0.05);
+  --tm-surface-hover: rgba(148, 184, 248, 0.11);
+
+  /* —— 1px 精密切割发丝描边 —— */
+  --tm-border: rgba(148, 184, 248, 0.15);
+  --tm-border-strong: rgba(170, 204, 255, 0.30);
+  --tm-border-subtle: rgba(148, 184, 248, 0.09);
+  --tm-hairline-top: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+
+  /* —— 阴影（单层级克制纵深） —— */
+  --tm-shadow-sm: 0 6px 20px rgba(2, 5, 14, 0.42);
+  --tm-shadow-md: 0 14px 36px rgba(2, 5, 14, 0.54);
+  --tm-shadow-lg: 0 22px 54px rgba(2, 5, 14, 0.66);
+
+  /* —— 文字层级（WCAG AA 对比度 + 暗色光学补偿） —— */
+  --tm-ink: #ebf0ff;
+  --tm-ink-2: #a8b8da;
+  --tm-ink-muted: #7283ab;
+  --tm-ink-on-gold: #070b14;
+
+  /* —— 10% 校准强调色：星金（主操作/焦点） & 天青（仪器数据/交互态） —— */
+  --tm-gold: #f2c879;
+  --tm-gold-hi: #f8d99a;
+  --tm-gold-soft: rgba(242, 200, 121, 0.12);
+  --tm-gold-line: rgba(242, 200, 121, 0.38);
+
+  --tm-cyan: #6fd8f5;
+  --tm-cyan-hi: #9ae7ff;
+  --tm-cyan-soft: rgba(111, 216, 245, 0.11);
+  --tm-cyan-line: rgba(111, 216, 245, 0.36);
+
+  /* —— 语义状态色（永不单独用色相表达状态，须配合文字/符号） —— */
+  --tm-ok: #74dca0;
+  --tm-warn: #f5b864;
+  --tm-err: #f28585;
+
+  /* —— 辅助星等色（用于公式/轨道图谱/七大章节克制点缀） —— */
+  --tm-violet: #b69cff;
+  --tm-teal: #76e8c8;
+  --tm-rose: #f29bb8;
+  --tm-amber: #f5be6b;
+  --tm-coral: #f29b6e;
+  --tm-ice: #9ad4fb;
+  --tm-lav: #c5b6fa;
+
+  /* —— 2+1 精排字体体系 —— */
+  --tm-font-display: "Outfit", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --tm-font-ui: "Plus Jakarta Sans", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  --tm-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* —— 嵌套几何标尺（r_inner = r_outer - padding） —— */
+  --tm-r-lg: 14px;
+  --tm-r-md: 10px;
+  --tm-r-sm: 7px;
+  --tm-r-xs: 5px;
+  --tm-r-pill: 999px;
+
+  /* —— 材质与动效预算（<= 200ms，仅合成层属性） —— */
+  --tm-blur: 14px;
+  --tm-blur-sm: 10px;
+  --tm-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --tm-dur-fast: 150ms;
+  --tm-dur-base: 200ms;
+
+  /* —— 兼容旧变量别名，确保全站 55 个模块内联样式自动对齐 —— */
+  --tm-void: var(--tm-canvas-deep);
+  --tm-deep: var(--tm-canvas);
+  --tm-horizon: var(--tm-canvas-elevated);
+  --tm-panel: var(--tm-surface);
+  --tm-panel-solid: var(--tm-surface-solid);
+  --tm-glass: linear-gradient(165deg, rgba(18, 28, 52, 0.72), rgba(8, 13, 26, 0.86));
+  --tm-line: var(--tm-border);
+  --tm-line-2: var(--tm-border-strong);
+  --tm-glow: 0 0 20px rgba(111, 216, 245, 0.10);
+  --tm-text: var(--tm-ink);
+  --tm-text-2: var(--tm-ink-2);
+  --tm-muted: var(--tm-ink-muted);
+  --tm-solar: var(--tm-gold);
+  --tm-solar-hot: var(--tm-gold-hi);
+  --tm-good: var(--tm-ok);
+  --tm-bad: var(--tm-err);
+  --tm-radius: var(--tm-r-lg);
+  --tm-radius-sm: var(--tm-r-md);
+  --tm-track: rgba(148, 184, 248, 0.18);
+
+  --ui-font-sans: var(--tm-font-ui);
+  --ui-font-display: var(--tm-font-display);
+  --ui-font-mono: var(--tm-font-mono);
+  --ui-cyan: var(--tm-cyan);
+  --ui-amber: var(--tm-amber);
+  --ui-solar: var(--tm-gold);
+  --ui-acc: var(--cacc, var(--cosmos-accent, var(--tm-gold)));
+
+  --at-void: var(--tm-canvas);
+  --at-deep: var(--tm-canvas-elevated);
+  --at-glass: var(--tm-surface);
+  --at-glass-strong: var(--tm-surface-strong);
+  --at-line: var(--tm-border);
+  --at-line-hi: var(--tm-border-strong);
+  --at-spec: var(--tm-hairline-top);
+  --at-shadow: var(--tm-shadow-md);
+  --at-cyan: var(--tm-cyan);
+  --at-solar: var(--tm-gold);
+  --at-text: var(--tm-ink);
+  --at-text2: var(--tm-ink-2);
+  --at-muted: var(--tm-ink-muted);
+
+  --tm-m0: var(--tm-gold);
+  --tm-m1: var(--tm-cyan);
+  --tm-m2: var(--tm-violet);
+  --tm-m3: var(--tm-teal);
+  --tm-m4: var(--tm-rose);
+  --tm-m5: var(--tm-amber);
+  --tm-m6: var(--tm-coral);
+  --tm-m7: var(--tm-lav);
+  --tm-m8: var(--tm-ice);
+}
+
+/* —— 全站基础排版、滚动条、选区与无障碍焦点 —— */
+html {
+  color-scheme: dark;
+  font-family: var(--tm-font-ui);
+  scrollbar-color: rgba(148, 184, 248, 0.26) rgba(5, 8, 17, 0.55);
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: rgba(5, 8, 17, 0.55); }
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 184, 248, 0.24);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(111, 216, 245, 0.42);
+  background-clip: content-box;
+}
+
+::selection {
+  background: rgba(111, 216, 245, 0.24);
+  color: #ffffff;
+}
+
+body {
+  font-family: var(--tm-font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+  font-optical-sizing: auto;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--tm-font-display);
+  text-wrap: balance;
+}
+
+button, input, select, textarea, option {
+  font-family: var(--tm-font-ui);
+}
+
+code, pre, kbd, samp,
+.eq, .eqbox, .val, .hud b, .selftest,
+.ms, .cat-ms, .detail-ms, .ch-no, .ms-secno, .ms-pn,
+.tmai-cite, .path-ms, .eyebrow, .ms-eyebrow, .brand-sub,
+.mode-list-label, .mode-list a b, .stat span, .slider .lab output,
+.eqbox .num, .live-count, .cat-count {
+  font-family: var(--tm-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--tm-gold);
+  outline-offset: 2px;
+}
+
+html[lang^="en"] body {
+  line-height: 1.65;
+  letter-spacing: -0.005em;
+}
+html[lang^="en"] h1, html[lang^="en"] h2, html[lang^="en"] h3 {
+  letter-spacing: -0.018em;
+}

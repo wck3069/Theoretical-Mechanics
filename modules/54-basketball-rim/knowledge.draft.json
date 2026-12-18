@@ -1,0 +1,46 @@
+{
+  "milestone": "M54",
+  "slug": "54-basketball-rim",
+  "title": "篮球沿球筐的无滑滚动",
+  "tags": ["篮球", "球筐", "无滑滚动", "大圆", "角速度", "角动量守恒"],
+  "src": "Morin 9.21 · 刚体角动量与无滑滚动",
+  "summary": "篮球在圆形球筐上稳定无滑滚动：接触点在球面上描出大圆，球心绕筐心作水平圆运动，$\\Omega^2=\\frac{3g}{5R\\tan\\theta-3r\\sin\\theta}$。交互调节篮球半径 r、球筐半径 R 与接触角 θ，实时显示 Ω–θ 关系曲线。",
+  "chunks": [
+    {
+      "id": "M54-000",
+      "module": "M54",
+      "section": "模块概览",
+      "text": "本模块演示篮球在圆形球筐上的稳定无滑滚动（Morin 9.21）。篮球半径 $r$、薄壳转动惯量 $I=\\frac23mr^2$，球筐半径 $R$。球心 C 绕筐心 O 作半径 $\\rho=R-r\\cos\\theta$、高度 $h=r\\sin\\theta$ 的水平圆运动，角速度 $\\Omega$；C→P 与水平面的夹角为 $\\theta$。接触点 P 在球面上描出大圆，稳态关系为 $\\Omega^2=\\frac{g}{(5/3)R\\tan\\theta-r\\sin\\theta}=\\frac{3g}{5R\\tan\\theta-3r\\sin\\theta}$。"
+    },
+    {
+      "id": "M54-001",
+      "module": "M54",
+      "section": "几何与可行性",
+      "text": "接触点 P 在球筐上，CP 长度为 $r$，与水平面成 $\\theta$。把 CP 分解为水平与竖直分量，得到球心轨迹 $\\rho=R-r\\cos\\theta$、接触高度 $h=r\\sin\\theta$。球筐另一侧要在球外，需要 $R>r\\cos\\theta$；否则球会穿过球筐，不存在该稳态。交互页的 r、R、θ 滑杆实时显示 ρ、h 与 Ω，并在几何视图里画出 C、P、O、θ、R、r。"
+    },
+    {
+      "id": "M54-002",
+      "module": "M54",
+      "section": "无滑与大圆",
+      "text": "取随球心以 $\\Omega\\hat z$ 转动的参考系：球心静止，球筐以 $-\\Omega\\hat z$ 反向旋转，接触点随筐以速度 $\\Omega R$ 运动。接触点描出大圆意味着球在该系中只绕与接触法线垂直的轴 $\\hat x_3$ 自转。无滑条件 $\\omega_0 r=\\Omega R$ 给出自转频率 $\\omega_0=\\Omega R/r$；实验室系总角速度 $\\boldsymbol\\omega=\\Omega\\hat z-\\omega_0\\hat x_3=\\Omega\\hat z-(R/r)\\Omega\\hat x_3$。$\\hat x_3$ 与接触法线垂直，和水平面的夹角为 $90^\\circ-\\theta$，水平分量为 $\\sin\\theta$。"
+    },
+    {
+      "id": "M54-003",
+      "module": "M54",
+      "section": "角动量与力矩",
+      "text": "球绕任意过球心的轴的主惯量均为 $I=\\frac23mr^2$，故 $\\mathbf L=I\\boldsymbol\\omega$。$\\boldsymbol\\omega$ 的 $\\hat z$ 分量不随进动改变，$\\hat x_3$ 分量以 $\\Omega$ 绕竖直轴进动；其水平分量 $L_\\perp=I\\omega_0\\sin\\theta$，于是 $|d\\mathbf L/dt|=\\Omega L_\\perp=I\\Omega^2(R/r)\\sin\\theta=\\frac23mrR\\Omega^2\\sin\\theta$。接触点对球心的力矩：竖直力 $mg$ 的力臂 $r\\cos\\theta$，水平向心力 $m\\rho\\Omega^2$ 的力臂 $r\\sin\\theta$，故 $|\\boldsymbol\\tau|=mgr\\cos\\theta-m\\rho\\Omega^2r\\sin\\theta$。由于球-筐关于竖直轴对称，$L_z=I(\\Omega-\\omega_0\\cos\\theta)$ 严格守恒；稳态下 $|\\mathbf L|$、$L_\\perp$、动能与机械能都是常量，$d\\mathbf L/dt$ 只改变 $\\mathbf L$ 的方向。交互页在球心画出 $\\mathbf L$、$L_z$、$L_\\perp$ 与 $\\boldsymbol\\tau=d\\mathbf L/dt$，并实时显示这些数值。"
+    },
+    {
+      "id": "M54-004",
+      "module": "M54",
+      "section": "结果与极限",
+      "text": "令 $|\\boldsymbol\\tau|=|d\\mathbf L/dt|$，两边除以 $mr$，利用 $\\rho=R-r\\cos\\theta$ 得 $g\\cos\\theta=\\Omega^2\\sin\\theta[(5/3)R-r\\cos\\theta]$，即 $\\Omega^2=\\frac{3g}{5R\\tan\\theta-3r\\sin\\theta}$。极限：$\\theta\\to0$ 时 $\\Omega\\to\\infty$；$\\theta\\to90^\\circ$ 时 $\\Omega\\to0$；固定 R 时 r 增大使分母中的 $-3r\\sin\\theta$ 变大，Ω 略增。若把篮球当实心球 $I=\\frac25mr^2$，系数会不同；本模块取薄壳 $\\frac23mr^2$。"
+    },
+    {
+      "id": "M54-005",
+      "module": "M54",
+      "section": "交互与自测",
+      "text": "交互页显示真实篮球纹理、连续金属球筐、球网、C/P/O 与 θ/Ω 标注、侧视几何图和 Ω–θ 曲线。球心处绘制角动量 $\\mathbf L$（白）、竖直分量 $L_z$（金，守恒）、水平分量 $L_\\perp$（青）与 $\\boldsymbol\\tau=d\\mathbf L/dt$（珊瑚色），右侧“角动量矢量·守恒量”卡片实时显示 $|L|$、$L_z$、$L_\\perp$、$\\tau$、$T$、$E$（取 $m=0.62$ kg）。滑杆：篮球半径 r（0.06–0.18 m）、球筐半径 R（0.20–0.34 m）、接触角 θ（10°–85°）、时间倍率（只改动画速度）。自测 15 项：闭式公式、θ→90° 与单调性、ρ/h 几何、接触点无滑、转动系角速度⊥法线、力矩平衡、R>r cosθ、纹理黑缝与橙色皮革，以及 $L_z$ 与 $|\\mathbf L|$ 的轴向守恒、$L_z=I(\\Omega-\\omega_0\\cos\\theta)$ 与 $|d\\mathbf L/dt|=\\Omega L_\\perp=\\tau$ 检查。页面内程序化生成 1024×512 篮球纹理并由四元数积分球体转动，不依赖外部图片。"
+    }
+  ]
+}

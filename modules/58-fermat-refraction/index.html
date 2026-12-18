@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>折射定律 · 费马光程光学暗室</title>
+<meta name="description" content="折射定律与费马原理 3D 光学暗室实验：消光黑激光窄导轨、蓝宝石折射晶体、三维惠更斯波前压缩、内嵌费马光程谷脊 T(x) 与直接拖拽交互。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#020409">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch2-variational-physics.js"></script>
+</head>
+<body data-tm-mx="M14" data-lab-theme="darkroom">
+
+<div class="stage">
+  <canvas id="gl" aria-label="折射定律与费马光程 3D 光学暗室"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>折射定律 · 费马原理</h1>
+      <span class="brand-meta">M14 · Snell 残差 <b id="metaRes">0.0e+0</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      在光学暗室中直接拖动 <strong>激光发射器 S</strong>、<strong>界面棱镜滑座 P</strong> 或 <strong>光电探头 T</strong>：两束脉冲按真实相速度 <span class="c-cyan">v = c/n</span> 竞速，界面上方升起的<strong>费马光程谷脊 T(x)</strong> 精确在斯涅耳折射点 $x^*$ 处取极小。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>费马原理：$\delta \int n\,ds = 0 \implies \dfrac{dT}{dx} = n_1\sin\theta_1 - n_2\sin\theta_2 = 0$</div>
+      <div>光程泛函：$T(x) = n_1\sqrt{(x-x_S)^2 + z_S^2} + n_2\sqrt{(x_T-x)^2 + z_T^2}$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">光学暗室</button>
+      <button type="button" data-cam="top" aria-pressed="false">俯视光路与折射角</button>
+      <button type="button" data-cam="ridge" aria-pressed="false">费马光程谷脊</button>
+      <button type="button" data-cam="iface" aria-pressed="false">波前压缩特写</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="group" style="display:none"><div class="row"><label for="sel-mode">实验场景</label></div><select id="sel-mode"><option value="refraction" selected>折射定律</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slN1">介质 1 折射率 n₁</label><span class="ctrl-val" id="valN1">1.00</span></div>
+          <input id="slN1" type="range" min="1.00" max="2.20" step="0.02" value="1.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slN2">介质 2 折射率 n₂</label><span class="ctrl-val" id="valN2">1.50</span></div>
+          <input id="slN2" type="range" min="1.00" max="2.42" step="0.02" value="1.50">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slOff">试探点偏移 Δx_P</label><span class="ctrl-val" id="valOff">+1.40</span></div>
+          <input id="slOff" type="range" min="-0.35" max="0.35" step="0.005" value="0.14">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slSpeed">光子速度</label><span class="ctrl-val" id="valSpeed">1.00×</span></div>
+          <input id="slSpeed" type="range" min="0.2" max="2.5" step="0.05" value="1.00">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="btnSnap">吸附 P 到 x*</button>
+          <button type="button" class="lab-btn" id="btnAirGlass">空气→玻璃</button>
+          <button type="button" class="lab-btn" id="btnDiamond">空气→金刚石</button>
+          <button type="button" class="lab-btn" id="btnCritical">玻璃→空气</button>
+          <button type="button" class="lab-btn" id="btnPause">暂停</button>
+          <button type="button" class="lab-btn" id="btnReset">重置</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkRidge" type="checkbox" checked> 内嵌 3D 光程谷脊 T(x)</label>
+          <a class="lab-doc-link" href="../../chapters/02-variational/manuscripts/book.html#折射定律先做一个普通极值问题">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>最优光程 T*<b id="hudT" class="is-gold">9.568</b></span>
+    <span>试探超耗 ΔT<b id="hudDT" class="is-coral">+0.485</b></span>
+    <span>θ₁ / θ₂<b id="hudAng">67.8° / 38.1°</b></span>
+    <span id="hudCritWrap">Snell 校验<b id="hudSnell" class="is-emerald">n₁sinθ₁ = n₂sinθ₂</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../04-variational/index.html">‹ 上一章 · M13</a>
+    <a data-tm-nav="next" href="../59-shortest-path/index.html">下一章 · M15 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/02-variational/index.html?ret=M14" title="退出模拟，返回变分法章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M14">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createMiniScope,
+  createDirectManipulator,
+  createLabelManager,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh2Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:   { pos: [0.4, 7.0, 9.6],  target: [0.1, 0.75, 0.0] },
+  top:   { pos: [0.0, 12.0, 1.0], target: [0.0, 0.40, 0.0] },
+  ridge: { pos: [0.8, 3.4, 10.4], target: [0.3, 1.65, 0.0] },
+  iface: { pos: [3.0, 3.1, 4.6],  target: [1.3, 0.70, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'darkroom',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.4,
+    maxDistance: 26,
+    shadowExtent: 9.2
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials, isSoftwareGl } = engine;
+
+// 1. Optical Darkroom Narrow Matte-Black Laser Interface V-Rail (NO wide blue optical breadboard!)
+const darkroomStage = createSpaceStage(engine, 'darkroom', {
+  span: 10.4,
+  depth: 1.45,
+  topY: 0
+});
+scene.add(darkroomStage);
+
+// World coordinates: x in [0, 10] -> scene X in [-5, +5]; y in [0, 6] -> Z in [-3, +3], interface at yI = 3 (Z = 0)
+const WORLD_W = 10, WORLD_H = 6, WORLD_YI = 3;
+const BEAM_Y = 0.62;
+const wxToX = (wx) => wx - WORLD_W * 0.5;
+const wyToZ = (wy) => wy - WORLD_YI;
+const xToWx = (x) => x + WORLD_W * 0.5;
+const zToWy = (z) => z + WORLD_YI;
+
+const state = {
+  n1: 1.00,
+  n2: 1.50,
+  sx: 1.5,
+  sy: 0.9,
+  tx: 8.5,
+  ty: 5.1,
+  offset: 0.14,
+  speed: 1.0,
+  running: true,
+  showRidge: true,
+  tau: 0
+};
+
+// Floating Medium 1 & Medium 2 Sapphire Dielectric Slabs on Anodized Isolation Feet
+const blockH = 1.12;
+const matMed1 = new THREE.MeshPhysicalMaterial({
+  color: 0xffd699,
+  metalness: 0.04,
+  roughness: 0.14,
+  transparent: true,
+  opacity: 0.06,
+  clearcoat: 0.8,
+  depthWrite: false
+});
+const matMed2 = new THREE.MeshPhysicalMaterial({
+  color: 0x52c8ff,
+  metalness: 0.04,
+  roughness: 0.07,
+  transmission: isSoftwareGl ? 0 : 0.72,
+  transparent: true,
+  opacity: isSoftwareGl ? 0.30 : 0.88,
+  ior: 1.5,
+  thickness: 1.8,
+  clearcoat: 1.0,
+  clearcoatRoughness: 0.06,
+  depthWrite: false
+});
+
+const block1 = new THREE.Mesh(new THREE.BoxGeometry(10.0, blockH, 2.86), matMed1);
+block1.position.set(0, blockH * 0.5 + 0.04, -1.48);
+const block2 = new THREE.Mesh(new THREE.BoxGeometry(10.0, blockH, 2.86), matMed2);
+block2.position.set(0, blockH * 0.5 + 0.04, 1.48);
+block2.renderOrder = 2;
+
+// Minimalist dark-titanium corner clamps under sapphire slab
+for (const cx of [-4.6, 0, 4.6]) {
+  const clamp = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.52, 16), materials.matteBlackAlum);
+  clamp.position.set(cx, -0.22, 2.55);
+  const clampRear = clamp.clone();
+  clampRear.position.z = -2.55;
+  scene.add(clamp, clampRear);
+}
+
+const block2Edges = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(10.02, blockH + 0.01, 2.88)),
+  new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.36 })
+);
+block2Edges.position.copy(block2.position);
+
+const ifaceGlow = new THREE.Mesh(
+  new THREE.BoxGeometry(10.0, 0.018, 0.022),
+  new THREE.MeshBasicMaterial({ color: 0x7fe0ff })
+);
+ifaceGlow.position.set(0, BEAM_Y, 0);
+scene.add(block1, block2, block2Edges, ifaceGlow);
+
+// Composite 4-part Laser Emitter Turret S, Photodetector T, and Sliding Interface Prism Collar P
+function makeOpticalPost(accentMat, isPrism = false) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.09, 18), materials.matteBlackAlum);
+  base.position.y = 0.045;
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.072, BEAM_Y - 0.04, 14), materials.darkTitanium);
+  stem.position.y = BEAM_Y * 0.5;
+  const housing = isPrism
+    ? new THREE.Mesh(new THREE.OctahedronGeometry(0.19, 0), accentMat)
+    : new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.30, 16), materials.matteBlackAlum);
+  if (!isPrism) housing.rotation.x = Math.PI * 0.5;
+  housing.position.y = BEAM_Y;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.016, 8, 20), materials.brass);
+  ring.position.y = BEAM_Y;
+  const lens = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), accentMat);
+  lens.position.y = BEAM_Y;
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.48, 10, 10), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.y = BEAM_Y;
+  g.add(base, stem, housing, ring, lens, hit);
+  return g;
+}
+
+const turretS = makeOpticalPost(materials.glowGold, false);
+const receiverT = makeOpticalPost(materials.glowCyan, false);
+const sliderP = makeOpticalPost(materials.glowCoral, true);
+const optMarker = new THREE.Mesh(new THREE.SphereGeometry(0.12, 18, 18), materials.glowEmerald);
+optMarker.position.y = BEAM_Y;
+scene.add(turretS, receiverT, sliderP, optMarker);
+
+// Normal line & Embedded 3D Snell Angle Sectors (θ₁ in gold, θ₂ in cyan) at x*!
+const normalGeo = new THREE.BufferGeometry().setFromPoints([
+  new THREE.Vector3(0, BEAM_Y, -2.2),
+  new THREE.Vector3(0, BEAM_Y, 2.2)
+]);
+const normalLine = new THREE.Line(
+  normalGeo,
+  new THREE.LineDashedMaterial({ color: 0xdbe6ff, dashSize: 0.16, gapSize: 0.12, transparent: true, opacity: 0.65 })
+);
+normalLine.computeLineDistances();
+scene.add(normalLine);
+
+const snellSectorGroup = new THREE.Group();
+snellSectorGroup.position.y = BEAM_Y + 0.01;
+scene.add(snellSectorGroup);
+const sectorMat1 = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false });
+const sectorMat2 = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
+let sectorMesh1 = null, sectorMesh2 = null;
+
+function rebuildSnellSectors(pOptX, pS, pT) {
+  if (sectorMesh1) { snellSectorGroup.remove(sectorMesh1); sectorMesh1.geometry.dispose(); sectorMesh1 = null; }
+  if (sectorMesh2) { snellSectorGroup.remove(sectorMesh2); sectorMesh2.geometry.dispose(); sectorMesh2 = null; }
+  snellSectorGroup.position.x = pOptX;
+
+  const angS = Math.atan2(pS.z, pS.x - pOptX); // around -π/2
+  const start1 = Math.min(-Math.PI * 0.5, angS);
+  const len1 = Math.abs(angS - (-Math.PI * 0.5));
+  if (len1 > 0.015) {
+    const g1 = new THREE.CircleGeometry(0.95, 24, -start1 - len1, len1);
+    g1.rotateX(-Math.PI * 0.5);
+    sectorMesh1 = new THREE.Mesh(g1, sectorMat1);
+    snellSectorGroup.add(sectorMesh1);
+  }
+
+  const angT = Math.atan2(pT.z, pT.x - pOptX); // around +π/2
+  const start2 = Math.min(Math.PI * 0.5, angT);
+  const len2 = Math.abs(angT - Math.PI * 0.5);
+  if (len2 > 0.015) {
+    const g2 = new THREE.CircleGeometry(0.95, 24, -start2 - len2, len2);
+    g2.rotateX(-Math.PI * 0.5);
+    sectorMesh2 = new THREE.Mesh(g2, sectorMat2);
+    snellSectorGroup.add(sectorMesh2);
+  }
+}
+
+// Laser beams
+function makeBeamMesh(colorHex, radius, opacity = 0.96) {
+  const geo = new THREE.CylinderGeometry(radius, radius, 1, 12);
+  geo.rotateX(Math.PI * 0.5);
+  const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: opacity < 1, opacity });
+  return new THREE.Mesh(geo, mat);
+}
+const beamOpt1 = makeBeamMesh(0xffd27a, 0.036, 0.96);
+const beamOpt2 = makeBeamMesh(0x7fe0ff, 0.036, 0.96);
+const beamTr1  = makeBeamMesh(0xff857a, 0.022, 0.55);
+const beamTr2  = makeBeamMesh(0xff857a, 0.022, 0.55);
+scene.add(beamOpt1, beamOpt2, beamTr1, beamTr2);
+
+const _pA = new THREE.Vector3(), _pB = new THREE.Vector3(), _mid = new THREE.Vector3();
+function orientBeam(mesh, p1, p2) {
+  const len = p1.distanceTo(p2);
+  if (len < 1e-4) { mesh.visible = false; return; }
+  mesh.visible = true;
+  _mid.addVectors(p1, p2).multiplyScalar(0.5);
+  mesh.position.copy(_mid);
+  mesh.scale.set(1, 1, len);
+  mesh.lookAt(p2);
+}
+
+// Instanced 3D Huygens wavefront discs along optimal beams
+const MAX_WF = 44;
+const wfGeo = new THREE.RingGeometry(0.06, 0.22, 20);
+const wfMat1 = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.50, side: THREE.DoubleSide, depthWrite: false });
+const wfMat2 = new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+const wfInst1 = new THREE.InstancedMesh(wfGeo, wfMat1, MAX_WF);
+const wfInst2 = new THREE.InstancedMesh(wfGeo, wfMat2, MAX_WF);
+wfInst1.frustumCulled = false;
+wfInst2.frustumCulled = false;
+scene.add(wfInst1, wfInst2);
+
+const photonOpt = new THREE.Mesh(new THREE.SphereGeometry(0.145, 18, 18), materials.glowGold);
+const photonTr  = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 16), materials.glowCoral);
+scene.add(photonOpt, photonTr);
+
+// Embedded 3D Fermat Functional Valley Ridge T(x) floating directly above the interface z = 0!
+const RIDGE_SAMPLES = 90;
+const ridgeGroup = new THREE.Group();
+const ridgeLinePos = new Float32Array((RIDGE_SAMPLES + 1) * 3);
+const ridgeLineGeo = new THREE.BufferGeometry();
+ridgeLineGeo.setAttribute('position', new THREE.BufferAttribute(ridgeLinePos, 3));
+const ridgeLine = new THREE.Line(ridgeLineGeo, new THREE.LineBasicMaterial({ color: 0x7fe0ff }));
+
+const curtainPos = new Float32Array((RIDGE_SAMPLES + 1) * 2 * 3);
+const curtainCols = new Float32Array((RIDGE_SAMPLES + 1) * 2 * 3);
+const curtainIdx = [];
+for (let i = 0; i < RIDGE_SAMPLES; i++) {
+  const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+  curtainIdx.push(a, b, c, b, d, c);
+}
+const curtainGeo = new THREE.BufferGeometry();
+curtainGeo.setAttribute('position', new THREE.BufferAttribute(curtainPos, 3));
+curtainGeo.setAttribute('color', new THREE.BufferAttribute(curtainCols, 3));
+curtainGeo.setIndex(curtainIdx);
+const curtainMesh = new THREE.Mesh(
+  curtainGeo,
+  new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false })
+);
+
+const ridgeOptBall = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), materials.glowEmerald);
+const ridgeTrBall  = new THREE.Mesh(new THREE.SphereGeometry(0.105, 16, 16), materials.glowCoral);
+const ridgeDropOptGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const ridgeDropOpt = new THREE.Line(ridgeDropOptGeo, new THREE.LineBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.72 }));
+const ridgeDropTrGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const ridgeDropTr = new THREE.Line(ridgeDropTrGeo, new THREE.LineBasicMaterial({ color: 0xff857a, transparent: true, opacity: 0.72 }));
+
+ridgeGroup.add(curtainMesh, ridgeLine, ridgeOptBall, ridgeTrBall, ridgeDropOpt, ridgeDropTr);
+scene.add(ridgeGroup);
+
+// Collapsible 2D Mini Scope HUD (Fermat Convex Curve T(x) & Derivative dT/dx + OPL Share Bar)
+const scope = createMiniScope({
+  title: '费马光程函数 T(x) 与驻值导数',
+  meta: 'dT/dx = n₁sinθ₁ − n₂sinθ₂',
+  defaultOpen: true
+});
+
+function computeData() {
+  const opt = Phys.solveSnellCrossing(state.sx, state.sy, state.tx, state.ty, WORLD_YI, state.n1, state.n2);
+  const xTrial = Phys.clamp(opt.x + state.offset * WORLD_W, 0.35, WORLD_W - 0.35);
+  const d1p = Math.hypot(xTrial - state.sx, WORLD_YI - state.sy);
+  const d2p = Math.hypot(state.tx - xTrial, state.ty - WORLD_YI);
+  const tTrial = state.n1 * d1p + state.n2 * d2p;
+  const hasOffset = Math.abs(xTrial - opt.x) > 0.04;
+  return { opt, xTrial, tTrial, dT: Math.max(0, tTrial - opt.totalTime), hasOffset };
+}
+
+// ==================== Direct 3D Optical Post & Interface Prism Manipulation ====================
+createDirectManipulator(engine, {
+  tipText: '可在光学暗室直接拖动激光源 S、界面折射滑座 P 或光电探头 T，实时验证费马最短光程谷底 x* · 按 G 切换示波窗',
+  getTargets: () => [
+    {
+      mesh: sliderP,
+      hint: '沿界面导轨左右拖动试探棱镜滑座 P，观察光程 ΔT 超耗与光子竞速',
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, BEAM_Y, 0),
+      onDrag: (hit) => {
+        const opt = Phys.solveSnellCrossing(state.sx, state.sy, state.tx, state.ty, WORLD_YI, state.n1, state.n2);
+        let off = Phys.clamp((xToWx(hit.x) - opt.x) / WORLD_W, -0.35, 0.35);
+        if (Math.abs(off) < 0.012) off = 0;
+        state.offset = off;
+        $('slOff').value = off.toFixed(3);
+      }
+    },
+    {
+      mesh: turretS,
+      hint: '在介质 1 平面自由拖动激光发射器 S，实时改变入射角 θ₁',
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, BEAM_Y, 0),
+      onDrag: (hit) => {
+        state.sx = Phys.clamp(xToWx(hit.x), 0.5, WORLD_W - 0.5);
+        state.sy = Phys.clamp(zToWy(hit.z), 0.4, WORLD_YI - 0.45);
+      }
+    },
+    {
+      mesh: receiverT,
+      hint: '在蓝宝石介质 2 上方拖动光电探头 T，实时重解斯涅耳折射点 x*',
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, BEAM_Y, 0),
+      onDrag: (hit) => {
+        state.tx = Phys.clamp(xToWx(hit.x), 0.5, WORLD_W - 0.5);
+        state.ty = Phys.clamp(zToWy(hit.z), WORLD_YI + 0.45, WORLD_H - 0.4);
+      }
+    }
+  ]
+});
+
+function drawMiniScope(data, tVals, tMin, tMax) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 28, padR = 10, padT = 14, padB = 18;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const span = Math.max(0.2, tMax - tMin);
+
+  ctx.strokeStyle = 'rgba(130, 180, 255, 0.20)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, padT + ph);
+  ctx.lineTo(padL + pw, padT + ph);
+  ctx.stroke();
+
+  // Convex Fermat curve T(x)
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  for (let i = 0; i <= RIDGE_SAMPLES; i++) {
+    const x = padL + (i / RIDGE_SAMPLES) * pw;
+    const norm = (tVals[i] - tMin) / span;
+    const y = padT + ph - norm * (ph * 0.88);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  const uOpt = (data.opt.x - 0.2) / (WORLD_W - 0.4);
+  const xOpt = padL + Phys.clamp(uOpt, 0, 1) * pw;
+  const yOpt = padT + ph - ((data.opt.totalTime - tMin) / span) * (ph * 0.88);
+  ctx.fillStyle = '#6ef0c8';
+  ctx.beginPath();
+  ctx.arc(xOpt, yOpt, 3.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (data.hasOffset) {
+    const uTr = (data.xTrial - 0.2) / (WORLD_W - 0.4);
+    const xTr = padL + Phys.clamp(uTr, 0, 1) * pw;
+    const yTr = padT + ph - ((data.tTrial - tMin) / span) * (ph * 0.88);
+    ctx.fillStyle = '#ff857a';
+    ctx.beginPath();
+    ctx.arc(xTr, yTr, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = '#93a6ce';
+  ctx.font = '10px monospace';
+  ctx.fillText(`T*=${data.opt.totalTime.toFixed(2)}`, 4, padT + ph - 2);
+  ctx.fillText(`x*=${data.opt.x.toFixed(2)}`, Math.max(padL, Math.min(W - 56, xOpt - 20)), H - 4);
+
+  scope.setMeta(`T*=${data.opt.totalTime.toFixed(3)} · ΔT=+${data.dT.toFixed(3)}`);
+  scope.setEnergyBars([
+    { label: '介质1光程 n₁d₁', value: data.opt.t1, color: '#ffd27a' },
+    { label: '介质2光程 n₂d₂', value: data.opt.t2, color: '#38bdf8' }
+  ], Math.max(1e-5, data.opt.totalTime));
+}
+
+const _wfDummy = new THREE.Object3D();
+const _wfDir = new THREE.Vector3();
+const _colA = new THREE.Color(0x6ef0c8);
+const _colB = new THREE.Color(0x7fe0ff);
+const _colC = new THREE.Color(0xff857a);
+const _colTmp = new THREE.Color();
+const _tVals = new Float32Array(RIDGE_SAMPLES + 1);
+
+function updateWavefronts(inst, p1, p2, nVal, phase) {
+  _wfDir.subVectors(p2, p1);
+  const len = _wfDir.length();
+  const spacing = Phys.clamp(0.85 / nVal, 0.26, 0.95);
+  const shift = ((phase * spacing) % spacing + spacing) % spacing;
+  let idx = 0;
+  for (let d = shift; d < len - 0.15 && idx < MAX_WF; d += spacing) {
+    const frac = d / len;
+    _wfDummy.position.lerpVectors(p1, p2, frac);
+    _wfDummy.lookAt(p2);
+    _wfDummy.scale.set(1, 1, 1);
+    _wfDummy.updateMatrix();
+    inst.setMatrixAt(idx++, _wfDummy.matrix);
+  }
+  inst.count = idx;
+  inst.instanceMatrix.needsUpdate = true;
+}
+
+const _lblPos = new THREE.Vector3();
+const _pOpt = new THREE.Vector3();
+const _pTr = new THREE.Vector3();
+
+function updateScene(dt, w, h) {
+  const data = computeData();
+  const opt = data.opt;
+
+  const d1 = Phys.clamp((state.n1 - 1) / 1.2, 0, 1);
+  const d2 = Phys.clamp((state.n2 - 1) / 1.4, 0, 1);
+  matMed1.opacity = 0.05 + d1 * 0.22;
+  matMed2.opacity = isSoftwareGl ? (0.18 + d2 * 0.34) : (0.56 + d2 * 0.36);
+  matMed2.ior = state.n2;
+
+  _pA.set(wxToX(state.sx), BEAM_Y, wyToZ(state.sy));
+  _pB.set(wxToX(state.tx), BEAM_Y, wyToZ(state.ty));
+  _pOpt.set(wxToX(opt.x), BEAM_Y, 0);
+  _pTr.set(wxToX(data.xTrial), BEAM_Y, 0);
+
+  turretS.position.set(_pA.x, 0, _pA.z);
+  turretS.lookAt(_pOpt.x, 0, _pOpt.z);
+  receiverT.position.set(_pB.x, 0, _pB.z);
+  receiverT.lookAt(_pOpt.x, 0, _pOpt.z);
+  sliderP.position.set(_pTr.x, 0, 0);
+  optMarker.position.copy(_pOpt);
+  normalLine.position.x = _pOpt.x;
+
+  rebuildSnellSectors(_pOpt.x, _pA, _pB);
+
+  orientBeam(beamOpt1, _pA, _pOpt);
+  orientBeam(beamOpt2, _pOpt, _pB);
+  if (data.hasOffset) {
+    orientBeam(beamTr1, _pA, _pTr);
+    orientBeam(beamTr2, _pTr, _pB);
+  } else {
+    beamTr1.visible = false;
+    beamTr2.visible = false;
+  }
+
+  if (state.running && dt > 0) {
+    state.tau += dt * state.speed * 2.8;
+  }
+
+  const wfPhase = state.tau * 0.65;
+  updateWavefronts(wfInst1, _pA, _pOpt, state.n1, wfPhase);
+  updateWavefronts(wfInst2, _pOpt, _pB, state.n2, wfPhase);
+
+  const cycleTime = Math.max(data.tTrial, opt.totalTime) * 1.12;
+  const curTau = state.tau % cycleTime;
+  const optPhase = Phys.clamp(curTau / Math.max(opt.totalTime, 1e-6), 0, 1);
+  const po = Phys.fermatPhotonPosition(optPhase, state.sx, state.sy, state.tx, state.ty, opt.x, WORLD_YI, state.n1, state.n2);
+  photonOpt.position.set(wxToX(po.x), BEAM_Y, wyToZ(po.y));
+  photonOpt.material = po.medium === 1 ? materials.glowGold : materials.glowCyan;
+
+  photonTr.visible = data.hasOffset;
+  if (data.hasOffset) {
+    const trPhase = Phys.clamp(curTau / Math.max(data.tTrial, 1e-6), 0, 1);
+    const pt = Phys.fermatPhotonPosition(trPhase, state.sx, state.sy, state.tx, state.ty, data.xTrial, WORLD_YI, state.n1, state.n2);
+    photonTr.position.set(wxToX(pt.x), BEAM_Y, wyToZ(pt.y));
+  }
+
+  let tMin = Infinity, tMax = -Infinity;
+  for (let i = 0; i <= RIDGE_SAMPLES; i++) {
+    const wx = 0.2 + ((WORLD_W - 0.4) * i) / RIDGE_SAMPLES;
+    const tv = Phys.fermatOpticalTime(wx, state.sx, state.sy, state.tx, state.ty, WORLD_YI, state.n1, state.n2);
+    _tVals[i] = tv;
+    if (tv < tMin) tMin = tv;
+    if (tv > tMax) tMax = tv;
+  }
+
+  ridgeGroup.visible = state.showRidge;
+  if (state.showRidge) {
+    const baseY = 1.44, maxH = 1.85;
+    const span = Math.max(0.2, tMax - tMin);
+    for (let i = 0; i <= RIDGE_SAMPLES; i++) {
+      const wx = 0.2 + ((WORLD_W - 0.4) * i) / RIDGE_SAMPLES;
+      const x = wxToX(wx);
+      const norm = (_tVals[i] - tMin) / span;
+      const yTop = baseY + 0.16 + norm * maxH;
+      ridgeLinePos[i * 3] = x;
+      ridgeLinePos[i * 3 + 1] = yTop;
+      ridgeLinePos[i * 3 + 2] = 0;
+
+      const cIdx = i * 6;
+      curtainPos[cIdx] = x; curtainPos[cIdx + 1] = baseY; curtainPos[cIdx + 2] = 0;
+      curtainPos[cIdx + 3] = x; curtainPos[cIdx + 4] = yTop; curtainPos[cIdx + 5] = 0;
+
+      if (norm < 0.25) _colTmp.lerpColors(_colA, _colB, norm / 0.25);
+      else _colTmp.lerpColors(_colB, _colC, (norm - 0.25) / 0.75);
+      curtainCols[cIdx] = _colTmp.r * 0.45; curtainCols[cIdx + 1] = _colTmp.g * 0.45; curtainCols[cIdx + 2] = _colTmp.b * 0.45;
+      curtainCols[cIdx + 3] = _colTmp.r; curtainCols[cIdx + 4] = _colTmp.g; curtainCols[cIdx + 5] = _colTmp.b;
+    }
+    ridgeLineGeo.attributes.position.needsUpdate = true;
+    curtainGeo.attributes.position.needsUpdate = true;
+    curtainGeo.attributes.color.needsUpdate = true;
+
+    const yOptR = baseY + 0.16 + ((opt.totalTime - tMin) / span) * maxH;
+    ridgeOptBall.position.set(_pOpt.x, yOptR, 0);
+    const dOptArr = ridgeDropOptGeo.attributes.position.array;
+    dOptArr[0] = _pOpt.x; dOptArr[1] = BEAM_Y; dOptArr[2] = 0;
+    dOptArr[3] = _pOpt.x; dOptArr[4] = yOptR; dOptArr[5] = 0;
+    ridgeDropOptGeo.attributes.position.needsUpdate = true;
+
+    ridgeTrBall.visible = data.hasOffset;
+    ridgeDropTr.visible = data.hasOffset;
+    if (data.hasOffset) {
+      const yTrR = baseY + 0.16 + ((data.tTrial - tMin) / span) * maxH;
+      ridgeTrBall.position.set(_pTr.x, yTrR, 0);
+      const dTrArr = ridgeDropTrGeo.attributes.position.array;
+      dTrArr[0] = _pTr.x; dTrArr[1] = BEAM_Y; dTrArr[2] = 0;
+      dTrArr[3] = _pTr.x; dTrArr[4] = yTrR; dTrArr[5] = 0;
+      ridgeDropTrGeo.attributes.position.needsUpdate = true;
+    }
+  }
+
+  drawMiniScope(data, _tVals, tMin, tMax);
+
+  const dxW = data.xTrial - opt.x;
+  $('valN1').textContent = state.n1.toFixed(2);
+  $('valN2').textContent = state.n2.toFixed(2);
+  $('valOff').textContent = (dxW >= 0 ? '+' : '') + dxW.toFixed(2);
+  $('valSpeed').textContent = state.speed.toFixed(2) + '×';
+  $('metaRes').textContent = Math.abs(opt.snellResidual).toExponential(1);
+  $('hudT').textContent = opt.totalTime.toFixed(3);
+  $('hudDT').textContent = (data.hasOffset ? '+' : '') + data.dT.toFixed(3);
+  $('hudAng').textContent = `${(opt.theta1 * 180 / Math.PI).toFixed(1)}° / ${(opt.theta2 * 180 / Math.PI).toFixed(1)}°`;
+  const tc = Phys.criticalAngleRad(state.n1, state.n2);
+  $('hudSnell').textContent = tc !== null
+    ? `临界角 θ_c = ${(tc * 180 / Math.PI).toFixed(1)}°`
+    : `n₁sinθ₁ = ${(state.n1 * opt.sin1).toFixed(3)}`;
+
+  _lblPos.set(_pA.x, BEAM_Y + 0.45, _pA.z);
+  labels.update('S', _lblPos, camera, w, h, `激光源 S (n₁=${state.n1.toFixed(2)})`, 'is-gold', true);
+  _lblPos.set(_pB.x, BEAM_Y + 0.45, _pB.z);
+  labels.update('T', _lblPos, camera, w, h, `光电探头 T (n₂=${state.n2.toFixed(2)})`, 'is-cyan', true);
+  _lblPos.set(_pOpt.x, BEAM_Y + 0.36, 0.22);
+  labels.update('opt', _lblPos, camera, w, h, `斯涅耳点 x*=${opt.x.toFixed(2)}`, 'is-emerald', true);
+  _lblPos.set(_pTr.x, BEAM_Y + 0.42, -0.25);
+  labels.update('P', _lblPos, camera, w, h, data.hasOffset ? `试探滑座 P (ΔT=+${data.dT.toFixed(3)})` : 'P = x* (极小)', data.hasOffset ? 'is-coral' : 'is-emerald', true);
+  if (state.showRidge) {
+    _lblPos.set(_pOpt.x, ridgeOptBall.position.y + 0.25, 0);
+    labels.update('ridge', _lblPos, camera, w, h, `费马光程谷底 T*=${opt.totalTime.toFixed(2)}`, 'is-gold', true);
+  } else {
+    labels.hide('ridge');
+  }
+}
+
+// Controls
+$('slN1').addEventListener('input', (e) => { state.n1 = Number(e.target.value); });
+$('slN2').addEventListener('input', (e) => { state.n2 = Number(e.target.value); });
+$('slOff').addEventListener('input', (e) => { state.offset = Number(e.target.value); });
+$('slSpeed').addEventListener('input', (e) => { state.speed = Number(e.target.value); });
+$('chkRidge').addEventListener('change', (e) => { state.showRidge = e.target.checked; });
+$('btnSnap').addEventListener('click', () => { state.offset = 0; $('slOff').value = '0'; });
+$('btnAirGlass').addEventListener('click', () => { state.n1 = 1.00; state.n2 = 1.50; $('slN1').value = '1.00'; $('slN2').value = '1.50'; });
+$('btnDiamond').addEventListener('click', () => { state.n1 = 1.00; state.n2 = 2.42; $('slN1').value = '1.00'; $('slN2').value = '2.42'; });
+$('btnCritical').addEventListener('click', () => { state.n1 = 1.50; state.n2 = 1.00; $('slN1').value = '1.50'; $('slN2').value = '1.00'; });
+$('btnPause').addEventListener('click', () => {
+  state.running = !state.running;
+  $('btnPause').textContent = state.running ? '暂停' : '继续';
+});
+$('btnReset').addEventListener('click', () => {
+  Object.assign(state, { n1: 1.00, n2: 1.50, sx: 1.5, sy: 0.9, tx: 8.5, ty: 5.1, offset: 0.14, speed: 1.0, running: true, showRidge: true });
+  $('slN1').value = '1.00'; $('slN2').value = '1.50'; $('slOff').value = '0.14'; $('slSpeed').value = '1.00';
+  $('chkRidge').checked = true; $('btnPause').textContent = '暂停';
+  engine.setCameraPreset(CAM_PRESETS.iso.pos, CAM_PRESETS.iso.target);
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const p = CAM_PRESETS[btn.getAttribute('data-cam')];
+    if (!p) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+// Self-test (?selftest=1)
+function runSelfTest() {
+  const lines = []; let passN = 0, failN = 0;
+  function check(name, ok, detail) {
+    lines.push((ok ? '[PASS] ' : '[FAIL] ') + name + (detail ? ' : ' + detail : ''));
+    if (ok) passN++; else failN++;
+  }
+  const o1 = Phys.solveSnellCrossing(1.5, 0.9, 8.5, 5.1, 3.0, 1.0, 1.5);
+  check('ST1 空气→玻璃 Snell 残差 |n1 sinθ1 - n2 sinθ2| < 1e-10', Math.abs(o1.snellResidual) < 1e-10, 'res=' + Math.abs(o1.snellResidual).toExponential(2));
+  const o2 = Phys.solveSnellCrossing(1.5, 0.9, 8.5, 5.1, 3.0, 1.5, 1.0);
+  check('ST2 玻璃→空气 Snell 残差 < 1e-10 且 θ2 > θ1', Math.abs(o2.snellResidual) < 1e-10 && o2.theta2 > o2.theta1, `θ1=${(o2.theta1*180/Math.PI).toFixed(2)}° θ2=${(o2.theta2*180/Math.PI).toFixed(2)}°`);
+  const tL = Phys.fermatOpticalTime(o1.x - 0.4, 1.5, 0.9, 8.5, 5.1, 3.0, 1.0, 1.5);
+  const tR = Phys.fermatOpticalTime(o1.x + 0.4, 1.5, 0.9, 8.5, 5.1, 3.0, 1.0, 1.5);
+  check('ST3 费马严格极小 T(x*) < T(x*±0.4)', o1.totalTime < tL && o1.totalTime < tR, `T*=${o1.totalTime.toFixed(4)} < ${Math.min(tL, tR).toFixed(4)}`);
+  const oSame = Phys.solveSnellCrossing(1.5, 0.9, 8.5, 5.1, 3.0, 1.33, 1.33);
+  check('ST4 同折射率退化为直线 x*=5.0', Math.abs(oSame.x - 5.0) < 1e-9, 'x*=' + oSame.x.toFixed(6));
+  const tc = Phys.criticalAngleRad(1.5, 1.0);
+  check('ST5 临界角 θ_c = arcsin(1/1.5) ≈ 41.81°', Math.abs(tc * 180 / Math.PI - 41.810315) < 1e-3, 'θ_c=' + (tc * 180 / Math.PI).toFixed(4) + '°');
+  const posCross = Phys.fermatPhotonPosition(o1.t1 / o1.totalTime, 1.5, 0.9, 8.5, 5.1, o1.x, 3.0, 1.0, 1.5);
+  check('ST6 真实光速 v=c/n 光子在 t1/T 时刻恰好过界面', Math.abs(posCross.x - o1.x) < 1e-9 && Math.abs(posCross.y - 3.0) < 1e-9, `pos=(${posCross.x.toFixed(4)},${posCross.y.toFixed(4)})`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.className = failN ? 'selftest fail' : 'selftest';
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN}` + (failN ? ' ✗' : ' ✓');
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) runSelfTest();
+
+engine.startLoop((dt, w, h) => {
+  updateScene(dt, w, h);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

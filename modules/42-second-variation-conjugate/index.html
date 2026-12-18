@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>作用量二阶变分与共轭点 · 3D 流形鞍面与焦散实验室</title>
+<meta name="description" content="作用量二阶变分、共轭点与 Morse 指数 3D 微分流形实验：在无底座悬浮流形空间中直接拖动终端铰点 T 与路径波峰，观察 Jacobi 三维射击锥在共轭焦环处收束，以及下方内嵌作用量流形 ΔS(ε₁,ε₂) 由极小碗翻转为双曲鞍面。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#050a17">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch2-variational-physics.js"></script>
+</head>
+<body data-tm-mx="M17" data-lab-theme="manifold">
+
+<div class="stage">
+  <canvas id="gl" aria-label="作用量二阶变分与共轭点 3D 微分流形空间"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>作用量二阶变分与共轭点</h1>
+      <span class="brand-meta">M17 · <b id="metaStatus">双曲鞍面 · Morse μ = 1</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接拖拽上方<strong>终端万向节 t = T</strong> 跨过金色<strong>共轭焦环 t_c = π/ω</strong>，或上下拨动路径中央的<strong>变分波峰球</strong>：上方三维 <strong>Jacobi 测地射击锥</strong>在共轭点精确收束成焦散节，正下方悬浮内嵌的<strong>作用量流形 ΔS(ε₁, ε₂)</strong> 同步由<span class="c-emerald">严格极小碗 (μ=0)</span> 翻转为<span class="c-coral">双曲鞍面 (μ≥1)</span>！
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>二阶变分：$\delta^2 S[\eta] = \dfrac{mT\omega^2}{2}\sum_{n=1}^{3} A_n^2 \Lambda_n, \quad \Lambda_n = \left(\dfrac{n}{\tau}\right)^2 - 1, \quad \tau = \dfrac{\omega T}{\pi}$</div>
+      <div>Jacobi 方程：$\ddot{J} + \omega^2 J = 0 \implies q_v(t) = \dfrac{v}{\omega}\sin(\omega t)$ 在第一共轭点 $t_c = \dfrac{\pi}{\omega}$ 处全部聚焦</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">流形全景</button>
+      <button type="button" data-cam="saddle" aria-pressed="false">鞍面流形</button>
+      <button type="button" data-cam="focus" aria-pressed="false">共轭焦散</button>
+      <button type="button" data-cam="front" aria-pressed="false">正视路径</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="tau">无量纲时长 τ = ωT/π</label><span class="ctrl-val" id="tauV">1.40</span></div>
+          <input id="tau" type="range" min="0.40" max="2.20" step="0.02" value="1.40">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="a1">一阶模 A₁</label><span class="ctrl-val" id="a1V">0.55</span></div>
+          <input id="a1" type="range" min="-1.00" max="1.00" step="0.02" value="0.55">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="a2">二阶模 A₂</label><span class="ctrl-val" id="a2V">0.18</span></div>
+          <input id="a2" type="range" min="-1.00" max="1.00" step="0.02" value="0.18">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="a3">三阶模 A₃</label><span class="ctrl-val" id="a3V">0.06</span></div>
+          <input id="a3" type="range" min="-0.80" max="0.80" step="0.02" value="0.06">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn" id="pMin">τ=0.6 · 严格极小</button>
+          <button type="button" class="lab-btn" id="pFocus">τ=1.0 · 共轭聚焦</button>
+          <button type="button" class="lab-btn is-primary" id="pSaddle">τ=1.4 · 鞍点</button>
+          <button type="button" class="lab-btn" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="reset">重置</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="shooting" type="checkbox" checked> Jacobi 射击族</label>
+          <a class="lab-doc-link" href="./note.html">推导讲义 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>τ = ωT/π<b id="hudTau" class="is-gold">1.40</b></span>
+    <span>δ²S[η]<b id="hudD2" class="is-coral">-0.9162</b></span>
+    <span>Morse 指数 μ<b id="hudIndex" class="is-coral">1</b></span>
+    <span>特征值 Λ₁ / Λ₂ / Λ₃<b id="hudLam" class="is-cyan">-0.49 / 1.04 / 3.59</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../37-catenary-min-energy/index.html">‹ 上一章 · M16</a>
+    <a data-tm-nav="next" href="../46-natural-transversality/index.html">下一章 · M18 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/02-variational/index.html?ret=M17" title="退出模拟，返回变分法章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M17">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createMiniScope,
+  createDirectManipulator,
+  createLabelManager,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh2Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:    { pos: [0.8, 4.1, 11.2], target: [0.0, 0.45, 0.0] },
+  saddle: { pos: [4.6, 2.7, 5.8],  target: [0.0, -0.75, 0.0] },
+  focus:  { pos: [1.4, 2.5, 6.4],  target: [0.2, 1.55, 0.0] },
+  front:  { pos: [0.0, 1.4, 10.6], target: [0.0, 0.65, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'manifold',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.4,
+    maxDistance: 28,
+    shadowExtent: 9
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials: mats, isSoftwareGl } = engine;
+
+const MASS = 1;
+const OMEGA = Math.PI;
+
+// ==================== 1. Zero-Slab Differential Manifold Halo Stage ====================
+const SURF_CX = 0.0;
+const SURF_CZ = 0.0;
+const SURF_Y0 = -0.82;
+const SURF_R  = 2.35;
+const SURF_N  = 36;
+
+const stageGroup = createSpaceStage(engine, 'manifold', {
+  centerX: SURF_CX,
+  centerZ: SURF_CZ,
+  radius: 3.85,
+  topY: SURF_Y0
+});
+scene.add(stageGroup);
+
+// ==================== 2. Centered 3D Jacobi Geodesic Spindle & Conjugate Caustic ====================
+const ARENA_X0 = -3.45;
+const ARENA_X1 =  3.45;
+const ARENA_W  = ARENA_X1 - ARENA_X0;
+const AXIS_Y   = 1.62;
+const Q_SCALE  = 1.24;
+
+function buildFloatingGimbal(x, ringMat, coreMat, draggable = false) {
+  const g = new THREE.Group();
+  const outerRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.028, 12, 28), ringMat);
+  outerRing.rotation.y = Math.PI * 0.5;
+  const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.018, 10, 24), mats.satinSteel);
+  innerRing.rotation.x = Math.PI * 0.5;
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.085, 18, 14), coreMat);
+  g.add(outerRing, innerRing, core);
+  if (draggable) {
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.30, 0.014, 8, 28),
+      new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.55 })
+    );
+    halo.rotation.y = Math.PI * 0.5;
+    const hit = new THREE.Mesh(
+      new THREE.SphereGeometry(0.55, 10, 8),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    g.add(halo, hit);
+  }
+  g.position.set(x, AXIS_Y, 0);
+  return g;
+}
+
+const gantryStart = buildFloatingGimbal(ARENA_X0, mats.brass, mats.glowCyan, false);
+const gantryEnd   = buildFloatingGimbal(ARENA_X1, mats.glowCyan, mats.glowGold, true);
+scene.add(gantryStart, gantryEnd);
+
+// Reference extremal axis q*(t) = 0
+const refRod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, ARENA_W, 12), mats.satinSteel);
+refRod.rotation.z = Math.PI * 0.5;
+refRod.position.set(0, AXIS_Y, 0);
+scene.add(refRod);
+
+// Floating 3D Conjugate Caustic Ring (t_c = pi/omega)
+const conjGroup = new THREE.Group();
+const conjOuter = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.032, 12, 36), mats.glowGold);
+conjOuter.rotation.y = Math.PI * 0.5;
+const conjInner = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.020, 10, 28), mats.glowGold);
+conjInner.rotation.y = Math.PI * 0.5;
+const conjCore = new THREE.Mesh(new THREE.SphereGeometry(0.105, 18, 14), mats.glowGold);
+const conjDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(0.54, 32),
+  new THREE.MeshBasicMaterial({
+    color: 0xffd27a,
+    transparent: true,
+    opacity: 0.10,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+conjDisc.rotation.y = Math.PI * 0.5;
+conjGroup.add(conjOuter, conjInner, conjCore, conjDisc);
+conjGroup.position.set(0.6, AXIS_Y, 0);
+scene.add(conjGroup);
+
+// 3D Azimuthal Jacobi Shooting Spindle (8 rays arranged around 3D cone + caustic envelope)
+const SHOOT_SPECS = [
+  { amp:  2.0, az: 0.0,              col: 0xb9a7ff },
+  { amp: -2.0, az: 0.0,              col: 0xb9a7ff },
+  { amp:  1.25, az: 0.0,             col: 0x7fe0ff },
+  { amp: -1.25, az: 0.0,             col: 0x7fe0ff },
+  { amp:  1.75, az: Math.PI * 0.5,   col: 0x6ef0c8 },
+  { amp: -1.75, az: Math.PI * 0.5,   col: 0x6ef0c8 },
+  { amp:  1.55, az: Math.PI * 0.25,  col: 0x9ec5ff },
+  { amp: -1.55, az: Math.PI * 0.25,  col: 0x9ec5ff }
+];
+const SHOOT_N = 120;
+const shootLines = SHOOT_SPECS.map((sp) => {
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array((SHOOT_N + 1) * 3);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.LineBasicMaterial({
+    color: sp.col,
+    transparent: true,
+    opacity: sp.az === 0 ? 0.80 : 0.44
+  });
+  const line = new THREE.Line(geo, mat);
+  scene.add(line);
+  return { line, geo, pos, amp: sp.amp, az: sp.az };
+});
+
+// Deformed variational path q*(t) + eta(t)
+const ETA_N = 96;
+const etaPts = Array.from({ length: ETA_N + 1 }, () => new THREE.Vector3());
+let etaTube = null;
+const etaTubeMat = new THREE.MeshStandardMaterial({
+  color: 0xffe29a,
+  emissive: 0xffb347,
+  emissiveIntensity: 0.78,
+  metalness: 0.45,
+  roughness: 0.22
+});
+
+// Draggable 3D Variational Crest Handle on deformed path midpoint (u = 0.5)
+const etaHandle = new THREE.Group();
+const etaKnob = new THREE.Mesh(new THREE.SphereGeometry(0.145, 20, 14), mats.glowGold);
+const etaRing = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.022, 10, 26), mats.brass);
+const etaHit  = new THREE.Mesh(
+  new THREE.SphereGeometry(0.54, 10, 8),
+  new THREE.MeshBasicMaterial({ visible: false })
+);
+etaHandle.add(etaKnob, etaRing, etaHit);
+scene.add(etaHandle);
+
+// Moving luminous pulse bead along deformed path
+const pathPulse = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), mats.glowCyan);
+scene.add(pathPulse);
+
+// Vertical projection hairline linking variational path crest to embedded action manifold below
+const linkLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const linkLine = new THREE.Line(
+  linkLineGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.34 })
+);
+scene.add(linkLine);
+
+// ==================== 3. Embedded Floating 3D Action Manifold ΔS(ε1, ε2) ====================
+const zeroPlane = new THREE.Mesh(
+  new THREE.CircleGeometry(SURF_R * 1.08, 64),
+  new THREE.MeshBasicMaterial({
+    color: 0x9ec8ff,
+    transparent: true,
+    opacity: 0.07,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+zeroPlane.rotation.x = -Math.PI * 0.5;
+zeroPlane.position.set(SURF_CX, SURF_Y0, SURF_CZ);
+scene.add(zeroPlane);
+
+const zeroAx1 = new THREE.Mesh(
+  new THREE.BoxGeometry(SURF_R * 2.15, 0.012, 0.020),
+  new THREE.MeshBasicMaterial({ color: 0xff9b8a, transparent: true, opacity: 0.55 })
+);
+zeroAx1.position.set(SURF_CX, SURF_Y0, SURF_CZ);
+const zeroAx2 = new THREE.Mesh(
+  new THREE.BoxGeometry(0.020, 0.012, SURF_R * 2.15),
+  new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.55 })
+);
+zeroAx2.position.set(SURF_CX, SURF_Y0, SURF_CZ);
+scene.add(zeroAx1, zeroAx2);
+
+const surfGeo = new THREE.BufferGeometry();
+const surfVerts = (SURF_N + 1) * (SURF_N + 1);
+const surfPos = new Float32Array(surfVerts * 3);
+const surfCol = new Float32Array(surfVerts * 3);
+const surfIdx = [];
+for (let j = 0; j < SURF_N; j++) {
+  for (let i = 0; i < SURF_N; i++) {
+    const a = j * (SURF_N + 1) + i;
+    const b = a + 1;
+    const c = a + (SURF_N + 1);
+    const d = c + 1;
+    surfIdx.push(a, c, b, b, c, d);
+  }
+}
+surfGeo.setIndex(surfIdx);
+surfGeo.setAttribute('position', new THREE.BufferAttribute(surfPos, 3));
+surfGeo.setAttribute('color', new THREE.BufferAttribute(surfCol, 3));
+
+const surfMat = new THREE.MeshPhysicalMaterial({
+  vertexColors: true,
+  metalness: 0.06,
+  roughness: 0.36,
+  clearcoat: 0.48,
+  clearcoatRoughness: 0.24,
+  transparent: true,
+  opacity: 0.84,
+  side: THREE.DoubleSide
+});
+const surfMesh = new THREE.Mesh(surfGeo, surfMat);
+scene.add(surfMesh);
+
+const surfWire = new THREE.Mesh(
+  surfGeo,
+  new THREE.MeshBasicMaterial({ color: 0xaad4ff, wireframe: true, transparent: true, opacity: 0.20 })
+);
+scene.add(surfWire);
+
+const SLICE_N = 64;
+const sliceGeo = new THREE.BufferGeometry();
+const slicePos = new Float32Array((SLICE_N + 1) * 3);
+sliceGeo.setAttribute('position', new THREE.BufferAttribute(slicePos, 3));
+const sliceLine = new THREE.Line(
+  sliceGeo,
+  new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.96 })
+);
+scene.add(sliceLine);
+
+const originPin = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), mats.glowGold);
+originPin.position.set(SURF_CX, SURF_Y0, SURF_CZ);
+const surfBead = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 14), mats.glowGold);
+scene.add(originPin, surfBead);
+
+// ==================== 4. Collapsible 2D Mini Scope (Eigenvalue Spectrum & ΔS(ε) Slice) ====================
+const miniScope = createMiniScope({
+  title: 'Jacobi 特征谱与截面 ΔS(ε)',
+  meta: 'μ = 1',
+  defaultOpen: true,
+  height: 132
+});
+
+// ==================== 5. State, Physics Rebuild & Mini Scope Renderer ====================
+const state = {
+  tau: 1.40,
+  A: [0.55, 0.18, 0.06],
+  shooting: true,
+  playing: true,
+  time: 0
+};
+
+let cachedLambdas = [0, 0, 0];
+let cachedD2 = 0;
+let cachedMu = 1;
+let surfScaleY = 0.85;
+let cachedFocusX = 0.5;
+let cachedUmax = 1.06;
+
+const _cPos  = new THREE.Color(0x10dfb0);
+const _cZero = new THREE.Color(0x233d6e);
+const _cNeg  = new THREE.Color(0xf44360);
+const _tmpC  = new THREE.Color();
+
+function deltaS2D(e1, e2, l1, l2) {
+  return 0.5 * (l1 * e1 * e1 + l2 * e2 * e2);
+}
+
+function surfHeight(val) {
+  return Math.tanh(val * surfScaleY * 1.45) * 1.32;
+}
+
+function drawMiniScope(epsMarker = 0.72) {
+  if (!miniScope.isOpen()) return;
+  const ctx = miniScope.ctx;
+  const W = miniScope.width;
+  const H = miniScope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Left half: Eigenvalue spectrum bars (Λ1, Λ2, Λ3)
+  const leftW = 122;
+  const zeroY = H * 0.56;
+  ctx.strokeStyle = 'rgba(148, 184, 255, 0.24)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(10, zeroY);
+  ctx.lineTo(leftW, zeroY);
+  ctx.moveTo(leftW + 8, 10);
+  ctx.lineTo(leftW + 8, H - 10);
+  ctx.stroke();
+
+  const maxLam = Math.max(1.5, Math.abs(cachedLambdas[0]), Math.abs(cachedLambdas[1]), Math.abs(cachedLambdas[2]) * 0.55);
+  const barW = 22;
+  const labelsLam = ['Λ₁', 'Λ₂', 'Λ₃'];
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+
+  for (let i = 0; i < 3; i++) {
+    const lv = cachedLambdas[i];
+    const bx = 26 + i * 36;
+    const bh = Math.min(zeroY - 18, Math.max(2, (Math.abs(lv) / maxLam) * (zeroY - 22)));
+    const isNeg = lv < -1e-6;
+    const isFlat = Math.abs(lv) <= 1e-6;
+    ctx.fillStyle = isNeg ? '#fb7185' : (isFlat ? '#fbbf24' : '#34d399');
+    if (isNeg) ctx.fillRect(bx - barW * 0.5, zeroY, barW, bh);
+    else ctx.fillRect(bx - barW * 0.5, zeroY - bh, barW, bh);
+
+    ctx.fillStyle = 'rgba(226, 236, 255, 0.84)';
+    ctx.fillText(labelsLam[i], bx, H - 6);
+    ctx.fillStyle = isNeg ? '#fda4af' : '#93c5fd';
+    ctx.fillText(lv.toFixed(2), bx, isNeg ? Math.min(H - 18, zeroY + bh + 11) : Math.max(11, zeroY - bh - 4));
+  }
+
+  // Right half: 1D Slice parabola ΔS(ε) = 0.5 * δ²S * ε²
+  const rx0 = leftW + 18;
+  const rw = W - rx0 - 10;
+  const rMidY = H * 0.56;
+  ctx.strokeStyle = 'rgba(148, 184, 255, 0.22)';
+  ctx.beginPath();
+  ctx.moveTo(rx0, rMidY);
+  ctx.lineTo(rx0 + rw, rMidY);
+  ctx.moveTo(rx0 + rw * 0.5, 14);
+  ctx.lineTo(rx0 + rw * 0.5, H - 18);
+  ctx.stroke();
+
+  const d2Norm = Math.tanh(cachedD2 * 0.65);
+  ctx.strokeStyle = cachedD2 < -1e-6 ? '#fb7185' : (cachedD2 > 1e-6 ? '#34d399' : '#fbbf24');
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let k = 0; k <= 40; k++) {
+    const eps = (k / 40) * 2 - 1;
+    const px = rx0 + ((eps + 1) * 0.5) * rw;
+    const py = rMidY - eps * eps * d2Norm * 40;
+    if (k === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  const mx = rx0 + ((epsMarker + 1) * 0.5) * rw;
+  const my = rMidY - epsMarker * epsMarker * d2Norm * 40;
+  ctx.fillStyle = '#fde68a';
+  ctx.beginPath();
+  ctx.arc(mx, my, 3.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(214, 228, 255, 0.72)';
+  ctx.textAlign = 'right';
+  ctx.fillText('ΔS(ε)', W - 10, 14);
+}
+
+function rebuildAll() {
+  const tau = state.tau;
+  const T = tau * Math.PI / OMEGA;
+  cachedLambdas = Phys.secondVarLambdas(tau);
+  cachedMu = Phys.secondVarMorseIndex(tau);
+  cachedD2 = 2 * Phys.secondVarCoeff(tau, state.A, MASS, OMEGA);
+
+  // 1) Centered Jacobi Shooting Spindle & Conjugate Focus Ring at u_c = 1 / tau
+  cachedUmax = Math.max(1.06, 1.08 / tau);
+  const uToX = (u) => ARENA_X0 + ARENA_W * (u / cachedUmax);
+  const endX = uToX(1.0);
+  gantryEnd.position.x = endX;
+  refRod.position.x = 0.5 * (ARENA_X0 + endX);
+  refRod.scale.y = (endX - ARENA_X0) / ARENA_W;
+
+  const uConj = 1.0 / tau;
+  cachedFocusX = uToX(uConj);
+  conjGroup.position.set(cachedFocusX, AXIS_Y, 0);
+
+  for (const s of shootLines) {
+    s.line.visible = state.shooting;
+    if (!state.shooting) continue;
+    const cAz = Math.cos(s.az);
+    const sAz = Math.sin(s.az);
+    for (let i = 0; i <= SHOOT_N; i++) {
+      const u = (i / SHOOT_N) * cachedUmax;
+      const q = (s.amp / OMEGA) * Math.sin(OMEGA * T * u);
+      const r = q * Q_SCALE;
+      s.pos[i * 3]     = uToX(u);
+      s.pos[i * 3 + 1] = AXIS_Y + r * cAz;
+      s.pos[i * 3 + 2] = r * sAz * 0.75;
+    }
+    s.geo.attributes.position.needsUpdate = true;
+  }
+
+  // Deformed path q* + eta(t) on u in [0, 1]
+  for (let i = 0; i <= ETA_N; i++) {
+    const u = i / ETA_N;
+    const q = Phys.secondVarEtaAt(u, state.A, false, T);
+    etaPts[i].set(uToX(u), AXIS_Y + q * Q_SCALE, 0.03);
+  }
+  if (etaTube) {
+    etaTube.geometry.dispose();
+    scene.remove(etaTube);
+  }
+  const curve = new THREE.CatmullRomCurve3(etaPts);
+  etaTube = new THREE.Mesh(
+    new THREE.TubeGeometry(curve, ETA_N, 0.044, isSoftwareGl ? 6 : 10, false),
+    etaTubeMat
+  );
+  scene.add(etaTube);
+
+  // Position 3D variational crest handle at u = 0.5
+  const midPt = etaPts[Math.floor(ETA_N * 0.5)];
+  etaHandle.position.copy(midPt);
+
+  // 2) Embedded Floating 3D Action Manifold ΔS(ε1, ε2)
+  const l1 = cachedLambdas[0];
+  const l2 = cachedLambdas[1];
+  const lRef = Math.max(0.8, Math.abs(l1), Math.abs(l2) * 0.45);
+  surfScaleY = 1.05 / lRef;
+
+  // Radial mask so the differential manifold has an organic circular boundary rather than a sharp box
+  let idx = 0;
+  for (let j = 0; j <= SURF_N; j++) {
+    const v = (j / SURF_N) * 2 - 1;
+    for (let i = 0; i <= SURF_N; i++) {
+      const u = (i / SURF_N) * 2 - 1;
+      const rNorm = Math.hypot(u, v);
+      const clampScale = rNorm > 1.0 ? (1.0 / rNorm) : 1.0;
+      const uc = u * clampScale;
+      const vc = v * clampScale;
+      const val = deltaS2D(uc, vc, l1, l2);
+      const h = surfHeight(val);
+      surfPos[idx * 3]     = SURF_CX + uc * SURF_R;
+      surfPos[idx * 3 + 1] = SURF_Y0 + h;
+      surfPos[idx * 3 + 2] = SURF_CZ + vc * SURF_R;
+
+      if (h >= 0) {
+        _tmpC.copy(_cZero).lerp(_cPos, Math.min(1, h / 0.95));
+      } else {
+        _tmpC.copy(_cZero).lerp(_cNeg, Math.min(1, -h / 0.95));
+      }
+      surfCol[idx * 3]     = _tmpC.r;
+      surfCol[idx * 3 + 1] = _tmpC.g;
+      surfCol[idx * 3 + 2] = _tmpC.b;
+      idx++;
+    }
+  }
+  surfGeo.attributes.position.needsUpdate = true;
+  surfGeo.attributes.color.needsUpdate = true;
+  surfGeo.computeVertexNormals();
+
+  const norm12 = Math.max(0.05, Math.hypot(state.A[0], state.A[1]));
+  const d1 = state.A[0] / norm12;
+  const d2 = state.A[1] / norm12;
+  for (let i = 0; i <= SLICE_N; i++) {
+    const eps = (i / SLICE_N) * 2 - 1;
+    const u = eps * d1;
+    const v = eps * d2;
+    const h = surfHeight(deltaS2D(u, v, l1, l2));
+    slicePos[i * 3]     = SURF_CX + u * SURF_R;
+    slicePos[i * 3 + 1] = SURF_Y0 + h + 0.035;
+    slicePos[i * 3 + 2] = SURF_CZ + v * SURF_R;
+  }
+  sliceGeo.attributes.position.needsUpdate = true;
+
+  // 3) Sync Mini Scope & Modal Contribution Bar
+  miniScope.setMeta(`μ = ${cachedMu} · τ = ${tau.toFixed(2)}`);
+  const c1 = Math.abs(state.A[0] * state.A[0] * cachedLambdas[0]);
+  const c2 = Math.abs(state.A[1] * state.A[1] * cachedLambdas[1]);
+  const c3 = Math.abs(state.A[2] * state.A[2] * cachedLambdas[2]);
+  miniScope.setEnergyBars([
+    {
+      label: 'A₁²Λ₁',
+      value: Math.max(0.002, c1),
+      color: cachedLambdas[0] < 0 ? '#fb7185' : '#34d399',
+      text: `模态1 (${cachedLambdas[0] < 0 ? '失稳' : '稳定'})`
+    },
+    {
+      label: 'A₂²Λ₂',
+      value: Math.max(0.002, c2),
+      color: cachedLambdas[1] < 0 ? '#fb7185' : '#38bdf8',
+      text: '模态2'
+    },
+    {
+      label: 'A₃²Λ₃',
+      value: Math.max(0.002, c3),
+      color: '#a78bfa',
+      text: '模态3'
+    }
+  ]);
+  drawMiniScope(0.75);
+
+  // 4) Sync HUD & status readouts
+  $('tauV').textContent = tau.toFixed(2);
+  $('a1V').textContent = state.A[0].toFixed(2);
+  $('a2V').textContent = state.A[1].toFixed(2);
+  $('a3V').textContent = state.A[2].toFixed(2);
+  $('hudTau').textContent = tau.toFixed(2);
+  $('hudD2').textContent = (cachedD2 >= 0 ? '+' : '') + cachedD2.toFixed(4);
+  $('hudD2').className = cachedD2 > 1e-6 ? 'is-emerald' : (cachedD2 < -1e-6 ? 'is-coral' : 'is-gold');
+  $('hudIndex').textContent = String(cachedMu);
+  $('hudIndex').className = cachedMu === 0 ? 'is-emerald' : 'is-coral';
+  $('hudLam').textContent = cachedLambdas.map((x) => x.toFixed(2)).join(' / ');
+
+  let st = '';
+  if (tau < 1 - 1e-9) st = '严格极小碗 · Morse μ = 0';
+  else if (Math.abs(tau - 1) <= 1e-9) st = '第一共轭点 · Λ₁ = 0 二阶退化';
+  else if (Math.abs(tau - 2) <= 1e-9) st = '第二共轭点 · Λ₂ = 0';
+  else st = `双曲鞍面 · Morse μ = ${cachedMu}`;
+  $('metaStatus').textContent = st;
+}
+
+// ==================== 6. Direct 3D Manipulation (Drag T Gimbal & Variational Crest) ====================
+createDirectManipulator(engine, {
+  tipText: '拖拽青金终端铰点 t=T 跨越共轭点，或上下拉动路径波峰球改写模态 A₁',
+  targets: [
+    {
+      mesh: gantryEnd,
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(0, AXIS_Y, 0),
+      hint: '左右拖动终端万向节 t = T：改变 τ = ωT/π，穿越共轭焦散环',
+      onDrag: (pt) => {
+        // Map dragged x relative to fixed conjugate ring reference so dragging right increases tau!
+        const spanFrac = Phys.clamp((pt.x - ARENA_X0) / ARENA_W, 0.22, 0.98);
+        // When tau <= 1.08, endX sits near right and conjGroup moves right; smooth direct mapping:
+        const nextTau = Phys.clamp(0.40 + ((spanFrac - 0.22) / 0.76) * 1.80, 0.40, 2.20);
+        state.tau = Math.round(nextTau * 50) / 50;
+        $('tau').value = state.tau.toFixed(2);
+        rebuildAll();
+      }
+    },
+    {
+      mesh: etaHandle,
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(0, AXIS_Y, 0.03),
+      hint: '上下拨动变分路径波峰：直接塑形一阶扰动幅值 A₁',
+      onDrag: (pt) => {
+        // At u = 0.5, sin(pi/2)=1, sin(pi)=0, sin(3pi/2)=-1 => q(0.5) = A1 - A3
+        const targetQ = (pt.y - AXIS_Y) / Q_SCALE;
+        const nextA1 = Phys.clamp(targetQ + state.A[2], -1.0, 1.0);
+        state.A[0] = Math.round(nextA1 * 50) / 50;
+        $('a1').value = state.A[0].toFixed(2);
+        rebuildAll();
+      }
+    }
+  ]
+});
+
+// ==================== 7. Controls & Presets ====================
+function applyPreset(tau, A) {
+  state.tau = tau;
+  state.A = A.slice();
+  $('tau').value = tau.toFixed(2);
+  $('a1').value = A[0].toFixed(2);
+  $('a2').value = A[1].toFixed(2);
+  $('a3').value = A[2].toFixed(2);
+  rebuildAll();
+}
+
+$('tau').addEventListener('input', (e) => { state.tau = Number(e.target.value); rebuildAll(); });
+$('a1').addEventListener('input', (e) => { state.A[0] = Number(e.target.value); rebuildAll(); });
+$('a2').addEventListener('input', (e) => { state.A[1] = Number(e.target.value); rebuildAll(); });
+$('a3').addEventListener('input', (e) => { state.A[2] = Number(e.target.value); rebuildAll(); });
+$('shooting').addEventListener('change', (e) => { state.shooting = e.target.checked; rebuildAll(); });
+
+$('pMin').addEventListener('click', () => applyPreset(0.60, [0.55, 0.18, 0.06]));
+$('pFocus').addEventListener('click', () => applyPreset(1.00, [0.60, 0.00, 0.00]));
+$('pSaddle').addEventListener('click', () => applyPreset(1.40, [0.55, 0.18, 0.06]));
+$('play').addEventListener('click', () => {
+  state.playing = !state.playing;
+  $('play').textContent = state.playing ? '暂停' : '继续';
+});
+$('reset').addEventListener('click', () => {
+  state.time = 0;
+  state.playing = true;
+  state.shooting = true;
+  $('shooting').checked = true;
+  $('play').textContent = '暂停';
+  applyPreset(1.40, [0.55, 0.18, 0.06]);
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const p = CAM_PRESETS[key];
+    if (!p) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+// ==================== 8. Loop & 3D Labels ====================
+const pConjLbl = new THREE.Vector3();
+const pSurfLbl = new THREE.Vector3();
+const pEndLbl  = new THREE.Vector3();
+const pEtaLbl  = new THREE.Vector3();
+
+function updateScene(dt, w, h) {
+  if (state.playing) state.time += dt;
+
+  // Pulse traveling along deformed path q* + eta(t)
+  const pu = (state.time * 0.24) % 1;
+  const idxF = pu * ETA_N;
+  const i0 = Math.min(ETA_N - 1, Math.floor(idxF));
+  pathPulse.position.lerpVectors(etaPts[i0], etaPts[i0 + 1], idxF - i0);
+
+  // Oscillating variational bead along slice on embedded 3D action manifold
+  const norm12 = Math.max(0.05, Math.hypot(state.A[0], state.A[1]));
+  const eps = Math.sin(state.time * 1.15) * 0.88;
+  const u = eps * (state.A[0] / norm12);
+  const v = eps * (state.A[1] / norm12);
+  const hb = surfHeight(deltaS2D(u, v, cachedLambdas[0], cachedLambdas[1]));
+  surfBead.position.set(SURF_CX + u * SURF_R, SURF_Y0 + hb + 0.07, SURF_CZ + v * SURF_R);
+
+  // Phase-space projection hairline from variational crest handle down to manifold bead
+  const lp = linkLineGeo.attributes.position;
+  lp.setXYZ(0, etaHandle.position.x, etaHandle.position.y, etaHandle.position.z);
+  lp.setXYZ(1, surfBead.position.x, surfBead.position.y, surfBead.position.z);
+  lp.needsUpdate = true;
+
+  conjOuter.rotation.x = state.time * 0.65;
+  etaRing.rotation.y = state.time * 0.8;
+
+  if (state.playing) drawMiniScope(eps);
+
+  // Crisp 3D labels
+  pConjLbl.set(cachedFocusX, AXIS_Y + 0.72, 0);
+  pEndLbl.set(gantryEnd.position.x, AXIS_Y - 0.44, 0);
+  pEtaLbl.copy(etaHandle.position).add(new THREE.Vector3(0, 0.34, 0));
+  pSurfLbl.set(SURF_CX - SURF_R * 0.76, SURF_Y0 + 0.48, SURF_CZ + SURF_R * 0.42);
+
+  labels.update('conj', pConjLbl, camera, w, h, '共轭焦环 t_c = π/ω', 'is-gold');
+  labels.update('end', pEndLbl, camera, w, h, `终点 T（可拖 · τ=${state.tau.toFixed(2)}）`, 'is-cyan');
+  labels.update('eta', pEtaLbl, camera, w, h, '变分路径 q*+η（可拨动）', 'is-gold');
+  const surfTag = state.tau < 1 - 1e-6
+    ? '内嵌作用量流形：极小碗 (μ=0)'
+    : (Math.abs(state.tau - 1) <= 1e-6 ? '共轭临界退化槽流形 (Λ₁=0)' : `内嵌双曲鞍面流形 ΔS(ε₁,ε₂) · μ=${cachedMu}`);
+  labels.update('surf', pSurfLbl, camera, w, h, surfTag, state.tau < 1 ? 'is-emerald' : 'is-coral');
+}
+
+// ==================== 9. Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function record(name, ok, detail) {
+    lines.push((ok ? '[PASS] ' : '[FAIL] ') + name + (detail ? ' : ' + detail : ''));
+    if (ok) passN++; else failN++;
+  }
+  function absCheck(name, expected, actual, tol) {
+    const err = Math.abs(actual - expected);
+    const ok = Number.isFinite(err) && err <= tol;
+    record(name, ok, `expected=${expected.toExponential(6)} actual=${actual.toExponential(6)} err=${err.toExponential(2)} tol=${tol}`);
+  }
+
+  const tau = 0.73, A = [0.37, -0.22, 0.11], omega = 2.3, mass = 1.7;
+  const T = tau * Math.PI / omega;
+  let analytic = 0;
+  for (let n = 1; n <= 3; n++) {
+    const k = n * Math.PI / T;
+    analytic += mass * T / 4 * A[n - 1] * A[n - 1] * (k * k - omega * omega);
+  }
+  const numeric = Phys.secondVarSimpsonAction(tau, A, 4096, omega, mass);
+  absCheck('ST1 Simpson 积分 S[η] 等于解析值', analytic, numeric, 1e-7);
+
+  const l05 = Phys.secondVarLambdas(0.5);
+  absCheck('ST2a τ=0.5 时 Λ₁=3', 3, l05[0], 1e-12);
+  record('ST2b τ=0.5 三个模态均为正，严格极小', l05.every((v) => v > 0), 'Λ=' + l05.map((x) => x.toFixed(2)).join(','));
+
+  absCheck('ST3 τ=1.0 时 Λ₁=0', 0, Phys.secondVarLambdas(1)[0], 1e-12);
+  const l15 = Phys.secondVarLambdas(1.5);
+  absCheck('ST4a τ=1.5 时 Λ₁=−5/9', -5 / 9, l15[0], 1e-12);
+  absCheck('ST4b τ=1.5 时 Λ₂=7/9', 7 / 9, l15[1], 1e-12);
+
+  const eps = 0.23;
+  const d08 = eps * eps * Phys.secondVarSimpsonAction(0.8, [0.6, 0, 0], 2048, OMEGA, MASS);
+  const d12 = eps * eps * Phys.secondVarSimpsonAction(1.2, [0.6, 0, 0], 2048, OMEGA, MASS);
+  record('ST5a τ=0.8 时 S[q*+εη₁]>S[q*]', d08 > 0, 'ΔS=' + d08.toExponential(6));
+  record('ST5b τ=1.2 时 S[q*+εη₁]<S[q*]', d12 < 0, 'ΔS=' + d12.toExponential(6));
+
+  const w = 1.7;
+  let y = 0, v = 1, h = 2 * Math.PI / w / 20000, root = null;
+  for (let step = 0; step < 20000; step++) {
+    const py = y, pt = step * h;
+    const next = Phys.jacobiRK4Step(y, v, h, w);
+    y = next[0]; v = next[1];
+    if (py > 0 && y <= 0) { root = pt + h * py / (py - y); break; }
+  }
+  absCheck('ST6 RK4 Jacobi 方程首个正零点为 π/ω', Math.PI / w, root === null ? NaN : root, 1e-6);
+
+  const velocities = [-2, -1, 0, 1, 2];
+  let focus = 0;
+  for (const vv of velocities) {
+    focus = Math.max(focus, Math.abs(vv / w * Math.sin(w * Math.PI / w)));
+  }
+  record('ST7 五条射击轨迹在 t=π/ω 聚焦', focus < 1e-12, 'max|qᵥ(t_c)|=' + focus.toExponential(3));
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.className = failN ? 'selftest fail' : 'selftest';
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN}` + (failN ? ' ✗' : ' ✓');
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+rebuildAll();
+if (/[?&]selftest=1/.test(location.search)) runSelfTest();
+
+engine.startLoop((dt, w, h) => {
+  updateScene(dt, w, h);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

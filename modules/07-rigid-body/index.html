@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>球冠质心与质量切片积分：Riemann 薄圆盘栈与半球 3R/8 定理 · 3D 精密计量工坊</title>
+<meta name="description" content="均匀球冠质心与质量积分 3D 精密工坊实验：直接拖拽三维激光截平面调节冠高 h，实时观察 N 层 Riemann 薄圆盘切片栈收敛于解析公式 d = h(4R-h)/[4(3R-h)] 与半球 3R/8 标定点。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#0b0d12">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script>
+(function(){
+  var q = location.search || '';
+  if (/[?&]selftest=1(?:&|$)/.test(q)) return;
+  var m = /[?&]mode=([^&]+)/.exec(q);
+  if (!m) return;
+  var map = {'beetle': '../62-beetle-ring/index.html', 'shell': '../63-newton-shell/index.html'};
+  var v = decodeURIComponent(m[1]);
+  if (map[v]) location.replace(map[v]);
+})();
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch5-rigid-body-physics.js"></script>
+</head>
+<body data-tm-mx="M33" data-tm-chap="chapter-05-rigid-body" data-lab-theme="gyrofoundry">
+
+<div class="stage">
+  <canvas id="gl" aria-label="球冠质心与质量积分 3D 精密计量工坊舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>球冠质心与质量积分：薄盘切片与半球标定</h1>
+      <span class="brand-meta">M33 · 冠高比 h/R = <b id="metaHR">1.000</b> · 距截面 d/R = <b id="metaDR">0.3750</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接上下拖拽球体外的<span class="c-gold">金色激光截平面卡环</span>即可连续切削冠高 $h\in(0,2R]$：勾选<strong>Riemann 薄圆盘切片栈</strong>可透视 $N$ 层微元圆盘 $\mathrm{d}V=\pi(R^2-z^2)\mathrm{d}z$ 对质心矩的逐层加权，验证半球特例 $h=R\implies d=\tfrac{3}{8}R$ 与整球极限 $h=2R\implies z_{\mathrm{cm}}=0$。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>薄盘切片体积：$$V_{\mathrm{cap}}=\int_{R-h}^{R}\pi(R^2-z^2)\,\mathrm{d}z=\frac{\pi h^2(3R-h)}{3}$$</div>
+      <div>距截平面 $z=R-h$ 的质心高度：$$d=\frac{1}{V_{\mathrm{cap}}}\int_{R-h}^{R}(z-b)\pi(R^2-z^2)\,\mathrm{d}z=\frac{h(4R-h)}{4(3R-h)},\qquad z_{\mathrm{cm}}=R-h+d=\frac{3(2R-h)^2}{4(3R-h)}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">计量全景</button>
+      <button type="button" data-cam="cut" aria-pressed="false">平视截面与质心尺</button>
+      <button type="button" data-cam="slices" aria-pressed="false">薄盘积分特写</button>
+      <button type="button" data-cam="top" aria-pressed="false">俯视截面圆</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="group" style="display:none"><div class="row"><label for="sel-mode">模式</label></div><select id="sel-mode" aria-label="模式"><option value="cap" selected>球冠质心</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="capHR">球冠高度比 h / R</label><span class="ctrl-val" id="capHRV">1.00 R</span></div>
+          <input id="capHR" type="range" min="0.06" max="2.00" step="0.01" value="1.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="radR">球体半径 R</label><span class="ctrl-val" id="radRV">1.60 m</span></div>
+          <input id="radR" type="range" min="0.90" max="2.05" step="0.05" value="1.60">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slicesN">Riemann 薄圆盘层数 N</label><span class="ctrl-val" id="slicesNV">14 层</span></div>
+          <input id="slicesN" type="range" min="3" max="36" step="1" value="14">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="massM">整球总质量 M</label><span class="ctrl-val" id="massMV">2.40 kg</span></div>
+          <input id="massM" type="range" min="0.50" max="5.00" step="0.10" value="2.40">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="presetHemi">半球标定 (h=R, d=3R/8)</button>
+          <button type="button" class="lab-btn" id="presetThin">薄球帽极限 (h=0.20R, d→h/3)</button>
+          <button type="button" class="lab-btn" id="presetDeep">深球缺 (h=1.55R)</button>
+          <button type="button" class="lab-btn" id="presetFull">整球对称极限 (h=2R, z_cm=0)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="showSlices" type="checkbox" checked> Riemann 薄盘切片栈</label>
+          <label class="lab-check"><input id="cutaway" type="checkbox" checked> 剖面透视 (270°)</label>
+          <a class="lab-doc-link" href="./note.html">推导讲义 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>截面高 z=b<b id="hudB">0.000</b> m</span>
+    <span>质心距截面 d<b id="hudD" class="is-gold">0.600</b> m</span>
+    <span>球心系 z_cm<b id="hudZcm" class="is-emerald">0.600</b> m</span>
+    <span>球冠质量 m_cap<b id="hudMcap">1.200</b> kg</span>
+    <span>N 层离散误差<b id="hudErr" class="is-coral">0.17%</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../38-three-atom-modes/index.html">‹ 上一章 · M32</a>
+    <a data-tm-nav="next" href="../62-beetle-ring/index.html">下一章 · M34 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/05-rigid-body/index.html?ret=M33" title="退出模拟，返回刚体力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M33">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  createGlowSpriteTexture,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh5Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:    { pos: [4.25, 2.35, 5.85], target: [0.15, 0.15, 0.0] },
+  cut:    { pos: [0.05, 0.25, 6.45], target: [0.25, 0.10, 0.0] },
+  slices: { pos: [2.75, 1.85, 3.85], target: [0.0, 0.35, 0.0] },
+  top:    { pos: [0.0, 6.80, 1.15],  target: [0.0, 0.0, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'gyrofoundry',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.8,
+    maxDistance: 18,
+    maxPolarAngle: Math.PI * 0.72,
+    shadowExtent: 6.5
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// Cutaway wedge spans azimuth [-8°, +85°] in (+X, +Z), opening directly toward iso/cut/slices cameras
+const CUT_PHI_START = 1.48;
+const CUT_PHI_LEN = Math.PI * 2 - 1.62;
+
+// 1. Bespoke 3-jaw foundry metrology sphere cradle below Y = -2.25
+const cradle = createSpaceStage(engine, 'gyrofoundry', {
+  variant: 'sphere-cradle',
+  radius: 2.05,
+  floorY: -2.25
+});
+scene.add(cradle);
+
+// Vertical Precision Brass Height Caliper Column on the right (+X = 2.48)
+const CALIPER_X = 2.48;
+const caliperGroup = new THREE.Group();
+scene.add(caliperGroup);
+
+const caliperMast = new THREE.Mesh(new THREE.BoxGeometry(0.08, 4.45, 0.10), materials.darkTitanium);
+caliperMast.position.set(CALIPER_X, 0.0, 0);
+const caliperScale = new THREE.Mesh(new THREE.BoxGeometry(0.025, 4.30, 0.12), materials.brass);
+caliperScale.position.set(CALIPER_X - 0.042, 0.0, 0);
+const caliperFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.16, 24), materials.agedBronze);
+caliperFoot.position.set(CALIPER_X, -2.25, 0);
+caliperGroup.add(caliperMast, caliperScale, caliperFoot);
+
+for (let i = -8; i <= 8; i++) {
+  const tickLen = (i % 4 === 0) ? 0.16 : 0.09;
+  const tick = new THREE.Mesh(new THREE.BoxGeometry(tickLen, 0.016, 0.03), i === 0 ? materials.glowCyan : materials.satinSteel);
+  tick.position.set(CALIPER_X - 0.06 - tickLen * 0.5, i * 0.25, 0);
+  caliperGroup.add(tick);
+}
+
+// Caliper Vernier Jaw Markers for cut plane z=b, centroid z=z_cm, and apex z=R
+function makeCaliperJaw(mat) {
+  const g = new THREE.Group();
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.042, 0.09), mat);
+  arm.position.x = -0.24;
+  const collar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.10, 0.15), materials.agedBronze);
+  g.add(arm, collar);
+  caliperGroup.add(g);
+  return g;
+}
+const jawCut  = makeCaliperJaw(materials.glowGold);
+const jawCm   = makeCaliperJaw(materials.glowEmerald);
+const jawApex = makeCaliperJaw(materials.glowCyan);
+jawCut.position.x = jawCm.position.x = jawApex.position.x = CALIPER_X;
+
+const dSpanArrow = createVectorArrow3D(0x3efcc0, 0.028);
+scene.add(dSpanArrow);
+
+// Central on-axis vertical vector arrow showing d = z_cm - b directly inside the sphere cutaway!
+const axisDArrow = createVectorArrow3D(0x3efcc0, 0.034);
+scene.add(axisDArrow);
+
+// 2. Hero Multi-Part Spherical Metrology Assembly
+const sphereRig = new THREE.Group();
+scene.add(sphereRig);
+
+// (a) Full reference glass shell + equator/meridian brass metrology hoops
+const refGlassSphere = new THREE.Mesh(new THREE.SphereGeometry(1, 44, 32), materials.opticalGlass);
+refGlassSphere.renderOrder = 4;
+const eqHoop = new THREE.Mesh(new THREE.TorusGeometry(1.005, 0.012, 10, 84), materials.satinSteel);
+eqHoop.rotation.x = Math.PI * 0.5;
+const merHoop = new THREE.Mesh(new THREE.TorusGeometry(1.005, 0.010, 10, 84), materials.agedBronze);
+const centerAxis = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.014, 0.014, 4.4, 12),
+  new THREE.MeshBasicMaterial({ color: 0x9ec5ff, transparent: true, opacity: 0.36 })
+);
+const originPin = new THREE.Mesh(new THREE.SphereGeometry(0.046, 16, 12), materials.satinSteel);
+sphereRig.add(refGlassSphere, eqHoop, merHoop, centerAxis, originPin);
+
+// (b) Turned-brass solid spherical cap (rebuilt cleanly on parameter change via LatheGeometry)
+const capSolidMat = new THREE.MeshStandardMaterial({
+  color: 0xe6bc6c,
+  metalness: 0.82,
+  roughness: 0.28,
+  bumpMap: materials.brushedBump,
+  bumpScale: 0.006,
+  transparent: true,
+  opacity: 0.72,
+  depthWrite: false,
+  side: THREE.DoubleSide
+});
+const capCutFaceMat = new THREE.MeshStandardMaterial({
+  color: 0xc9964c,
+  metalness: 0.62,
+  roughness: 0.54,
+  transparent: true,
+  opacity: 0.65,
+  depthWrite: false,
+  side: THREE.DoubleSide
+});
+const capSolidMesh = new THREE.Mesh(new THREE.BufferGeometry(), capSolidMat);
+capSolidMesh.renderOrder = 2;
+const capBaseDisc = new THREE.Mesh(new THREE.BufferGeometry(), capCutFaceMat);
+capBaseDisc.renderOrder = 1;
+sphereRig.add(capSolidMesh, capBaseDisc);
+
+// (c) Instanced Riemann Thin-Disk Stack (matching 270° cutaway wedge so interior centroid C sits in open view)
+const MAX_SLICES = 36;
+function makeDiskUnitGeometry(cutaway) {
+  if (!cutaway) {
+    return new THREE.CylinderGeometry(1, 1, 1, 44, 1, false);
+  }
+  const segs = 40;
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  for (let i = 0; i <= segs; i++) {
+    const phi = CUT_PHI_START + (CUT_PHI_LEN * i) / segs;
+    shape.lineTo(Math.sin(phi), -Math.cos(phi));
+  }
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, curveSegments: 1 });
+  geo.rotateX(-Math.PI * 0.5);
+  geo.translate(0, -0.5, 0);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const diskStackMat = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  metalness: 0.45,
+  roughness: 0.28,
+  transparent: true,
+  opacity: 0.46,
+  depthWrite: false
+});
+const diskStack = new THREE.InstancedMesh(makeDiskUnitGeometry(true), diskStackMat, MAX_SLICES);
+diskStack.frustumCulled = false;
+diskStack.renderOrder = 3;
+sphereRig.add(diskStack);
+
+// (d) High-Visibility Precision Centroid Beacon Assembly (质心 C at y = z_cm — crisp contrast, zero white glare)
+const cmGroup = new THREE.Group();
+const cmCoreMat = new THREE.MeshStandardMaterial({
+  color: 0x0ad98e,
+  emissive: 0x067a50,
+  emissiveIntensity: 0.55,
+  roughness: 0.18,
+  metalness: 0.15
+});
+const cmCore = new THREE.Mesh(new THREE.SphereGeometry(0.145, 24, 18), cmCoreMat);
+cmCore.renderOrder = 16;
+
+// Dark obsidian contrast backdrop disc (billboard sprite) so the bright emerald sphere pops sharply against pale cyan/brass!
+const cmContrastSprite = new THREE.Sprite(
+  new THREE.SpriteMaterial({
+    map: createGlowSpriteTexture('#041c15', 'rgba(4,28,21,0)'),
+    transparent: true,
+    opacity: 0.78,
+    depthTest: false,
+    depthWrite: false
+  })
+);
+cmContrastSprite.scale.set(0.72, 0.72, 1);
+cmContrastSprite.renderOrder = 14;
+
+// Pinpoint white-gold specular center dot (small enough never to wash out the emerald sphere)
+const cmNucleus = new THREE.Mesh(
+  new THREE.SphereGeometry(0.044, 16, 12),
+  new THREE.MeshBasicMaterial({ color: 0xfff6d6, depthTest: false })
+);
+cmNucleus.renderOrder = 18;
+
+// X-Ray orthogonal gimbal reticle rings & crosshairs around Centroid C
+const cmXrayEmeraldMat = new THREE.MeshBasicMaterial({
+  color: 0x2effb8,
+  transparent: true,
+  opacity: 0.96,
+  depthTest: false,
+  depthWrite: false
+});
+const cmXrayGoldMat = new THREE.MeshBasicMaterial({
+  color: 0xffcf6e,
+  transparent: true,
+  opacity: 0.94,
+  depthTest: false,
+  depthWrite: false
+});
+
+const cmHaloEq = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.022, 12, 48), cmXrayGoldMat);
+cmHaloEq.rotation.x = Math.PI * 0.5;
+cmHaloEq.renderOrder = 17;
+
+const cmHaloMer = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.016, 10, 44), cmXrayEmeraldMat);
+cmHaloMer.renderOrder = 17;
+
+const cmNeedleGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.68, 8);
+const cmCrossX = new THREE.Mesh(cmNeedleGeo, cmXrayEmeraldMat);
+cmCrossX.rotation.z = Math.PI * 0.5;
+cmCrossX.renderOrder = 17;
+const cmCrossZ = new THREE.Mesh(cmNeedleGeo, cmXrayEmeraldMat);
+cmCrossZ.rotation.x = Math.PI * 0.5;
+cmCrossZ.renderOrder = 17;
+
+// Horizontal leader beam from (0, z_cm, 0) to right vernier caliper jaw
+const cmCrossBar = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.016, 0.016, 1.0, 10),
+  new THREE.MeshBasicMaterial({ color: 0x2effb8, transparent: true, opacity: 0.90, depthTest: false, depthWrite: false })
+);
+cmCrossBar.rotation.z = Math.PI * 0.5;
+cmCrossBar.renderOrder = 15;
+
+// Diagonal callout pointer arm into the front-left cutaway window toward the 3D centroid badge
+const cmCalloutGeo = new THREE.BufferGeometry().setFromPoints([
+  new THREE.Vector3(0, 0, 0),
+  new THREE.Vector3(-0.44, 0.17, 0.44)
+]);
+const cmCalloutLine = new THREE.Line(
+  cmCalloutGeo,
+  new THREE.LineBasicMaterial({ color: 0x4effc6, transparent: true, opacity: 0.95, depthTest: false })
+);
+cmCalloutLine.renderOrder = 17;
+
+// Horizontal Centroid Balance-Plane Ring slicing the spherical cap at y = z_cm
+const cmBalanceDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(1, 48),
+  new THREE.MeshBasicMaterial({
+    color: 0x2effb8,
+    transparent: true,
+    opacity: 0.11,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+cmBalanceDisc.rotation.x = -Math.PI * 0.5;
+cmBalanceDisc.renderOrder = 5;
+
+const cmBalanceRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1, 0.020, 12, 72),
+  new THREE.MeshBasicMaterial({ color: 0x2effb8, transparent: true, opacity: 0.88 })
+);
+cmBalanceRing.rotation.x = Math.PI * 0.5;
+cmBalanceRing.renderOrder = 12;
+
+cmGroup.add(
+  cmContrastSprite,
+  cmCore,
+  cmNucleus,
+  cmHaloEq,
+  cmHaloMer,
+  cmCrossX,
+  cmCrossZ,
+  cmCrossBar,
+  cmCalloutLine,
+  cmBalanceDisc,
+  cmBalanceRing
+);
+sphereRig.add(cmGroup);
+
+// (e) Draggable Laser Cutting Plane Collar & Grab Handles (z = b = R - h)
+const cutPlaneGroup = new THREE.Group();
+const cutLaserDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(1, 48),
+  new THREE.MeshBasicMaterial({
+    color: 0xffd27a,
+    transparent: true,
+    opacity: 0.16,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+cutLaserDisc.rotation.x = -Math.PI * 0.5;
+const cutOuterRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.028, 14, 72), materials.glowGold);
+cutOuterRing.rotation.x = Math.PI * 0.5;
+const cutCenterPin = new THREE.Mesh(new THREE.SphereGeometry(0.062, 16, 12), materials.glowGold);
+cutCenterPin.renderOrder = 14;
+
+// Left & Right knurled brass handles on cutting ring
+const handleL = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.34, 16), materials.brass);
+handleL.rotation.z = Math.PI * 0.5;
+const handleR = handleL.clone();
+const cutGrabProxy = new THREE.Mesh(
+  new THREE.CylinderGeometry(2.35, 2.35, 0.34, 28),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+cutPlaneGroup.add(cutLaserDisc, cutOuterRing, cutCenterPin, handleL, handleR, cutGrabProxy);
+scene.add(cutPlaneGroup);
+
+// 3. Collapsible 2D Mini Scope: d/R & z_cm/R vs h/R analytical curves + Hemisphere (1, 3/8) benchmark
+const scope = createMiniScope({
+  title: '球冠质心曲线 d/R (金) 与 z_cm/R (翠)',
+  meta: 'h=R → d=3R/8',
+  width: 282,
+  height: 152
+});
+
+function readParams() {
+  const R = Number($('radR').value);
+  const hOverR = Number($('capHR').value);
+  return {
+    R,
+    h: hOverR * R,
+    hOverR,
+    slices: Number($('slicesN').value),
+    M: Number($('massM').value),
+    showSlices: $('showSlices').checked,
+    cutaway: $('cutaway').checked
+  };
+}
+
+const _dummy = new THREE.Object3D();
+const _sliceCol = new THREE.Color();
+const _pA = new THREE.Vector3();
+const _pB = new THREE.Vector3();
+const _axisA = new THREE.Vector3();
+const _axisB = new THREE.Vector3();
+const _lblCut = new THREE.Vector3();
+const _lblCm  = new THREE.Vector3();
+const _lblApex = new THREE.Vector3();
+
+let lastDiskCutaway = true;
+
+function rebuildCapGeometry(R, b, h, showSlices, cutaway) {
+  const phiStart = cutaway ? CUT_PHI_START : 0;
+  const phiLen = cutaway ? CUT_PHI_LEN : Math.PI * 2;
+
+  if (cutaway !== lastDiskCutaway) {
+    lastDiskCutaway = cutaway;
+    diskStack.geometry.dispose();
+    diskStack.geometry = makeDiskUnitGeometry(cutaway);
+  }
+
+  // Lathe profile for spherical cap from y = b to y = R
+  const pts = [];
+  const rBase = Math.sqrt(Math.max(0, R * R - b * b));
+  pts.push(new THREE.Vector2(0, b));
+  const segs = 28;
+  for (let i = 0; i <= segs; i++) {
+    const y = b + (h * i) / segs;
+    const rx = Math.sqrt(Math.max(0, R * R - y * y));
+    pts.push(new THREE.Vector2(rx, y));
+  }
+  pts.push(new THREE.Vector2(0, R));
+
+  capSolidMesh.geometry.dispose();
+  capSolidMesh.geometry = new THREE.LatheGeometry(pts, 44, phiStart, phiLen);
+  capSolidMat.opacity = showSlices ? 0.18 : 0.68;
+  capSolidMat.depthWrite = false;
+
+  capBaseDisc.geometry.dispose();
+  capBaseDisc.geometry = new THREE.CircleGeometry(Math.max(0.005, rBase), 44, cutaway ? (Math.PI * 0.5 - CUT_PHI_START - CUT_PHI_LEN) : 0, phiLen);
+  capBaseDisc.rotation.x = Math.PI * 0.5;
+  capBaseDisc.position.y = b + 0.002;
+  capBaseDisc.visible = rBase > 0.02 && !showSlices;
+}
+
+function drawMiniScope(p, met) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 32, padR = 12, padT = 14, padB = 22;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const mapX = (hr) => padL + (hr / 2.0) * pw;
+  const mapY = (val) => padT + ph * ((1.05 - val) / 1.45); // range [-0.40, 1.05]
+
+  // Zero axis z=0 & Hemisphere h/R=1 vertical guide
+  ctx.strokeStyle = 'rgba(148, 178, 235, 0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, mapY(0)); ctx.lineTo(padL + pw, mapY(0));
+  ctx.moveTo(mapX(1.0), padT); ctx.lineTo(mapX(1.0), padT + ph);
+  ctx.stroke();
+
+  // Curve 1: z_cm / R (Emerald)
+  ctx.strokeStyle = '#6ef0c8';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let i = 1; i <= 100; i++) {
+    const hr = (2.0 * i) / 100;
+    const zRatio = (3 * (2 - hr) * (2 - hr)) / (4 * (3 - hr));
+    const px = mapX(hr), py = mapY(zRatio);
+    if (i === 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Curve 2: d / R (Gold)
+  ctx.strokeStyle = '#ffd27a';
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  for (let i = 1; i <= 100; i++) {
+    const hr = (2.0 * i) / 100;
+    const dRatio = (hr * (4 - hr)) / (4 * (3 - hr));
+    const px = mapX(hr), py = mapY(dRatio);
+    if (i === 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Benchmark dot at (h/R = 1, d/R = 3/8 = 0.375)
+  const hx = mapX(1.0), hy = mapY(0.375);
+  ctx.fillStyle = '#7fe0ff';
+  ctx.beginPath(); ctx.arc(hx, hy, 3.2, 0, Math.PI * 2); ctx.fill();
+
+  // Live cursor at current h/R
+  const cx = mapX(met.hOverR);
+  ctx.strokeStyle = 'rgba(255, 133, 122, 0.65)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + ph); ctx.stroke();
+
+  ctx.fillStyle = '#ffd27a';
+  ctx.beginPath(); ctx.arc(cx, mapY(met.dOverR), 4.0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#6ef0c8';
+  ctx.beginPath(); ctx.arc(cx, mapY(met.zCmOverR), 3.8, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = 'rgba(196, 210, 238, 0.82)';
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.fillText('1.0', 6, mapY(1.0) + 3);
+  ctx.fillText('3/8', 6, mapY(0.375) + 3);
+  ctx.fillText('0.0', 6, mapY(0.0) + 3);
+  ctx.fillText('h/R=0', padL, H - 5);
+  ctx.fillText('1(半球)', mapX(1.0) - 18, H - 5);
+  ctx.fillText('2(整球)', padL + pw - 38, H - 5);
+
+  scope.setMeta(`N=${p.slices} 误差 ${(met.riemannRelErr * 100).toFixed(2)}%`);
+  scope.setEnergyBars([
+    { label: '球冠质量占比', value: met.mCap, color: '#ffd27a', text: `球冠 ${(met.massFraction * 100).toFixed(1)}%` },
+    { label: '下部切除球缺', value: Math.max(0, p.M - met.mCap), color: '#334155', text: `余部 ${((1 - met.massFraction) * 100).toFixed(1)}%` }
+  ], p.M);
+}
+
+let lastGeoKey = '';
+
+function syncScene() {
+  const p = readParams();
+  const met = Phys.sphericalCapMetrics({ R: p.R, h: p.h, M: p.M, slices: p.slices });
+
+  $('capHRV').textContent   = `${p.hOverR.toFixed(2)} R (${met.h.toFixed(2)} m)`;
+  $('radRV').textContent    = `${p.R.toFixed(2)} m`;
+  $('slicesNV').textContent = `${p.slices} 层`;
+  $('massMV').textContent   = `${p.M.toFixed(2)} kg`;
+  $('metaHR').textContent   = met.hOverR.toFixed(3);
+  $('metaDR').textContent   = met.dOverR.toFixed(4);
+
+  // Reference sphere scaling
+  refGlassSphere.scale.setScalar(p.R);
+  eqHoop.scale.setScalar(p.R);
+  merHoop.scale.setScalar(p.R);
+
+  const geoKey = `${p.R.toFixed(3)}|${met.b.toFixed(3)}|${p.showSlices}|${p.cutaway}`;
+  if (geoKey !== lastGeoKey) {
+    lastGeoKey = geoKey;
+    rebuildCapGeometry(p.R, met.b, met.h, p.showSlices, p.cutaway);
+  }
+
+  // Update Instanced Riemann Disk Stack & tint the slice nearest to Centroid z_cm
+  diskStack.visible = p.showSlices;
+  if (p.showSlices) {
+    const n = Math.min(MAX_SLICES, met.disks.length);
+    diskStack.count = n;
+    let closestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < n; i++) {
+      const dist = Math.abs(met.disks[i].z - met.zCm);
+      if (dist < bestDist) { bestDist = dist; closestIdx = i; }
+    }
+    for (let i = 0; i < n; i++) {
+      const dk = met.disks[i];
+      _dummy.position.set(0, dk.z, 0);
+      _dummy.rotation.set(0, 0, 0);
+      _dummy.scale.set(Math.max(0.01, dk.radius * 0.996), Math.max(0.008, dk.dz * 0.84), Math.max(0.01, dk.radius * 0.996));
+      _dummy.updateMatrix();
+      diskStack.setMatrixAt(i, _dummy.matrix);
+      if (i === closestIdx) {
+        _sliceCol.setHex(0x66ffd2); // highlight centroid balance layer in bright mint-emerald
+      } else {
+        _sliceCol.setHex(0x62bdf2); // cool sapphire-cyan for other slices
+      }
+      diskStack.setColorAt(i, _sliceCol);
+    }
+    diskStack.instanceMatrix.needsUpdate = true;
+    if (diskStack.instanceColor) diskStack.instanceColor.needsUpdate = true;
+  }
+
+  // Cutting plane ring at y = b
+  const rCutRing = Math.max(p.R * 1.16, Math.sqrt(Math.max(0, p.R * p.R - met.b * met.b)) + 0.24);
+  cutPlaneGroup.position.y = met.b;
+  cutLaserDisc.scale.setScalar(rCutRing);
+  cutOuterRing.scale.set(rCutRing, rCutRing, 1);
+  handleL.position.set(-rCutRing - 0.16, 0, 0);
+  handleR.position.set(rCutRing + 0.16, 0, 0);
+
+  // Centroid Beacon at y = z_cm + Balance-Plane Ring at radius r(z_cm)
+  cmGroup.position.set(0, met.zCm, 0);
+  const barLen = Math.max(0.2, CALIPER_X - 0.16);
+  cmCrossBar.scale.set(1, barLen, 1);
+  cmCrossBar.position.set(barLen * 0.5, 0, 0);
+
+  const rBalance = Math.sqrt(Math.max(0.09 * 0.09, p.R * p.R - met.zCm * met.zCm));
+  cmBalanceDisc.scale.setScalar(rBalance);
+  cmBalanceRing.scale.set(rBalance, rBalance, 1);
+
+  // Central vertical vector arrow d: (0, b, 0) -> (0, z_cm, 0)
+  _axisA.set(0, met.b, 0);
+  _axisB.set(0, met.zCm, 0);
+  axisDArrow.visible = met.d > 0.05;
+  if (axisDArrow.visible) {
+    axisDArrow.setEndpoints(_axisA, _axisB);
+  }
+
+  // Caliper jaws & d-span arrow
+  jawCut.position.y  = met.b;
+  jawCm.position.y   = met.zCm;
+  jawApex.position.y = p.R;
+  _pA.set(CALIPER_X - 0.36, met.b, 0);
+  _pB.set(CALIPER_X - 0.36, met.zCm, 0);
+  dSpanArrow.setEndpoints(_pA, _pB);
+
+  drawMiniScope(p, met);
+
+  // HUD
+  $('hudB').textContent    = met.b.toFixed(3);
+  $('hudD').textContent    = `${met.d.toFixed(3)} (${met.dOverR.toFixed(4)}R)`;
+  $('hudZcm').textContent  = `${met.zCm.toFixed(3)} (${met.zCmOverR.toFixed(4)}R)`;
+  $('hudMcap').textContent = met.mCap.toFixed(3);
+  $('hudErr').textContent  = `${(met.riemannRelErr * 100).toFixed(2)}%`;
+
+  const sz = engine.getSize();
+  _lblCut.set(-rCutRing - 0.22, met.b - 0.08, 0);
+  labels.update('cut', _lblCut, camera, sz.width, sz.height, `截平面 z=b=${met.b.toFixed(2)}m (拖拽调节 h)`, 'is-gold', true);
+  _lblCm.set(-0.48, met.zCm + 0.20, 0.48);
+  labels.update('cm', _lblCm, camera, sz.width, sz.height, `✦ 球冠质心 C · d = ${met.dOverR.toFixed(4)}R (z_cm=${met.zCm.toFixed(2)}m)`, 'is-cm-hero', true);
+  _lblApex.set(0.0, p.R + 0.22, 0.0);
+  labels.update('apex', _lblApex, camera, sz.width, sz.height, `球顶 z=+R (${p.R.toFixed(2)}m)`, 'is-cyan', true);
+}
+
+// Direct 3D Raycast Manipulation on Cutting Plane Collar
+createDirectManipulator(engine, {
+  tipText: '直接上下拖拽金色激光截平面环，连续切削球冠高度 h ∈ (0, 2R]',
+  targets: [
+    {
+      mesh: cutGrabProxy,
+      hint: '上下拖动截平面环：观察球冠质心 d(h) 在薄帽极限 h/3、半球 3R/8 与整球 R 之间连续演化',
+      getPlane: (plane, hitPt, cam) => {
+        const dir = new THREE.Vector3();
+        cam.getWorldDirection(dir);
+        dir.y = 0;
+        if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
+        dir.normalize().negate();
+        plane.setFromNormalAndCoplanarPoint(dir, new THREE.Vector3(0, cutPlaneGroup.position.y, 0));
+      },
+      onDrag: (hit) => {
+        const R = Number($('radR').value);
+        const bClamped = Math.max(-R, Math.min(R * 0.94, hit.y));
+        const hrNext = Math.max(0.06, Math.min(2.00, (R - bClamped) / R));
+        $('capHR').value = hrNext.toFixed(2);
+        syncScene();
+        engine.requestRender();
+      }
+    }
+  ]
+});
+
+['capHR', 'radR', 'slicesN', 'massM'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    syncScene();
+    engine.requestRender();
+  });
+});
+['showSlices', 'cutaway'].forEach((id) => {
+  $(id).addEventListener('change', () => {
+    syncScene();
+    engine.requestRender();
+  });
+});
+
+$('presetHemi').addEventListener('click', () => { $('capHR').value = '1.00'; syncScene(); engine.requestRender(); });
+$('presetThin').addEventListener('click', () => { $('capHR').value = '0.20'; syncScene(); engine.requestRender(); });
+$('presetDeep').addEventListener('click', () => { $('capHR').value = '1.55'; syncScene(); engine.requestRender(); });
+$('presetFull').addEventListener('click', () => { $('capHR').value = '2.00'; syncScene(); engine.requestRender(); });
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const preset = CAM_PRESETS[btn.getAttribute('data-cam')];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, exp, act, tol) {
+    const err = Math.abs(act - exp) / Math.max(Math.abs(exp), 1e-12);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name}: exp=${exp.toFixed(6)} act=${act.toFixed(6)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const hemi = Phys.sphericalCapMetrics({ R: 2.0, h: 2.0, M: 4.0, slices: 80 });
+  check('ST1 半球质心高度 d/R = 3/8', 0.375, hemi.dOverR, 1e-12);
+  check('ST2 半球质量 m_cap = M/2', 2.0, hemi.mCap, 1e-12);
+
+  const full = Phys.sphericalCapMetrics({ R: 1.8, h: 3.6, M: 3.0, slices: 80 });
+  check('ST3 整球极限 d = R (z_cm = 0)', 1.8, full.d, 1e-12);
+  check('ST4 整球体积 4πR³/3', (4 / 3) * Math.PI * Math.pow(1.8, 3), full.vCap, 1e-12);
+
+  const thin = Phys.sphericalCapMetrics({ R: 2.0, h: 0.002, M: 1.0, slices: 40 });
+  check('ST5 薄球帽极限 h→0 时 d/h → 1/3', 1 / 3, thin.d / thin.h, 3e-4);
+  check('ST6 80 层 Riemann 离散积分收敛于解析解', hemi.d, hemi.dRiemann, 5e-4);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+engine.startOnDemand(() => {
+  syncScene();
+});
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try { runSelfTest(); } catch (e) {
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

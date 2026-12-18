@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>周期链色散与群速度：第一布里渊区、声速极限与驻波 · 3D 微观声子真空场</title>
+<meta name="description" content="一维单原子周期晶格色散关系与声子波包群速度 3D 微观真空场：42 悬浮原子横波声子波包、三维高斯包络旋转壳、相速度波峰穿越群包络、直接拖拽调制波矢 q 与布里渊区示波。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#060412">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch4-oscillations-physics.js"></script>
+</head>
+<body data-tm-mx="M31" data-tm-chap="chapter-04-oscillations" data-lab-theme="lattice">
+
+<div class="stage">
+  <canvas id="gl" aria-label="一维周期晶格色散关系与高斯声子波包 3D 微观真空舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>周期链色散与群速度：声子波包与第一布里渊区</h1>
+      <span class="brand-meta">M31 · 截止频率 ω_max = <b id="wMaxMeta">2.00</b> · 波长比 λ/a = <b id="lamMeta">6.3</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接拖拽悬浮晶格链：<strong>横向拖动平移声子波包中心，纵向拉动实时调制波数 $q$</strong>。观察<span class="c-cyan">单个相位波峰以相速度 $v_p=\omega/k$</span> 穿越半透明<strong>三维高斯包络壳</strong>，而包络能量整体按<span class="c-emerald">群速度 $v_g=\partial\omega/\partial k$</span> 输运；区界 $|q|\to 1$ 处 $v_g\to 0$ 冻结为布拉格驻波。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>晶格动力学与色散：$m\ddot{u}_n = K(u_{n+1}+u_{n-1}-2u_n) \implies \omega(k) = 2\sqrt{\dfrac{K}{m}}\,\left|\sin\dfrac{ka}{2}\right|,\quad q \equiv \dfrac{ka}{\pi}\in[-1,1]$</div>
+      <div>群速度与相速度：$v_g = \dfrac{\partial\omega}{\partial k} = a\sqrt{\dfrac{K}{m}}\cos\!\left(\dfrac{ka}{2}\right)\operatorname{sgn}(k),\quad \dfrac{d\omega}{dq} = \pi\omega_0\cos\!\left(\dfrac{\pi q}{2}\right)\operatorname{sgn}(q)$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">晶格真空场</button>
+      <button type="button" data-cam="chain" aria-pressed="false">声子包络特写</button>
+      <button type="button" data-cam="axial" aria-pressed="false">轴向光阱截面</button>
+      <button type="button" data-cam="top" aria-pressed="false">俯视横波偏振</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="kk">约化刚度 K/m (ω₀²)</label><span class="ctrl-val" id="kv">1.00</span></div>
+          <input id="kk" type="range" min="0.2" max="3.0" step="0.1" value="1.0">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="q">归一化波数 q = ka/π</label><span class="ctrl-val" id="qv">+0.32 π/a</span></div>
+          <input id="q" type="range" min="-0.98" max="0.98" step="0.01" value="0.32">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="reset">重置波包</button>
+          <button type="button" class="lab-btn" id="p1">长波声速极限 (q=0.10)</button>
+          <button type="button" class="lab-btn" id="p2">色散中区 (q=0.45)</button>
+          <button type="button" class="lab-btn" id="p3">布里渊区界驻波 (q=0.98)</button>
+          <button type="button" class="lab-btn" id="p4">左行反向波包 (q=-0.40)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="showEnv" type="checkbox" checked> 三维高斯声子壳与相速度波峰</label>
+          <a class="lab-doc-link" href="../../chapters/04-oscillations/manuscripts/book.html#周期边界色散与模态计数">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>t<b id="hudT">0.85</b> s</span>
+    <span>ω(q)<b id="om" class="is-gold">0.964</b></span>
+    <span>v_g = dω/dq<b id="vg" class="is-emerald">+2.754</b></span>
+    <span>v_p = ω/q<b id="vp">3.012</b></span>
+    <span>λ/a<b id="lam" class="is-coral">6.3</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../20-forced-resonance/index.html">‹ 上一章 · M30</a>
+    <a data-tm-nav="next" href="../38-three-atom-modes/index.html">下一章 · M32 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/04-oscillations/index.html?ret=M31" title="退出模拟，返回小振动章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M31">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createVectorArrow3D,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh4Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CHAIN_Y = 1.68;
+const CHAIN_Z = 0.0;
+
+const CAM_PRESETS = {
+  iso:   { pos: [0.35, 3.65, 9.45], target: [0.0, CHAIN_Y, 0.0] },
+  chain: { pos: [0.0,  2.15, 6.95], target: [0.0, CHAIN_Y, 0.0] },
+  axial: { pos: [-7.2, 2.55, 3.20], target: [0.0, CHAIN_Y, 0.0] },
+  top:   { pos: [0.0,  9.60, 1.85], target: [0.0, CHAIN_Y, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'lattice',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.4,
+    maxDistance: 26,
+    shadowExtent: 10.0
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Zero-Table Quantum Optical-Trap Vacuum Stage (no slab, no pillars, no glass chart stand!)
+const N_ATOMS  = 42;
+const CHAIN_X0 = -5.30;
+const CHAIN_X1 =  5.30;
+const AMP_3D   =  0.74;
+
+const latticeStage = createSpaceStage(engine, 'lattice', {
+  span: CHAIN_X1 - CHAIN_X0,
+  radius: 1.42,
+  ringCount: 7,
+  topY: CHAIN_Y,
+  centerZ: CHAIN_Z
+});
+scene.add(latticeStage);
+
+// Periodic boundary laser portals at CHAIN_X0 and CHAIN_X1
+for (const px of [CHAIN_X0 - 0.16, CHAIN_X1 + 0.16]) {
+  const portal = new THREE.Mesh(
+    new THREE.TorusGeometry(0.95, 0.018, 12, 48),
+    materials.glowViolet
+  );
+  portal.rotation.y = Math.PI * 0.5;
+  portal.position.set(px, CHAIN_Y, CHAIN_Z);
+  scene.add(portal);
+}
+
+// 2. Suspended 42-Atom Composite InstancedMesh (metallic core + equatorial orbital ring)
+const atomSphereGeo = new THREE.SphereGeometry(0.102, 20, 16);
+const atomSphereMat = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  metalness: 0.78,
+  roughness: 0.20,
+  bumpMap: materials.brushedBump,
+  bumpScale: 0.004
+});
+const atomInst = new THREE.InstancedMesh(atomSphereGeo, atomSphereMat, N_ATOMS);
+atomInst.frustumCulled = false;
+
+const atomBeltGeo = new THREE.TorusGeometry(0.106, 0.016, 8, 22);
+atomBeltGeo.rotateY(Math.PI * 0.5);
+const atomBeltInst = new THREE.InstancedMesh(atomBeltGeo, materials.glowViolet, N_ATOMS);
+atomBeltInst.frustumCulled = false;
+scene.add(atomInst, atomBeltInst);
+
+// Vertical harmonic restoring stems from optical-trap axis to each suspended atom
+const stemBuf = new Float32Array(N_ATOMS * 2 * 3);
+const stemGeo = new THREE.BufferGeometry();
+stemGeo.setAttribute('position', new THREE.BufferAttribute(stemBuf, 3));
+const stemLines = new THREE.LineSegments(
+  stemGeo,
+  new THREE.LineBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.36 })
+);
+stemLines.frustumCulled = false;
+scene.add(stemLines);
+
+// Continuous interatomic harmonic bond wave + upper/lower Gaussian ridge lines
+const bondBuf = new Float32Array(N_ATOMS * 3);
+const bondGeo = new THREE.BufferGeometry();
+bondGeo.setAttribute('position', new THREE.BufferAttribute(bondBuf, 3));
+const bondLine = new THREE.Line(bondGeo, new THREE.LineBasicMaterial({ color: 0x7fe0ff }));
+bondLine.frustumCulled = false;
+scene.add(bondLine);
+
+const envHiBuf = new Float32Array(N_ATOMS * 3);
+const envHiGeo = new THREE.BufferGeometry();
+envHiGeo.setAttribute('position', new THREE.BufferAttribute(envHiBuf, 3));
+const envHiLine = new THREE.Line(
+  envHiGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.78 })
+);
+envHiLine.frustumCulled = false;
+
+const envLoBuf = new Float32Array(N_ATOMS * 3);
+const envLoGeo = new THREE.BufferGeometry();
+envLoGeo.setAttribute('position', new THREE.BufferAttribute(envLoBuf, 3));
+const envLoLine = new THREE.Line(
+  envLoGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.48 })
+);
+envLoLine.frustumCulled = false;
+scene.add(envHiLine, envLoLine);
+
+// 3. Embedded 3D Geometry: Translucent 3D Gaussian Phonon Wavepacket Shell (surface of revolution around optical axis)
+const SHELL_RAD_SEGS = 16;
+const shellVerts = N_ATOMS * (SHELL_RAD_SEGS + 1);
+const shellPos = new Float32Array(shellVerts * 3);
+const shellIdx = [];
+for (let i = 0; i < N_ATOMS - 1; i++) {
+  for (let j = 0; j < SHELL_RAD_SEGS; j++) {
+    const a = i * (SHELL_RAD_SEGS + 1) + j;
+    const b = a + (SHELL_RAD_SEGS + 1);
+    shellIdx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+}
+const shellGeo = new THREE.BufferGeometry();
+shellGeo.setAttribute('position', new THREE.BufferAttribute(shellPos, 3));
+shellGeo.setIndex(shellIdx);
+const shellMesh = new THREE.Mesh(
+  shellGeo,
+  new THREE.MeshPhysicalMaterial({
+    color: 0x8b5cf6,
+    emissive: 0x3b82f6,
+    emissiveIntensity: 0.24,
+    roughness: 0.25,
+    metalness: 0.05,
+    transparent: true,
+    opacity: 0.16,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+shellMesh.frustumCulled = false;
+scene.add(shellMesh);
+
+// Group-velocity vector arrow (Emerald) on envelope crest + Phase-velocity crest tracker (Cyan)
+const vgArrow = createVectorArrow3D(0x6ef0c8, 0.038);
+const crestOrb = new THREE.Mesh(new THREE.SphereGeometry(0.076, 16, 12), materials.glowEmerald);
+const vpOrb = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 12), materials.glowCyan);
+const vpArrow = createVectorArrow3D(0x7fe0ff, 0.028);
+scene.add(vgArrow, crestOrb, vpOrb, vpArrow);
+
+// Invisible Raycast Cylinder along the suspended atomic chain for direct dragging
+const chainGrabProxy = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.95, 0.95, CHAIN_X1 - CHAIN_X0, 14),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+chainGrabProxy.rotation.z = Math.PI * 0.5;
+chainGrabProxy.position.set(0, CHAIN_Y, CHAIN_Z);
+scene.add(chainGrabProxy);
+
+// 4. Collapsible 2D Mini Scope (First Brillouin Zone Dispersion ω(q), Sound Asymptote, Secant v_p & Tangent v_g)
+const scope = createMiniScope({
+  title: '第一布里渊区色散 ω(q)',
+  meta: 'q ∈ [-1, 1]',
+  width: 274,
+  height: 140
+});
+
+// Pre-allocated math helpers
+const _mat4 = new THREE.Matrix4();
+const _pos = new THREE.Vector3();
+const _quat = new THREE.Quaternion();
+const _scale = new THREE.Vector3(1, 1, 1);
+const _col = new THREE.Color();
+const _cTail = new THREE.Color(0x7c93d6);
+const _cCrest = new THREE.Color(0xffd27a);
+const _pA = new THREE.Vector3();
+const _pB = new THREE.Vector3();
+const _lblCrest = new THREE.Vector3();
+const _lblVp = new THREE.Vector3();
+const _zPlane = new THREE.Vector3(0, 0, 1);
+const _chainOrigin = new THREE.Vector3(0, CHAIN_Y, CHAIN_Z);
+
+// ==================== Simulation State ====================
+let simT = 0.85;
+let playing = true;
+let packetOffset = N_ATOMS * 0.5;
+let dragStartHit = new THREE.Vector3();
+let dragStartQ = 0.32;
+let dragStartOffset = N_ATOMS * 0.5;
+
+function calcNow() {
+  return Phys.latticeCalc({
+    K: Number($('kk').value),
+    m: 1.0,
+    q: Number($('q').value)
+  });
+}
+
+// Direct 3D Chain Manipulation: Horizontal drag moves packet center; Vertical drag sweeps wavevector q!
+createDirectManipulator(engine, {
+  tipText: '直接在悬浮原子链上拖拽：左右平移声子波包，上下拉动连续调节归一化波数 q ∈ [-0.98, +0.98]',
+  targets: [
+    {
+      mesh: chainGrabProxy,
+      planeNormal: _zPlane,
+      planeOrigin: _chainOrigin,
+      hint: '左右拖动平移声子波包中心 · 上下拖动调制波矢 q (观察群速度 v_g 与驻波冻结)',
+      onDragStart: (hit) => {
+        dragStartHit.copy(hit);
+        dragStartQ = Number($('q').value);
+        const P = calcNow();
+        dragStartOffset = (((packetOffset + P.vg * simT * 1.15) % N_ATOMS) + N_ATOMS) % N_ATOMS;
+        simT = 0;
+        packetOffset = dragStartOffset;
+      },
+      onDrag: (hit) => {
+        const dx = hit.x - dragStartHit.x;
+        const dy = hit.y - dragStartHit.y;
+        const spanX = CHAIN_X1 - CHAIN_X0;
+        packetOffset = (((dragStartOffset + (dx / spanX) * (N_ATOMS - 1)) % N_ATOMS) + N_ATOMS) % N_ATOMS;
+        let nextQ = Math.max(-0.98, Math.min(0.98, dragStartQ + dy * 0.55));
+        if (Math.abs(nextQ) < 0.02) nextQ = nextQ >= 0 ? 0.02 : -0.02;
+        $('q').value = nextQ.toFixed(2);
+      }
+    }
+  ]
+});
+
+function drawMiniScope(P, showEnv) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 28, padR = 12, padT = 14, padB = 20;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const wCeil = 3.55;
+  const mapQX = (qv) => padL + ((qv + 1) * 0.5) * pw;
+  const mapWY = (wv) => padT + (1 - Math.min(1.04, Math.max(0, wv / wCeil))) * ph;
+
+  // Brillouin Zone boundary posts q = -1, 0, +1
+  ctx.strokeStyle = 'rgba(255, 133, 122, 0.28)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(mapQX(-1), padT); ctx.lineTo(mapQX(-1), padT + ph);
+  ctx.moveTo(mapQX(1), padT);  ctx.lineTo(mapQX(1), padT + ph);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(138, 178, 255, 0.18)';
+  ctx.beginPath();
+  ctx.moveTo(mapQX(0), padT); ctx.lineTo(mapQX(0), padT + ph);
+  ctx.moveTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph);
+  ctx.stroke();
+
+  // Cutoff ceiling ω_max
+  const yMax = mapWY(P.wMax);
+  ctx.strokeStyle = 'rgba(255, 210, 122, 0.30)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(padL, yMax); ctx.lineTo(padL + pw, yMax);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Acoustic sound-speed asymptote ω = c_s |q|
+  if (showEnv) {
+    const qClip = Math.min(1, wCeil / Math.max(1e-6, P.cs));
+    ctx.strokeStyle = 'rgba(110, 240, 200, 0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(mapQX(-qClip), mapWY(P.cs * qClip));
+    ctx.lineTo(mapQX(0), mapWY(0));
+    ctx.lineTo(mapQX(qClip), mapWY(P.cs * qClip));
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Dispersion arch ω(q) = ω_max |sin(π q / 2)|
+  ctx.strokeStyle = '#7fe0ff';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const qv = -1 + (2 * i) / 120;
+    const wv = P.wMax * Math.abs(Math.sin(qv * Math.PI * 0.5));
+    const px = mapQX(qv), py = mapWY(wv);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  const opX = mapQX(P.q), opY = mapWY(P.w);
+  // Phase-velocity secant line from (0,0) to (q, ω)
+  ctx.strokeStyle = 'rgba(196, 181, 253, 0.72)';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(mapQX(0), mapWY(0));
+  ctx.lineTo(opX, opY);
+  ctx.stroke();
+
+  // Group-velocity tangent segment at (q, ω)
+  const dq = 0.24;
+  ctx.strokeStyle = '#6ef0c8';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  ctx.moveTo(mapQX(P.q - dq), mapWY(P.w - P.vg * dq));
+  ctx.lineTo(mapQX(P.q + dq), mapWY(P.w + P.vg * dq));
+  ctx.stroke();
+
+  // Operating point orb
+  ctx.fillStyle = '#ffd27a';
+  ctx.beginPath();
+  ctx.arc(opX, opY, 4.0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(182, 199, 232, 0.80)';
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.fillText('-π/a', padL - 4, H - 5);
+  ctx.fillText('0', mapQX(0) - 3, H - 5);
+  ctx.fillText('+π/a', padL + pw - 22, H - 5);
+  ctx.fillText('ω', 8, padT + 8);
+
+  const vgFrac = Math.min(1, Math.abs(P.vg) / Math.max(1e-6, P.cs));
+  scope.setMeta(`|v_g|/c_s = ${(vgFrac * 100).toFixed(0)}%`);
+  scope.setEnergyBars([
+    { label: '群输运 |v_g|', value: vgFrac, color: '#6ef0c8', text: `群输运 ${(vgFrac * 100).toFixed(0)}%` },
+    { label: '布拉格反射驻波', value: 1 - vgFrac, color: '#a78bfa', text: `驻波化 ${((1 - vgFrac) * 100).toFixed(0)}%` }
+  ], 1);
+}
+
+function updateScene(viewW, viewH) {
+  const P = calcNow();
+  const showEnv = $('showEnv').checked;
+
+  const nc = (((packetOffset + P.vg * simT * 1.15) % N_ATOMS) + N_ATOMS) % N_ATOMS;
+  const spanX = CHAIN_X1 - CHAIN_X0;
+  const phaseShift = P.w * simT * 0.72;
+
+  for (let n = 0; n < N_ATOMS; n++) {
+    let d = n - nc;
+    d = (((d + N_ATOMS * 0.5) % N_ATOMS) + N_ATOMS) % N_ATOMS - N_ATOMS * 0.5;
+    const env = Math.exp(-0.5 * (d / 7.2) * (d / 7.2));
+    const uTrans = AMP_3D * env * Math.sin(P.q * Math.PI * n - phaseShift);
+
+    const ax = CHAIN_X0 + (n / (N_ATOMS - 1)) * spanX;
+    const ay = CHAIN_Y + uTrans;
+
+    _pos.set(ax, ay, CHAIN_Z);
+    _mat4.compose(_pos, _quat, _scale);
+    atomInst.setMatrixAt(n, _mat4);
+    atomBeltInst.setMatrixAt(n, _mat4);
+
+    _col.copy(_cTail).lerp(_cCrest, Math.min(1, Math.pow(env, 0.85)));
+    atomInst.setColorAt(n, _col);
+
+    bondBuf[n * 3]     = ax;
+    bondBuf[n * 3 + 1] = ay;
+    bondBuf[n * 3 + 2] = CHAIN_Z;
+
+    const rShell = Math.max(0.035, AMP_3D * env);
+    envHiBuf[n * 3]     = ax;
+    envHiBuf[n * 3 + 1] = CHAIN_Y + rShell;
+    envHiBuf[n * 3 + 2] = CHAIN_Z;
+
+    envLoBuf[n * 3]     = ax;
+    envLoBuf[n * 3 + 1] = CHAIN_Y - rShell;
+    envLoBuf[n * 3 + 2] = CHAIN_Z;
+
+    for (let j = 0; j <= SHELL_RAD_SEGS; j++) {
+      const ang = (j / SHELL_RAD_SEGS) * Math.PI * 2;
+      const vi = (n * (SHELL_RAD_SEGS + 1) + j) * 3;
+      shellPos[vi]     = ax;
+      shellPos[vi + 1] = CHAIN_Y + Math.cos(ang) * rShell;
+      shellPos[vi + 2] = CHAIN_Z + Math.sin(ang) * (rShell * 0.68);
+    }
+
+    const si = n * 6;
+    stemBuf[si]     = ax; stemBuf[si + 1] = CHAIN_Y; stemBuf[si + 2] = CHAIN_Z;
+    stemBuf[si + 3] = ax; stemBuf[si + 4] = ay;      stemBuf[si + 5] = CHAIN_Z;
+  }
+
+  atomInst.instanceMatrix.needsUpdate = true;
+  if (atomInst.instanceColor) atomInst.instanceColor.needsUpdate = true;
+  atomBeltInst.instanceMatrix.needsUpdate = true;
+  bondGeo.attributes.position.needsUpdate = true;
+  envHiGeo.attributes.position.needsUpdate = true;
+  envLoGeo.attributes.position.needsUpdate = true;
+  shellGeo.attributes.position.needsUpdate = true;
+  stemGeo.attributes.position.needsUpdate = true;
+
+  envHiLine.visible = showEnv;
+  envLoLine.visible = showEnv;
+  shellMesh.visible = showEnv;
+
+  // 1. Group-velocity vector arrow riding the Gaussian packet envelope peak
+  const crestX = CHAIN_X0 + (nc / (N_ATOMS - 1)) * spanX;
+  const crestY = CHAIN_Y + AMP_3D + 0.26;
+  crestOrb.position.set(crestX, crestY, CHAIN_Z);
+  const vgLen = Math.min(1.65, Math.abs(P.vg) * 0.35);
+  if (Math.abs(P.vg) > 0.06) {
+    _pA.set(crestX, crestY, CHAIN_Z);
+    _pB.set(crestX + Math.sign(P.vg) * Math.max(0.28, vgLen), crestY, CHAIN_Z);
+    vgArrow.setEndpoints(_pA, _pB);
+  } else {
+    vgArrow.visible = false;
+  }
+
+  // 2. Phase-velocity crest tracker gliding at v_p through the group envelope!
+  if (showEnv && Math.abs(P.q) > 0.03) {
+    // Track nearest carrier crest P.q * π * n - phaseShift = π/2 + 2π m near packet center nc
+    const baseN = (0.5 + phaseShift / Math.PI) / P.q;
+    const periodN = 2 / Math.abs(P.q);
+    const mNear = Math.round((nc - baseN) / (2 / P.q));
+    let nPhase = baseN + mNear * (2 / P.q);
+    if (Math.abs(nPhase - nc) > periodN) nPhase = nc;
+    const nWrapped = (((nPhase) % N_ATOMS) + N_ATOMS) % N_ATOMS;
+    let dPh = nWrapped - nc;
+    dPh = (((dPh + N_ATOMS * 0.5) % N_ATOMS) + N_ATOMS) % N_ATOMS - N_ATOMS * 0.5;
+    const envPh = Math.exp(-0.5 * (dPh / 7.2) * (dPh / 7.2));
+    const px = CHAIN_X0 + (nWrapped / (N_ATOMS - 1)) * spanX;
+    const py = CHAIN_Y + AMP_3D * envPh;
+    vpOrb.visible = true;
+    vpOrb.position.set(px, py, CHAIN_Z + 0.08);
+    const vpLen = Math.min(1.25, Math.abs(P.vp) * 0.24);
+    _pA.set(px, py, CHAIN_Z + 0.08);
+    _pB.set(px + Math.sign(P.q) * Math.max(0.22, vpLen), py, CHAIN_Z + 0.08);
+    vpArrow.setEndpoints(_pA, _pB);
+    _lblVp.set(px, py - 0.22, CHAIN_Z + 0.10);
+    labels.update('vp', _lblVp, camera, viewW, viewH, `相位波峰 v_p = ${P.vp >= 0 ? '+' : ''}${P.vp.toFixed(2)}`, 'is-cyan', true);
+  } else {
+    vpOrb.visible = false;
+    vpArrow.visible = false;
+    labels.hide('vp');
+  }
+
+  drawMiniScope(P, showEnv);
+
+  const isStanding = Math.abs(P.vg) <= 0.16;
+  _lblCrest.set(crestX, crestY + 0.22, CHAIN_Z);
+  labels.update(
+    'crest',
+    _lblCrest,
+    camera,
+    viewW,
+    viewH,
+    isStanding
+      ? `布里渊区界驻波: v_g = ${P.vg.toFixed(2)} → 0 (相邻原子反相停驻)`
+      : `声子波包群速度 v_g = ${P.vg >= 0 ? '+' : ''}${P.vg.toFixed(2)} (可拖拽晶格链)`,
+    isStanding ? 'is-coral' : 'is-emerald',
+    true
+  );
+
+  // Sync UI & HUD Readouts
+  $('kv').textContent = P.K.toFixed(2);
+  $('qv').textContent = `${P.q >= 0 ? '+' : ''}${P.q.toFixed(2)} π/a`;
+  $('wMaxMeta').textContent = P.wMax.toFixed(2);
+  $('lamMeta').textContent = P.lambdaOverA.toFixed(1);
+
+  $('hudT').textContent = simT.toFixed(2);
+  $('om').textContent   = P.w.toFixed(3);
+  $('vg').textContent   = (P.vg >= 0 ? '+' : '') + P.vg.toFixed(3);
+  $('vp').textContent   = (P.vp >= 0 ? '+' : '') + P.vp.toFixed(3);
+  $('lam').textContent  = P.lambdaOverA.toFixed(1);
+}
+
+// ==================== Controls Wiring ====================
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+$('reset').addEventListener('click', () => {
+  simT = 0;
+  packetOffset = N_ATOMS * 0.5;
+  playing = true;
+  $('play').textContent = '暂停';
+});
+$('p1').addEventListener('click', () => { $('kk').value = '1.0'; $('q').value = '0.10'; simT = 0.6; packetOffset = N_ATOMS * 0.5; });
+$('p2').addEventListener('click', () => { $('kk').value = '1.0'; $('q').value = '0.45'; simT = 0.6; packetOffset = N_ATOMS * 0.5; });
+$('p3').addEventListener('click', () => { $('kk').value = '1.0'; $('q').value = '0.98'; simT = 0.6; packetOffset = N_ATOMS * 0.5; });
+$('p4').addEventListener('click', () => { $('kk').value = '1.4'; $('q').value = '-0.40'; simT = 0.6; packetOffset = N_ATOMS * 0.5; });
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const preset = CAM_PRESETS[key];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function relLine(name, exp, act, tol) {
+    const rel = Math.abs(act - exp) / Math.max(Math.abs(exp), 1e-12);
+    const ok = Number.isFinite(rel) && rel <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name} : expected=${exp.toExponential(6)} actual=${act.toExponential(6)} relerr=${rel.toExponential(2)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+  function absLine(name, exp, act, tol, unit) {
+    const err = Math.abs(act - exp);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name} : expected=${exp.toFixed(6)} actual=${act.toFixed(6)} ${unit}=${err.toExponential(2)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const K = 3.0, qa = 0.30, w0 = Math.sqrt(K);
+  const c0 = Phys.latticeCalc({ K, m: 1.0, q: qa });
+  const wExact = 2 * Math.sqrt(K) * Math.abs(Math.sin((qa * Math.PI) / 2));
+  relLine('ST1 ω(q) = 2√(K/m)|sin(πq/2)|', wExact, c0.w, 1e-12);
+  relLine('ST2 等价于 ω² = 2(K/m)(1 - cos(πq))', 2 * K * (1 - Math.cos(qa * Math.PI)), c0.w * c0.w, 1e-12);
+  relLine('ST3 群速度 v_g = π√(K/m)cos(πq/2)sgn(q)', Math.PI * w0 * Math.cos((qa * Math.PI) / 2), c0.vg, 1e-12);
+
+  const cEdge = Phys.latticeCalc({ K, m: 1.0, q: 0.98 });
+  absLine('ST4 布里渊区界 q=0.98 群速度趋于 0', 1, Math.abs(cEdge.vg) < 0.05 * Math.PI * w0 ? 1 : 0, 0.5, 'bool');
+
+  const qs = 0.02;
+  const cLong = Phys.latticeCalc({ K, m: 1.0, q: qs });
+  relLine('ST5a 长波极限 ω ≈ π√(K/m)q', Math.PI * w0 * qs, cLong.w, 1e-3);
+  relLine('ST5b 长波极限 v_g ≈ π√(K/m)', Math.PI * w0, cLong.vg, 1e-3);
+
+  const cNeg = Phys.latticeCalc({ K, m: 1.0, q: -0.37 });
+  const cPos = Phys.latticeCalc({ K, m: 1.0, q:  0.37 });
+  relLine('ST6a 色散偶对称 ω(-q) = ω(q)', cPos.w, cNeg.w, 1e-12);
+  relLine('ST6b 群速度奇对称 v_g(-q) = -v_g(q)', -cPos.vg, cNeg.vg, 1e-12);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try {
+    runSelfTest();
+  } catch (e) {
+    const pp = $('selftestPanel');
+    if (pp) { pp.hidden = false; pp.classList.add('fail'); pp.textContent = 'selftest 异常 : ' + (e && e.message); }
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing) simT += dt;
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

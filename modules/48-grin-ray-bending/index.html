@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>梯度折射率 (GRIN) 光纤自聚焦与半圆弧海市蜃楼 · 3D 光学暗室</title>
+<meta name="description" content="梯度折射率 GRIN 光纤自聚焦与海市蜃楼 3D 光学暗室实验：在哑光黑激光导轨上直接拖动入射孔径光阑环与焦面标定环，观察透明晶柱波导内的三维编织光束、等光程同步波前与热大气层半圆弧海市蜃楼。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#020409">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch2-variational-physics.js"></script>
+</head>
+<body data-tm-mx="M19" data-lab-theme="darkroom">
+
+<div class="stage">
+  <canvas id="gl" aria-label="梯度折射率 GRIN 光纤自聚焦与海市蜃楼 3D 光学暗室"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>GRIN 光纤自聚焦与海市蜃楼</h1>
+      <span class="brand-meta">M19 · <b id="metaStatus">理想 sech · 无像差同步复焦</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      在暗室激光导轨上直接拨动入射端的<strong>孔径张角光阑 θ_max</strong>，或左右拖动金色<strong>首焦面环 x = π/α</strong>：<strong class="c-cyan">理想 sech(αy) 晶柱波导</strong>内所有光线严守 Beltrami 不变量 <span class="c-gold">n cosθ = C</span>，等光程 3D 波前环在 <strong>π/α</strong> 与 <strong>2π/α</strong> 处零像差收束；切换<strong>抛物线介质</strong>可见球差焦散，切换<strong>海市蜃楼</strong>呈现热梯度层精确半圆弧折射！
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>Beltrami 恒等式：$n(y)\cos\theta = \dfrac{n(y)}{\sqrt{1+y'^2}} = C \implies y'' = (1+y'^2)\dfrac{n'(y)}{n(y)}$</div>
+      <div>理想 sech 光纤：$n(y) = \operatorname{sech}(\alpha y) \implies \sinh(\alpha y) = \tan\theta_0\sin(\alpha x)$，在 $x = k\pi/\alpha$ 处严格复焦</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">暗室全景</button>
+      <button type="button" data-cam="front" aria-pressed="false">正视剖面</button>
+      <button type="button" data-cam="focus" aria-pressed="false">焦点特写</button>
+      <button type="button" data-cam="entry" aria-pressed="false">入射光阑</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="theta">发射半张角 θ_max</label><span class="ctrl-val" id="thetaV">35°</span></div>
+          <input id="theta" type="range" min="5" max="50" step="1" value="35">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="alpha">梯度系数 α</label><span class="ctrl-val" id="alphaV">0.80</span></div>
+          <input id="alpha" type="range" min="0.25" max="1.40" step="0.05" value="0.80">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="rays">光线数 N</label><span class="ctrl-val" id="raysV">9</span></div>
+          <input id="rays" type="range" min="3" max="15" step="2" value="9">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="p1">理想 sech 无像差</button>
+          <button type="button" class="lab-btn" id="p2">抛物线球差</button>
+          <button type="button" class="lab-btn" id="p3">半圆弧海市蜃楼</button>
+          <button type="button" class="lab-btn" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="reset">重置</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkBundle3d" type="checkbox" checked> 3D 方位束</label>
+          <a class="lab-doc-link" href="../../chapters/02-variational/manuscripts/book.html#梯度折射率中的光线方程">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>理论焦距 π/α<b id="hudFocal" class="is-gold">3.927</b></span>
+    <span>实测焦点偏差<b id="hudSpread" class="is-emerald">0.000</b></span>
+    <span>Beltrami 漂移<b id="hudDrift" class="is-cyan">1.2e-10</b></span>
+    <span>介质剖面<b id="hudProfile" class="is-gold">sech(αy)</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../46-natural-transversality/index.html">‹ 上一模块 · M18</a>
+    <a data-tm-nav="next" href="../05-virtual-work/index.html">下一模块 · M20 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/02-variational/index.html?ret=M19" title="退出模拟，返回变分法章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M19">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createMiniScope,
+  createDirectManipulator,
+  createLabelManager,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh2Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:   { pos: [1.1, 4.7, 11.8], target: [0.0, 1.95, 0.0] },
+  front: { pos: [0.0, 2.10, 12.6], target: [0.0, 2.00, 0.0] },
+  focus: { pos: [2.1, 3.4, 5.2],   target: [0.0, 2.05, 0.0] },
+  entry: { pos: [-8.8, 3.5, 5.0],  target: [-1.4, 2.00, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'darkroom',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.4,
+    maxDistance: 30,
+    shadowExtent: 10
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials: mats, isSoftwareGl } = engine;
+
+// ==================== 1. Matte-Black Optical Darkroom V-Channel Laser Rail ====================
+const AXIS_Y    = 2.05;
+const FIBER_LEN = 10.8;
+const FIBER_X0  = -FIBER_LEN * 0.5;
+const FIBER_R   = 1.44;
+const Y0_MIRAGE = 0.50;
+
+const stageGroup = createSpaceStage(engine, 'darkroom', {
+  span: 11.8,
+  depth: 1.72,
+  topY: 0
+});
+scene.add(stageGroup);
+
+// ==================== 2. GRIN Crystal Waveguide Apparatus (sech & parabolic) ====================
+const fiberGroup = new THREE.Group();
+scene.add(fiberGroup);
+
+const cladGeo = new THREE.CylinderGeometry(FIBER_R, FIBER_R, FIBER_LEN, 40, 1, true);
+cladGeo.rotateZ(Math.PI * 0.5);
+const cladMat = new THREE.MeshPhysicalMaterial({
+  color: 0x7fd6ff,
+  metalness: 0.04,
+  roughness: 0.12,
+  transmission: isSoftwareGl ? 0 : 0.74,
+  transparent: true,
+  opacity: isSoftwareGl ? 0.08 : 0.26,
+  ior: 1.49,
+  clearcoat: 0.45,
+  envMapIntensity: 0.42,
+  side: THREE.DoubleSide,
+  depthWrite: false
+});
+const cladMesh = new THREE.Mesh(cladGeo, cladMat);
+cladMesh.position.set(0, AXIS_Y, 0);
+fiberGroup.add(cladMesh);
+
+const coreGeo = new THREE.CylinderGeometry(0.18, 0.18, FIBER_LEN, 20, 1, true);
+coreGeo.rotateZ(Math.PI * 0.5);
+const coreMat = new THREE.MeshBasicMaterial({
+  color: 0x7fe0ff,
+  transparent: true,
+  opacity: 0.12,
+  side: THREE.DoubleSide,
+  depthWrite: false
+});
+const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+coreMesh.position.set(0, AXIS_Y, 0);
+fiberGroup.add(coreMesh);
+
+const optAxis = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(FIBER_X0, AXIS_Y, 0),
+    new THREE.Vector3(-FIBER_X0, AXIS_Y, 0)
+  ]),
+  new THREE.LineBasicMaterial({ color: 0xaad4ff, transparent: true, opacity: 0.36 })
+);
+fiberGroup.add(optAxis);
+
+// Narrow matte-black & brushed-brass optical V-block ferrule mounts fitted cleanly to the 1.72-deep laser rail
+function buildFerruleMount(x) {
+  const g = new THREE.Group();
+  const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.18, 1.62), mats.matteBlackAlum);
+  saddle.position.y = 0.09;
+  const clampBar = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.05, 1.68), mats.darkTitanium);
+  clampBar.position.y = 0.19;
+  const stemL = new THREE.Mesh(new THREE.BoxGeometry(0.24, AXIS_Y - FIBER_R + 0.18, 0.28), mats.darkTitanium);
+  stemL.position.set(0, (AXIS_Y - FIBER_R + 0.18) * 0.5 + 0.14, 0.56);
+  const stemR = stemL.clone();
+  stemR.position.z = -0.56;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(FIBER_R + 0.05, 0.075, 14, 40), mats.brass);
+  ring.rotation.y = Math.PI * 0.5;
+  ring.position.y = AXIS_Y;
+  g.add(saddle, clampBar, stemL, stemR, ring);
+  g.position.x = x;
+  return g;
+}
+fiberGroup.add(buildFerruleMount(FIBER_X0), buildFerruleMount(-FIBER_X0));
+
+// Calibration focal rings at x = pi/alpha (draggable!) and x = 2*pi/alpha
+function buildFocalRing(draggable = false) {
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(FIBER_R + 0.08, 0.032, 12, 36), mats.glowGold);
+  ring.rotation.y = Math.PI * 0.5;
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.10, 16, 12), mats.glowGold);
+  g.add(ring, core);
+  if (draggable) {
+    const sliderFoot = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.12, 0.42), mats.brass);
+    sliderFoot.position.set(0, -FIBER_R - 0.12, 0);
+    const hit = new THREE.Mesh(
+      new THREE.CylinderGeometry(FIBER_R + 0.25, FIBER_R + 0.25, 0.55, 16),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hit.rotation.z = Math.PI * 0.5;
+    g.add(sliderFoot, hit);
+  }
+  g.position.y = AXIS_Y;
+  return g;
+}
+const focalRing1 = buildFocalRing(true);
+const focalRing2 = buildFocalRing(false);
+fiberGroup.add(focalRing1, focalRing2);
+
+// Embedded 3D n(y) refractive index profile curve + shaded translucent envelope at input facet
+const profGeo = new THREE.BufferGeometry();
+const profPos = new Float32Array(65 * 3);
+profGeo.setAttribute('position', new THREE.BufferAttribute(profPos, 3));
+const profLine = new THREE.Line(
+  profGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.94 })
+);
+fiberGroup.add(profLine);
+
+// ==================== 3. Thermal Atmospheric Mirage Channel (Darkroom Heated Absorption Rail) ====================
+const mirageGroup = new THREE.Group();
+mirageGroup.visible = false;
+scene.add(mirageGroup);
+
+const desertPlate = new THREE.Mesh(
+  new THREE.BoxGeometry(11.4, 0.11, 1.66),
+  new THREE.MeshStandardMaterial({
+    color: 0x7c3f1c,
+    emissive: 0x451a06,
+    emissiveIntensity: 0.58,
+    metalness: 0.32,
+    roughness: 0.64
+  })
+);
+desertPlate.position.set(0, 0.055, 0);
+mirageGroup.add(desertPlate);
+
+const STRATA_COLS = [0xff7a4d, 0xffb266, 0x8ad8ff, 0x4ca6ff];
+STRATA_COLS.forEach((hex, idx) => {
+  const layer = new THREE.Mesh(
+    new THREE.PlaneGeometry(11.2, 1.60),
+    new THREE.MeshBasicMaterial({
+      color: hex,
+      transparent: true,
+      opacity: 0.095,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    })
+  );
+  layer.rotation.x = -Math.PI * 0.5;
+  layer.position.set(0, 0.34 + idx * 0.92, 0);
+  mirageGroup.add(layer);
+});
+
+// ==================== 4. Draggable 3D Launch Aperture Cone Handle (θ_max) ====================
+const apertureHandle = new THREE.Group();
+const apRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.024, 10, 32), mats.glowCyan);
+apRing.rotation.y = Math.PI * 0.5;
+const apKnobTop = new THREE.Mesh(new THREE.SphereGeometry(0.105, 16, 12), mats.glowCyan);
+const apKnobBot = new THREE.Mesh(new THREE.SphereGeometry(0.105, 16, 12), mats.glowCyan);
+const apHit = new THREE.Mesh(
+  new THREE.SphereGeometry(0.56, 10, 8),
+  new THREE.MeshBasicMaterial({ visible: false })
+);
+apertureHandle.add(apRing, apKnobTop, apKnobBot, apHit);
+scene.add(apertureHandle);
+
+// ==================== 5. Dynamic 3D Ray Bundle & Synchronized Wavefront Pulses ====================
+const raysContainer = new THREE.Group();
+scene.add(raysContainer);
+
+const MAX_PULSES = 120;
+const pulseGeo = new THREE.SphereGeometry(0.080, 12, 10);
+const pulseMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const pulseInst = new THREE.InstancedMesh(pulseGeo, pulseMat, MAX_PULSES);
+pulseInst.frustumCulled = false;
+scene.add(pulseInst);
+
+const wfLines = [0, 1].map(() => {
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(32 * 3);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const line = new THREE.Line(
+    geo,
+    new THREE.LineBasicMaterial({ color: 0xffe8a6, transparent: true, opacity: 0.76 })
+  );
+  scene.add(line);
+  return { line, geo, pos };
+});
+
+const sourceBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.135, 18, 14), mats.glowCyan);
+scene.add(sourceBeacon);
+
+// ==================== 6. Collapsible 2D Mini Scope (n(y) Profile & Focal / Beltrami Spectrum) ====================
+const miniScope = createMiniScope({
+  title: '折射率剖面 n(y) 与复焦谱',
+  meta: 'sech(αy)',
+  defaultOpen: true,
+  height: 132
+});
+
+// ==================== 7. State & Ray Tracing ====================
+const state = {
+  profile: 'sech', // 'sech' | 'parabolic' | 'mirage'
+  thetaMax: 35,
+  alpha: 0.80,
+  numRays: 9,
+  bundle3d: true,
+  playing: true,
+  time: 0
+};
+
+let tracedRays = [];
+let primarySummary = [];
+let maxOplCycle = 1.0;
+let xMaxPhys = 8.0;
+let yScaleFiber = 1.0;
+let xScaleWorld = 1.0;
+let mirageBaseY = 0.12;
+let mirageScaleY = 1.0;
+
+function physToWorld(x, y, azimuth = 0) {
+  if (state.profile === 'mirage') {
+    const wx = -5.4 + x * xScaleWorld;
+    const wy = mirageBaseY + y * mirageScaleY;
+    return new THREE.Vector3(wx, wy, 0);
+  }
+  const wx = FIBER_X0 + x * xScaleWorld;
+  const r = y * yScaleFiber;
+  const wy = AXIS_Y + r * Math.cos(azimuth);
+  const wz = r * Math.sin(azimuth);
+  return new THREE.Vector3(wx, wy, wz);
+}
+
+function clearRaysContainer() {
+  while (raysContainer.children.length) {
+    const c = raysContainer.children.pop();
+    if (c.geometry) c.geometry.dispose();
+    if (c.material) c.material.dispose();
+  }
+}
+
+function drawMiniScope(nFn, idealFocus, yExtent) {
+  if (!miniScope.isOpen()) return;
+  const ctx = miniScope.ctx;
+  const W = miniScope.width;
+  const H = miniScope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const isMirage = state.profile === 'mirage';
+  const splitX = 132;
+
+  // Divider
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.20)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(splitX, 10);
+  ctx.lineTo(splitX, H - 10);
+  ctx.stroke();
+
+  // Left half: Refractive index profile n(y)
+  const padL = 14, padT = 18, padB = 16;
+  const lw = splitX - padL - 10;
+  const lh = H - padT - padB;
+
+  ctx.strokeStyle = 'rgba(148, 184, 255, 0.22)';
+  ctx.beginPath();
+  if (!isMirage) {
+    ctx.moveTo(padL, padT + lh * 0.5);
+    ctx.lineTo(padL + lw, padT + lh * 0.5);
+  } else {
+    ctx.moveTo(padL, padT + lh);
+    ctx.lineTo(padL + lw, padT + lh);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let k = 0; k <= 44; k++) {
+    const f = k / 44;
+    const yVal = isMirage ? (0.28 + f * Math.max(1.2, yExtent)) : ((f * 2 - 1) * yExtent);
+    const nv = Phys.clamp(nFn(yVal), 0.05, 1.8);
+    const nNorm = isMirage ? (nv / 1.8) : nv;
+    const px = padL + Phys.clamp(nNorm, 0, 1) * lw;
+    const py = isMirage ? (padT + lh - f * lh) : (padT + (1 - f) * lh);
+    if (k === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#fbbf24';
+  ctx.textAlign = 'left';
+  ctx.fillText('n(y) 剖面', padL, 12);
+
+  // Right half: Ray focal positions x_f(θ₀) vs ideal π/α (or Beltrami C = n cosθ in mirage)
+  const rx0 = splitX + 12;
+  const rw = W - rx0 - 12;
+  const midY = padT + lh * 0.5;
+
+  if (!isMirage) {
+    const idX = rx0 + rw * 0.62;
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.42)';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(idX, padT);
+    ctx.lineTo(idX, padT + lh);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#6ee7b7';
+    ctx.textAlign = 'right';
+    ctx.fillText('焦点 x_f vs π/α', W - 10, 12);
+
+    for (let i = 0; i < primarySummary.length; i++) {
+      const item = primarySummary[i];
+      if (item.firstFocus === null) continue;
+      const fracY = primarySummary.length > 1 ? i / (primarySummary.length - 1) : 0.5;
+      const py = padT + (1 - fracY) * lh;
+      const rel = (item.firstFocus - idealFocus) / Math.max(0.5, idealFocus);
+      const px = Phys.clamp(idX + rel * rw * 1.4, rx0 + 3, W - 12);
+      ctx.fillStyle = Math.abs(rel) < 0.004 ? '#34d399' : '#fb7185';
+      ctx.beginPath();
+      ctx.arc(px, py, 3.0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    ctx.fillStyle = '#38bdf8';
+    ctx.textAlign = 'right';
+    ctx.fillText('圆弧半径 R(θ₀)', W - 10, 12);
+    for (let i = 0; i < primarySummary.length; i++) {
+      const deg = primarySummary[i].deg;
+      const R = Y0_MIRAGE / Math.cos(deg * Math.PI / 180);
+      const fracY = primarySummary.length > 1 ? i / (primarySummary.length - 1) : 0.5;
+      const py = padT + (1 - fracY) * lh;
+      const barLen = Phys.clamp((R / 1.2) * rw, 6, rw);
+      ctx.fillStyle = '#fb923c';
+      ctx.fillRect(rx0, py - 2, barLen, 4);
+    }
+  }
+}
+
+function rebuildRays() {
+  clearRaysContainer();
+  tracedRays = [];
+
+  const isMirage = state.profile === 'mirage';
+  fiberGroup.visible = !isMirage;
+  mirageGroup.visible = isMirage;
+
+  const idealFocus = Math.PI / state.alpha;
+  xMaxPhys = isMirage ? 7.4 : Math.max(idealFocus * 2.15, 2.6);
+  xScaleWorld = (isMirage ? 10.8 : FIBER_LEN) / xMaxPhys;
+
+  const nFn = (y) => Phys.grinRefractiveIndex(state.profile, y, state.alpha, Y0_MIRAGE);
+  const angles = [];
+  if (state.numRays === 1) {
+    angles.push(isMirage ? state.thetaMax : 0);
+  } else {
+    for (let i = 0; i < state.numRays; i++) {
+      const f = i / (state.numRays - 1);
+      if (isMirage) angles.push(8 + f * Math.max(4, state.thetaMax - 8));
+      else angles.push(-state.thetaMax + f * 2 * state.thetaMax);
+    }
+  }
+
+  let maxYAbs = 0.6;
+  let maxXMirage = 0.8;
+  let worstDrift = 0;
+  const focuses = [];
+
+  const rawPrimary = angles.map((deg) => {
+    const tr = Phys.grinTraceRay(state.profile, deg, state.alpha, xMaxPhys, Y0_MIRAGE, 260);
+    if (tr.maxDrift > worstDrift) worstDrift = tr.maxDrift;
+    if (tr.firstFocus !== null && Math.abs(deg) > 1.5) focuses.push(tr.firstFocus);
+    for (const pt of tr.pts) {
+      if (Math.abs(pt.y) > maxYAbs) maxYAbs = Math.abs(pt.y);
+      if (pt.x > maxXMirage) maxXMirage = pt.x;
+    }
+    const opl = Phys.computeOpticalPathCumulative(tr.pts, nFn);
+    return { deg, pts: tr.pts, opl, firstFocus: tr.firstFocus };
+  });
+  primarySummary = rawPrimary;
+
+  if (isMirage) {
+    const fitScale = Math.min(9.6 / Math.max(maxXMirage, 0.8), 3.35 / Math.max(maxYAbs, 0.5));
+    xScaleWorld = fitScale;
+    mirageScaleY = fitScale;
+    sourceBeacon.position.copy(physToWorld(0, Y0_MIRAGE, 0));
+
+    // Position 3D launch aperture handle ahead of mirage source
+    const apX = sourceBeacon.position.x + 1.05;
+    const apR = Math.max(0.22, Math.min(1.45, Math.tan(state.thetaMax * Math.PI / 180) * 1.05));
+    apertureHandle.position.set(apX, sourceBeacon.position.y, 0);
+    apRing.scale.setScalar(apR);
+    apKnobTop.position.set(0, apR, 0);
+    apKnobBot.position.set(0, 0, apR);
+    apHit.position.set(0, apR, 0);
+  } else {
+    yScaleFiber = (FIBER_R * 0.86) / Math.max(maxYAbs, 0.55);
+    sourceBeacon.position.copy(physToWorld(0, 0, 0));
+
+    const fx1 = FIBER_X0 + idealFocus * xScaleWorld;
+    const fx2 = FIBER_X0 + 2 * idealFocus * xScaleWorld;
+    focalRing1.position.x = fx1;
+    focalRing1.visible = idealFocus <= xMaxPhys;
+    focalRing2.position.x = fx2;
+    focalRing2.visible = 2 * idealFocus <= xMaxPhys;
+
+    // Position 3D launch aperture cone ring at x = FIBER_X0 + 1.15
+    const apDx = 1.15;
+    const apR = Math.max(0.24, Math.min(FIBER_R * 0.92, Math.tan(state.thetaMax * Math.PI / 180) * apDx * 1.15));
+    apertureHandle.position.set(FIBER_X0 + apDx, AXIS_Y, 0);
+    apRing.scale.setScalar(apR);
+    apKnobTop.position.set(0, apR, 0);
+    apKnobBot.position.set(0, -apR, 0);
+    apHit.position.set(0, apR, 0);
+
+    for (let i = 0; i <= 64; i++) {
+      const f = (i / 64) * 2 - 1;
+      const yPhys = f * (FIBER_R * 0.90 / yScaleFiber);
+      const nv = nFn(yPhys);
+      profPos[i * 3]     = FIBER_X0 - 0.35 - nv * 0.85;
+      profPos[i * 3 + 1] = AXIS_Y + f * FIBER_R * 0.90;
+      profPos[i * 3 + 2] = 0;
+    }
+    profGeo.attributes.position.needsUpdate = true;
+  }
+
+  const azimuths = (!isMirage && state.bundle3d) ? [0, Math.PI / 3, (2 * Math.PI) / 3] : [0];
+  const colorObj = new THREE.Color();
+  maxOplCycle = 0.01;
+
+  for (let ai = 0; ai < azimuths.length; ai++) {
+    const az = azimuths[ai];
+    const isPrim = ai === 0;
+    for (let ri = 0; ri < rawPrimary.length; ri++) {
+      const r = rawPrimary[ri];
+      if (!isPrim && Math.abs(r.deg) < 1e-3) continue;
+      if (!isPrim && (ri % 2 === 1)) continue;
+
+      const frac = rawPrimary.length > 1 ? ri / (rawPrimary.length - 1) : 0.5;
+      const hue = isMirage ? (0.05 + 0.10 * frac) : (0.52 + 0.18 * frac);
+      colorObj.setHSL(hue, 0.94, isPrim ? 0.68 : 0.58);
+
+      const positions = new Float32Array(r.pts.length * 3);
+      for (let k = 0; k < r.pts.length; k++) {
+        const wpt = physToWorld(r.pts[k].x, r.pts[k].y, az);
+        positions[k * 3]     = wpt.x;
+        positions[k * 3 + 1] = wpt.y;
+        positions[k * 3 + 2] = wpt.z;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.LineBasicMaterial({
+        color: colorObj.getHex(),
+        transparent: true,
+        opacity: isPrim ? 0.90 : 0.36
+      });
+      raysContainer.add(new THREE.Line(geo, mat));
+
+      const totOpl = r.opl[r.opl.length - 1];
+      if (totOpl > maxOplCycle) maxOplCycle = totOpl;
+      tracedRays.push({
+        pts: r.pts,
+        opl: r.opl,
+        azimuth: az,
+        colorHex: colorObj.getHex(),
+        primary: isPrim
+      });
+    }
+  }
+
+  // Update Mini Scope & Refractive Index Contrast Bar
+  const yEdge = isMirage ? Math.max(1.2, maxYAbs) : (FIBER_R * 0.86 / yScaleFiber);
+  const nCenter = isMirage ? nFn(Y0_MIRAGE) : nFn(0);
+  const nEdge = Math.max(0.05, nFn(yEdge));
+  const deltaN = Math.max(0.01, nCenter - nEdge);
+  const profLabel = state.profile === 'sech' ? 'sech(αy)' : (state.profile === 'parabolic' ? '1 − ½α²y²' : 'y₀ / y');
+  miniScope.setMeta(`${profLabel} · α=${state.alpha.toFixed(2)}`);
+  miniScope.setEnergyBars([
+    { label: '包层折射率', value: nEdge, color: '#38bdf8', text: `边缘 n=${nEdge.toFixed(2)}` },
+    { label: '折射率梯度差', value: deltaN, color: '#fbbf24', text: `梯度 Δn=${deltaN.toFixed(2)}` }
+  ], nCenter);
+  drawMiniScope(nFn, idealFocus, yEdge);
+
+  // Update HUD & UI text
+  $('thetaV').textContent = state.thetaMax + '°';
+  $('alphaV').textContent = state.alpha.toFixed(2);
+  $('raysV').textContent = String(state.numRays);
+  $('hudFocal').textContent = isMirage ? '半圆弧' : idealFocus.toFixed(3);
+  $('hudDrift').textContent = worstDrift.toExponential(1);
+  $('hudProfile').textContent = profLabel;
+
+  let spreadTxt = '0.000';
+  if (isMirage) {
+    spreadTxt = '精确圆弧';
+    $('hudSpread').className = 'is-gold';
+    $('metaStatus').textContent = '热大气层 · 精确半圆弧海市蜃楼';
+  } else if (focuses.length > 0) {
+    const fMin = Math.min(...focuses);
+    const fMax = Math.max(...focuses);
+    const dev = Math.max(Math.abs(fMin - idealFocus), Math.abs(fMax - idealFocus));
+    spreadTxt = dev.toFixed(4);
+    $('hudSpread').className = dev < 0.01 ? 'is-emerald' : 'is-coral';
+    $('metaStatus').textContent = state.profile === 'sech'
+      ? '理想 sech · 无像差同步复焦'
+      : `抛物线介质 · 球差焦散 Δx = ${dev.toFixed(3)}`;
+  }
+  $('hudSpread').textContent = spreadTxt;
+
+  $('p1').classList.toggle('is-primary', state.profile === 'sech');
+  $('p2').classList.toggle('is-primary', state.profile === 'parabolic');
+  $('p3').classList.toggle('is-primary', state.profile === 'mirage');
+}
+
+// ==================== 8. Direct 3D Manipulation (Aperture Cone θ_max & Focal Ring π/α) ====================
+createDirectManipulator(engine, {
+  tipText: '上下拉动青色入射孔径环调节发射角 θ_max，或左右拖动金色首焦环调节梯度 α',
+  getTargets: () => {
+    const list = [
+      {
+        mesh: apertureHandle,
+        planeNormal: new THREE.Vector3(0, 0, 1),
+        planeOrigin: new THREE.Vector3(0, AXIS_Y, 0),
+        hint: '上下拉动入射孔径光阑环：直接张开或收窄光束半张角 θ_max ∈ [5°, 50°]',
+        onDrag: (pt) => {
+          const refY = state.profile === 'mirage' ? sourceBeacon.position.y : AXIS_Y;
+          const dy = Math.abs(pt.y - refY);
+          const deg = Math.round(Phys.clamp(Math.atan2(dy, 1.15) * 180 / Math.PI, 5, 50));
+          if (deg !== state.thetaMax) {
+            state.thetaMax = deg;
+            $('theta').value = String(deg);
+            rebuildRays();
+          }
+        }
+      }
+    ];
+    if (state.profile !== 'mirage' && focalRing1.visible) {
+      list.push({
+        mesh: focalRing1,
+        planeNormal: new THREE.Vector3(0, 0, 1),
+        planeOrigin: new THREE.Vector3(0, AXIS_Y, 0),
+        hint: '沿导轨左右拖动首焦面环 x = π/α：直接调节介质折射率梯度系数 α',
+        onDrag: (pt) => {
+          // Map world position along fiber span [FIBER_X0 + 1.5, FIBER_X0 + 9.2] -> alpha in [1.40, 0.25]
+          const spanU = Phys.clamp((pt.x - (FIBER_X0 + 1.4)) / 7.8, 0, 1);
+          const rawAlpha = 1.40 - spanU * 1.15;
+          const snapped = Math.round(Phys.clamp(rawAlpha, 0.25, 1.40) * 20) / 20;
+          if (Math.abs(snapped - state.alpha) > 1e-4) {
+            state.alpha = snapped;
+            $('alpha').value = snapped.toFixed(2);
+            rebuildRays();
+          }
+        }
+      });
+    }
+    return list;
+  }
+});
+
+// ==================== 9. Controls & Camera Presets ====================
+$('theta').addEventListener('input', (e) => { state.thetaMax = Number(e.target.value); rebuildRays(); });
+$('alpha').addEventListener('input', (e) => { state.alpha = Number(e.target.value); rebuildRays(); });
+$('rays').addEventListener('input', (e) => { state.numRays = Number(e.target.value); rebuildRays(); });
+$('chkBundle3d').addEventListener('change', (e) => { state.bundle3d = e.target.checked; rebuildRays(); });
+
+function applyPreset(profile, theta, alpha, rays) {
+  state.profile = profile;
+  state.thetaMax = theta;
+  state.alpha = alpha;
+  state.numRays = rays;
+  $('theta').value = String(theta);
+  $('alpha').value = alpha.toFixed(2);
+  $('rays').value = String(rays);
+  rebuildRays();
+}
+
+$('p1').addEventListener('click', () => applyPreset('sech', 35, 0.80, 9));
+$('p2').addEventListener('click', () => applyPreset('parabolic', 40, 0.80, 11));
+$('p3').addEventListener('click', () => applyPreset('mirage', 35, 0.80, 9));
+
+$('play').addEventListener('click', () => {
+  state.playing = !state.playing;
+  $('play').textContent = state.playing ? '暂停' : '继续';
+});
+$('reset').addEventListener('click', () => {
+  state.time = 0;
+  applyPreset('sech', 35, 0.80, 9);
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const p = CAM_PRESETS[key];
+    if (!p) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+// ==================== 10. Loop: Equal-OPL 3D Wavefront Pulses & Labels ====================
+const _dummy = new THREE.Object3D();
+const _col = new THREE.Color();
+const _white = new THREE.Color(0xffffff);
+const pLblSrc  = new THREE.Vector3();
+const pLblAp   = new THREE.Vector3();
+const pLblF1   = new THREE.Vector3();
+const pLblF2   = new THREE.Vector3();
+const pLblProf = new THREE.Vector3();
+const pLblMir  = new THREE.Vector3(0.4, 3.55, 0);
+
+function updateScene(dt, w, h) {
+  if (state.playing) state.time += dt;
+
+  const basePh = (state.time * 0.22) % 1;
+  const phases = [basePh, (basePh + 0.5) % 1];
+  let instIdx = 0;
+
+  for (let wi = 0; wi < 2; wi++) {
+    const targetOpl = phases[wi] * maxOplCycle;
+    let wfCount = 0;
+    const wfArr = wfLines[wi].pos;
+
+    for (let i = 0; i < tracedRays.length; i++) {
+      const tr = tracedRays[i];
+      if (targetOpl > tr.opl[tr.opl.length - 1]) continue;
+      const sp = Phys.sampleRayAtOPL(tr.pts, tr.opl, targetOpl);
+      const wp = physToWorld(sp.x, sp.y, tr.azimuth);
+
+      if (instIdx < MAX_PULSES) {
+        _dummy.position.copy(wp);
+        _dummy.scale.setScalar(tr.primary ? 1.05 : 0.78);
+        _dummy.updateMatrix();
+        pulseInst.setMatrixAt(instIdx, _dummy.matrix);
+        _col.setHex(tr.colorHex).lerp(_white, 0.45);
+        pulseInst.setColorAt(instIdx, _col);
+        instIdx++;
+      }
+
+      if (tr.primary && wfCount < 32) {
+        wfArr[wfCount * 3]     = wp.x;
+        wfArr[wfCount * 3 + 1] = wp.y;
+        wfArr[wfCount * 3 + 2] = wp.z;
+        wfCount++;
+      }
+    }
+
+    wfLines[wi].geo.setDrawRange(0, wfCount);
+    wfLines[wi].geo.attributes.position.needsUpdate = true;
+    wfLines[wi].line.visible = wfCount > 1;
+  }
+
+  pulseInst.count = instIdx;
+  pulseInst.instanceMatrix.needsUpdate = true;
+  if (pulseInst.instanceColor) pulseInst.instanceColor.needsUpdate = true;
+
+  // Crisp 3D Labels
+  const isMirage = state.profile === 'mirage';
+  pLblSrc.copy(sourceBeacon.position).add(new THREE.Vector3(0, 0.36, 0));
+  pLblAp.copy(apertureHandle.position).add(new THREE.Vector3(0, apRing.scale.x + 0.28, 0));
+  labels.update('src', pLblSrc, camera, w, h, '发射点', 'is-cyan');
+  labels.update('ap', pLblAp, camera, w, h, `孔径光阑 θ=${state.thetaMax}°（可拖）`, 'is-cyan');
+
+  if (!isMirage) {
+    pLblF1.set(focalRing1.position.x, AXIS_Y + FIBER_R + 0.34, 0);
+    pLblF2.set(focalRing2.position.x - 0.35, AXIS_Y - FIBER_R + 0.18, FIBER_R * 0.65);
+    pLblProf.set(FIBER_X0 - 0.85, AXIS_Y + FIBER_R + 0.24, 0);
+    labels.update(
+      'f1',
+      pLblF1,
+      camera,
+      w,
+      h,
+      state.profile === 'sech' ? '首焦点 x = π/α（可拖调 α）' : '理论焦面 π/α（存在球差）',
+      state.profile === 'sech' ? 'is-emerald' : 'is-coral',
+      focalRing1.visible
+    );
+    labels.update('f2', pLblF2, camera, w, h, '周期复焦 x = 2π/α', 'is-gold', focalRing2.visible);
+    labels.update('prof', pLblProf, camera, w, h, '折射率剖面 n(y)', 'is-gold');
+    labels.hide('mir');
+  } else {
+    labels.hide('f1');
+    labels.hide('f2');
+    labels.hide('prof');
+    labels.update('mir', pLblMir, camera, w, h, '热大气梯度层 n(y) = y₀/y · 精确半圆弧折射', 'is-gold');
+  }
+}
+
+// ==================== 11. Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function relLine(name, exp, act, tol) {
+    const rel = Math.abs(act - exp) / Math.max(Math.abs(exp), 1e-12);
+    const ok = Number.isFinite(rel) && rel <= tol;
+    lines.push((ok ? '[PASS] ' : '[FAIL] ') + name + ` : expected=${exp.toExponential(6)} actual=${act.toExponential(6)} relerr=${rel.toExponential(2)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+  function absLine(name, exp, act, tol, unit) {
+    const err = Math.abs(act - exp);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push((ok ? '[PASS] ' : '[FAIL] ') + name + ` : expected=${exp.toFixed(6)} actual=${act.toFixed(6)} ${unit}=${err.toExponential(2)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+  function condLine(name, ok, detail) {
+    lines.push((ok ? '[PASS] ' : '[FAIL] ') + name + (detail ? ' : ' + detail : ''));
+    if (ok) passN++; else failN++;
+  }
+
+  function circleMetrics(tr, thetaDeg) {
+    const rad = thetaDeg * Math.PI / 180;
+    const R = Y0_MIRAGE / Math.cos(rad);
+    const xc = Y0_MIRAGE * Math.tan(rad);
+    let maxRes = 0;
+    for (const p of tr.pts) {
+      const r = Math.abs((p.x - xc) * (p.x - xc) + p.y * p.y - R * R);
+      if (r > maxRes) maxRes = r;
+    }
+    return { R, xc, res: maxRes };
+  }
+
+  const A = 0.8, ideal = Math.PI / A;
+  const ts = Phys.grinTraceRay('sech', 25, A, ideal, Y0_MIRAGE, 2000);
+  const tp = Phys.grinTraceRay('parabolic', 25, A, ideal, Y0_MIRAGE, 2000);
+  const tm = Phys.grinTraceRay('mirage', 25, A, 7.5, Y0_MIRAGE, 4000);
+
+  absLine('ST1 sech RK4 Beltrami 漂移 |n/√(1+y′²)−C|', 0, ts.maxDrift, 1e-8, 'abs');
+  absLine('ST2 parabolic RK4 Beltrami 漂移', 0, tp.maxDrift, 1e-8, 'abs');
+  absLine('ST3 mirage RK4 Beltrami 漂移 |n cosθ−C|', 0, tm.maxDrift, 1e-8, 'abs');
+  absLine('ST4 sech 25° 在 x=π/α 的残余 y', 0, ts.pts[ts.pts.length - 1].y, 1e-6, 'abs');
+  const ts2 = Phys.grinTraceRay('sech', 25, A, 2 * ideal, Y0_MIRAGE, 4000);
+  absLine('ST5 sech 25° 在 x=2π/α 的残余 y', 0, ts2.pts[ts2.pts.length - 1].y, 1e-6, 'abs');
+
+  [5, 15].forEach((d) => {
+    const t1 = Phys.grinTraceRay('sech', d, A, ideal, Y0_MIRAGE, 2000);
+    const t2 = Phys.grinTraceRay('sech', d, A, 2 * ideal, Y0_MIRAGE, 4000);
+    absLine(`ST6 sech ${d}° 在 x=π/α 的残余 y`, 0, t1.pts[t1.pts.length - 1].y, 1e-6, 'abs');
+    absLine(`ST7 sech ${d}° 在 x=2π/α 的残余 y`, 0, t2.pts[t2.pts.length - 1].y, 1e-6, 'abs');
+  });
+
+  let worst = 0;
+  [0.2, 0.8, 1.2].forEach((aa) => {
+    [5, 15, 25].forEach((dd) => {
+      const a1 = Phys.grinTraceRay('sech', dd, aa, Math.PI / aa, Y0_MIRAGE, 2000);
+      const a2 = Phys.grinTraceRay('sech', dd, aa, 2 * Math.PI / aa, Y0_MIRAGE, 4000);
+      worst = Math.max(worst, Math.abs(a1.pts[a1.pts.length - 1].y), Math.abs(a2.pts[a2.pts.length - 1].y));
+    });
+  });
+  absLine('ST8 sech 多 α/多角度复焦最坏残余', 0, worst, 1e-6, 'abs');
+
+  const tsFocus = Phys.grinTraceRay('sech', 25, A, ideal * 1.02, Y0_MIRAGE, 2040);
+  relLine('ST9 sech 25° 首次过轴焦点 = π/α', ideal, tsFocus.firstFocus, 1e-5);
+
+  const yEndPar = tp.pts[tp.pts.length - 1].y;
+  condLine('ST10 parabolic 25° 在 x=π/α 偏移显著非零（球差>0.05）', Math.abs(yEndPar) > 0.05, 'y(π/α)=' + yEndPar.toExponential(4));
+  condLine('ST11 parabolic 25° 焦点比 π/α 提前 >2%', Math.abs(tp.firstFocus - ideal) > 0.02 * ideal, `focus=${tp.firstFocus.toFixed(4)} ideal=${ideal.toFixed(4)}`);
+
+  const cm25 = circleMetrics(tm, 25);
+  absLine('ST12 mirage 25° 圆弧残差 max|(x−xc)²+y²−R²|', 0, cm25.res, 1e-7, 'abs');
+  const tm45 = Phys.grinTraceRay('mirage', 45, A, 7.5, Y0_MIRAGE, 4000);
+  const cm45 = circleMetrics(tm45, 45);
+  absLine('ST13 mirage 45° 圆弧残差', 0, cm45.res, 1e-7, 'abs');
+  absLine('ST14 mirage 发射点在圆上 |xc²+y₀²−R²|', 0, cm25.xc * cm25.xc + Y0_MIRAGE * Y0_MIRAGE - cm25.R * cm25.R, 1e-9, 'abs');
+  const last = tm.pts[tm.pts.length - 1];
+  relLine('ST15 mirage 落地点 x=xc+R', cm25.xc + cm25.R, last.x, 0.01);
+  absLine('ST16 mirage 落地点 y≈地面', 0, last.y, 0.03, 'abs');
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.className = failN ? 'selftest fail' : 'selftest';
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN}` + (failN ? ' ✗' : ' ✓');
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+rebuildRays();
+if (/[?&]selftest=1/.test(location.search)) runSelfTest();
+
+engine.startLoop((dt, w, h) => {
+  updateScene(dt, w, h);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

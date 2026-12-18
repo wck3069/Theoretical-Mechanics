@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三原子链简正模：本征振型、节点正交与拨弦叠加 · 3D 微观晶格真空场</title>
+<meta name="description" content="固定端三原子四弹簧耦合链简正模 3D 微观光阱实验：应变着色纵向弹簧、同轴三维驻波包络丝带、直接用鼠标拨动任意原子激发正交简正模相干叠加与拍频能量转移。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#060412">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch4-oscillations-physics.js"></script>
+</head>
+<body data-tm-mx="M32" data-tm-chap="chapter-04-oscillations" data-lab-theme="lattice">
+
+<div class="stage">
+  <canvas id="gl" aria-label="三原子四弹簧纵向耦合链简正模与拨动叠加 3D 微观光阱舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>三原子链简正模：正交驻波与拨动模态分解</h1>
+      <span class="brand-meta">M32 · 当前模态 <b id="ratioMeta">1 : √2 : 1</b> · 迹守恒 Σω² = <b id="traceMeta">7.20</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接用鼠标横向<strong>拨动任意一颗悬浮原子</strong>并松手：任意初位移 $(u_1,u_2,u_3)$ 都会按正交内积 $c_p=\tfrac{1}{2}\sum u_j(0)\sin(jp\pi/4)$ 精确分解为三个纵向简正模的相干叠加！例如仅拨动中间原子将激发 <strong>$0.5\text{模1}-0.5\text{模3}$</strong> 的能量往返拍频，而仅拨动左端原子则同时唤醒全部三阶本征模。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>本征频率与驻波振型：$\omega_p = 2\sqrt{\dfrac{K}{m}}\sin\dfrac{p\pi}{8}\;\;(p=1,2,3),\quad u_j^{(p)} \propto \sin\dfrac{jp\pi}{4}\;\;(j=1,2,3),\quad \sum_{p=1}^{3}\omega_p^2 = \dfrac{6K}{m}$</div>
+      <div>任意初态模态分解：$c_p = \dfrac{1}{2}\sum_{j=1}^{3} u_j(0)\sin\dfrac{jp\pi}{4} \implies u_j(t) = \sum_{p=1}^{3} c_p \sin\dfrac{jp\pi}{4}\cos(\omega_p t)$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">光阱全景</button>
+      <button type="button" data-cam="chain" aria-pressed="false">四弹簧纵振特写</button>
+      <button type="button" data-cam="axial" aria-pressed="false">侧视驻波丝带</button>
+      <button type="button" data-cam="top" aria-pressed="false">俯视节点对称</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="mode">激发模态 p</label><span class="ctrl-val" id="modeV">p=1 基频同相</span></div>
+          <input id="mode" type="range" min="1" max="4" step="1" value="1">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="K">弹簧刚度 K</label><span class="ctrl-val" id="KV">1.20</span></div>
+          <input id="K" type="range" min="0.5" max="3.0" step="0.1" value="1.2">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="m">原子质量 m</label><span class="ctrl-val" id="mV">1.00</span></div>
+          <input id="m" type="range" min="0.5" max="2.0" step="0.1" value="1.0">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="reset">重置相位</button>
+          <button type="button" class="lab-btn" id="p1">基频同相 p=1 (1:√2:1)</button>
+          <button type="button" class="lab-btn" id="p2">中点波节 p=2 (1:0:-1)</button>
+          <button type="button" class="lab-btn" id="p3">高频反相 p=3 (1:-√2:1)</button>
+          <button type="button" class="lab-btn" id="p4">中心激发拍频 p=4 (模1+模3)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="showVec" type="checkbox" checked> 纵向位移矢量与同轴驻波丝带</label>
+          <a class="lab-doc-link" href="../../chapters/04-oscillations/manuscripts/book.html#纵向三原子模型与零模">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>t<b id="hudT">0.35</b> s</span>
+    <span>ω₁<b id="w1">0.838</b></span>
+    <span>ω₂<b id="w2" class="is-gold">1.549</b></span>
+    <span>ω₃<b id="w3" class="is-coral">2.024</b></span>
+    <span>总能量 E_tot<b id="hudE" class="is-emerald">0.828</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../35-lattice-dispersion/index.html">‹ 上一章 · M31</a>
+    <a data-tm-nav="next" href="../07-rigid-body/index.html">下一章 · M33 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/04-oscillations/index.html?ret=M32" title="退出模拟，返回小振动章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M32">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createVectorArrow3D,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh4Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const GAP     = 2.15;
+const WALL_L  = -2 * GAP; // -4.30
+const WALL_R  =  2 * GAP; // +4.30
+const RIG_Y   = 1.72;
+const RIG_Z   = 0.0;
+const ATOM_R  = 0.28;
+const AMP_MAX = 0.23 * GAP;
+
+const CAM_PRESETS = {
+  iso:   { pos: [0.30, 3.65, 9.35], target: [0.0, RIG_Y, 0.0] },
+  chain: { pos: [0.0,  2.05, 6.75], target: [0.0, RIG_Y, 0.0] },
+  axial: { pos: [-6.8, 2.50, 3.60], target: [0.0, RIG_Y, 0.0] },
+  top:   { pos: [0.0,  9.40, 1.85], target: [0.0, RIG_Y, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'lattice',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.4,
+    maxDistance: 25,
+    shadowExtent: 9.8
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Table-Free Quantum Optical-Trap Vacuum Stage (zero slab, zero heavy masonry walls, zero rear chart stands!)
+const latticeStage = createSpaceStage(engine, 'lattice', {
+  span: WALL_R - WALL_L,
+  radius: 1.48,
+  ringCount: 5,
+  topY: RIG_Y,
+  centerZ: RIG_Z
+});
+scene.add(latticeStage);
+
+// Suspended Fixed-Node Laser Confinement Collars at j=0 (WALL_L) and j=4 (WALL_R)
+function buildLaserBoundaryNode(xWall, inwardSign) {
+  const g = new THREE.Group();
+  g.position.set(xWall, RIG_Y, RIG_Z);
+
+  const outerHalo = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.022, 12, 48), materials.glowViolet);
+  outerHalo.rotation.y = Math.PI * 0.5;
+  const innerHalo = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.018, 12, 36), materials.brass);
+  innerHalo.rotation.y = Math.PI * 0.5;
+
+  const chuck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.22, 20), materials.satinSteel);
+  chuck.rotation.z = Math.PI * 0.5;
+  chuck.position.x = inwardSign * 0.05;
+
+  for (let k = 0; k < 4; k++) {
+    const a = (k * Math.PI) / 2 + Math.PI * 0.25;
+    const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.78, 8), materials.darkTitanium);
+    spoke.position.set(0, Math.cos(a) * 0.48, Math.sin(a) * 0.48);
+    spoke.rotation.x = a;
+    g.add(spoke);
+  }
+
+  g.add(outerHalo, innerHalo, chuck);
+  scene.add(g);
+  return g;
+}
+buildLaserBoundaryNode(WALL_L,  1);
+buildLaserBoundaryNode(WALL_R, -1);
+
+// Twin ultra-slim suspended optical guide rails
+const guideGeo = new THREE.CylinderGeometry(0.016, 0.016, WALL_R - WALL_L, 14);
+guideGeo.rotateZ(Math.PI * 0.5);
+for (const dz of [-0.34, 0.34]) {
+  const rail = new THREE.Mesh(guideGeo, materials.satinSteel);
+  rail.position.set(0, RIG_Y - 0.38, RIG_Z + dz);
+  scene.add(rail);
+}
+
+// 3 Equilibrium Node Reference Rings at x_1^0, x_2^0, x_3^0
+for (let j = 1; j <= 3; j++) {
+  const eqRing = new THREE.Mesh(
+    new THREE.TorusGeometry(ATOM_R + 0.09, 0.010, 10, 36),
+    new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.34 })
+  );
+  eqRing.rotation.y = Math.PI * 0.5;
+  eqRing.position.set((j - 2) * GAP, RIG_Y, RIG_Z);
+  scene.add(eqRing);
+}
+
+// 2. Three Suspended Composite Molecular Atoms + Grab Proxies + Longitudinal Displacement Vectors
+const atoms = [];
+const dispArrows = [];
+for (let j = 1; j <= 3; j++) {
+  const grp = new THREE.Group();
+  grp.position.set((j - 2) * GAP, RIG_Y, RIG_Z);
+
+  const sphereMat = new THREE.MeshStandardMaterial({
+    color: j === 2 ? 0xe0eaff : 0xb5cdf2,
+    metalness: 0.85,
+    roughness: 0.18,
+    bumpMap: materials.brushedBump,
+    bumpScale: 0.005
+  });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(ATOM_R, 28, 22), sphereMat);
+
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(ATOM_R + 0.010, 0.022, 12, 34), j === 2 ? materials.brass : materials.copper);
+  belt.rotation.y = Math.PI * 0.5;
+
+  const bossGeo = new THREE.CylinderGeometry(0.075, 0.088, 0.08, 16);
+  bossGeo.rotateZ(Math.PI * 0.5);
+  const bossL = new THREE.Mesh(bossGeo, materials.satinSteel);
+  bossL.position.x = -ATOM_R - 0.02;
+  const bossR = new THREE.Mesh(bossGeo, materials.satinSteel);
+  bossR.position.x =  ATOM_R + 0.02;
+
+  const beacon = new THREE.Mesh(
+    new THREE.SphereGeometry(0.058, 14, 10),
+    j === 2 ? materials.glowGold : materials.glowCyan
+  );
+  beacon.position.y = ATOM_R + 0.07;
+
+  let nodeHalo = null;
+  if (j === 2) {
+    nodeHalo = new THREE.Mesh(new THREE.TorusGeometry(ATOM_R + 0.19, 0.024, 12, 44), materials.glowGold);
+    grp.add(nodeHalo);
+  }
+
+  const grabProxy = new THREE.Mesh(
+    new THREE.SphereGeometry(ATOM_R + 0.26, 12, 10),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+  );
+
+  grp.add(body, belt, bossL, bossR, beacon, grabProxy);
+  scene.add(grp);
+  atoms.push({ idx: j - 1, grp, body, beacon, nodeHalo, grabProxy, eqX: (j - 2) * GAP });
+
+  const arr = createVectorArrow3D(0xffd27a, 0.032);
+  scene.add(arr);
+  dispArrows.push(arr);
+}
+
+// 3. Four Strain-Colored Dynamic 3D Helical Springs
+const helixPts = [];
+for (let i = 0; i <= 144; i++) {
+  const u = i / 144;
+  const ang = u * 10 * Math.PI * 2;
+  const rad = (u < 0.07 || u > 0.93) ? 0 : 0.125;
+  helixPts.push(new THREE.Vector3(u, Math.cos(ang) * rad, Math.sin(ang) * rad));
+}
+const unitSpringGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPts), 160, 0.023, 9, false);
+
+const springs = [];
+for (let s = 0; s < 4; s++) {
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xe6bc6c,
+    emissive: 0x000000,
+    emissiveIntensity: 0.38,
+    metalness: 0.82,
+    roughness: 0.22
+  });
+  const mesh = new THREE.Mesh(unitSpringGeo, mat);
+  mesh.position.set(0, RIG_Y, RIG_Z);
+  scene.add(mesh);
+  springs.push({ mesh, mat });
+}
+
+// 4. Embedded 3D Coaxial Transverse Standing-Wave Ribbon directly arching over the 3-atom chain (z = -0.32)
+const WAVE_PTS = 105;
+const ENV_Z    = -0.32;
+const ENV_AMP  = 1.05;
+
+const ribVerts = new Float32Array(WAVE_PTS * 2 * 3);
+const ribIdx = [];
+for (let i = 0; i < WAVE_PTS - 1; i++) {
+  const v = i * 2;
+  ribIdx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
+}
+const waveRibbonGeo = new THREE.BufferGeometry();
+waveRibbonGeo.setAttribute('position', new THREE.BufferAttribute(ribVerts, 3));
+waveRibbonGeo.setIndex(ribIdx);
+const waveRibbonMesh = new THREE.Mesh(
+  waveRibbonGeo,
+  new THREE.MeshBasicMaterial({
+    color: 0x7fe0ff,
+    transparent: true,
+    opacity: 0.18,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+scene.add(waveRibbonMesh);
+
+function makeSpaceCurve(hex, opacity = 1.0) {
+  const buf = new Float32Array(WAVE_PTS * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(buf, 3));
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: hex, transparent: opacity < 1, opacity }));
+  scene.add(line);
+  return { buf, geo, line };
+}
+const spaceWaveNow = makeSpaceCurve(0x7fe0ff, 0.95);
+const spaceEnvPos  = makeSpaceCurve(0xffd27a, 0.42);
+const spaceEnvNeg  = makeSpaceCurve(0xffd27a, 0.42);
+
+// 5. Collapsible 2D Mini Scope (Eigenmode Projection Spectrum |c_p| & Per-Atom Energy Conservation Bar)
+const scope = createMiniScope({
+  title: '本征频谱投影 |c_p| 与各原子能量',
+  meta: '正交分解',
+  width: 274,
+  height: 134
+});
+
+// Pre-allocated helpers
+const _cBrass = new THREE.Color(0xe6bc6c);
+const _cCyan  = new THREE.Color(0x5ce2ff);
+const _cCoral = new THREE.Color(0xff7268);
+const _cBlack = new THREE.Color(0x000000);
+const _pA = new THREE.Vector3();
+const _pB = new THREE.Vector3();
+const _lblMode = new THREE.Vector3();
+const _lblNode = new THREE.Vector3();
+const _zPlane = new THREE.Vector3(0, 0, 1);
+const _rigOrigin = new THREE.Vector3(0, RIG_Y, RIG_Z);
+
+// ==================== Simulation & Custom Pluck Superposition State ====================
+let simT = 0.35;
+let playing = true;
+let isPlucking = false;
+let customCoeffs = null; // null -> use Phys.triAtomState; [c1, c2, c3] -> arbitrary hand-plucked modal superposition!
+let pluckU0 = [0, 0, 0];
+
+const MODE_LABELS = {
+  1: 'p=1 基频同相',
+  2: 'p=2 中点波节',
+  3: 'p=3 高频反相',
+  4: 'p=4 中心激发拍'
+};
+const RATIO_LABELS = {
+  1: '1 : √2 : 1',
+  2: '1 : 0 : −1',
+  3: '1 : −√2 : 1',
+  4: '0.5·模1 − 0.5·模3 (拍频)'
+};
+
+function readParams() {
+  return {
+    p: Number($('mode').value),
+    K: Number($('K').value),
+    m: Number($('m').value)
+  };
+}
+
+// Compute exact 3-mode state from custom modal coefficients [c1, c2, c3]
+function evalCustomSuperposition(prm, coeffs, t) {
+  const w1 = Phys.triAtomFreq(1, prm.K, prm.m);
+  const w2 = Phys.triAtomFreq(2, prm.K, prm.m);
+  const w3 = Phys.triAtomFreq(3, prm.K, prm.m);
+  const ws = [w1, w2, w3];
+  const u = [0, 0, 0];
+  const v = [0, 0, 0];
+
+  for (let j = 1; j <= 3; j++) {
+    let uj = 0, vj = 0;
+    for (let p = 1; p <= 3; p++) {
+      const sh = Phys.triAtomShape(j, p);
+      uj += coeffs[p - 1] * sh * Math.cos(ws[p - 1] * t);
+      vj -= coeffs[p - 1] * sh * ws[p - 1] * Math.sin(ws[p - 1] * t);
+    }
+    u[j - 1] = uj;
+    v[j - 1] = vj;
+  }
+
+  const strains = [u[0], u[1] - u[0], u[2] - u[1], -u[2]];
+  const spE = strains.map((s) => 0.5 * prm.K * s * s);
+  const kin = v.map((vi) => 0.5 * prm.m * vi * vi);
+  const eAtom = [
+    kin[0] + 0.5 * (spE[0] + spE[1]),
+    kin[1] + 0.5 * (spE[1] + spE[2]),
+    kin[2] + 0.5 * (spE[2] + spE[3])
+  ];
+  const eTotal = kin[0] + kin[1] + kin[2] + spE[0] + spE[1] + spE[2] + spE[3];
+  return { w1, w2, w3, u, v, strains, eAtom, eTotal };
+}
+
+function getModalCoeffs(prm) {
+  if (customCoeffs) return customCoeffs;
+  if (prm.p === 1) return [1, 0, 0];
+  if (prm.p === 2) return [0, 1, 0];
+  if (prm.p === 3) return [0, 0, 1];
+  return [0.5, 0, -0.5];
+}
+
+// Direct 3D Per-Atom Longitudinal Plucking!
+createDirectManipulator(engine, {
+  tipText: '直接左右拨动任意一颗原子球设定初位移 uⱼ(0)，松手自动按正交简正模分解演化',
+  targets: atoms.map((atomObj) => ({
+    mesh: atomObj.grabProxy,
+    planeNormal: _zPlane,
+    planeOrigin: _rigOrigin,
+    hint: `横向拉动第 ${atomObj.idx + 1} 号原子激发自定义多模相干叠加态`,
+    onDragStart: () => {
+      const prm = readParams();
+      const cur = customCoeffs ? evalCustomSuperposition(prm, customCoeffs, simT) : Phys.triAtomState(prm, simT);
+      pluckU0 = [cur.u[0], cur.u[1], cur.u[2]];
+      // Zero out other atoms on fresh pluck so user clearly sees single-atom local excitation!
+      pluckU0 = [0, 0, 0];
+      isPlucking = true;
+      simT = 0;
+    },
+    onDrag: (hit) => {
+      const dx = Math.max(-AMP_MAX * 1.15, Math.min(AMP_MAX * 1.15, hit.x - atomObj.eqX));
+      pluckU0[atomObj.idx] = dx / AMP_MAX;
+      // Exact Discrete Sine Transform inner product: c_p = 0.5 * sum_{j=1}^3 u_j(0) sin(j p pi / 4)
+      customCoeffs = [1, 2, 3].map((p) => {
+        let s = 0;
+        for (let j = 1; j <= 3; j++) s += pluckU0[j - 1] * Phys.triAtomShape(j, p);
+        return 0.5 * s;
+      });
+      simT = 0;
+    },
+    onDragEnd: () => {
+      isPlucking = false;
+      playing = true;
+      $('play').textContent = '暂停';
+    }
+  }))
+});
+
+function drawMiniScope(prm, st, coeffs) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const ws = [st.w1, st.w2, st.w3];
+  const cols = ['#7fe0ff', '#ffd27a', '#ff857a'];
+  const names = ['模1 (同相)', '模2 (波节)', '模3 (反相)'];
+
+  const padL = 16, padR = 16, topY = 20, barAreaH = 88;
+  const slotW = (W - padL - padR) / 3;
+
+  ctx.strokeStyle = 'rgba(138, 178, 255, 0.20)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, topY + barAreaH);
+  ctx.lineTo(W - padR, topY + barAreaH);
+  ctx.stroke();
+
+  let normC = Math.max(0.5, Math.abs(coeffs[0]), Math.abs(coeffs[1]), Math.abs(coeffs[2]));
+
+  for (let i = 0; i < 3; i++) {
+    const cx = padL + slotW * (i + 0.5);
+    const freqH = Math.min(barAreaH - 6, (ws[i] / 3.1) * (barAreaH - 6));
+    const weightFrac = Math.min(1, Math.abs(coeffs[i]) / normC);
+
+    // Ghost full eigenfrequency reference bar
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.30)';
+    ctx.strokeRect(cx - 18, topY + barAreaH - freqH, 36, freqH);
+
+    // Active modal projection fill
+    const fillH = freqH * weightFrac;
+    ctx.fillStyle = cols[i];
+    if (fillH > 1) {
+      ctx.fillRect(cx - 17, topY + barAreaH - fillH, 34, fillH);
+    }
+
+    ctx.fillStyle = 'rgba(220, 232, 252, 0.90)';
+    ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`ω${i + 1}=${ws[i].toFixed(2)}`, cx, topY - 5);
+    ctx.fillStyle = 'rgba(182, 199, 232, 0.80)';
+    ctx.fillText(`c${i + 1}=${coeffs[i] >= 0 ? '+' : ''}${coeffs[i].toFixed(2)}`, cx, topY + barAreaH + 14);
+  }
+  ctx.textAlign = 'start';
+
+  scope.setMeta(customCoeffs ? '拨弦叠加态' : names[prm.p - 1] || '双模拍频');
+  scope.setEnergyBars([
+    { label: '原子1 E₁', value: st.eAtom[0], color: '#6ef0c8' },
+    { label: '中心 E₂',  value: st.eAtom[1], color: '#ffd27a' },
+    { label: '原子3 E₃', value: st.eAtom[2], color: '#7fe0ff' }
+  ], Math.max(1e-6, st.eTotal));
+}
+
+function updateScene(viewW, viewH) {
+  const prm = readParams();
+  const st = customCoeffs
+    ? evalCustomSuperposition(prm, customCoeffs, simT)
+    : Phys.triAtomState(prm, simT);
+  const coeffs = getModalCoeffs(prm);
+  const showVec = $('showVec').checked;
+  const isNode2 = Math.abs(coeffs[0]) < 1e-4 && Math.abs(coeffs[2]) < 1e-4 && Math.abs(coeffs[1]) > 0.05;
+
+  // 1. Position 3 Suspended Atoms & Longitudinal Vectors
+  const xs = [WALL_L + 0.12];
+  for (let j = 1; j <= 3; j++) {
+    const atomObj = atoms[j - 1];
+    const dx = AMP_MAX * st.u[j - 1];
+    const ax = atomObj.eqX + dx;
+    atomObj.grp.position.x = ax;
+    xs.push(ax);
+
+    if (atomObj.nodeHalo) {
+      atomObj.nodeHalo.visible = isNode2;
+      atomObj.nodeHalo.rotation.z = simT * 1.4;
+    }
+
+    const arr = dispArrows[j - 1];
+    if (showVec && Math.abs(dx) > 0.045) {
+      _pA.set(atomObj.eqX, RIG_Y + ATOM_R + 0.24, RIG_Z);
+      _pB.set(ax,          RIG_Y + ATOM_R + 0.24, RIG_Z);
+      arr.setEndpoints(_pA, _pB);
+    } else {
+      arr.visible = false;
+    }
+  }
+  xs.push(WALL_R - 0.12);
+
+  // 2. Position & Strain-Color 4 Helical Springs
+  for (let s = 0; s < 4; s++) {
+    const leftAnchor  = s === 0 ? xs[0] : xs[s] + ATOM_R + 0.04;
+    const rightAnchor = s === 3 ? xs[4] : xs[s + 1] - ATOM_R - 0.04;
+    const span = Math.max(0.28, rightAnchor - leftAnchor);
+    const sp = springs[s];
+    sp.mesh.position.x = leftAnchor;
+    sp.mesh.scale.set(span, 1, 1);
+
+    const normStrain = Math.max(-1, Math.min(1, st.strains[s] / 1.45));
+    const mag = Math.abs(normStrain);
+    if (normStrain >= 0) {
+      sp.mat.color.copy(_cBrass).lerp(_cCyan, Math.min(1, mag * 1.15));
+      sp.mat.emissive.copy(_cBlack).lerp(_cCyan, mag * 0.55);
+    } else {
+      sp.mat.color.copy(_cBrass).lerp(_cCoral, Math.min(1, mag * 1.15));
+      sp.mat.emissive.copy(_cBlack).lerp(_cCoral, mag * 0.55);
+    }
+  }
+
+  // 3. Embedded Coaxial 3D Standing-Wave Envelope Ribbon directly over the 3-atom chain
+  const ws = [st.w1, st.w2, st.w3];
+  const isPureMode = !customCoeffs && prm.p <= 3;
+  for (let i = 0; i < WAVE_PTS; i++) {
+    const uFrac = i / (WAVE_PTS - 1);
+    const jf = 4 * uFrac;
+    const wx = WALL_L + uFrac * (WALL_R - WALL_L);
+
+    let val = 0;
+    for (let p = 1; p <= 3; p++) {
+      val += coeffs[p - 1] * Math.sin((jf * p * Math.PI) / 4) * Math.cos(ws[p - 1] * simT);
+    }
+    const wy = RIG_Y + val * ENV_AMP;
+
+    spaceWaveNow.buf[i * 3]     = wx;
+    spaceWaveNow.buf[i * 3 + 1] = wy;
+    spaceWaveNow.buf[i * 3 + 2] = ENV_Z;
+
+    const vi = i * 6;
+    ribVerts[vi]     = wx; ribVerts[vi + 1] = RIG_Y; ribVerts[vi + 2] = ENV_Z;
+    ribVerts[vi + 3] = wx; ribVerts[vi + 4] = wy;    ribVerts[vi + 5] = ENV_Z;
+
+    const envVal = isPureMode
+      ? Math.sin((jf * prm.p * Math.PI) / 4)
+      : Math.abs(coeffs[0] * Math.sin((jf * Math.PI) / 4))
+        + Math.abs(coeffs[1] * Math.sin((jf * 2 * Math.PI) / 4))
+        + Math.abs(coeffs[2] * Math.sin((jf * 3 * Math.PI) / 4));
+
+    spaceEnvPos.buf[i * 3]     = wx;
+    spaceEnvPos.buf[i * 3 + 1] = RIG_Y + envVal * ENV_AMP;
+    spaceEnvPos.buf[i * 3 + 2] = ENV_Z;
+
+    spaceEnvNeg.buf[i * 3]     = wx;
+    spaceEnvNeg.buf[i * 3 + 1] = RIG_Y - envVal * ENV_AMP;
+    spaceEnvNeg.buf[i * 3 + 2] = ENV_Z;
+  }
+  spaceWaveNow.geo.attributes.position.needsUpdate = true;
+  waveRibbonGeo.attributes.position.needsUpdate = true;
+  spaceEnvPos.geo.attributes.position.needsUpdate = true;
+  spaceEnvNeg.geo.attributes.position.needsUpdate = true;
+
+  spaceWaveNow.line.visible = showVec;
+  waveRibbonMesh.visible    = showVec;
+  spaceEnvPos.line.visible  = showVec;
+  spaceEnvNeg.line.visible  = showVec;
+
+  drawMiniScope(prm, st, coeffs);
+
+  // 4. Projected 3D Labels
+  const activeCaption = customCoeffs
+    ? `自定义拨动叠加: c=(${coeffs[0].toFixed(2)}, ${coeffs[1].toFixed(2)}, ${coeffs[2].toFixed(2)})`
+    : `${MODE_LABELS[prm.p]} · 振幅比 ${RATIO_LABELS[prm.p]} (青=拉伸 · 红=压缩)`;
+
+  _lblMode.set(0, RIG_Y + ENV_AMP + 0.28, RIG_Z);
+  labels.update('benchCap', _lblMode, camera, viewW, viewH, activeCaption, 'is-cyan', true);
+
+  _lblNode.set(0, RIG_Y - ATOM_R - 0.34, RIG_Z + 0.14);
+  labels.update('node2', _lblNode, camera, viewW, viewH, '波节禁戒 NODE: u₂(t) ≡ 0', 'is-gold', isNode2);
+
+  // 5. UI & HUD Sync
+  $('modeV').textContent = customCoeffs ? '拨动叠加态' : MODE_LABELS[prm.p];
+  $('KV').textContent    = prm.K.toFixed(2);
+  $('mV').textContent    = prm.m.toFixed(2);
+  $('ratioMeta').textContent = customCoeffs
+    ? `c=(${coeffs[0].toFixed(2)},${coeffs[1].toFixed(2)},${coeffs[2].toFixed(2)})`
+    : RATIO_LABELS[prm.p];
+  $('traceMeta').textContent = ((6 * prm.K) / prm.m).toFixed(2);
+
+  $('hudT').textContent = simT.toFixed(2);
+  $('w1').textContent   = st.w1.toFixed(3);
+  $('w2').textContent   = st.w2.toFixed(3);
+  $('w3').textContent   = st.w3.toFixed(3);
+  $('hudE').textContent = st.eTotal.toFixed(3);
+}
+
+// ==================== Controls Wiring ====================
+$('mode').addEventListener('input', () => { customCoeffs = null; simT = 0.25; });
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+$('reset').addEventListener('click', () => {
+  simT = 0;
+  playing = true;
+  $('play').textContent = '暂停';
+});
+$('p1').addEventListener('click', () => { customCoeffs = null; $('mode').value = '1'; simT = 0.25; });
+$('p2').addEventListener('click', () => { customCoeffs = null; $('mode').value = '2'; simT = 0.25; });
+$('p3').addEventListener('click', () => { customCoeffs = null; $('mode').value = '3'; simT = 0.20; });
+$('p4').addEventListener('click', () => { customCoeffs = null; $('mode').value = '4'; simT = 0.0; playing = true; $('play').textContent = '暂停'; });
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const preset = CAM_PRESETS[key];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function relLine(name, exp, act, tol) {
+    const rel = Math.abs(act - exp) / Math.max(Math.abs(exp), 1e-12);
+    const ok = Number.isFinite(rel) && rel <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name} : expected=${exp.toExponential(6)} actual=${act.toExponential(6)} relerr=${rel.toExponential(2)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+  function absLine(name, exp, act, tol, unit) {
+    const err = Math.abs(act - exp);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name} : expected=${exp.toFixed(6)} actual=${act.toFixed(6)} ${unit}=${err.toExponential(2)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const K1 = 2.5, m1 = 0.7;
+  let maxF = 0;
+  for (let pp = 1; pp <= 3; pp++) {
+    const eig = Math.sqrt((K1 / m1) * (2 - 2 * Math.cos((pp * Math.PI) / 4)));
+    const e1 = Math.abs(Phys.triAtomFreq(pp, K1, m1) - eig) / Math.max(eig, 1e-12);
+    if (e1 > maxF) maxF = e1;
+  }
+  absLine('ST1 ω_p = √((K/m)(2-2cos(pπ/4))) (p=1,2,3)', 0, maxF, 1e-12, 'relerr');
+
+  const orth = Math.abs(
+    Phys.triAtomShape(1, 1) * Phys.triAtomShape(1, 2) +
+    Phys.triAtomShape(2, 1) * Phys.triAtomShape(2, 2) +
+    Phys.triAtomShape(3, 1) * Phys.triAtomShape(3, 2)
+  );
+  absLine('ST2 简正模正交性 <p=1|p=2> = 0', 0, orth, 1e-12, 'abs');
+
+  const nrm =
+    Phys.triAtomShape(1, 3) ** 2 +
+    Phys.triAtomShape(2, 3) ** 2 +
+    Phys.triAtomShape(3, 3) ** 2;
+  absLine('ST3 振型模平方和 Σ sin²(3jπ/4) = 2', 2, nrm, 1e-12, 'abs');
+
+  const endErr = Math.max(
+    Math.abs(Phys.triAtomShape(0, 1)), Math.abs(Phys.triAtomShape(0, 2)), Math.abs(Phys.triAtomShape(0, 3)),
+    Math.abs(Phys.triAtomShape(4, 1)), Math.abs(Phys.triAtomShape(4, 2)), Math.abs(Phys.triAtomShape(4, 3))
+  );
+  absLine('ST4 固定端边界条件 u₀ = u₄ = 0', 0, endErr, 1e-12, 'abs');
+  absLine('ST5 p=2 模中间原子处于波节 u₂ = 0', 0, Phys.triAtomShape(2, 2), 1e-12, 'abs');
+
+  let sumW2 = 0;
+  for (let pp = 1; pp <= 3; pp++) {
+    const w = Phys.triAtomFreq(pp, K1, m1);
+    sumW2 += w * w;
+  }
+  relLine('ST6 动力学矩阵迹恒等式 Σω_p² = 6K/m', (6 * K1) / m1, sumW2, 1e-12);
+
+  const sBeat0 = Phys.triAtomState({ p: 4, K: K1, m: m1 }, 0.0);
+  const sBeatT = Phys.triAtomState({ p: 4, K: K1, m: m1 }, 3.7);
+  relLine('ST7 p=4 多模拍频叠加总机械能守恒 E(t)=E(0)', sBeat0.eTotal, sBeatT.eTotal, 1e-12);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try {
+    runSelfTest();
+  } catch (e) {
+    const pp = $('selftestPanel');
+    if (pp) { pp.hidden = false; pp.classList.add('fail'); pp.textContent = 'selftest 异常 : ' + (e && e.message); }
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !isPlucking) simT += dt;
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

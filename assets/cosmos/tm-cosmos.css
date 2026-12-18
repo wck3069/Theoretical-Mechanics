@@ -1,0 +1,110 @@
+@import url("../design-tokens.css");
+
+/* ==========================================================================
+ * tm-cosmos.css —— 深空天文台星空背景层（星场 / 星云 / 颗粒 / 柔和天体辉光）
+ * 已移除历史重复的 TM-ATELIER 拷贝，样式令牌统一由 design-tokens.css 提供。
+ * ========================================================================== */
+
+:root {
+  --cosmos-accent: var(--tm-gold, #f2c879);
+}
+
+body[data-cosmos="page"] {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--tm-ink, #ebf0ff);
+  background:
+    radial-gradient(1080px 680px at 14% 8%,  var(--tm-nebula-a, rgba(34, 62, 124, 0.24)), rgba(5, 8, 17, 0) 62%),
+    radial-gradient(920px  620px at 86% 18%, var(--tm-nebula-b, rgba(18, 86, 114, 0.16)), rgba(5, 8, 17, 0) 58%),
+    radial-gradient(1240px 840px at 50% 108%, var(--tm-nebula-c, rgba(58, 42, 112, 0.14)), rgba(5, 8, 17, 0) 62%),
+    var(--tm-canvas, #050811);
+  background-attachment: fixed;
+  color-scheme: dark;
+}
+
+body[data-cosmos="page"] a {
+  color: var(--cosmos-accent, var(--tm-gold));
+  text-decoration: none;
+}
+body[data-cosmos="page"] a:hover {
+  text-decoration: underline;
+}
+
+/* 细腻深空微粒质感（内联 SVG，零外链） */
+body[data-cosmos="page"]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.022;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns=%22%68ttp%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 width=%22240%22 height=%22240%22%3E%3Cfilter id=%22g%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.85%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22240%22 height=%22240%22 filter=%22url%28%23g%29%22 opacity=%220.65%22/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  mix-blend-mode: overlay;
+}
+
+/* 星云背景图 */
+.cosmos-nebula {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  opacity: 0.20;
+  pointer-events: none;
+  z-index: -2;
+  -webkit-mask-image: radial-gradient(ellipse 82% 78% at 50% 42%, #000 38%, rgba(0, 0, 0, 0) 100%);
+  mask-image: radial-gradient(ellipse 82% 78% at 50% 42%, #000 38%, rgba(0, 0, 0, 0) 100%);
+  animation: cosmos-kenburns 90s ease-in-out infinite alternate;
+}
+body[data-cosmos-nebula="pillars"]   .cosmos-nebula { transform-origin: 60% 35%; }
+body[data-cosmos-nebula="crab"]      .cosmos-nebula { transform-origin: 44% 58%; }
+body[data-cosmos-nebula="xdf"]       .cosmos-nebula { transform-origin: 55% 50%; }
+body[data-cosmos-nebula="omega"]     .cosmos-nebula { transform-origin: 50% 46%; }
+body[data-cosmos-nebula="andromeda"] .cosmos-nebula { transform-origin: 46% 40%; }
+
+@keyframes cosmos-kenburns {
+  from { transform: scale(1) translate(0, 0); }
+  to   { transform: scale(1.05) translate(-0.5%, -0.6%); }
+}
+
+/* 共享玻璃卡片基元 */
+.cosmos-card {
+  background: var(--tm-surface);
+  -webkit-backdrop-filter: blur(var(--tm-blur));
+  backdrop-filter: blur(var(--tm-blur));
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-r-lg);
+  box-shadow: var(--tm-hairline-top), var(--tm-shadow-md);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .cosmos-card {
+    background: var(--tm-surface-solid);
+  }
+}
+
+/* 渐进增强滚动入场 */
+.cosmos-ready .cosmos-reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.45s var(--tm-ease), transform 0.45s var(--tm-ease);
+}
+.cosmos-ready .cosmos-reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.cosmos-hscroll-safe {
+  overscroll-behavior-x: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmos-nebula {
+    animation: none;
+  }
+  .cosmos-ready .cosmos-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

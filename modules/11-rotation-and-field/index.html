@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>旋转圆环上的珠子：三维有效势与超临界叉式分岔 · 3D 电磁与旋环实验台</title>
+<meta name="description" content="旋转圆环上珠子的哈密顿有效势与雅可比积分 3D 空间实验：直接拨转精密滑环驱动圆环或拖拽珠子初值，观察超过临界角速度 Ω_c=√(g/R) 时的超临界叉式分岔与雅可比积分守恒。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#040914">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script>
+(function(){
+  var q = location.search || '';
+  if (/[?&]selftest=1(?:&|$)/.test(q)) return;
+  var m = /[?&](?:scene|mode)=([^&]+)/.exec(q);
+  if (m && decodeURIComponent(m[1]) === 'cyclotron') {
+    location.replace('../64-cyclotron-field/index.html');
+  }
+})();
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch6-hamiltonian-physics.js"></script>
+</head>
+<body data-tm-mx="M45" data-tm-chap="chapter-06-hamiltonian" data-lab-theme="emrig">
+
+<div class="stage">
+  <canvas id="gl" aria-label="旋转圆环上的珠子三维有效势与叉式分岔实验台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>旋转圆环上的珠子：有效势与叉式分岔</h1>
+      <span class="brand-meta">M45 · Ω / Ω_c = <b id="metaRatio">1.35</b> · 平衡角 θ_eq = <b id="metaEq">±56.7°</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      电机以恒定角速度 $\Omega$ 驱动竖直黄铜圆环旋转：当 $\Omega &gt; \Omega_c=\sqrt{g/R}$ 时，最低点 $\theta=0$ 由势谷突变为<span class="c-coral">不稳定鞍点</span>，两侧对称涌现出一对<span class="c-emerald">超临界叉式稳定平衡点 $\pm\theta_{\mathrm{eq}}$</span>。注意电机做功使实验室机械能 $E_{\mathrm{mech}}$ 起伏，而旋转系哈密顿量（<strong>雅可比积分 $\mathcal{E}$</strong>）严格守恒。可直接拖拽圆环上的珠子或顶部调速飞轮。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>旋转系拉格朗日量与有效势：$$L=\tfrac{1}{2}mR^2\dot\theta^2-U_{\mathrm{eff}}(\theta),\qquad U_{\mathrm{eff}}(\theta)=-mgR\cos\theta-\tfrac{1}{2}m\Omega^2 R^2\sin^2\theta$$</div>
+      <div>叉式分岔与雅可比守恒量：$$\Omega_c=\sqrt{\frac{g}{R}},\quad \cos\theta_{\mathrm{eq}}=\frac{g}{\Omega^2 R}\;(\Omega&gt;\Omega_c),\quad \mathcal{E}=\tfrac{1}{2}mR^2\dot\theta^2+U_{\mathrm{eff}}(\theta)=\mathrm{const}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">旋环实验全景</button>
+      <button type="button" data-cam="corot" aria-pressed="false">随动平面正视</button>
+      <button type="button" data-cam="top" aria-pressed="false">俯视空间玫瑰迹</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="scene-select" style="display:none"><div class="row"><label for="sel-scene">场景</label></div><select id="sel-scene" aria-label="场景"><option value="hoop" selected>旋转圆环</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="omegaDrive">驱动角速度 Ω</label><span class="ctrl-val" id="omegaDriveV">4.25 rad/s</span></div>
+          <input id="omegaDrive" type="range" min="0.00" max="6.50" step="0.05" value="4.25">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="radiusR">圆环半径 R</label><span class="ctrl-val" id="radiusRV">1.00 m</span></div>
+          <input id="radiusR" type="range" min="0.60" max="1.65" step="0.05" value="1.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="thetaInit">珠子初角 θ₀</label><span class="ctrl-val" id="thetaInitV">24.0°</span></div>
+          <input id="thetaInit" type="range" min="-165" max="165" step="1" value="24">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="dampC">滑动阻尼 γ</label><span class="ctrl-val" id="dampCV">0.00 s⁻¹</span></div>
+          <input id="dampC" type="range" min="0.00" max="1.20" step="0.05" value="0.00">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">暂停</button>
+          <button type="button" class="lab-btn" id="presetSub">亚临界微摆 (Ω = 0.65 Ω_c)</button>
+          <button type="button" class="lab-btn" id="presetCrit">临界点平坦谷 (Ω = Ω_c)</button>
+          <button type="button" class="lab-btn" id="presetSuper">超临界双谷跃迁 (Ω = 1.45 Ω_c)</button>
+          <button type="button" class="lab-btn" id="presetSettle">阻尼收敛至分岔点</button>
+          <button type="button" class="lab-btn" id="resetBtn">重置</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkUeff" type="checkbox" checked> 内嵌 3D 有效势环带</label>
+          <label class="lab-check"><input id="chkCorot" type="checkbox"> 冻结圆环公转视角</label>
+          <a class="lab-doc-link" href="./note.html">推导讲义 →</a>
+          <a class="lab-doc-link" href="../../chapters/06-hamiltonian/manuscripts/book.html">本章书稿 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>θ<b id="hudTheta">24.0°</b></span>
+    <span>dθ/dt<b id="hudOmega" class="is-cyan">0.00</b> rad/s</span>
+    <span>临界 Ω_c<b id="hudWc" class="is-gold">3.13</b> rad/s</span>
+    <span>雅可比积分 ℰ<b id="hudJacobi" class="is-emerald">-9.264</b> J</span>
+    <span>实验室机械能 E_mech<b id="hudMech" class="is-coral">-6.774</b> J</span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../54-basketball-rim/index.html">‹ 上一模块 · M44</a>
+    <a data-tm-nav="next" href="../64-cyclotron-field/index.html">下一模块 · M46 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/06-hamiltonian/index.html?ret=M45" title="退出模拟，返回哈密顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M45">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh6Physics;
+const $ = (id) => document.getElementById(id);
+const DEG = Math.PI / 180;
+const RAD = 180 / Math.PI;
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:   { pos: [3.95, 2.35, 5.45], target: [0.0, 0.35, 0.0] },
+  corot: { pos: [0.0, 0.45, 6.20],  target: [0.0, 0.35, 0.0] },
+  top:   { pos: [0.12, 6.85, 0.95], target: [0.0, 0.20, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'emrig',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.8,
+    maxDistance: 18
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Precision Slip-Ring Rotary Motor Pedestal Stage (topY = -1.85)
+const STAGE_Y = -1.85;
+const HOOP_CENTER_Y = 0.42;
+const stageGroup = createSpaceStage(engine, 'emrig', {
+  variant: 'rotary-drive',
+  radius: 2.25,
+  topY: STAGE_Y
+});
+scene.add(stageGroup);
+
+// Stationary outer gantry yoke (rear C-arch holding top bearing so hoop doesn't cantilever blindly)
+const gantryGroup = new THREE.Group();
+scene.add(gantryGroup);
+const rearColumn = new THREE.Mesh(new THREE.BoxGeometry(0.16, 4.75, 0.20), materials.darkTitanium);
+rearColumn.position.set(0, STAGE_Y + 2.35, -2.06);
+const lowerBridge = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 2.10), materials.castIron);
+lowerBridge.position.set(0, STAGE_Y + 0.04, -1.04);
+const upperBridge = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.13, 2.15), materials.castIron);
+const topBearingHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 0.18, 24), materials.agedBronze);
+gantryGroup.add(rearColumn, lowerBridge, upperBridge, topBearingHousing);
+
+// 2. Co-Rotating Vertical Hoop Rig Group (rotates around Y by phi)
+const rotorGroup = new THREE.Group();
+rotorGroup.position.set(0, HOOP_CENTER_Y, 0);
+scene.add(rotorGroup);
+
+// Vertical drive spindle & upper draggable Omega governor flywheel
+const lowerShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 1.0, 20), materials.satinSteel);
+const upperShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 1.0, 20), materials.satinSteel);
+
+const governorGroup = new THREE.Group();
+const govRim = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.042, 14, 48), materials.glowGold);
+govRim.rotation.x = Math.PI * 0.5;
+const govHub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.09, 20), materials.brass);
+for (let k = 0; k < 4; k++) {
+  const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.44, 10), materials.satinSteel);
+  sp.rotation.z = Math.PI * 0.5;
+  sp.rotation.y = (k * Math.PI) * 0.5;
+  sp.position.set(Math.cos(k * Math.PI * 0.5) * 0.22, 0, -Math.sin(k * Math.PI * 0.5) * 0.22);
+  governorGroup.add(sp);
+}
+const govHitProxy = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.56, 0.56, 0.22, 24),
+  new THREE.MeshBasicMaterial({ visible: false })
+);
+governorGroup.add(govRim, govHub, govHitProxy);
+rotorGroup.add(lowerShaft, upperShaft, governorGroup);
+
+// Scalable Hoop Sub-Group (unit radius R = 1, scaled by params.R for zero-GC geometry resizing!)
+const hoopUnitGroup = new THREE.Group();
+rotorGroup.add(hoopUnitGroup);
+
+const mainHoopTorus = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.042, 20, 96), materials.brass);
+mainHoopTorus.castShadow = true;
+const innerGuideF = new THREE.Mesh(new THREE.TorusGeometry(0.955, 0.012, 10, 96), materials.satinSteel);
+innerGuideF.position.z = 0.022;
+const innerGuideB = innerGuideF.clone();
+innerGuideB.position.z = -0.022;
+hoopUnitGroup.add(mainHoopTorus, innerGuideF, innerGuideB);
+
+// 24 graduated angle vernier ticks around the hoop (InstancedMesh)
+const tickGeo = new THREE.BoxGeometry(0.016, 0.075, 0.096);
+const hoopTicks = new THREE.InstancedMesh(tickGeo, materials.darkTitanium, 24);
+const _dummy = new THREE.Object3D();
+for (let i = 0; i < 24; i++) {
+  const th = (i / 24) * Math.PI * 2;
+  // theta = 0 at bottom (0, -1, 0), +theta to +X: pos = (sin th, -cos th, 0)
+  _dummy.position.set(Math.sin(th), -Math.cos(th), 0);
+  _dummy.rotation.set(0, 0, th);
+  _dummy.scale.setScalar(i % 3 === 0 ? 1.25 : 0.85);
+  _dummy.updateMatrix();
+  hoopTicks.setMatrixAt(i, _dummy.matrix);
+}
+hoopTicks.instanceMatrix.needsUpdate = true;
+hoopTicks.computeBoundingSphere();
+hoopUnitGroup.add(hoopTicks);
+
+// Invisible wide torus hit-target for effortless 3D bead dragging anywhere along the hoop
+const hoopDragProxy = new THREE.Mesh(
+  new THREE.TorusGeometry(1.0, 0.20, 12, 64),
+  new THREE.MeshBasicMaterial({ visible: false })
+);
+hoopUnitGroup.add(hoopDragProxy);
+
+// Equilibrium Beacons on rotorGroup (positioned in actual R units so marker size stays crisp)
+function makeEqMarker(mat) {
+  const g = new THREE.Group();
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.022, 12, 28), mat);
+  collar.rotation.y = Math.PI * 0.5;
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.052, 0), mat);
+  gem.position.z = 0.085;
+  g.add(collar, gem);
+  return g;
+}
+const eqBottomStable = makeEqMarker(materials.glowEmerald);
+const eqBottomUnstable = makeEqMarker(materials.glowCoral);
+const eqBranchPos = makeEqMarker(materials.glowEmerald);
+const eqBranchNeg = makeEqMarker(materials.glowEmerald);
+rotorGroup.add(eqBottomStable, eqBottomUnstable, eqBranchPos, eqBranchNeg);
+
+// Composite 5-Part Sliding Bead Assembly
+const beadGroup = new THREE.Group();
+const beadCore = new THREE.Mesh(new THREE.SphereGeometry(0.115, 28, 20), materials.glowGold);
+beadCore.castShadow = true;
+const beadSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.20, 20), materials.satinSteel);
+beadSleeve.rotation.z = Math.PI * 0.5;
+const beadRingL = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.016, 10, 24), materials.copper);
+beadRingL.rotation.y = Math.PI * 0.5;
+beadRingL.position.x = -0.095;
+const beadRingR = beadRingL.clone();
+beadRingR.position.x = 0.095;
+const beadHitSphere = new THREE.Mesh(
+  new THREE.SphereGeometry(0.25, 14, 12),
+  new THREE.MeshBasicMaterial({ visible: false })
+);
+beadGroup.add(beadCore, beadSleeve, beadRingL, beadRingR, beadHitSphere);
+rotorGroup.add(beadGroup);
+
+// Embedded 3D Effective Potential Ribbon U_eff(theta) inside the co-rotating hoop plane!
+// Maps theta in [-pi, pi] radially outward/inward from a reference circle r_ref = R * 1.24 so valleys & hills are immediately legible in 3D!
+const UEFF_SEG = 144;
+const ueffRidgePts = new Float32Array((UEFF_SEG + 1) * 3);
+const ueffRidgeGeo = new THREE.BufferGeometry();
+ueffRidgeGeo.setAttribute('position', new THREE.BufferAttribute(ueffRidgePts, 3));
+const ueffRidgeLine = new THREE.Line(
+  ueffRidgeGeo,
+  new THREE.LineBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.92 })
+);
+
+const jacobiArcPts = new Float32Array((UEFF_SEG + 1) * 3);
+const jacobiArcGeo = new THREE.BufferGeometry();
+jacobiArcGeo.setAttribute('position', new THREE.BufferAttribute(jacobiArcPts, 3));
+const jacobiArcLine = new THREE.Line(
+  jacobiArcGeo,
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.55 })
+);
+
+const ueffSkirtPos = new Float32Array((UEFF_SEG + 1) * 2 * 3);
+const ueffSkirtIdx = [];
+for (let i = 0; i < UEFF_SEG; i++) {
+  const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+  ueffSkirtIdx.push(a, b, c, b, d, c);
+}
+const ueffSkirtGeo = new THREE.BufferGeometry();
+ueffSkirtGeo.setAttribute('position', new THREE.BufferAttribute(ueffSkirtPos, 3));
+ueffSkirtGeo.setIndex(ueffSkirtIdx);
+const ueffSkirtMesh = new THREE.Mesh(
+  ueffSkirtGeo,
+  new THREE.MeshBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.16,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+const ueffBeadPin = new THREE.Mesh(new THREE.SphereGeometry(0.048, 16, 12), materials.glowCyan);
+const ueffGroup = new THREE.Group();
+ueffGroup.position.z = -0.10; // slightly offset behind hoop plane to avoid coplanar overlap
+ueffGroup.add(ueffSkirtMesh, ueffRidgeLine, jacobiArcLine, ueffBeadPin);
+rotorGroup.add(ueffGroup);
+
+// 3D Vector Arrows in World Space: Centrifugal force m Omega^2 r_perp (gold) & Tangential velocity (cyan)
+const arrowCentrifugal = createVectorArrow3D(0xffd27a, 0.028);
+const arrowVelocity = createVectorArrow3D(0x7fe0ff, 0.028);
+scene.add(arrowCentrifugal, arrowVelocity);
+
+// 3D Inertial Space Trail Ribbon (shows 3D helical/rosetta path of bead in lab frame)
+const MAX_TRAIL = 320;
+const trailBuf = new Float32Array(MAX_TRAIL * 3);
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailBuf, 3));
+trailGeo.setDrawRange(0, 0);
+const trailLine = new THREE.Line(
+  trailGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.72 })
+);
+scene.add(trailLine);
+const trailHistory = [];
+
+// 3. Collapsible 2D Mini-Scope ('G'): Pitchfork Bifurcation + Jacobi vs Lab Mechanical Energy
+const scope = createMiniScope({
+  title: '叉式分岔图 & 雅可比守恒示波',
+  meta: 'ℰ 守恒 / E_mech 起伏',
+  width: 282,
+  height: 152
+});
+
+// 4. Simulation State & Parameters
+const params = {
+  m: 1.0,
+  g: 9.81,
+  R: 1.00,
+  Omega: 4.25,
+  damping: 0.00
+};
+let state = {
+  theta: 24 * DEG,
+  omega: 0,
+  phi: 0.38
+};
+let simTime = 0;
+let playing = true;
+let jacobiInit = 0;
+const energyHist = []; // { t, jacobi, Emech }
+
+function clearTrailAndHist() {
+  trailHistory.length = 0;
+  trailGeo.setDrawRange(0, 0);
+  energyHist.length = 0;
+  jacobiInit = Phys.hoopObservables(state, params).jacobi;
+}
+
+function rebuildUeffGeometry() {
+  const R = params.R;
+  const obsNow = Phys.hoopObservables(state, params);
+  // Compute min/max of U_eff over [-pi, pi] to normalize radial bulge cleanly
+  let uMin = Infinity, uMax = -Infinity;
+  const vals = new Float64Array(UEFF_SEG + 1);
+  for (let i = 0; i <= UEFF_SEG; i++) {
+    const th = -Math.PI + (i / UEFF_SEG) * Math.PI * 2;
+    const u = Phys.hoopUeff(th, params);
+    vals[i] = u;
+    if (u < uMin) uMin = u;
+    if (u > uMax) uMax = u;
+  }
+  const span = Math.max(0.5, uMax - uMin);
+  const rBase = R * 1.14;
+  const rAmp = Math.min(0.68, R * 0.46);
+
+  function mapR(uVal) {
+    return rBase + ((uVal - uMin) / span) * rAmp;
+  }
+
+  const rJac = mapR(Phys.clamp(obsNow.jacobi, uMin, uMax));
+  for (let i = 0; i <= UEFF_SEG; i++) {
+    const th = -Math.PI + (i / UEFF_SEG) * Math.PI * 2;
+    const sx = Math.sin(th), cy = -Math.cos(th);
+    const rr = mapR(vals[i]);
+
+    ueffRidgePts[i * 3] = sx * rr;
+    ueffRidgePts[i * 3 + 1] = cy * rr;
+    ueffRidgePts[i * 3 + 2] = 0;
+
+    jacobiArcPts[i * 3] = sx * rJac;
+    jacobiArcPts[i * 3 + 1] = cy * rJac;
+    jacobiArcPts[i * 3 + 2] = 0;
+
+    const k0 = i * 6;
+    ueffSkirtPos[k0] = sx * rBase;
+    ueffSkirtPos[k0 + 1] = cy * rBase;
+    ueffSkirtPos[k0 + 2] = 0;
+    ueffSkirtPos[k0 + 3] = sx * rr;
+    ueffSkirtPos[k0 + 4] = cy * rr;
+    ueffSkirtPos[k0 + 5] = 0;
+  }
+  ueffRidgeGeo.attributes.position.needsUpdate = true;
+  jacobiArcGeo.attributes.position.needsUpdate = true;
+  ueffSkirtGeo.attributes.position.needsUpdate = true;
+
+  const uBead = Phys.hoopUeff(state.theta, params);
+  const rBead = mapR(uBead);
+  ueffBeadPin.position.set(Math.sin(state.theta) * rBead, -Math.cos(state.theta) * rBead, 0);
+}
+
+// Pre-allocated scratch vectors for zero-GC render loop
+const _pBeadLocal = new THREE.Vector3();
+const _pBeadWorld = new THREE.Vector3();
+const _pEndA = new THREE.Vector3();
+const _pEndB = new THREE.Vector3();
+const _pLblEq = new THREE.Vector3();
+const _pLblBot = new THREE.Vector3();
+const _pLblGov = new THREE.Vector3();
+
+function updateSceneVisuals(width, height) {
+  const R = params.R;
+  const eq = Phys.hoopEquilibria(params);
+  const obs = Phys.hoopObservables(state, params);
+
+  // Sync gantry & shaft heights to current R
+  const topY = HOOP_CENTER_Y + R + 0.44;
+  upperBridge.position.set(0, topY + 0.08, -1.04);
+  topBearingHousing.position.set(0, topY + 0.02, 0);
+  rearColumn.scale.y = (topY - STAGE_Y + 0.22) / 4.75;
+  rearColumn.position.y = (topY + STAGE_Y) * 0.5 + 0.04;
+
+  const botShaftLen = Math.max(0.15, (HOOP_CENTER_Y - R) - (STAGE_Y + 0.52));
+  lowerShaft.scale.set(1, botShaftLen, 1);
+  lowerShaft.position.set(0, -R - botShaftLen * 0.5, 0);
+
+  const upShaftLen = 0.44;
+  upperShaft.scale.set(1, upShaftLen, 1);
+  upperShaft.position.set(0, R + upShaftLen * 0.5, 0);
+  governorGroup.position.set(0, R + 0.26, 0);
+
+  hoopUnitGroup.scale.setScalar(R);
+
+  const freezeRot = $('chkCorot').checked;
+  const visPhi = freezeRot ? 0 : state.phi;
+  rotorGroup.rotation.y = visPhi;
+  trailLine.visible = !freezeRot;
+
+  // Bead position on hoop: local (R sin th, -R cos th, 0)
+  const sth = Math.sin(state.theta);
+  const cth = Math.cos(state.theta);
+  beadGroup.position.set(R * sth, -R * cth, 0);
+  beadGroup.rotation.z = state.theta;
+
+  // Equilibrium markers
+  eqBottomStable.visible = eq.bottomStable;
+  eqBottomUnstable.visible = !eq.bottomStable;
+  eqBottomStable.position.set(0, -R, 0);
+  eqBottomUnstable.position.set(0, -R, 0);
+
+  eqBranchPos.visible = eq.supercritical;
+  eqBranchNeg.visible = eq.supercritical;
+  if (eq.supercritical) {
+    const sEq = Math.sin(eq.thetaEq), cEq = Math.cos(eq.thetaEq);
+    eqBranchPos.position.set(R * sEq, -R * cEq, 0);
+    eqBranchPos.rotation.z = eq.thetaEq;
+    eqBranchNeg.position.set(-R * sEq, -R * cEq, 0);
+    eqBranchNeg.rotation.z = -eq.thetaEq;
+  }
+
+  ueffGroup.visible = $('chkUeff').checked;
+  if (ueffGroup.visible) rebuildUeffGeometry();
+
+  // World position of bead for vectors & labels
+  rotorGroup.updateMatrixWorld(true);
+  _pBeadLocal.set(R * sth, -R * cth, 0);
+  _pBeadWorld.copy(_pBeadLocal).applyMatrix4(rotorGroup.matrixWorld);
+
+  // Centrifugal force arrow radially outward from vertical axis Y
+  const rPerp = R * sth; // signed radial coordinate in hoop plane
+  const cPhi = Math.cos(visPhi), sPhi = Math.sin(visPhi);
+  // Local +X maps to world (cos phi, 0, -sin phi)
+  const fCentScale = Math.min(1.55, 0.085 * params.Omega * params.Omega * Math.abs(rPerp));
+  const dirSign = rPerp >= 0 ? 1 : -1;
+  _pEndA.set(
+    _pBeadWorld.x + dirSign * cPhi * fCentScale,
+    _pBeadWorld.y,
+    _pBeadWorld.z - dirSign * sPhi * fCentScale
+  );
+  arrowCentrifugal.setEndpoints(_pBeadWorld, _pEndA);
+
+  // Tangential sliding velocity along hoop: d/dtheta (R sin th, -R cos th) = (R cos th, R sin th)
+  const vSlide = R * state.omega;
+  const vScale = Phys.clamp(vSlide * 0.24, -1.35, 1.35);
+  _pEndB.set(
+    _pBeadWorld.x + cth * cPhi * vScale,
+    _pBeadWorld.y + sth * vScale,
+    _pBeadWorld.z - cth * sPhi * vScale
+  );
+  arrowVelocity.setEndpoints(_pBeadWorld, _pEndB);
+
+  // 3D projected labels
+  const degStr = ( Phys.wrapAnglePi(state.theta) * RAD ).toFixed(1) + '°';
+  labels.update('bead', _pBeadWorld, camera, width, height, `珠子 θ=${degStr}`, 'is-gold', true);
+
+  _pLblBot.set(0, -R - 0.16, 0).applyMatrix4(rotorGroup.matrixWorld);
+  labels.update(
+    'bot',
+    _pLblBot,
+    camera,
+    width,
+    height,
+    eq.bottomStable ? '稳定谷底 θ=0' : '失稳鞍点 θ=0',
+    eq.bottomStable ? 'is-emerald' : 'is-coral',
+    true
+  );
+
+  if (eq.supercritical) {
+    _pLblEq.set(R * Math.sin(eq.thetaEq) * 1.12, -R * Math.cos(eq.thetaEq), 0).applyMatrix4(rotorGroup.matrixWorld);
+    labels.update('eqp', _pLblEq, camera, width, height, `+θ_eq=${(eq.thetaEq * RAD).toFixed(1)}°`, 'is-emerald', true);
+  } else {
+    labels.hide('eqp');
+  }
+
+  _pLblGov.set(0, R + 0.52, 0).applyMatrix4(rotorGroup.matrixWorld);
+  labels.update('gov', _pLblGov, camera, width, height, `驱动飞轮 Ω=${params.Omega.toFixed(2)}`, 'is-cyan', true);
+
+  // Numeric HUD & Meta
+  $('metaRatio').textContent = eq.ratio.toFixed(2);
+  $('metaEq').textContent = eq.supercritical ? `±${(eq.thetaEq * RAD).toFixed(1)}°` : '0.0° (未分岔)';
+  $('hudTheta').textContent = degStr;
+  $('hudOmega').textContent = state.omega.toFixed(2);
+  $('hudWc').textContent = eq.omegaC.toFixed(2);
+  $('hudJacobi').textContent = obs.jacobi.toFixed(3);
+  $('hudMech').textContent = obs.Emech.toFixed(3);
+
+  drawMiniScope(eq, obs);
+}
+
+function drawMiniScope(eq, obs) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Top half: Supercritical Pitchfork Bifurcation Diagram theta_eq vs Omega/Omega_c in [0, 2.2]
+  const topH = 68;
+  const pL = 34, pR = 10, pT = 14, pW = W - pL - pR;
+  const maxRat = 2.2;
+  const Xr = (rat) => pL + (Phys.clamp(rat, 0, maxRat) / maxRat) * pW;
+  const Yt = (thRad) => pT + (0.5 - thRad / (Math.PI * 1.05)) * (topH - pT - 6);
+
+  ctx.strokeStyle = 'rgba(146, 182, 255, 0.16)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pL, Yt(0)); ctx.lineTo(pL + pW, Yt(0));
+  ctx.moveTo(Xr(1.0), pT); ctx.lineTo(Xr(1.0), topH - 4);
+  ctx.stroke();
+
+  // Stable theta=0 for ratio <= 1
+  ctx.strokeStyle = '#6ef0c8';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(Xr(0), Yt(0)); ctx.lineTo(Xr(1.0), Yt(0));
+  ctx.stroke();
+
+  // Unstable theta=0 dashed for ratio > 1
+  ctx.save();
+  ctx.setLineDash([3, 3]);
+  ctx.strokeStyle = '#ff857a';
+  ctx.beginPath();
+  ctx.moveTo(Xr(1.0), Yt(0)); ctx.lineTo(Xr(maxRat), Yt(0));
+  ctx.stroke();
+  ctx.restore();
+
+  // Pitchfork stable branches +-acos(1 / r^2)
+  ctx.strokeStyle = '#6ef0c8';
+  ctx.lineWidth = 1.8;
+  for (const sgn of [1, -1]) {
+    ctx.beginPath();
+    for (let i = 0; i <= 60; i++) {
+      const r = 1.0 + (maxRat - 1.0) * (i / 60);
+      const th = sgn * Math.acos(1 / (r * r));
+      if (i === 0) ctx.moveTo(Xr(r), Yt(th));
+      else ctx.lineTo(Xr(r), Yt(th));
+    }
+    ctx.stroke();
+  }
+
+  // Current live state dot on bifurcation diagram
+  const thWrap = Phys.wrapAnglePi(state.theta);
+  ctx.fillStyle = '#ffd27a';
+  ctx.beginPath();
+  ctx.arc(Xr(eq.ratio), Yt(thWrap), 3.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#93a6ce';
+  ctx.font = '10px monospace';
+  ctx.fillText('分岔 θ(Ω/Ωc)', pL, 10);
+  ctx.fillStyle = '#ffd27a';
+  ctx.fillText('Ωc', Xr(1.0) + 3, topH - 6);
+
+  // Divider
+  ctx.strokeStyle = 'rgba(146, 182, 255, 0.14)';
+  ctx.beginPath();
+  ctx.moveTo(6, topH + 3); ctx.lineTo(W - 6, topH + 3);
+  ctx.stroke();
+
+  // Bottom half: Jacobi Integral E_jacobi (emerald) vs Lab Mechanical Energy E_mech (coral)
+  const bTop = topH + 16, bBot = H - 8, bH = bBot - bTop;
+  ctx.fillStyle = '#93a6ce';
+  ctx.fillText('ℰ 守恒(绿) vs E_mech(红)', pL, topH + 13);
+
+  if (energyHist.length > 1) {
+    let eMin = Infinity, eMax = -Infinity;
+    for (let i = 0; i < energyHist.length; i++) {
+      const h = energyHist[i];
+      eMin = Math.min(eMin, h.jacobi, h.Emech);
+      eMax = Math.max(eMax, h.jacobi, h.Emech);
+    }
+    const pad = Math.max(0.8, (eMax - eMin) * 0.22);
+    eMin -= pad; eMax += pad;
+    const Ye = (val) => bBot - ((val - eMin) / Math.max(1e-6, eMax - eMin)) * bH;
+
+    // E_mech curve
+    ctx.strokeStyle = '#ff857a';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i < energyHist.length; i++) {
+      const x = pL + (i / (energyHist.length - 1)) * pW;
+      const y = Ye(energyHist[i].Emech);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Conserved Jacobi integral curve
+    ctx.strokeStyle = '#6ef0c8';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    for (let i = 0; i < energyHist.length; i++) {
+      const x = pL + (i / (energyHist.length - 1)) * pW;
+      const y = Ye(energyHist[i].jacobi);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  const vShift = obs.Vgrav + params.m * params.g * params.R; // >= 0
+  scope.setEnergyBars([
+    { label: 'T_rel', value: obs.Trel, color: '#7fe0ff', text: `T相对 ${obs.Trel.toFixed(2)}` },
+    { label: 'T_rot', value: obs.Trot, color: '#ffd27a', text: `T牵连 ${obs.Trot.toFixed(2)}` },
+    { label: 'V_g',   value: vShift,   color: '#b9a7ff', text: `ΔV重 ${vShift.toFixed(2)}` }
+  ]);
+}
+
+// 5. Direct 3D Manipulation: Drag Bead along Hoop OR Spin Top Governor Ring
+const _localHit = new THREE.Vector3();
+const _hoopNormal = new THREE.Vector3();
+let govDragLastX = 0;
+
+createDirectManipulator(engine, {
+  tipText: '直接拖拽三维圆环上的金色珠子设定初角 θ₀，或横向拨转顶部飞轮调节角速度 Ω',
+  getTargets: () => [
+    {
+      mesh: beadGroup,
+      hint: '沿竖直圆环拖拽珠子设定初始摆角 θ₀',
+      getPlane: (plane) => {
+        rotorGroup.updateMatrixWorld(true);
+        _hoopNormal.set(0, 0, 1).transformDirection(rotorGroup.matrixWorld).normalize();
+        plane.setFromNormalAndCoplanarPoint(_hoopNormal, rotorGroup.position);
+      },
+      onDrag: (worldPt) => {
+        _localHit.copy(worldPt);
+        rotorGroup.worldToLocal(_localHit);
+        const th = Math.atan2(_localHit.x, -_localHit.y);
+        state.theta = Phys.clamp(th, -172 * DEG, 172 * DEG);
+        state.omega = 0;
+        $('thetaInit').value = Math.round(state.theta * RAD);
+        $('thetaInitV').textContent = `${(state.theta * RAD).toFixed(1)}°`;
+        clearTrailAndHist();
+      }
+    },
+    {
+      mesh: hoopDragProxy,
+      hint: '点击或拖拽圆环任意位置放置珠子 θ₀',
+      getPlane: (plane) => {
+        rotorGroup.updateMatrixWorld(true);
+        _hoopNormal.set(0, 0, 1).transformDirection(rotorGroup.matrixWorld).normalize();
+        plane.setFromNormalAndCoplanarPoint(_hoopNormal, rotorGroup.position);
+      },
+      onDrag: (worldPt) => {
+        _localHit.copy(worldPt);
+        rotorGroup.worldToLocal(_localHit);
+        const th = Math.atan2(_localHit.x, -_localHit.y);
+        state.theta = Phys.clamp(th, -172 * DEG, 172 * DEG);
+        state.omega = 0;
+        $('thetaInit').value = Math.round(state.theta * RAD);
+        $('thetaInitV').textContent = `${(state.theta * RAD).toFixed(1)}°`;
+        clearTrailAndHist();
+      }
+    },
+    {
+      mesh: governorGroup,
+      hint: '左右拖拽顶部调速飞轮连续调节驱动角速度 Ω (跨越分岔点 Ω_c)',
+      onDragStart: (pt) => { govDragLastX = pt.x; },
+      onDrag: (pt) => {
+        const dx = pt.x - govDragLastX;
+        govDragLastX = pt.x;
+        params.Omega = Phys.clamp(params.Omega + dx * 2.2, 0, 6.5);
+        $('omegaDrive').value = params.Omega.toFixed(2);
+        $('omegaDriveV').textContent = `${params.Omega.toFixed(2)} rad/s`;
+        clearTrailAndHist();
+      }
+    }
+  ]
+});
+
+// 6. UI Controls Wiring
+function syncSliderLabels() {
+  $('omegaDriveV').textContent = `${params.Omega.toFixed(2)} rad/s`;
+  $('radiusRV').textContent = `${params.R.toFixed(2)} m`;
+  $('thetaInitV').textContent = `${Number($('thetaInit').value).toFixed(1)}°`;
+  $('dampCV').textContent = `${params.damping.toFixed(2)} s⁻¹`;
+  $('playBtn').textContent = playing ? '暂停' : '继续';
+}
+
+$('omegaDrive').addEventListener('input', (e) => {
+  params.Omega = Number(e.target.value);
+  syncSliderLabels();
+  clearTrailAndHist();
+});
+$('radiusR').addEventListener('input', (e) => {
+  params.R = Number(e.target.value);
+  syncSliderLabels();
+  clearTrailAndHist();
+});
+$('thetaInit').addEventListener('input', (e) => {
+  state.theta = Number(e.target.value) * DEG;
+  state.omega = 0;
+  syncSliderLabels();
+  clearTrailAndHist();
+});
+$('dampC').addEventListener('input', (e) => {
+  params.damping = Number(e.target.value);
+  syncSliderLabels();
+});
+
+$('playBtn').addEventListener('click', () => {
+  playing = !playing;
+  syncSliderLabels();
+});
+
+function applyPreset(omegaFactor, rVal, thDeg, damp) {
+  params.R = rVal;
+  const wc = Phys.hoopCriticalOmega(params.R, params.g);
+  params.Omega = Number((omegaFactor * wc).toFixed(2));
+  params.damping = damp;
+  state = { theta: thDeg * DEG, omega: 0, phi: state.phi };
+  $('radiusR').value = params.R.toFixed(2);
+  $('omegaDrive').value = params.Omega.toFixed(2);
+  $('thetaInit').value = String(Math.round(thDeg));
+  $('dampC').value = params.damping.toFixed(2);
+  playing = true;
+  syncSliderLabels();
+  clearTrailAndHist();
+}
+
+$('presetSub').addEventListener('click', () => applyPreset(0.65, 1.00, 38, 0.00));
+$('presetCrit').addEventListener('click', () => applyPreset(1.00, 1.00, 32, 0.00));
+$('presetSuper').addEventListener('click', () => applyPreset(1.45, 1.00, 12, 0.00));
+$('presetSettle').addEventListener('click', () => applyPreset(1.50, 1.00, 18, 0.45));
+$('resetBtn').addEventListener('click', () => applyPreset(1.36, 1.00, 24, 0.00));
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+syncSliderLabels();
+clearTrailAndHist();
+
+// 7. Continuous Physics & Render Loop
+let sampleAccum = 0;
+engine.startLoop((dt, width, height) => {
+  if (playing) {
+    const subSteps = 6;
+    const h = Math.min(dt, 0.04) / subSteps;
+    for (let i = 0; i < subSteps; i++) {
+      state = Phys.hoopStepRK4(state, params, h);
+      simTime += h;
+    }
+
+    sampleAccum += dt;
+    if (sampleAccum >= 0.035) {
+      sampleAccum = 0;
+      const obs = Phys.hoopObservables(state, params);
+      energyHist.push({ t: simTime, jacobi: obs.jacobi, Emech: obs.Emech });
+      if (energyHist.length > 180) energyHist.shift();
+
+      // World trail point
+      const R = params.R;
+      const rHoriz = R * Math.sin(state.theta);
+      const wx = rHoriz * Math.cos(state.phi);
+      const wy = HOOP_CENTER_Y - R * Math.cos(state.theta);
+      const wz = -rHoriz * Math.sin(state.phi);
+      trailHistory.push(wx, wy, wz);
+      if (trailHistory.length > MAX_TRAIL * 3) {
+        trailHistory.splice(0, 3);
+      }
+      const nPts = trailHistory.length / 3;
+      for (let k = 0; k < trailHistory.length; k++) trailBuf[k] = trailHistory[k];
+      trailGeo.attributes.position.needsUpdate = true;
+      trailGeo.setDrawRange(0, nPts);
+    }
+  }
+  updateSceneVisuals(width, height);
+});
+
+// 8. Built-in Automated Self-Test (?selftest=1)
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, cond, detail) {
+    if (cond) { passed++; lines.push(`[PASS] ${name} (${detail})`); }
+    else { failed++; lines.push(`[FAIL] ${name} (${detail})`); }
+  }
+
+  const R = 1.1, g = 9.81;
+  const wc = Phys.hoopCriticalOmega(R, g);
+  check('ST1 临界角速度 Ω_c = √(g/R)', Math.abs(wc - Math.sqrt(g / R)) < 1e-12, `wc=${wc.toFixed(6)}`);
+
+  const sub = Phys.hoopEquilibria({ R, g, Omega: 0.7 * wc });
+  check('ST2 亚临界唯一稳定谷底 θ_eq = 0', !sub.supercritical && sub.thetaEq === 0, `ratio=${sub.ratio.toFixed(2)}`);
+
+  const sup = Phys.hoopEquilibria({ R, g, Omega: 1.5 * wc });
+  const expCos = 1 / 2.25;
+  check('ST3 超临界叉式分岔 cos θ_eq = g/(Ω²R)', Math.abs(Math.cos(sup.thetaEq) - expCos) < 1e-12, `cos=${Math.cos(sup.thetaEq).toFixed(6)}`);
+
+  let st = { theta: 1.0, omega: 0.25, phi: 0 };
+  const prm = { m: 1, R, g, Omega: 1.45 * wc, damping: 0 };
+  const j0 = Phys.hoopObservables(st, prm).jacobi;
+  let maxDrift = 0, maxMechDelta = 0;
+  const m0 = Phys.hoopObservables(st, prm).Emech;
+  for (let i = 0; i < 800; i++) {
+    st = Phys.hoopStepRK4(st, prm, 0.004);
+    const o = Phys.hoopObservables(st, prm);
+    maxDrift = Math.max(maxDrift, Math.abs(o.jacobi - j0));
+    maxMechDelta = Math.max(maxMechDelta, Math.abs(o.Emech - m0));
+  }
+  check('ST4 RK4 雅可比积分守恒 |Δℰ| < 1e-7', maxDrift < 1e-7, `max|Δℰ|=${maxDrift.toExponential(2)}`);
+  check('ST5 电机做功致实验室机械能变化 ΔE_mech > 0.2', maxMechDelta > 0.2, `ΔE_mech=${maxMechDelta.toFixed(3)}`);
+
+  const summary = `M45 自检完成：通过 ${passed} / ${passed + failed}`;
+  lines.unshift(summary);
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n');
+  window.__selftest = { passed, failed, lines };
+}
+
+if (new URLSearchParams(location.search).get('selftest') === '1') {
+  setTimeout(runSelfTest, 120);
+}
+</script>
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

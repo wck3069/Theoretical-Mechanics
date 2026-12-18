@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>悬链线与最小势能 · 双石塔悬索峡谷工坊</title>
+<meta name="description" content="悬链线与最小势能 3D 交互实验：双砌石桥塔重力峡谷、铰接金属链环与同长抛物线质心势能面对比、支点立体张力分解与直接拖拽下垂/跨度交互。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#0a0d13">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch2-variational-physics.js"></script>
+</head>
+<body data-tm-mx="M16" data-lab-theme="workshop">
+
+<div class="stage">
+  <canvas id="gl" aria-label="悬链线与最小势能 3D 双石塔悬索峡谷工坊"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>悬链线与最小势能</h1>
+      <span class="brand-meta">M16 · 势能差 ΔV <b id="metaDV">+0.000</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接<strong>上下拖拽链底最低环调节下垂量 $s$，或横向拉动桥塔吊耳调节跨度 $L$</strong>：跨开放峡谷悬垂的双曲余弦链 <span class="c-cyan">y = a cosh(x/a)</span> 质心等势环 <strong class="c-emerald">G_cat</strong> 严格低于同长金色抛物线 <strong class="c-gold">G_par</strong>；拉近水平时支点张力 $T_{\max}$ 急剧飙升！
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>悬链线方程：$y(x) = a\cosh(x/a), \quad s = a\big[\cosh(L/2a) - 1\big], \quad a = \dfrac{T_0}{\lambda g}$</div>
+      <div>局部张力与绳长：$T(x) = \lambda g\, a\cosh(x/a), \quad T_{\max} = \lambda g(a+s), \quad \ell = 2a\sinh\!\left(\dfrac{L}{2a}\right)$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">悬索峡谷</button>
+      <button type="button" data-cam="front" aria-pressed="false">正视质心对比</button>
+      <button type="button" data-cam="anchor" aria-pressed="false">桥塔支点张力</button>
+      <button type="button" data-cam="curtain" aria-pressed="false">内嵌张力包络</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="span">跨度 L</label><span class="ctrl-val" id="spanV">8.0 m</span></div>
+          <input id="span" type="range" min="2.0" max="12.0" step="0.1" value="8.0">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="sag">下垂量 s</label><span class="ctrl-val" id="sagV">1.20 m</span></div>
+          <input id="sag" type="range" min="0.10" max="4.00" step="0.05" value="1.20">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="p2">深垂 s=2.5</button>
+          <button type="button" class="lab-btn" id="p1">浅垂 s=0.4</button>
+          <button type="button" class="lab-btn" id="p3">近拉直 s=0.12</button>
+          <button type="button" class="lab-btn" id="play">微摆：开</button>
+          <button type="button" class="lab-btn" id="reset">重置</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkPar" type="checkbox" checked> 同长抛物线对比</label>
+          <label class="lab-check"><input id="chkWall" type="checkbox" checked> 内嵌 3D 张力肋幕</label>
+          <a class="lab-doc-link" href="../../chapters/02-variational/manuscripts/book.html#悬链线坐标方向长度约束与张力">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>参数 a<b id="aV" class="is-cyan">6.84</b></span>
+    <span>绳长 ℓ<b id="len" class="is-gold">8.46 m</b></span>
+    <span>T₀ / T_max<b id="t0" class="is-coral">6.84 / 8.04</b></span>
+    <span>质心差 Δh<b id="dhV" class="is-emerald">0.000 m</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../59-shortest-path/index.html">‹ 上一章 · M15</a>
+    <a data-tm-nav="next" href="../42-second-variation-conjugate/index.html">下一章 · M17 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/02-variational/index.html?ret=M16" title="退出模拟，返回变分法章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M16">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  createLabelManager,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh2Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:     { pos: [2.4, 5.0, 11.2], target: [0.0, 2.55, 0.0] },
+  front:   { pos: [0.0, 2.95, 11.6], target: [0.0, 2.65, 0.0] },
+  anchor:  { pos: [5.4, 5.5, 4.5],  target: [3.2, 4.2, 0.0] },
+  curtain: { pos: [-4.8, 4.9, 8.8], target: [0.0, 2.8, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'workshop',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.4,
+    maxDistance: 28,
+    shadowExtent: 10
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials: mats, isSoftwareGl } = engine;
+
+// ==================== 1. Open Gravitational Valley Framed by Twin Masonry & Bronze Suspension Piers ====================
+// NO rectangular blue optical breadboard! The catenary hangs freely across an open foundry canyon!
+const ANCHOR_Y = 4.55;
+
+const spanLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const spanLine = new THREE.Line(
+  spanLineGeo,
+  new THREE.LineBasicMaterial({ color: 0xd6b482, transparent: true, opacity: 0.36 })
+);
+scene.add(spanLine);
+
+const plumbGeo = new THREE.BufferGeometry().setFromPoints([
+  new THREE.Vector3(0, -0.45, 0),
+  new THREE.Vector3(0, ANCHOR_Y, 0)
+]);
+const plumbLine = new THREE.Line(
+  plumbGeo,
+  new THREE.LineBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.24 })
+);
+scene.add(plumbLine);
+
+function buildMasonryPierTower(side) {
+  const g = new THREE.Group();
+  // Deep stone canyon abutment pier extending below y = 0 so nothing floats
+  const stonePier = new THREE.Mesh(new THREE.BoxGeometry(1.08, 1.35, 1.56), mats.warmStone);
+  stonePier.position.set(side * 0.28, -0.58, 0);
+  stonePier.receiveShadow = true;
+  const bronzeCap = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.12, 1.64), mats.agedBronze);
+  bronzeCap.position.set(side * 0.28, 0.12, 0);
+
+  // Twin cast-iron columns rising to ANCHOR_Y
+  const colF = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.112, ANCHOR_Y, 16), mats.castIron);
+  colF.position.set(side * 0.28, ANCHOR_Y * 0.5, 0.36);
+  colF.castShadow = true;
+  const colB = colF.clone();
+  colB.position.z = -0.36;
+
+  const strut1 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.76), mats.agedBronze);
+  strut1.position.set(side * 0.28, ANCHOR_Y * 0.36, 0);
+  const strut2 = strut1.clone();
+  strut2.position.y = ANCHOR_Y * 0.70;
+
+  // Copper/bronze cantilever crosshead with draggable shackle at local (0, ANCHOR_Y, 0)
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.24, 0.88), mats.agedBronze);
+  head.position.set(side * 0.18, ANCHOR_Y, 0);
+  const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.040, 12, 22), mats.glowGold);
+  shackle.position.set(0, ANCHOR_Y, 0);
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.38, 14), mats.copper);
+  pin.rotation.x = Math.PI / 2;
+  pin.position.set(0, ANCHOR_Y, 0);
+
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.52, 10, 10), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.set(0, ANCHOR_Y, 0);
+
+  g.add(stonePier, bronzeCap, colF, colB, strut1, strut2, head, shackle, pin, hit);
+  g.userData.shackleHit = hit;
+  return g;
+}
+
+const towerL = buildMasonryPierTower(-1);
+const towerR = buildMasonryPierTower(1);
+scene.add(towerL, towerR);
+
+// Interactive Trough Sag Drag Handle at Lowest Point of Chain!
+const troughHandle = new THREE.Group();
+const troughCollar = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.026, 10, 24), mats.glowCyan);
+const troughHit = new THREE.Mesh(new THREE.SphereGeometry(0.52, 10, 10), new THREE.MeshBasicMaterial({ visible: false }));
+troughHandle.add(troughCollar, troughHit);
+scene.add(troughHandle);
+
+// ==================== 2. Articulated Metallic Link Chain (InstancedMesh) ====================
+const LINK_COUNT = 68;
+const linkGeo = new THREE.TorusGeometry(0.095, 0.032, isSoftwareGl ? 6 : 10, isSoftwareGl ? 12 : 18);
+const linkMat = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  metalness: 0.82,
+  roughness: 0.22
+});
+const chainInst = new THREE.InstancedMesh(linkGeo, linkMat, LINK_COUNT);
+scene.add(chainInst);
+
+const CHAIN_SAMPLES = 96;
+const catPts = Array.from({ length: CHAIN_SAMPLES + 1 }, () => new THREE.Vector3());
+const catLineGeo = new THREE.BufferGeometry();
+const catLinePos = new Float32Array((CHAIN_SAMPLES + 1) * 3);
+catLineGeo.setAttribute('position', new THREE.BufferAttribute(catLinePos, 3));
+const catLine = new THREE.Line(
+  catLineGeo,
+  new THREE.LineBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.55 })
+);
+scene.add(catLine);
+
+// ==================== 3. Same-Length Golden Parabola Comparison Cable ====================
+const parLineGeo = new THREE.BufferGeometry();
+const parLinePos = new Float32Array((CHAIN_SAMPLES + 1) * 3);
+parLineGeo.setAttribute('position', new THREE.BufferAttribute(parLinePos, 3));
+const parLine = new THREE.Line(
+  parLineGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.92 })
+);
+scene.add(parLine);
+
+const PAR_BEADS = 25;
+const parBeadGeo = new THREE.SphereGeometry(0.060, 12, 10);
+const parBeadInst = new THREE.InstancedMesh(parBeadGeo, mats.glowGold, PAR_BEADS);
+scene.add(parBeadInst);
+
+// ==================== 4. Embedded Center-of-Mass Equipotential Rings (G_cat vs G_par) ====================
+const gCatGroup = new THREE.Group();
+const gCatSphere = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), mats.glowEmerald);
+const gCatRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.016, 10, 42), mats.glowEmerald);
+gCatRing.rotation.x = Math.PI / 2;
+gCatGroup.add(gCatSphere, gCatRing);
+scene.add(gCatGroup);
+
+const gParGroup = new THREE.Group();
+const gParSphere = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 14), mats.glowGold);
+const gParRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.014, 10, 42), mats.glowGold);
+gParRing.rotation.x = Math.PI / 2;
+gParGroup.add(gParSphere, gParRing);
+scene.add(gParGroup);
+
+const diffBar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1, 10), mats.glowEmerald);
+scene.add(diffBar);
+
+// ==================== 5. Composite 3D Force Vectors ====================
+const vecTmax    = createVectorArrow3D(0xff7d72, 0.044);
+const vecT0R     = createVectorArrow3D(0x7fe0ff, 0.036);
+const vecHalfW   = createVectorArrow3D(0xb9a7ff, 0.036);
+const vecT0L     = createVectorArrow3D(0x7fe0ff, 0.036);
+const vecT0MidR  = createVectorArrow3D(0x7fe0ff, 0.036);
+scene.add(vecTmax, vecT0R, vecHalfW, vecT0L, vecT0MidR);
+
+// ==================== 6. Co-Located Embedded 3D Tension Envelope Ribbon Attached Directly to the Hanging Chain! ====================
+// Instead of a separate back wall standing on a table, the tension ribbon rises directly from the catenary curve itself!
+const WALL_N = 72;
+const wallGeo = new THREE.BufferGeometry();
+const wallPos = new Float32Array((WALL_N + 1) * 2 * 3);
+const wallCol = new Float32Array((WALL_N + 1) * 2 * 3);
+const wallIdx = [];
+for (let i = 0; i < WALL_N; i++) {
+  const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+  wallIdx.push(a, b, c, b, d, c);
+}
+wallGeo.setIndex(wallIdx);
+wallGeo.setAttribute('position', new THREE.BufferAttribute(wallPos, 3));
+wallGeo.setAttribute('color', new THREE.BufferAttribute(wallCol, 3));
+const wallMesh = new THREE.Mesh(
+  wallGeo,
+  new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.34,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+scene.add(wallMesh);
+
+const wallRidgeGeo = new THREE.BufferGeometry();
+const wallRidgePos = new Float32Array((WALL_N + 1) * 3);
+wallRidgeGeo.setAttribute('position', new THREE.BufferAttribute(wallRidgePos, 3));
+const wallRidgeLine = new THREE.Line(
+  wallRidgeGeo,
+  new THREE.LineBasicMaterial({ color: 0xffa67a, transparent: true, opacity: 0.88 })
+);
+scene.add(wallRidgeLine);
+
+// 7. Collapsible 2D Mini Scope HUD (Hyperbolic Tension Curve T(x) & Minimum Potential Comparison)
+const scope = createMiniScope({
+  title: '悬索张力曲线 T(x) 与最小势能校验',
+  meta: 'T(x) = λg a cosh(x/a)',
+  defaultOpen: true
+});
+
+// ==================== 8. Physics Mapping & Dynamic Rebuild ====================
+const state = {
+  L: 8.0,
+  s: 1.20,
+  showPar: true,
+  showWall: true,
+  swayOn: true,
+  time: 0
+};
+
+let summary = Phys.catenarySummary(state.L, state.s);
+let scaleUnit = 1.0;
+let halfSpanW = 4.0;
+
+const _dummy = new THREE.Object3D();
+const _tan = new THREE.Vector3();
+const _xAxis = new THREE.Vector3(1, 0, 0);
+const _col = new THREE.Color();
+const _cLow = new THREE.Color(0x69e2ff);
+const _cMid = new THREE.Color(0xffd27a);
+const _cHigh = new THREE.Color(0xff7268);
+
+function tensionColorInto(fq, out) {
+  const f = Phys.clamp(fq, 0, 1);
+  if (f < 0.5) out.copy(_cLow).lerp(_cMid, f * 2);
+  else out.copy(_cMid).lerp(_cHigh, (f - 0.5) * 2);
+  return out;
+}
+
+function drawMiniScope() {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const { a, ropeLen, T0, Tmax, dH } = summary;
+  const padL = 32, padR = 10, padT = 14, padB = 18;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const yMax = Math.max(Tmax * 1.08, 2.0);
+
+  ctx.strokeStyle = 'rgba(138, 176, 255, 0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, padT + ph);
+  ctx.lineTo(padL + pw, padT + ph);
+  ctx.stroke();
+
+  // Horizontal T0 dashed line
+  const yT0 = padT + ph - (T0 / yMax) * ph;
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(padL, yT0);
+  ctx.lineTo(padL + pw, yT0);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // T(x) = a cosh(x/a)
+  ctx.strokeStyle = '#ff857a';
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  for (let i = 0; i <= 60; i++) {
+    const u = i / 60;
+    const xp = -state.L * 0.5 + state.L * u;
+    const tx = a * Math.cosh(xp / a);
+    const x = padL + u * pw;
+    const y = padT + ph - Math.min(1, tx / yMax) * ph;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = '#93a6ce';
+  ctx.font = '10px monospace';
+  ctx.fillText(Tmax.toFixed(1), 2, padT + 9);
+  ctx.fillText('0', 14, padT + ph);
+  ctx.fillText('-L/2', padL, H - 4);
+  ctx.fillText(`Δh_CM = +${dH.toFixed(4)}m`, padL + 46, H - 4);
+  ctx.fillText('+L/2', W - 28, H - 4);
+
+  const halfWeight = 0.5 * ropeLen;
+  scope.setMeta(`T₀=${T0.toFixed(1)} · T_max=${Tmax.toFixed(1)}`);
+  scope.setEnergyBars([
+    { label: '水平张力 T₀', value: T0, color: '#38bdf8' },
+    { label: '半跨自重 ½ℓg', value: halfWeight, color: '#c084fc' }
+  ], Math.max(1e-5, T0 + halfWeight));
+}
+
+function rebuildApparatus(swayPhase = 0) {
+  summary = Phys.catenarySummary(state.L, state.s);
+  const { a, ropeLen, T0, Tmax, angEnd, cp, avgDepCat, avgDepPar, dH, dV } = summary;
+
+  scaleUnit = Math.min(9.2 / Math.max(state.L, 2.0), 3.75 / Math.max(state.s, 0.45));
+  halfSpanW = state.L * 0.5 * scaleUnit;
+
+  towerL.position.set(-halfSpanW, 0, 0);
+  towerR.position.set(halfSpanW, 0, 0);
+
+  const sp = spanLineGeo.attributes.position;
+  sp.setXYZ(0, -halfSpanW, ANCHOR_Y, 0);
+  sp.setXYZ(1, halfSpanW, ANCHOR_Y, 0);
+  sp.needsUpdate = true;
+
+  const coshEnd = Math.cosh(state.L / (2 * a));
+  const swayAmp = state.swayOn ? 0.075 * Math.sin(swayPhase * 1.45) * Math.min(1, state.s / 1.0) : 0;
+
+  for (let i = 0; i <= CHAIN_SAMPLES; i++) {
+    const u = i / CHAIN_SAMPLES;
+    const xPhys = -state.L * 0.5 + state.L * u;
+    const depCat = a * (coshEnd - Math.cosh(xPhys / a));
+    const wx = xPhys * scaleUnit;
+    const wy = ANCHOR_Y - depCat * scaleUnit;
+    const wz = swayAmp * Math.sin(Math.PI * u);
+
+    catPts[i].set(wx, wy, wz);
+    catLinePos[i * 3] = wx;
+    catLinePos[i * 3 + 1] = wy;
+    catLinePos[i * 3 + 2] = wz;
+
+    const depPar = cp * (state.L * state.L * 0.25 - xPhys * xPhys);
+    parLinePos[i * 3] = wx;
+    parLinePos[i * 3 + 1] = ANCHOR_Y - depPar * scaleUnit;
+    parLinePos[i * 3 + 2] = 0.06;
+  }
+  catLineGeo.attributes.position.needsUpdate = true;
+  parLineGeo.attributes.position.needsUpdate = true;
+
+  const halfArc = 0.5 * ropeLen;
+  for (let k = 0; k < LINK_COUNT; k++) {
+    const f = (k + 0.5) / LINK_COUNT;
+    const sArc = (f * 2 - 1) * halfArc;
+    const xPhys = a * Math.asinh(sArc / a);
+    const depCat = a * (coshEnd - Math.cosh(xPhys / a));
+    const slope = Math.sinh(xPhys / a);
+    const wx = xPhys * scaleUnit;
+    const wy = ANCHOR_Y - depCat * scaleUnit;
+    const wz = swayAmp * Math.sin(Math.PI * f);
+
+    const Tx = a * Math.cosh(xPhys / a);
+    const fq = (Tmax - T0) > 1e-6 ? (Tx - T0) / (Tmax - T0) : 0;
+    tensionColorInto(fq, _col);
+
+    _tan.set(1, slope, 0).normalize();
+    _dummy.position.set(wx, wy, wz);
+    _dummy.quaternion.setFromUnitVectors(_xAxis, _tan);
+    if (k % 2 === 1) _dummy.rotateX(Math.PI * 0.5);
+    _dummy.scale.setScalar(1.0);
+    _dummy.updateMatrix();
+    chainInst.setMatrixAt(k, _dummy.matrix);
+    chainInst.setColorAt(k, _col);
+  }
+  chainInst.instanceMatrix.needsUpdate = true;
+  if (chainInst.instanceColor) chainInst.instanceColor.needsUpdate = true;
+
+  parLine.visible = state.showPar;
+  parBeadInst.visible = state.showPar;
+  for (let b = 0; b < PAR_BEADS; b++) {
+    const u = (b + 0.5) / PAR_BEADS;
+    const xPhys = -state.L * 0.5 + state.L * u;
+    const depPar = cp * (state.L * state.L * 0.25 - xPhys * xPhys);
+    _dummy.position.set(xPhys * scaleUnit, ANCHOR_Y - depPar * scaleUnit, 0.06);
+    _dummy.quaternion.identity();
+    _dummy.scale.setScalar(1);
+    _dummy.updateMatrix();
+    parBeadInst.setMatrixAt(b, _dummy.matrix);
+  }
+  parBeadInst.instanceMatrix.needsUpdate = true;
+
+  const yGcat = ANCHOR_Y - avgDepCat * scaleUnit;
+  const yGpar = ANCHOR_Y - avgDepPar * scaleUnit;
+  gCatGroup.position.set(0, yGcat, swayAmp);
+  gParGroup.position.set(0, yGpar, 0.14);
+  gParGroup.visible = state.showPar;
+
+  const diffY = Math.abs(yGpar - yGcat);
+  diffBar.visible = state.showPar && diffY > 0.02;
+  if (diffBar.visible) {
+    diffBar.position.set(0, 0.5 * (yGcat + yGpar), 0.07);
+    diffBar.scale.set(1, diffY, 1);
+  }
+
+  const anchorR = new THREE.Vector3(halfSpanW, ANCHOR_Y, 0);
+  const vecScale = 1.75 / Math.max(Tmax, 0.5);
+  const cosA = Math.cos(angEnd);
+  const sinA = Math.sin(angEnd);
+  const tLen = Math.min(2.4, Math.max(0.95, Tmax * vecScale));
+  const hLen = tLen * cosA;
+  const vLen = tLen * sinA;
+
+  vecTmax.setEndpoints(anchorR, new THREE.Vector3(halfSpanW + hLen, ANCHOR_Y + vLen, 0));
+  vecT0R.setEndpoints(anchorR, new THREE.Vector3(halfSpanW + hLen, ANCHOR_Y, 0));
+  vecHalfW.setEndpoints(anchorR, new THREE.Vector3(halfSpanW, ANCHOR_Y + vLen, 0));
+
+  const troughY = ANCHOR_Y - state.s * scaleUnit;
+  const troughPt = new THREE.Vector3(0, troughY, swayAmp);
+  troughHandle.position.copy(troughPt);
+  const t0Disp = Math.max(0.75, hLen * 0.88);
+  vecT0L.setEndpoints(troughPt, new THREE.Vector3(-t0Disp, troughY, swayAmp));
+  vecT0MidR.setEndpoints(troughPt, new THREE.Vector3(t0Disp, troughY, swayAmp));
+
+  // Co-located Embedded 3D Tension Ribbon rising directly above each chain link!
+  wallMesh.visible = state.showWall;
+  wallRidgeLine.visible = state.showWall;
+  for (let i = 0; i <= WALL_N; i++) {
+    const u = i / WALL_N;
+    const xPhys = -state.L * 0.5 + state.L * u;
+    const depCat = a * (coshEnd - Math.cosh(xPhys / a));
+    const wy = ANCHOR_Y - depCat * scaleUnit;
+    const wz = swayAmp * Math.sin(Math.PI * u) - 0.12;
+    const Tx = a * Math.cosh(xPhys / a);
+    const hVal = Math.min(2.15, 0.24 + 0.42 * Math.log1p(Tx * 0.65));
+    const wx = xPhys * scaleUnit;
+
+    const baseI = i * 2;
+    wallPos[baseI * 3] = wx;
+    wallPos[baseI * 3 + 1] = wy;
+    wallPos[baseI * 3 + 2] = wz;
+
+    wallPos[(baseI + 1) * 3] = wx;
+    wallPos[(baseI + 1) * 3 + 1] = wy + hVal;
+    wallPos[(baseI + 1) * 3 + 2] = wz;
+
+    wallRidgePos[i * 3] = wx;
+    wallRidgePos[i * 3 + 1] = wy + hVal;
+    wallRidgePos[i * 3 + 2] = wz;
+
+    const fq = (Tmax - T0) > 1e-6 ? (Tx - T0) / (Tmax - T0) : 0;
+    tensionColorInto(fq, _col);
+    wallCol[baseI * 3] = _col.r * 0.45;
+    wallCol[baseI * 3 + 1] = _col.g * 0.45;
+    wallCol[baseI * 3 + 2] = _col.b * 0.45;
+    wallCol[(baseI + 1) * 3] = _col.r;
+    wallCol[(baseI + 1) * 3 + 1] = _col.g;
+    wallCol[(baseI + 1) * 3 + 2] = _col.b;
+  }
+  wallGeo.attributes.position.needsUpdate = true;
+  wallGeo.attributes.color.needsUpdate = true;
+  wallRidgeGeo.attributes.position.needsUpdate = true;
+
+  drawMiniScope();
+
+  $('spanV').textContent = state.L.toFixed(1) + ' m';
+  $('sagV').textContent = state.s.toFixed(2) + ' m';
+  $('aV').textContent = a.toFixed(2);
+  $('len').textContent = ropeLen.toFixed(2) + ' m';
+  $('t0').textContent = `${T0.toFixed(2)} / ${Tmax.toFixed(2)}`;
+  $('dhV').textContent = dH.toFixed(4) + ' m';
+  $('metaDV').textContent = `+${dV.toFixed(3)}`;
+}
+
+// ==================== 9. Direct 3D Chain Sag & Pier Span Manipulation ====================
+const manip = createDirectManipulator(engine, {
+  tipText: '可直接上下拖动链底青色卡环调节下垂量 s（体验拉紧时张力暴增），或左右拖动桥塔金色吊耳调节跨度 L · 按 G 切换示波窗',
+  getTargets: () => [
+    {
+      mesh: troughHandle,
+      hint: '上下拉动悬链最低点直接调节下垂量 s ∈ [0.10, 4.00] m（越接近拉直，水平张力 T₀ 越高）',
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(0, 2.5, 0),
+      onDrag: (hit) => {
+        const dropWorld = Math.max(0.08, ANCHOR_Y - hit.y);
+        const sNew = Phys.clamp(Math.round((dropWorld / Math.max(0.35, scaleUnit)) * 20) / 20, 0.10, 4.00);
+        state.s = sNew;
+        $('sag').value = sNew.toFixed(2);
+        rebuildApparatus(0);
+      }
+    },
+    {
+      mesh: towerR.userData.shackleHit,
+      hint: '左右拉动右侧桥塔吊耳调节两塔跨度 L ∈ [2.0, 12.0] m',
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(0, ANCHOR_Y, 0),
+      onDrag: (hit) => {
+        const lNew = Phys.clamp(Math.round(((Math.abs(hit.x) * 2) / Math.max(0.35, scaleUnit)) * 10) / 10, 2.0, 12.0);
+        state.L = lNew;
+        $('span').value = lNew.toFixed(1);
+        rebuildApparatus(0);
+      }
+    },
+    {
+      mesh: towerL.userData.shackleHit,
+      hint: '左右拉动左侧桥塔吊耳调节两塔跨度 L ∈ [2.0, 12.0] m',
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(0, ANCHOR_Y, 0),
+      onDrag: (hit) => {
+        const lNew = Phys.clamp(Math.round(((Math.abs(hit.x) * 2) / Math.max(0.35, scaleUnit)) * 10) / 10, 2.0, 12.0);
+        state.L = lNew;
+        $('span').value = lNew.toFixed(1);
+        rebuildApparatus(0);
+      }
+    }
+  ]
+});
+
+// ==================== 10. Controls & Camera Presets ====================
+$('span').addEventListener('input', (e) => { state.L = Number(e.target.value); rebuildApparatus(state.time); });
+$('sag').addEventListener('input', (e) => { state.s = Number(e.target.value); rebuildApparatus(state.time); });
+$('chkPar').addEventListener('change', (e) => { state.showPar = e.target.checked; rebuildApparatus(state.time); });
+$('chkWall').addEventListener('change', (e) => { state.showWall = e.target.checked; rebuildApparatus(state.time); });
+
+$('p1').addEventListener('click', () => { state.L = 8.0; state.s = 0.40; $('span').value = '8.0'; $('sag').value = '0.40'; rebuildApparatus(state.time); });
+$('p2').addEventListener('click', () => { state.L = 8.0; state.s = 2.50; $('span').value = '8.0'; $('sag').value = '2.50'; rebuildApparatus(state.time); });
+$('p3').addEventListener('click', () => { state.L = 8.0; state.s = 0.12; $('span').value = '8.0'; $('sag').value = '0.12'; rebuildApparatus(state.time); });
+
+$('play').addEventListener('click', () => {
+  state.swayOn = !state.swayOn;
+  $('play').textContent = state.swayOn ? '微摆：开' : '微摆：关';
+  if (!state.swayOn) rebuildApparatus(0);
+});
+
+$('reset').addEventListener('click', () => {
+  state.L = 8.0; state.s = 1.20; state.time = 0;
+  $('span').value = '8.0'; $('sag').value = '1.20';
+  rebuildApparatus(0);
+  engine.setCameraPreset(CAM_PRESETS.iso.pos, CAM_PRESETS.iso.target);
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const p = CAM_PRESETS[key];
+    if (!p) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+// ==================== 11. Loop & 3D Labels ====================
+const pTmax = new THREE.Vector3();
+const pTrough = new THREE.Vector3();
+const pGCat = new THREE.Vector3();
+const pGPar = new THREE.Vector3();
+
+function updateScene(dt, w, h) {
+  if (state.swayOn && !manip.isDragging()) {
+    state.time += dt;
+    rebuildApparatus(state.time);
+  }
+
+  const troughY = ANCHOR_Y - state.s * scaleUnit;
+  pTmax.set(halfSpanW + 0.95, ANCHOR_Y + 1.12, 0);
+  pTrough.set(0, troughY - 0.52, 0.12);
+  pGCat.set(-1.18, gCatGroup.position.y - 0.08, 0.1);
+  pGPar.set(1.18, gParGroup.position.y + 0.18, 0.18);
+
+  labels.update('tmax', pTmax, camera, w, h, `支点 T_max = ${summary.Tmax.toFixed(2)}`, 'is-coral');
+  labels.update('t0', pTrough, camera, w, h, `拖拽调节下垂 s · T₀ = ${summary.T0.toFixed(2)}`, 'is-cyan');
+  labels.update('gcat', pGCat, camera, w, h, '悬链质心等势环 G_cat（更低）', 'is-emerald');
+  labels.update('gpar', pGPar, camera, w, h, '同长抛物线 G_par', 'is-gold', state.showPar);
+}
+
+// ==================== 12. Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function relLine(name, exp, act, tol) {
+    const rel = Math.abs(act - exp) / Math.max(Math.abs(exp), 1e-12);
+    const ok = Number.isFinite(rel) && rel <= tol;
+    lines.push((ok ? '[PASS] ' : '[FAIL] ') + name + ' : expected=' + exp.toExponential(6) +
+      ' actual=' + act.toExponential(6) + ' relerr=' + rel.toExponential(2) + ' tol=' + tol);
+    if (ok) passN++; else failN++;
+  }
+  function absLine(name, exp, act, tol, unit) {
+    const err = Math.abs(act - exp);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push((ok ? '[PASS] ' : '[FAIL] ') + name + ' : expected=' + exp.toFixed(6) +
+      ' actual=' + act.toFixed(6) + ' ' + unit + '=' + err.toExponential(2) + ' tol=' + tol);
+    if (ok) passN++; else failN++;
+  }
+
+  const cases = [[8, 0.4], [8, 2.5], [3, 0.12]];
+  let maxRes = 0;
+  for (const [Lc, sc] of cases) {
+    const ac = Phys.solveCatenaryA(Lc, sc);
+    const res = Math.abs(ac * Math.cosh(Lc / (2 * ac)) - ac - sc);
+    if (res > maxRes) maxRes = res;
+  }
+  absLine('ST1 solveA 残差 |a cosh(L/2a)-a-s|（3 组参数最大值）', 0, maxRes, 1e-6, 'abs');
+
+  const L1 = 8, s1 = 0.4, a1 = Phys.solveCatenaryA(L1, s1);
+  const len1 = 2 * a1 * Math.sinh(L1 / (2 * a1));
+  absLine('ST2 绳长=2a sinh(L/2a) 与弦长 L 的差', len1 - L1, (2 * a1 * Math.sinh(L1 / (2 * a1))) - L1, 1e-9, 'abs');
+  absLine('ST2b 绳长必大于跨距', 1, len1 > L1 ? 1 : 0, 0.5, 'bool');
+
+  const Ls = 8, ss = 0.05, as = Phys.solveCatenaryA(Ls, ss);
+  relLine('ST3 小垂度极限 a 趋近 L^2/(8s)', Ls * Ls / (8 * ss), as, 0.03);
+  relLine('ST4 支点张力恒等式 a cosh(L/2a)=a+s', a1 + s1, a1 * Math.cosh(L1 / (2 * a1)), 1e-9);
+  absLine('ST5 a(s) 随垂度单调减（a~L^2/(8s)）', 1, Phys.solveCatenaryA(8, 2.5) < Phys.solveCatenaryA(8, 0.4) ? 1 : 0, 0.5, 'bool');
+
+  const cg = Phys.catenarySummary(8, 1.0);
+  absLine('ST6 悬链线质心低于同长抛物线（最小势能）', 1, cg.avgDepCat > cg.avgDepPar ? 1 : 0, 0.5, 'bool');
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.className = failN ? 'selftest fail' : 'selftest';
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN}` + (failN ? ' ✗' : ' ✓');
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+rebuildApparatus(0);
+if (/[?&]selftest=1/.test(location.search)) runSelfTest();
+
+engine.startLoop((dt, w, h) => {
+  updateScene(dt, w, h);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>有转动惯量的 Atwood 机 · 古典铸造井架工坊</title>
+<meta name="description" content="有转动惯量的 Atwood 机 3D 交互实验：铸铁落锤深井架、重飞轮等效质量 I/R²、内嵌净力矩弧 τ=(T₂−T₁)R 与配重直接拽拉交互。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#0a0d13">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch3-lagrangian-physics.js"></script>
+</head>
+<body data-tm-mx="M21" data-tm-chap="chapter-03-lagrangian" data-lab-theme="workshop">
+
+<div class="stage">
+  <canvas id="gl" aria-label="有转动惯量的 Atwood 机 3D 铸造井架工坊"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>有转动惯量的 Atwood 机</h1>
+      <span class="brand-meta">M21 · 等效总质量 M_eff <b id="metaMeff">15.50 kg</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接<strong>上下拖拽左/右配重块</strong>体验飞轮惯性阻抗：黄铜飞轮具有转动惯量 <strong>I</strong>（轮缘随 I 增厚），驱动角加速度 $\alpha$ 必须靠<strong>两侧不等张力差 $\Delta T = T_2 - T_1 = Ia/R^2$</strong> 在轮缘产生净力矩弧 $\tau = I\alpha$。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>拉格朗日量：$L = \dfrac{1}{2}\left(m_1 + m_2 + \dfrac{I}{R^2}\right)\dot{s}^2 + (m_2 - m_1)gs$</div>
+      <div>加速度与张力差：$a = \dfrac{(m_2 - m_1)g}{m_1 + m_2 + I/R^2},\quad T_2 - T_1 = \dfrac{I}{R^2}a$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">铸造井架</button>
+      <button type="button" data-cam="front" aria-pressed="false">正视天车</button>
+      <button type="button" data-cam="pulley" aria-pressed="false">飞轮力矩特写</button>
+      <button type="button" data-cam="gauges" aria-pressed="false">深井俯视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="p-m1">左配重 m₁ (kg)</label><span class="ctrl-val" id="v-m1">1.50</span></div>
+          <input id="p-m1" type="range" min="0.2" max="5.0" step="0.1" value="1.5">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="p-m2">右配重 m₂ (kg)</label><span class="ctrl-val" id="v-m2">3.20</span></div>
+          <input id="p-m2" type="range" min="0.2" max="8.0" step="0.1" value="3.2">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="p-I">滑轮惯量 I (kg·m²)</label><span class="ctrl-val" id="v-I">0.45</span></div>
+          <input id="p-I" type="range" min="0.00" max="4.00" step="0.05" value="0.45">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="p-R">滑轮半径 R (m)</label><span class="ctrl-val" id="v-R">0.22</span></div>
+          <input id="p-R" type="range" min="0.05" max="0.50" step="0.01" value="0.22">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="p-speed">时间倍率</label><span class="ctrl-val" id="v-speed">1.0×</span></div>
+          <input id="p-speed" type="range" min="0.1" max="3.0" step="0.1" value="1.0">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="btn-pause">暂停</button>
+          <button type="button" class="lab-btn" id="btn-reset">重置释放</button>
+          <button type="button" class="lab-btn" id="btnIdeal">理想轻滑轮 (I=0)</button>
+          <button type="button" class="lab-btn" id="btnHeavy">重飞轮大张力差</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkVectors" type="checkbox" checked> 3D 张力与重力矢量</label>
+          <a class="lab-doc-link" href="./note.html">推导讲义 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>a<b id="hudA">1.19 m/s²</b></span>
+    <span>T₁<b id="hudT1">16.50 N</b></span>
+    <span>T₂<b id="hudT2" class="is-gold">27.58 N</b></span>
+    <span>ΔT = T₂−T₁<b id="hudDT" class="is-coral">+11.08 N</b></span>
+    <span>α<b id="hudAlpha" class="is-emerald">5.41 rad/s²</b></span>
+    <span>ΔE_总<b id="hudE">0.000 J</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../05-virtual-work/index.html">‹ 上一章 · M20</a>
+    <a data-tm-nav="next" href="../41-nonholonomic-rolling-disk/index.html">下一章 · M22 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/03-lagrangian/index.html?ret=M21" title="退出模拟，返回拉格朗日力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M21">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createMiniScope,
+  createDirectManipulator,
+  createContactShadowDisc,
+  createVectorArrow3D,
+  createLabelManager,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh3Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:    { pos: [1.5, 4.9, 10.6], target: [0.0, 2.35, 0.0] },
+  front:  { pos: [0.0, 2.50, 10.8], target: [0.0, 2.40, 0.0] },
+  pulley: { pos: [-0.8, 4.75, 4.4], target: [0.0, 4.35, 0.0] },
+  gauges: { pos: [0.0, 8.8, 3.8],   target: [0.0, 1.85, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'workshop',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.2,
+    maxDistance: 24,
+    shadowExtent: 9.0
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Classical Foundry Drop-Pit Collar Stage (NO rectangular optical breadboard, NO side cylinder plinth!)
+const G = 9.81;
+const GANTRY_X = 0.0;
+const PIT_R = 1.96;
+const HUB_Y = 4.45;
+const EQ_Y = 2.15;
+const TRAVEL_MAX = 1.62;
+
+const pitStage = createSpaceStage(engine, 'workshop', {
+  variant: 'pit',
+  centerX: GANTRY_X,
+  radius: PIT_R,
+  topY: 0
+});
+scene.add(pitStage);
+
+// Deep Pit Interior Calibration Liner Ring & s = 0 Equilibrium Laser Ring
+const pitLiner = new THREE.Mesh(
+  new THREE.CylinderGeometry(PIT_R - 0.14, PIT_R - 0.24, 0.72, 48, 1, true),
+  materials.castIron
+);
+pitLiner.position.set(GANTRY_X, -0.38, 0);
+const eqHalo = new THREE.Mesh(
+  new THREE.TorusGeometry(PIT_R * 0.82, 0.012, 8, 56),
+  new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.26 })
+);
+eqHalo.rotation.x = Math.PI * 0.5;
+eqHalo.position.set(GANTRY_X, EQ_Y, 0);
+scene.add(pitLiner, eqHalo);
+
+const P = { m1: 1.5, m2: 3.2, I: 0.45, R: 0.22, speed: 1.0 };
+const sim = {
+  t: 0,
+  s0: 0,
+  s: 0,
+  v: 0,
+  playing: true,
+  settled: false,
+  showVectors: true
+};
+
+// 2. Centered Foundry Twin-A-Frame Atwood Tower Anchored Directly on the Cast-Iron Pit Collar (z = ±PIT_R)
+const gantryGroup = new THREE.Group();
+gantryGroup.position.x = GANTRY_X;
+scene.add(gantryGroup);
+
+const topZ = 0.52;
+const colH = HUB_Y + 0.46;
+const footGeo = new THREE.BoxGeometry(0.42, 0.14, 0.36);
+for (const sz of [-1, 1]) {
+  const foot = new THREE.Mesh(footGeo, materials.agedBronze);
+  foot.position.set(0, 0.05, sz * PIT_R);
+
+  // Slanted cast-iron tower strut from pit rim (0, 0.08, sz*PIT_R) up to top pillow (0, colH, sz*topZ)
+  const dz = sz * (topZ - PIT_R);
+  const dy = colH - 0.08;
+  const strutLen = Math.hypot(dy, dz);
+  const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.096, strutLen, 16), materials.castIron);
+  strut.position.set(0, 0.08 + dy * 0.5, sz * PIT_R + dz * 0.5);
+  strut.rotation.x = Math.atan2(dz, dy);
+  strut.castShadow = true;
+
+  const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.25, 0.16), materials.agedBronze);
+  pillow.position.set(0, HUB_Y, sz * topZ);
+  gantryGroup.add(foot, strut, pillow);
+}
+const crown = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.13, topZ * 2.4), materials.castIron);
+crown.position.set(0, colH + 0.04, 0);
+const crownTrim = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.04, topZ * 2.46), materials.copper);
+crownTrim.position.set(0, colH + 0.11, 0);
+const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, topZ * 2.15, 16), materials.satinSteel);
+axle.rotation.x = Math.PI * 0.5;
+axle.position.set(0, HUB_Y, 0);
+gantryGroup.add(crown, crownTrim, axle);
+
+// 3. Dynamic Composite 8-Part Spoked Flywheel Pulley + Embedded 3D Differential Torque Arc τ = (T₂−T₁)R
+const pulleyWheelGroup = new THREE.Group();
+pulleyWheelGroup.position.set(GANTRY_X, HUB_Y, 0);
+scene.add(pulleyWheelGroup);
+
+const alphaArcGroup = new THREE.Group();
+alphaArcGroup.position.set(GANTRY_X, HUB_Y, 0.30);
+scene.add(alphaArcGroup);
+
+function visRadius(R) {
+  return 0.36 + (R / 0.50) * 0.78;
+}
+
+function rebuildPulleyGeometry() {
+  while (pulleyWheelGroup.children.length) {
+    const ch = pulleyWheelGroup.children.pop();
+    if (ch.geometry) ch.geometry.dispose();
+  }
+  while (alphaArcGroup.children.length) {
+    const ch = alphaArcGroup.children.pop();
+    if (ch.geometry) ch.geometry.dispose();
+  }
+
+  const rVis = visRadius(P.R);
+  const iNorm = Math.min(1, P.I / 4.0);
+  const rimTube = 0.042 + iNorm * 0.078;
+  const axialHalf = 0.07 + iNorm * 0.13;
+
+  const sheave = new THREE.Mesh(
+    new THREE.CylinderGeometry(rVis - 0.02, rVis - 0.02, 0.08, 36, 1, true),
+    materials.castIron
+  );
+  sheave.rotation.x = Math.PI * 0.5;
+  pulleyWheelGroup.add(sheave);
+
+  const rimMat = P.I > 0.005 ? materials.brass : materials.satinSteel;
+  const rimF = new THREE.Mesh(new THREE.TorusGeometry(rVis, rimTube, 16, 48), rimMat);
+  rimF.position.z = axialHalf;
+  rimF.castShadow = true;
+  const rimB = rimF.clone();
+  rimB.position.z = -axialHalf;
+  pulleyWheelGroup.add(rimF, rimB);
+
+  if (P.I > 0.05) {
+    const web = new THREE.Mesh(
+      new THREE.CylinderGeometry(rVis * 0.94, rVis * 0.94, axialHalf * 1.75, 36),
+      materials.castIron
+    );
+    web.rotation.x = Math.PI * 0.5;
+    pulleyWheelGroup.add(web);
+  }
+
+  const spokeLen = Math.max(0.12, rVis - rimTube * 0.6);
+  const spokeGeo = new THREE.CylinderGeometry(0.024, 0.028, spokeLen, 10);
+  for (let k = 0; k < 6; k++) {
+    const ang = (k * Math.PI) / 3;
+    const spMat = k === 0 ? materials.glowGold : materials.copper;
+    const sp = new THREE.Mesh(spokeGeo, spMat);
+    sp.position.set(Math.cos(ang) * spokeLen * 0.5, Math.sin(ang) * spokeLen * 0.5, axialHalf + 0.015);
+    sp.rotation.z = ang - Math.PI * 0.5;
+    const spBack = sp.clone();
+    spBack.position.z = -axialHalf - 0.015;
+    pulleyWheelGroup.add(sp, spBack);
+  }
+
+  const hub = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.115, 0.115, axialHalf * 2 + 0.11, 20),
+    materials.agedBronze
+  );
+  hub.rotation.x = Math.PI * 0.5;
+  pulleyWheelGroup.add(hub);
+
+  // Embedded 3D Net Torque & Tension-Difference Arc τ = (T₂ - T₁) R = I α
+  const st = Phys.atwoodState(P.m1, P.m2, P.I, P.R, G);
+  if (Math.abs(st.a) > 1e-4) {
+    const arcR = rVis + 0.24;
+    const cw = st.a > 0;
+    const dTNorm = Math.min(1, Math.abs(st.dT) / 28);
+    const sweep = Math.PI * (0.26 + 0.46 * dTNorm);
+    const tubeR = P.I > 0.005 ? (0.018 + 0.022 * dTNorm) : 0.012;
+    const arcMat = P.I > 0.005 ? materials.glowCoral : materials.glowEmerald;
+    const arcGeo = new THREE.TorusGeometry(arcR, tubeR, 10, 32, sweep);
+    const arcMesh = new THREE.Mesh(arcGeo, arcMat);
+    const startAng = Math.PI * 0.5 - sweep * 0.5;
+    arcMesh.rotation.z = startAng;
+
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(tubeR * 2.7, 0.15, 12), arcMat);
+    const tipAng = cw ? startAng : (startAng + sweep);
+    cone.position.set(Math.cos(tipAng) * arcR, Math.sin(tipAng) * arcR, 0);
+    cone.rotation.z = tipAng + (cw ? -Math.PI : 0);
+    alphaArcGroup.add(arcMesh, cone);
+  }
+}
+
+// 4. Composite 5-Part Machined Mass Blocks m₁ (Satin Steel/Cyan) & m₂ (Red Copper/Brass)
+function createMassBlock(bodyMat, trimMat) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.255, 0.46, 24), bodyMat);
+  body.castShadow = true;
+  const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.05, 24), trimMat);
+  topCap.position.y = 0.23;
+  const botPad = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.265, 0.05, 24), materials.castIron);
+  botPad.position.y = -0.23;
+  const eyeRing = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.018, 10, 20), materials.satinSteel);
+  eyeRing.position.y = 0.30;
+  g.add(body, topCap, botPad, eyeRing);
+  return g;
+}
+
+const block1 = createMassBlock(materials.satinSteel, materials.brass);
+const block2 = createMassBlock(materials.copper, materials.brass);
+scene.add(block1, block2);
+
+const shadow1 = createContactShadowDisc(0.38, 0.38, 0.36);
+const shadow2 = createContactShadowDisc(0.38, 0.38, 0.36);
+shadow1.position.y = 0.006;
+shadow2.position.y = 0.006;
+scene.add(shadow1, shadow2);
+
+const cableMat = new THREE.MeshStandardMaterial({
+  color: 0xd8e6ff,
+  metalness: 0.85,
+  roughness: 0.28
+});
+const cableLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 10), cableMat);
+const cableRight = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 10), cableMat);
+const cableArc = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.022, 10, 32, Math.PI), cableMat);
+cableArc.position.set(GANTRY_X, HUB_Y, 0);
+scene.add(cableLeft, cableRight, cableArc);
+
+// Four 3D Force Vectors on the Mass Blocks
+const arrowT1 = createVectorArrow3D(0x7fe0ff, 0.034);
+const arrowW1 = createVectorArrow3D(0xff857a, 0.034);
+const arrowT2 = createVectorArrow3D(0xffd27a, 0.034);
+const arrowW2 = createVectorArrow3D(0xff857a, 0.034);
+scene.add(arrowT1, arrowW1, arrowT2, arrowW2);
+
+// 5. Collapsible 2D Mini Scope HUD (4-Force Tension Comparison + Translational/Rotational KE Bar)
+const scope = createMiniScope({
+  title: '两侧绳张力对比与飞轮动能占比',
+  meta: 'ΔT = Ia/R²',
+  defaultOpen: true,
+  height: 138
+});
+
+function rebuildCableArc() {
+  const rVis = visRadius(P.R);
+  cableArc.geometry.dispose();
+  cableArc.geometry = new THREE.TorusGeometry(rVis, 0.022, 10, 36, Math.PI);
+}
+
+// ==================== Simulation Kinematics & Direct 3D Counterweight Drag ====================
+function resetMotion() {
+  sim.s0 = 0;
+  sim.s = 0;
+  sim.v = 0;
+  sim.t = 0;
+  sim.playing = true;
+  sim.settled = false;
+  const pb = $('btn-pause');
+  pb.disabled = false;
+  pb.textContent = '暂停';
+}
+
+function stepPhysics(dt) {
+  const st = Phys.atwoodState(P.m1, P.m2, P.I, P.R, G);
+  if (Math.abs(st.a) < 1e-9) return;
+  sim.t += dt;
+  sim.s = sim.s0 + 0.5 * st.a * sim.t * sim.t;
+  sim.v = st.a * sim.t;
+  if (Math.abs(sim.s) >= TRAVEL_MAX) {
+    sim.s = Math.sign(sim.s) * TRAVEL_MAX;
+    sim.v = 0;
+    sim.playing = false;
+    sim.settled = true;
+    $('btn-pause').textContent = '重新释放';
+  }
+}
+
+const manip = createDirectManipulator(engine, {
+  tipText: '可直接上下拽动左配重 m₁ 或右配重 m₂ 联动飞轮滑轮转角 φ = −s/R，松手释放加速 · 按 G 切换张力示波窗',
+  getTargets: () => [
+    {
+      mesh: block1,
+      hint: '上下拉动左配重 m₁ (s = y₁ − y_eq)，观察绳索带动飞轮滑轮与右配重反向联动',
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(0, EQ_Y, 0),
+      onDragStart: () => {
+        sim.playing = false;
+        sim.settled = false;
+        $('btn-pause').textContent = '继续';
+      },
+      onDrag: (hit) => {
+        const sNew = Math.max(-TRAVEL_MAX * 0.94, Math.min(TRAVEL_MAX * 0.94, hit.y - EQ_Y));
+        sim.s0 = sNew;
+        sim.s = sNew;
+        sim.v = 0;
+        sim.t = 0;
+      },
+      onDragEnd: () => {
+        sim.playing = true;
+        $('btn-pause').textContent = '暂停';
+      }
+    },
+    {
+      mesh: block2,
+      hint: '上下拉动右配重 m₂ (s = y_eq − y₂)，松手后在净驱动力 (m₂−m₁)g 下释放',
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(0, EQ_Y, 0),
+      onDragStart: () => {
+        sim.playing = false;
+        sim.settled = false;
+        $('btn-pause').textContent = '继续';
+      },
+      onDrag: (hit) => {
+        const sNew = Math.max(-TRAVEL_MAX * 0.94, Math.min(TRAVEL_MAX * 0.94, EQ_Y - hit.y));
+        sim.s0 = sNew;
+        sim.s = sNew;
+        sim.v = 0;
+        sim.t = 0;
+      },
+      onDragEnd: () => {
+        sim.playing = true;
+        $('btn-pause').textContent = '暂停';
+      }
+    }
+  ]
+});
+
+function drawMiniScope(st) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const items = [
+    { label: 'm₁g', val: P.m1 * G, col: '#ff857a' },
+    { label: 'T₁',  val: st.T1,    col: '#38bdf8' },
+    { label: 'T₂',  val: st.T2,    col: '#ffd27a' },
+    { label: 'm₂g', val: P.m2 * G, col: '#ff857a' }
+  ];
+  const fMax = Math.max(10, P.m1 * G, P.m2 * G, st.T1, st.T2) * 1.08;
+  const padL = 38, padR = 54, top0 = 14, rowH = 26;
+  const barMaxW = W - padL - padR;
+
+  ctx.font = '10.5px monospace';
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const y = top0 + i * rowH;
+    const bw = Math.max(3, (it.val / fMax) * barMaxW);
+
+    ctx.fillStyle = '#a8badc';
+    ctx.fillText(it.label, 8, y + 12);
+
+    ctx.fillStyle = 'rgba(130, 165, 225, 0.10)';
+    ctx.fillRect(padL, y + 2, barMaxW, 13);
+
+    ctx.fillStyle = it.col;
+    ctx.fillRect(padL, y + 2, bw, 13);
+
+    ctx.fillStyle = '#e5eeff';
+    ctx.fillText(`${it.val.toFixed(1)}N`, padL + bw + 5, y + 12);
+  }
+
+  ctx.fillStyle = Math.abs(st.dT) < 1e-3 ? '#6ef0c8' : '#ffd27a';
+  ctx.fillText(
+    Math.abs(st.dT) < 1e-3 ? 'I=0 理想轻滑轮: T₁ ≡ T₂' : `净轮缘张力差 ΔT = ${st.dT >= 0 ? '+' : ''}${st.dT.toFixed(2)} N`,
+    8, H - 8
+  );
+
+  const transShare = 1 - st.rotShare;
+  scope.setMeta(`ΔT=${st.dT >= 0 ? '+' : ''}${st.dT.toFixed(2)} N`);
+  scope.setEnergyBars([
+    { label: '配重平动动能', value: transShare, color: '#38bdf8' },
+    { label: '飞轮转动动能', value: st.rotShare, color: '#c084fc' }
+  ], 1.0);
+}
+
+const _pA = new THREE.Vector3();
+const _pB = new THREE.Vector3();
+
+function updateScene(viewW, viewH) {
+  const st = Phys.atwoodState(P.m1, P.m2, P.I, P.R, G);
+  const ds = sim.s - sim.s0;
+  const kin = {
+    Ktrans: 0.5 * (P.m1 + P.m2) * sim.v * sim.v,
+    Krot: 0.5 * P.I * (sim.v / P.R) * (sim.v / P.R),
+    dU: -(P.m2 - P.m1) * G * ds
+  };
+  const Etotal = kin.Ktrans + kin.Krot + kin.dU;
+
+  const rVis = visRadius(P.R);
+  const x1 = GANTRY_X - rVis;
+  const x2 = GANTRY_X + rVis;
+
+  const y1 = EQ_Y + sim.s;
+  const y2 = EQ_Y - sim.s;
+
+  const sc1 = 0.78 + 0.16 * Math.cbrt(P.m1);
+  const sc2 = 0.78 + 0.16 * Math.cbrt(P.m2);
+  block1.scale.setScalar(sc1);
+  block2.scale.setScalar(sc2);
+  block1.position.set(x1, y1, 0);
+  block2.position.set(x2, y2, 0);
+
+  shadow1.position.x = x1;
+  shadow2.position.x = x2;
+  shadow1.scale.setScalar(Math.max(0.45, 1.35 - y1 * 0.22));
+  shadow2.scale.setScalar(Math.max(0.45, 1.35 - y2 * 0.22));
+
+  pulleyWheelGroup.rotation.z = -(sim.s / P.R);
+
+  const top1 = y1 + 0.30 * sc1;
+  const len1 = Math.max(0.05, HUB_Y - top1);
+  cableLeft.scale.set(1, len1, 1);
+  cableLeft.position.set(x1, top1 + len1 * 0.5, 0);
+
+  const top2 = y2 + 0.30 * sc2;
+  const len2 = Math.max(0.05, HUB_Y - top2);
+  cableRight.scale.set(1, len2, 1);
+  cableRight.position.set(x2, top2 + len2 * 0.5, 0);
+
+  const fMax = Math.max(P.m1 * G, P.m2 * G, st.T1, st.T2, 1);
+  const vLen = (val) => 0.32 + (val / fMax) * 1.15;
+  if (sim.showVectors) {
+    const zOff = 0.28;
+    _pA.set(x1, top1, zOff);
+    _pB.set(x1, top1 + vLen(st.T1), zOff);
+    arrowT1.setEndpoints(_pA, _pB);
+
+    const bot1 = y1 - 0.24 * sc1;
+    _pA.set(x1, bot1, zOff);
+    _pB.set(x1, Math.max(0.05, bot1 - vLen(P.m1 * G)), zOff);
+    arrowW1.setEndpoints(_pA, _pB);
+
+    _pA.set(x2, top2, zOff);
+    _pB.set(x2, top2 + vLen(st.T2), zOff);
+    arrowT2.setEndpoints(_pA, _pB);
+
+    const bot2 = y2 - 0.24 * sc2;
+    _pA.set(x2, bot2, zOff);
+    _pB.set(x2, Math.max(0.05, bot2 - vLen(P.m2 * G)), zOff);
+    arrowW2.setEndpoints(_pA, _pB);
+  } else {
+    arrowT1.visible = arrowW1.visible = arrowT2.visible = arrowW2.visible = false;
+  }
+
+  drawMiniScope(st);
+
+  // Projected 3D Labels
+  labels.update('m1', new THREE.Vector3(x1 - 0.42, y1, 0), camera, viewW, viewH, `m₁ = ${P.m1.toFixed(1)} kg`, 'is-cyan', true);
+  labels.update('m2', new THREE.Vector3(x2 + 0.44, y2, 0), camera, viewW, viewH, `m₂ = ${P.m2.toFixed(1)} kg`, 'is-gold', true);
+  labels.update('T1', new THREE.Vector3(x1 - 0.34, top1 + vLen(st.T1) * 0.7, 0.28), camera, viewW, viewH, `T₁=${st.T1.toFixed(1)}N`, 'is-cyan', sim.showVectors);
+  labels.update('T2', new THREE.Vector3(x2 + 0.36, top2 + vLen(st.T2) * 0.7, 0.28), camera, viewW, viewH, `T₂=${st.T2.toFixed(1)}N`, 'is-gold', sim.showVectors);
+  labels.update(
+    'pulley',
+    new THREE.Vector3(GANTRY_X, HUB_Y + rVis + 0.56, 0.25),
+    camera, viewW, viewH,
+    P.I > 0.005
+      ? `飞轮等效质量 I/R²=${st.inertiaMass.toFixed(2)}kg · 净力矩 ΔT·R (ΔT=${st.dT >= 0 ? '+' : ''}${st.dT.toFixed(2)}N)`
+      : `理想轻滑轮 I=0 · T₁ = T₂ = ${st.T1.toFixed(1)} N`,
+    P.I > 0.005 ? 'is-coral' : 'is-emerald',
+    true
+  );
+
+  // Update DOM HUD
+  $('metaMeff').textContent = st.Meff.toFixed(2) + ' kg';
+  $('hudA').textContent = st.a.toFixed(3) + ' m/s²';
+  $('hudT1').textContent = st.T1.toFixed(2) + ' N';
+  $('hudT2').textContent = st.T2.toFixed(2) + ' N';
+  $('hudDT').textContent = (st.dT >= 0 ? '+' : '') + st.dT.toFixed(2) + ' N';
+  $('hudAlpha').textContent = st.alpha.toFixed(2) + ' rad/s²';
+  $('hudE').textContent = Math.abs(Etotal).toFixed(3) + ' J';
+}
+
+// ==================== Controls Wiring ====================
+function syncFromInputs() {
+  P.m1 = parseFloat($('p-m1').value);
+  P.m2 = parseFloat($('p-m2').value);
+  P.I = parseFloat($('p-I').value);
+  P.R = parseFloat($('p-R').value);
+  P.speed = parseFloat($('p-speed').value);
+  $('v-m1').textContent = P.m1.toFixed(2);
+  $('v-m2').textContent = P.m2.toFixed(2);
+  $('v-I').textContent = P.I.toFixed(2);
+  $('v-R').textContent = P.R.toFixed(2);
+  $('v-speed').textContent = P.speed.toFixed(1) + '×';
+  rebuildPulleyGeometry();
+  rebuildCableArc();
+  resetMotion();
+}
+
+['p-m1', 'p-m2', 'p-I', 'p-R', 'p-speed'].forEach((id) => {
+  $(id).addEventListener('input', syncFromInputs);
+});
+
+$('btn-pause').addEventListener('click', () => {
+  if (sim.settled) {
+    resetMotion();
+    return;
+  }
+  sim.playing = !sim.playing;
+  $('btn-pause').textContent = sim.playing ? '暂停' : '继续';
+});
+
+$('btn-reset').addEventListener('click', resetMotion);
+
+$('btnIdeal').addEventListener('click', () => {
+  $('p-m1').value = '1.5';
+  $('p-m2').value = '3.2';
+  $('p-I').value = '0.00';
+  $('p-R').value = '0.22';
+  syncFromInputs();
+});
+
+$('btnHeavy').addEventListener('click', () => {
+  $('p-m1').value = '1.2';
+  $('p-m2').value = '4.5';
+  $('p-I').value = '1.80';
+  $('p-R').value = '0.24';
+  syncFromInputs();
+});
+
+$('chkVectors').addEventListener('change', (e) => {
+  sim.showVectors = e.target.checked;
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const preset = CAM_PRESETS[key];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelftest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function chk(name, ok, detail) {
+    if (ok) passN++; else failN++;
+    lines.push((ok ? '[PASS] ' : '[FAIL] ') + name + (detail ? ' : ' + detail : ''));
+  }
+
+  const cases = [
+    [1, 2, 0.5, 0.2, 0.6329],
+    [0.5, 4, 1.2, 0.3, 1.9254],
+    [2, 2, 1.0, 0.25, 0]
+  ];
+  cases.forEach((c, i) => {
+    const r = Phys.atwoodState(c[0], c[1], c[2], c[3], G);
+    chk(`ST${i + 1}a acceleration case ${i + 1}`, Math.abs(r.a - c[4]) < 5e-4, `a=${r.a.toFixed(5)} ref=${c[4]}`);
+    chk(`ST${i + 1}b T2-T1 = I*a/R^2 case ${i + 1}`,
+      Math.abs((r.T2 - r.T1) - (c[2] * r.a) / (c[3] * c[3])) < 1e-9,
+      `dT=${(r.T2 - r.T1).toFixed(5)}`);
+  });
+
+  const ideal = Phys.atwoodState(1, 3, 0, 0.2, G);
+  chk('ST4 I=0 => T1=T2', Math.abs(ideal.T1 - ideal.T2) < 1e-12, `T1=${ideal.T1.toFixed(4)} T2=${ideal.T2.toFixed(4)}`);
+  chk('ST5 m2>m1 => a>0', Phys.atwoodState(1, 2, 0.5, 0.2, G).a > 0, '');
+  chk('ST6 m1>m2 => a<0', Phys.atwoodState(3, 1, 0.5, 0.2, G).a < 0, '');
+  const kin = Phys.atwoodKinematics(1.5, 3.2, 0.45, 0.22, 1.2, G);
+  chk('ST7 mechanical energy conservation dE=0', Math.abs(kin.Etotal) < 1e-11, `dE=${kin.Etotal.toExponential(2)}`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN === 0 ? 'ALL PASS' : 'FAIL'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines };
+}
+
+syncFromInputs();
+stepPhysics(0.65);
+if (/[?&]selftest=1(?:&|$)/.test(location.search)) {
+  runSelftest();
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (sim.playing && !manip.isDragging()) {
+    stepPhysics(dt * P.speed);
+  }
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

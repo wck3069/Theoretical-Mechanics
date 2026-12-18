@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>旋转熟鸡蛋与质心抬升：Moffatt–Shimomura 陀螺摩擦立蛋与 Jellett 不变量 · 3D 接触动力学圆台</title>
+<meta name="description" content="旋转熟鸡蛋（Moffatt & Shimomura 2002）3D 接触动力学实验：非对称卵形壳 ρ(φ)=b sinφ(1+ε cosφ)、偏心质心透视、滑动干摩擦力矩驱动钝端向高势能尖端立起及 Jellett 不变量演化。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#040815">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch5-rigid-body-physics.js"></script>
+</head>
+<body data-tm-mx="M41" data-tm-chap="chapter-05-rigid-body" data-lab-theme="contact">
+
+<div class="stage">
+  <canvas id="gl" aria-label="旋转熟鸡蛋陀螺干摩擦质心抬升 3D 接触动力学舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>旋转熟鸡蛋：干摩擦陀螺力矩与质心抬升</h1>
+      <span class="brand-meta">M41 · 质心高度 Z<sub>cm</sub> = <b id="metaZcm">1.018</b> · Jellett J = <b id="metaJel">34.2</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      快速旋转的熟鸡蛋能违背直觉<strong>克服重力使质心抬升</strong>并竖立在尖端（Moffatt &amp; Shimomura, <em>Nature</em> 2002）：触地点滑移速度 $\vec v_P$ 激起桌面滑动摩擦力 $\vec F_f=-\mu N\hat v_P$，产生水平陀螺扶正力矩 $\vec\tau=\vec r_C\times\vec F_c$，将自旋动能泵入重力势能 $MgZ_{\mathrm{cm}}$，直至 $\theta\to 180^\circ$（<strong>尖端朝下、钝端朝上</strong>，$h_{\mathrm{tip}} > h_{\mathrm{blunt}}$）滑移消失。可直接拖拽蛋体调整初始倾角。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>非对称卵形母线与偏心质心：$$\rho(\phi)=b\sin\phi\,(1+\varepsilon\cos\phi),\quad z_{\mathrm{fig}}(\phi)=-a\cos\phi,\quad z_{\mathrm{cm}}<0,\quad h_{\mathrm{tip}}=a-z_{\mathrm{cm}}>h_{\mathrm{blunt}}=a+z_{\mathrm{cm}}$$</div>
+      <div>干摩擦接触与 Jellett 准不变量：$$\vec v_P=\vec v_{\mathrm{cm}}+\vec\omega\times\vec r_C,\quad \vec F_f=-\mu N\frac{\vec v_P}{\sqrt{|\vec v_P|^2+v_{\mathrm{reg}}^2}},\quad J=-\vec L\cdot\vec r_C$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">摩擦圆台全景</button>
+      <button type="button" data-cam="contact" aria-pressed="false">触地滑移特写</button>
+      <button type="button" data-cam="side" aria-pressed="false">质心标尺平视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="spin0">初始自旋角速率 Ω₀</label><span class="ctrl-val" id="spin0V">34.0 rad/s</span></div>
+          <input id="spin0" type="range" min="4" max="52" step="1" value="34">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="theta0">初始极轴倾角 θ₀</label><span class="ctrl-val" id="theta0V">104°</span></div>
+          <input id="theta0" type="range" min="8" max="174" step="1" value="104">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="epsVal">钝尖非对称度 ε</label><span class="ctrl-val" id="epsValV">0.14</span></div>
+          <input id="epsVal" type="range" min="0.00" max="0.26" step="0.01" value="0.14">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="muVal">台面动摩擦系数 μ</label><span class="ctrl-val" id="muValV">0.20</span></div>
+          <input id="muVal" type="range" min="0.00" max="0.45" step="0.01" value="0.20">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="presetRiseTip">侧躺旋起至尖端 (θ₀=104°)</button>
+          <button type="button" class="lab-btn" id="presetBluntToTip">钝端翻立至尖端 (θ₀=48°)</button>
+          <button type="button" class="lab-btn" id="presetSlowFall">低速失稳倒伏 (Ω₀=7)</button>
+          <button type="button" class="lab-btn" id="presetSym">对称长椭球 (ε=0)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="xrayShell" type="checkbox" checked> 半透蛋壳显露偏心质心</label>
+          <a class="lab-doc-link" href="./note.html">阅读推导笔记 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>t<b id="hudT">0.00</b> s</span>
+    <span>极轴角 θ<b id="hudTheta" class="is-cyan">104.0°</b></span>
+    <span>质心高度 Z<sub>cm</sub><b id="hudZcm" class="is-gold">1.018</b></span>
+    <span>触地滑速 |v<sub>P</sub>|<b id="hudSlip" class="is-coral">0.420</b></span>
+    <span>立蛋状态<b id="hudStatus" class="is-emerald">抬升中</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../50-rotation-gimbal-quaternion/index.html">‹ 上一章 · M40</a>
+    <a data-tm-nav="next" href="../52-earth-vacuum-rotation/index.html">下一章 · M42 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/05-rigid-body/index.html?ret=M41" title="退出模拟，返回刚体力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M41">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createContactShadowDisc,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh5Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:     { pos: [3.35, 2.35, 4.45], target: [0.0, 0.88, 0.0] },
+  contact: { pos: [1.95, 1.05, 2.55], target: [0.0, 0.45, 0.0] },
+  side:    { pos: [0.05, 1.15, 5.10], target: [-0.25, 0.92, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'contact',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.2,
+    maxDistance: 16
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, renderer, materials } = engine;
+const SCALE = 0.80; // 1 physics unit -> 0.80 Three.js meters (b=1.0, a=1.42 => egg length ~ 2.27m)
+
+// 1. High-Grip Micro-Textured Contact Platen Stage (topY = 0)
+const platenStage = createSpaceStage(engine, 'contact', { variant: 'friction-platen', radius: 3.45, topY: 0 });
+scene.add(platenStage);
+
+function physVecToThree(v, out) {
+  return out.set(v[0], v[2], -v[1]);
+}
+function physQuatToThree(q, outQ) {
+  return outQ.set(q[1], q[3], -q[2], q[0]);
+}
+
+// Procedural Porcelain Eggshell Texture with Subtle Spin Stripes so 34 rad/s rotation is unmistakable!
+function createEggshellTexture() {
+  const W = 512, H = 256;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0.00, '#e9cfac'); // Pointed tip (top of Lathe UV v=1 or bottom v=0)
+  g.addColorStop(0.45, '#f7ebd9');
+  g.addColorStop(0.85, '#eed7b7');
+  g.addColorStop(1.00, '#dfc097');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle organic eggshell speckle
+  for (let i = 0; i < 1800; i++) {
+    const u = ((Math.sin(i * 12.9898 + 0.3) * 43758.5453) % 1 + 1) % 1;
+    const v = ((Math.sin(i * 78.233 + 1.1) * 24634.6345) % 1 + 1) % 1;
+    ctx.fillStyle = (i % 2 === 0) ? 'rgba(255,255,255,0.16)' : 'rgba(155,118,78,0.12)';
+    ctx.fillRect(u * W, v * H, 1.8, 1.8);
+  }
+
+  // 4 painted laboratory spin-tracking meridian bands & equatorial datum line
+  const cols = ['rgba(224, 159, 62, 0.72)', 'rgba(56, 189, 248, 0.68)', 'rgba(224, 159, 62, 0.72)', 'rgba(248, 113, 113, 0.68)'];
+  for (let k = 0; k < 4; k++) {
+    const x = ((k + 0.5) / 4) * W;
+    ctx.fillStyle = cols[k];
+    ctx.fillRect(x - 6, 0, 12, H);
+  }
+  ctx.fillStyle = 'rgba(42, 58, 92, 0.48)';
+  ctx.fillRect(0, H * 0.48, W, 5);
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return tex;
+}
+
+// 2. Composite 8-Part Moffatt-Shimomura Boiled Egg Assembly (origin strictly at Center of Mass!)
+const eggGroup = new THREE.Group();
+scene.add(eggGroup);
+
+const eggTex = createEggshellTexture();
+const eggShellMat = new THREE.MeshPhysicalMaterial({
+  color: 0xffffff,
+  map: eggTex,
+  metalness: 0.04,
+  roughness: 0.28,
+  clearcoat: 0.65,
+  clearcoatRoughness: 0.18,
+  transparent: true,
+  opacity: 0.64,
+  side: THREE.FrontSide
+});
+
+let eggShellMesh = new THREE.Mesh(new THREE.BufferGeometry(), eggShellMat);
+eggShellMesh.castShadow = true;
+eggGroup.add(eggShellMesh);
+
+// Internal anatomy visible in X-ray mode:
+// (a) Eccentric Golden Center-of-Mass Sphere at local (0, 0, 0)
+const cmCore = new THREE.Mesh(new THREE.SphereGeometry(0.115, 20, 16), materials.glowGold);
+const cmEqRing = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.012, 10, 36), materials.brass);
+cmEqRing.rotation.x = Math.PI * 0.5;
+eggGroup.add(cmCore, cmEqRing);
+
+// (b) Geometric Figure-Center Silver Ring at local y = -zCm * SCALE (reveals CM eccentricity!)
+const geomCenterRing = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.010, 10, 36), materials.satinSteel);
+geomCenterRing.rotation.x = Math.PI * 0.5;
+eggGroup.add(geomCenterRing);
+
+// (c) Symmetry Figure Spindle Axis Rod + Blunt-End Bronze Cap (phi=0, -Y_local) + Pointed-Tip Cyan Jewel (phi=pi, +Y_local)
+const figureAxisRod = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1, 12), materials.satinSteel);
+const bluntPoleCap  = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, 0.04, 20), materials.copper);
+const tipPoleJewel  = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.12, 20), materials.glowCyan);
+eggGroup.add(figureAxisRod, bluntPoleCap, tipPoleJewel);
+
+// Grab proxy around egg for direct 3D tilt manipulation
+const eggGrabProxy = new THREE.Mesh(
+  new THREE.SphereGeometry(1.22, 16, 12),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+eggGroup.add(eggGrabProxy);
+
+// Soft contact shadow tracking (x, y) on platen
+const contactShadow = createContactShadowDisc(0.82, 0.82, 0.48);
+contactShadow.position.y = 0.004;
+scene.add(contactShadow);
+
+// Contact Point Jewel & Contact Trail on Platen
+const contactPointJewel = new THREE.Mesh(new THREE.SphereGeometry(0.052, 16, 12), materials.glowCoral);
+scene.add(contactPointJewel);
+
+const TRAIL_MAX = 480;
+const contactTrailBuf = new Float32Array(TRAIL_MAX * 3);
+const contactTrailGeo = new THREE.BufferGeometry();
+contactTrailGeo.setAttribute('position', new THREE.BufferAttribute(contactTrailBuf, 3));
+contactTrailGeo.setDrawRange(0, 0);
+const contactTrailLine = new THREE.Line(
+  contactTrailGeo,
+  new THREE.LineBasicMaterial({ color: 0xff857a, transparent: true, opacity: 0.72 })
+);
+scene.add(contactTrailLine);
+
+// 3. Vertical Brass CM-Height Metrology Vernier Column at left of platen (-2.15, 0, -0.85)
+// Visually compares h_blunt (low potential) vs live Z_cm(t) vs h_tip (high potential standing on pointed tip!)
+const gaugeGroup = new THREE.Group();
+gaugeGroup.position.set(-2.15, 0, -0.75);
+const gaugeBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.08, 24), materials.castIron);
+gaugeBase.position.y = 0.04;
+const gaugePost = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.85, 16), materials.satinSteel);
+gaugePost.position.y = 0.925;
+const markBlunt = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.022, 0.06), materials.copper);
+const markTip   = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.022, 0.06), materials.glowCyan);
+const markLive  = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.036, 0.09), materials.glowGold);
+gaugeGroup.add(gaugeBase, gaugePost, markBlunt, markTip, markLive);
+scene.add(gaugeGroup);
+
+// Dashed laser level line from live CM to vernier column
+const levelPts = [new THREE.Vector3(), new THREE.Vector3()];
+const levelGeo = new THREE.BufferGeometry().setFromPoints(levelPts);
+const levelLine = new THREE.Line(
+  levelGeo,
+  new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.45 })
+);
+scene.add(levelLine);
+
+// 4. 3D Vectors: Slip Velocity v_P (Coral), Sliding Friction F_f (Emerald), Gyroscopic Torque tau (Violet), Angular Momentum L (Gold)
+const arrowSlip = createVectorArrow3D(0xff857a, 0.026);
+const arrowFric = createVectorArrow3D(0x6ef0c8, 0.028);
+const arrowTau  = createVectorArrow3D(0xb9a7ff, 0.028);
+const arrowL    = createVectorArrow3D(0xffd27a, 0.032);
+scene.add(arrowSlip, arrowFric, arrowTau, arrowL);
+
+// 5. Collapsible 2D Mini Scope: Z_cm(t) rising from h_blunt -> h_tip + Energy partitioning (T_rot, U_grav)
+const scope = createMiniScope({
+  title: '质心高度 Z_cm(t) 爬升曲线 (金) · 尖端阈值 h_tip (青)',
+  meta: 'T_rot → MgZ_cm',
+  width: 286,
+  height: 148
+});
+
+// ==================== Physics State ====================
+const BASE_B = 1.0;
+const ASPECT = 1.42;
+let props = Phys.eggBodyProperties({ b: BASE_B, aspect: ASPECT, eps: 0.14, M: 1.0, g: 9.81 });
+let simParams = { mu: 0.20, vReg: 0.045 };
+let state = Phys.eggCreateInitialState(props, { theta0Deg: 104, spin0: 34 });
+let simT = 0;
+let playing = true;
+let dragging = false;
+let trailCount = 0;
+let history = [];
+let nextSample = 0;
+let cachedEps = -1;
+const HIST_MAX = 260;
+
+const _cmPos = new THREE.Vector3();
+const _contactPos = new THREE.Vector3();
+const _vEnd = new THREE.Vector3();
+const _qThree = new THREE.Quaternion();
+const _lblTip = new THREE.Vector3();
+const _lblCm = new THREE.Vector3();
+const _lblGaugeTip = new THREE.Vector3();
+const _lblGaugeBlunt = new THREE.Vector3();
+
+function rebuildEggGeometryIfNeeded(epsVal) {
+  props = Phys.eggBodyProperties({ b: BASE_B, aspect: ASPECT, eps: epsVal, M: 1.0, g: 9.81 });
+  if (Math.abs(epsVal - cachedEps) < 1e-6) return;
+  cachedEps = epsVal;
+
+  // Build Lathe profile in body CM coordinates:
+  // phi in [0, pi]: rho(phi) = b sin(phi)(1 + eps cos(phi)), y_local = (-a cos(phi) - zCm) * SCALE
+  const N = 64;
+  const pts = [];
+  for (let i = 0; i <= N; i++) {
+    const phi = (i / N) * Math.PI;
+    const rho = props.b * Math.sin(phi) * (1 + props.eps * Math.cos(phi));
+    const zBody = -props.a * Math.cos(phi) - props.zCm;
+    pts.push(new THREE.Vector2(Math.max(0.0001, rho * SCALE), zBody * SCALE));
+  }
+  const newGeo = new THREE.LatheGeometry(pts, 48);
+  newGeo.computeVertexNormals();
+  eggShellMesh.geometry.dispose();
+  eggShellMesh.geometry = newGeo;
+
+  // Update internal anatomical landmarks inside eggGroup
+  const yBlunt = (-props.a - props.zCm) * SCALE;
+  const yTip   = (props.a - props.zCm) * SCALE;
+  const fullLen = yTip - yBlunt;
+  figureAxisRod.scale.set(1, fullLen - 0.14, 1);
+  figureAxisRod.position.y = 0.5 * (yTip + yBlunt);
+  geomCenterRing.position.y = -props.zCm * SCALE;
+  bluntPoleCap.position.y = yBlunt + 0.025;
+  tipPoleJewel.position.y = yTip - 0.065;
+
+  // Update brass CM-height vernier markers
+  markBlunt.position.set(0.14, props.hBlunt * SCALE, 0);
+  markTip.position.set(0.14, props.hTip * SCALE, 0);
+}
+
+function clearTrails() {
+  trailCount = 0;
+  contactTrailGeo.setDrawRange(0, 0);
+}
+
+function resetEggSim() {
+  const epsVal = Number($('epsVal').value);
+  const spin0  = Number($('spin0').value);
+  const theta0 = Number($('theta0').value);
+  simParams.mu = Number($('muVal').value);
+
+  rebuildEggGeometryIfNeeded(epsVal);
+  state = Phys.eggCreateInitialState(props, { theta0Deg: theta0, spin0 });
+  simT = 0;
+  history = [];
+  nextSample = 0;
+  clearTrails();
+  const obs = Phys.eggDerivsAndObservables(props, simParams, state);
+  recordSample(obs);
+}
+
+function recordSample(obs) {
+  const cx = (state.x + obs.rCworld[0]) * SCALE;
+  const cz = -(state.y + obs.rCworld[1]) * SCALE;
+  if (trailCount >= TRAIL_MAX) {
+    contactTrailBuf.copyWithin(0, 3);
+    trailCount = TRAIL_MAX - 1;
+  }
+  const idx = trailCount * 3;
+  contactTrailBuf[idx] = cx;
+  contactTrailBuf[idx + 1] = 0.008;
+  contactTrailBuf[idx + 2] = cz;
+  trailCount++;
+  contactTrailGeo.setDrawRange(0, trailCount);
+  contactTrailGeo.attributes.position.needsUpdate = true;
+
+  history.push({ t: simT, h: obs.support.h, jellett: obs.jellett, thetaDeg: obs.support.theta * Phys.RAD2DEG });
+  if (history.length > HIST_MAX) history.shift();
+}
+
+function advanceSim(dt) {
+  simParams.mu = Number($('muVal').value);
+  let left = Math.min(dt, 0.05) * 1.15;
+  const hStep = 0.0025;
+  while (left > 1e-12) {
+    const h = Math.min(hStep, left);
+    state = Phys.eggStepRK4(props, simParams, state, h);
+    // Gentle centering safeguard if egg wanders near outer platen edge
+    const rHoriz = Math.hypot(state.x, state.y);
+    if (rHoriz > 3.1) {
+      const sc = 3.1 / rHoriz;
+      state.x *= sc;
+      state.y *= sc;
+      state.vx *= 0.5;
+      state.vy *= 0.5;
+    }
+    simT += h;
+    left -= h;
+    if (simT >= nextSample) {
+      const obs = Phys.eggDerivsAndObservables(props, simParams, state);
+      recordSample(obs);
+      nextSample = simT + 0.04;
+    }
+  }
+}
+
+function drawMiniScope(obs) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 34, padR = 10, padT = 12, padB = 18;
+  const pw = W - padL - padR, ph = H - padT - padB;
+
+  const hLo = Math.min(props.b * 0.92, props.hBlunt * 0.94);
+  const hHi = Math.max(props.a * 1.04, props.hTip * 1.03);
+  const mapY = (val) => padT + (1 - (val - hLo) / Math.max(0.05, hHi - hLo)) * ph;
+
+  // Horizontal reference lines for h_tip (Cyan) and h_blunt (Copper)
+  const yTip = mapY(props.hTip);
+  const yBlunt = mapY(props.hBlunt);
+
+  ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = 'rgba(127, 224, 255, 0.55)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.moveTo(padL, yTip); ctx.lineTo(padL + pw, yTip); ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(212, 121, 82, 0.55)';
+  ctx.beginPath(); ctx.moveTo(padL, yBlunt); ctx.lineTo(padL + pw, yBlunt); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Plot Z_cm(t) trajectory
+  const n = history.length;
+  if (n >= 2) {
+    const tEnd = history[n - 1].t;
+    const tStart = Math.max(0, tEnd - 10.0);
+    const spanT = Math.max(1.5, tEnd - tStart);
+
+    ctx.strokeStyle = '#ffd27a';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const s = history[i];
+      const px = padL + Math.max(0, Math.min(1, (s.t - tStart) / spanT)) * pw;
+      const py = mapY(s.h);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = 'rgba(127, 224, 255, 0.92)';
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.fillText('h_tip', 2, Math.max(10, yTip + 3));
+  ctx.fillStyle = 'rgba(232, 168, 124, 0.92)';
+  ctx.fillText('h_blt', 2, Math.min(H - 6, yBlunt + 3));
+
+  scope.setEnergyBars([
+    { label: '自旋动能 T_rot', value: obs.Trot, color: '#7fe0ff' },
+    { label: '重力势能 MgZ_cm', value: obs.U, color: '#ffd27a' }
+  ], Math.max(1e-4, obs.Trot + obs.U));
+}
+
+function updateScene(viewW, viewH) {
+  const xray = $('xrayShell').checked;
+  eggShellMat.opacity = xray ? 0.56 : 0.98;
+  eggShellMat.transparent = xray;
+  eggShellMat.needsUpdate = true;
+
+  $('spin0V').textContent  = `${Number($('spin0').value).toFixed(1)} rad/s`;
+  $('theta0V').textContent = `${Number($('theta0').value)}°`;
+  $('epsValV').textContent = Number($('epsVal').value).toFixed(2);
+  $('muValV').textContent  = Number($('muVal').value).toFixed(2);
+
+  const obs = Phys.eggDerivsAndObservables(props, simParams, state);
+
+  // Position egg CM in Three.js world space
+  _cmPos.set(state.x * SCALE, obs.support.h * SCALE, -state.y * SCALE);
+  eggGroup.position.copy(_cmPos);
+  physQuatToThree(state.q, _qThree);
+  eggGroup.quaternion.copy(_qThree);
+
+  // Contact shadow & contact point jewel
+  contactShadow.position.set(_cmPos.x, 0.004, _cmPos.z);
+  _contactPos.set(
+    (state.x + obs.rCworld[0]) * SCALE,
+    0.012,
+    -(state.y + obs.rCworld[1]) * SCALE
+  );
+  contactPointJewel.position.copy(_contactPos);
+
+  // Vernier live CM marker & level line
+  markLive.position.set(0.16, _cmPos.y, 0);
+  const posAttr = levelGeo.attributes.position;
+  posAttr.setXYZ(0, gaugeGroup.position.x + 0.34, _cmPos.y, gaugeGroup.position.z);
+  posAttr.setXYZ(1, _cmPos.x, _cmPos.y, _cmPos.z);
+  posAttr.needsUpdate = true;
+
+  // 3D Force / Velocity / Torque / Angular Momentum Vectors
+  physVecToThree(obs.vSlip, _vEnd).multiplyScalar(0.32).add(_contactPos);
+  arrowSlip.setEndpoints(_contactPos, _vEnd);
+
+  physVecToThree(obs.frictionForce, _vEnd).multiplyScalar(0.28).add(_contactPos);
+  arrowFric.setEndpoints(_contactPos, _vEnd);
+
+  physVecToThree(obs.torqueWorld, _vEnd).multiplyScalar(0.24).add(_cmPos);
+  arrowTau.setEndpoints(_cmPos, _vEnd);
+
+  physVecToThree(obs.Lworld, _vEnd);
+  if (_vEnd.lengthSq() > 1e-8) {
+    _vEnd.normalize().multiplyScalar(1.45).add(_cmPos);
+    arrowL.setEndpoints(_cmPos, _vEnd);
+  } else {
+    arrowL.visible = false;
+  }
+
+  drawMiniScope(obs);
+
+  // Telemetry & Status
+  const thetaDeg = obs.support.theta * Phys.RAD2DEG;
+  $('metaZcm').textContent  = obs.support.h.toFixed(3);
+  $('metaJel').textContent  = obs.jellett.toFixed(2);
+  $('hudT').textContent     = simT.toFixed(2);
+  $('hudTheta').textContent = `${thetaDeg.toFixed(1)}°`;
+  $('hudZcm').textContent   = obs.support.h.toFixed(3);
+  $('hudSlip').textContent  = obs.slipSpeed.toFixed(3);
+
+  let statusTxt = '螺旋抬升中';
+  if (thetaDeg > 166) statusTxt = '尖端稳态立蛋 ✓';
+  else if (thetaDeg < 14) statusTxt = '钝端直立';
+  else if (thetaDeg > 82 && thetaDeg < 98 && obs.Trot < 2.5) statusTxt = '侧卧静止';
+  $('hudStatus').textContent = statusTxt;
+
+  // 3D Labels
+  _lblCm.copy(_cmPos).add(new THREE.Vector3(0.28, 0.16, 0));
+  labels.update('cm', _lblCm, camera, viewW, viewH, `偏心质心 Z_cm = ${obs.support.h.toFixed(3)}`, 'is-gold', true);
+
+  tipPoleJewel.getWorldPosition(_lblTip);
+  labels.update('tip', _lblTip, camera, viewW, viewH, '尖端 (h_tip 高势能端)', 'is-cyan', true);
+
+  _lblGaugeTip.set(gaugeGroup.position.x, props.hTip * SCALE + 0.08, gaugeGroup.position.z);
+  _lblGaugeBlunt.set(gaugeGroup.position.x, props.hBlunt * SCALE - 0.12, gaugeGroup.position.z);
+  labels.update('gtip', _lblGaugeTip, camera, viewW, viewH, `尖端立高 ${props.hTip.toFixed(2)}`, 'is-cyan', props.eps > 0.01);
+  labels.update('gblt', _lblGaugeBlunt, camera, viewW, viewH, `钝端立高 ${props.hBlunt.toFixed(2)}`, 'is-coral', props.eps > 0.01);
+}
+
+// Direct 3D Drag on Boiled Egg to set initial polar tilt theta_0!
+createDirectManipulator(engine, {
+  tipText: '直接拖拽熟鸡蛋改变初始倾角 θ₀，松手观察滑动干摩擦力矩如何把鸡蛋扶立至尖端',
+  targets: [
+    {
+      mesh: eggGrabProxy,
+      hint: '上下/侧向拨转蛋体设定初始极轴角 θ₀（θ > 90° 尖端朝下，θ < 90° 钝端朝下）',
+      onDragStart: () => { dragging = true; },
+      onDrag: (hit) => {
+        const dy = hit.y - 0.95;
+        const dx = Math.hypot(hit.x, hit.z);
+        const thDeg = Math.round(Phys.clamp(90 - Math.atan2(dy, Math.max(0.15, dx)) * Phys.RAD2DEG * 1.35, 10, 172));
+        $('theta0').value = String(thDeg);
+        resetEggSim();
+      },
+      onDragEnd: () => {
+        dragging = false;
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    }
+  ]
+});
+
+['spin0', 'theta0', 'epsVal'].forEach((id) => {
+  $(id).addEventListener('input', resetEggSim);
+});
+$('muVal').addEventListener('input', () => {
+  simParams.mu = Number($('muVal').value);
+  engine.requestRender();
+});
+$('xrayShell').addEventListener('change', () => engine.requestRender());
+
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+
+$('presetRiseTip').addEventListener('click', () => {
+  $('spin0').value = '34';
+  $('theta0').value = '104';
+  $('epsVal').value = '0.14';
+  $('muVal').value = '0.20';
+  resetEggSim();
+  playing = true; $('play').textContent = '暂停';
+});
+$('presetBluntToTip').addEventListener('click', () => {
+  // Note: At theta0 < 90 deg, blunt end is closer; with high spin & eps, observe which branch wins or flip from 112 deg
+  $('spin0').value = '38';
+  $('theta0').value = '112';
+  $('epsVal').value = '0.18';
+  $('muVal').value = '0.24';
+  resetEggSim();
+  playing = true; $('play').textContent = '暂停';
+});
+$('presetSlowFall').addEventListener('click', () => {
+  $('spin0').value = '7';
+  $('theta0').value = '148';
+  $('epsVal').value = '0.14';
+  $('muVal').value = '0.16';
+  resetEggSim();
+  playing = true; $('play').textContent = '暂停';
+});
+$('presetSym').addEventListener('click', () => {
+  $('spin0').value = '34';
+  $('theta0').value = '86';
+  $('epsVal').value = '0.00';
+  $('muVal').value = '0.20';
+  resetEggSim();
+  playing = true; $('play').textContent = '暂停';
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const preset = CAM_PRESETS[btn.getAttribute('data-cam')];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, ok, detail) {
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name}: ${detail}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const pAsym = Phys.eggBodyProperties({ b: 1.0, aspect: 1.42, eps: 0.14, M: 1.0, g: 9.81 });
+  const pSym  = Phys.eggBodyProperties({ b: 1.0, aspect: 1.42, eps: 0.0, M: 1.0, g: 9.81 });
+  check('ST1 非对称熟鸡蛋偏心质心偏向钝端 z_cm < 0 且 h_tip > h_blunt',
+    pAsym.zCm < -0.04 && pAsym.hTip > pAsym.hBlunt + 0.08,
+    `z_cm=${pAsym.zCm.toFixed(4)}, h_tip=${pAsym.hTip.toFixed(3)}, h_blunt=${pAsym.hBlunt.toFixed(3)}`);
+  check('ST2 对称长椭球极限 ε=0 质心严格居中 z_cm = 0',
+    Math.abs(pSym.zCm) < 1e-12 && Math.abs(pSym.hTip - pSym.hBlunt) < 1e-12,
+    `z_cm(0)=${pSym.zCm.toExponential(2)}`);
+
+  // Frictionless conservation check (mu = 0)
+  let stFree = Phys.eggCreateInitialState(pAsym, { theta0Deg: 105, spin0: 30 });
+  const obsF0 = Phys.eggDerivsAndObservables(pAsym, { mu: 0 }, stFree);
+  for (let i = 0; i < 400; i++) stFree = Phys.eggStepRK4(pAsym, { mu: 0 }, stFree, 0.0025);
+  const obsF1 = Phys.eggDerivsAndObservables(pAsym, { mu: 0 }, stFree);
+  check('ST3 无摩擦极限 μ=0 下竖直角动量 L_z 严格守恒',
+    Math.abs(obsF1.Lworld[2] - obsF0.Lworld[2]) < 1e-6,
+    `ΔL_z=${Math.abs(obsF1.Lworld[2] - obsF0.Lworld[2]).toExponential(2)}`);
+
+  // Moffatt-Shimomura frictional rising check (mu = 0.22)
+  let stRise = Phys.eggCreateInitialState(pAsym, { theta0Deg: 105, spin0: 34 });
+  const obsR0 = Phys.eggDerivsAndObservables(pAsym, { mu: 0.22, vReg: 0.04 }, stRise);
+  for (let i = 0; i < 1600; i++) stRise = Phys.eggStepRK4(pAsym, { mu: 0.22, vReg: 0.04 }, stRise, 0.0025);
+  const obsR1 = Phys.eggDerivsAndObservables(pAsym, { mu: 0.22, vReg: 0.04 }, stRise);
+  const jelRel = Math.abs(obsR1.jellett - obsR0.jellett) / Math.max(1e-6, Math.abs(obsR0.jellett));
+
+  check('ST4 干摩擦陀螺力矩驱动质心显著抬升 ΔZ_cm > 0.15',
+    obsR1.support.h > obsR0.support.h + 0.15 && obsR1.support.theta > obsR0.support.theta,
+    `Z_cm: ${obsR0.support.h.toFixed(3)} → ${obsR1.support.h.toFixed(3)}`);
+  check('ST5 Jellett 准不变量 J = -L·r_C 保持近似守恒 (<8%)',
+    jelRel < 0.08,
+    `relDrift(J)=${(jelRel * 100).toFixed(2)}%`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+resetEggSim();
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try { runSelfTest(); } catch (e) {
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !dragging) advanceSim(dt);
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

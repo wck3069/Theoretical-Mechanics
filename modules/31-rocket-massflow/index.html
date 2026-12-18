@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>齐奥尔科夫斯基火箭与质量通量：推力控制体、对数速度极限与多级分离 · 3D 推进试车台</title>
+<meta name="description" content="变质量火箭动力学与齐奥尔科夫斯基公式原生 3D 推进试车台：透明贮箱液位实时下降、拉瓦尔喷管动量通量推力 F = |ṁ|v_e、重力损耗 -gt_b 与两级抛壳优势精确对比，支持直接拖拽贮箱液位面设定质量比 m₀/m_d。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#070c16">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch1-newton-physics.js"></script>
+</head>
+<body data-tm-mx="M8" data-tm-chap="chapter-01-newton" data-lab-theme="propulsion">
+
+<div class="stage">
+  <canvas id="gl" aria-label="齐奥尔科夫斯基火箭贮箱液位、喷管动量通量推力三维试车台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>齐奥尔科夫斯基火箭与质量通量</h1>
+      <span class="brand-meta">M8 · 质量比 m₀/m_d = <b id="metaMR">6.00</b> · 终端 Δv = <b id="metaDV">5.11</b> km/s</span>
+    </div>
+    <div class="insight" id="insightBox">
+      对随火箭平动的控制体应用动量定理，尾气相对喷口以速度 $v_e$ 喷出产生等效<strong>质量通量推力</strong> $F_{\mathrm{th}} = |\dot m|\,v_e$：积分得<strong>齐奥尔科夫斯基对数壁垒</strong> $\Delta v = v_e\ln(m_0/m_d) - g t_b$——即便把推进剂加到干重 $10$ 倍，$\Delta v$ 也仅达 $2.30\,v_e$，这也正是航天器必须采用<strong>多级抛掉空贮箱</strong>的根本原因！直接上下拖拽<span class="c-gold">透明贮箱液面手柄</span>调节初始推进剂装填量。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>火箭变质量梅谢尔斯基方程与发射台约束（起飞推重比 $F_{\mathrm{th}}\ge m(t)g$ 后离台）：$$m(t)\frac{\mathrm{d}v}{\mathrm{d}t} = |\dot m|\,v_e - m(t)g + N_{\mathrm{pad}}$$</div>
+      <div>正常起飞（$F_{\mathrm{th}}\ge m_0 g$）速度增量与高度积分：$$\Delta v(t) = v_e\ln\frac{m_0}{m(t)} - g t,\qquad h(t) = v_e\!\left[t + \frac{m(t)}{|\dot m|}\ln\frac{m(t)}{m_0}\right] - \frac{1}{2}g t^2$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools" id="stageTools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">三维试车台斜视</button>
+      <button type="button" data-cam="nozzle" aria-pressed="false">拉瓦尔喷管动量通量</button>
+      <button type="button" data-cam="tank" aria-pressed="false">透明贮箱液位剖视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="group" style="display:none"><div class="row"><label for="sel-mode">实验场景</label></div><select id="sel-mode"><option value="main" selected>火箭与质量通量</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slProp">初始推进剂质量 m_prop (干重 m_d=1)</label><span class="ctrl-val" id="slPropV">5.00</span></div>
+          <input id="slProp" type="range" min="0.50" max="11.00" step="0.10" value="5.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slVe">有效喷气速度 v_e (km/s)</label><span class="ctrl-val" id="slVeV">3.20</span></div>
+          <input id="slVe" type="range" min="1.50" max="4.80" step="0.05" value="3.20">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slBurn">质量流率 |ṁ| (m_d/s)</label><span class="ctrl-val" id="slBurnV">1.10</span></div>
+          <input id="slBurn" type="range" min="0.35" max="2.50" step="0.05" value="1.10">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slG">引力场强度 g (km/s²)</label><span class="ctrl-val" id="slGV">0.14</span></div>
+          <input id="slG" type="range" min="0.00" max="0.60" step="0.02" value="0.14">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">暂停</button>
+          <button type="button" class="lab-btn" id="presetDeepSpace">深空零重力理想推进 (g=0)</button>
+          <button type="button" class="lab-btn" id="presetHeavyLift">高流率强推重比冲刺</button>
+          <button type="button" class="lab-btn" id="presetHover">临界低推重比高重力损耗</button>
+          <button type="button" class="lab-btn" id="resetBtn">重装点火</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkClamp" type="checkbox"> 静态系留试车模式（固定箭体观察控制体通量）</label>
+          <a class="lab-doc-link" href="../../chapters/01-newton/manuscripts/book.html#质点系动量定理与动量守恒">本章书稿 §1.5.2 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>瞬时推力 F = |ṁ|v_e<b id="hudThrust" class="is-gold">3.52</b></span>
+    <span>剩余推进剂液位<b id="hudFuel" class="is-cyan">100%</b></span>
+    <span>单级实际 Δv vs 理想<b id="hudDV1" class="is-emerald">5.10 / 5.73</b></span>
+    <span>同装药两级分离 Δv₂<b id="hudDV2" class="is-violet">7.18 km/s</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../55-raindrop-accretion/index.html">‹ 上一模块 · M7</a>
+    <a data-tm-nav="next" href="../08-kinematics/index.html">下一模块 · M9 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/01-newton/index.html?ret=M8" title="退出模拟，返回牛顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M8">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh1Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const BASE_Y = -2.2;
+const CAM_PRESETS = {
+  iso:    { pos: [4.4, 1.4, 7.6], target: [0.0, 0.3, 0.0] },
+  nozzle: { pos: [2.1, -0.7, 3.8], target: [0.0, -1.1, 0.0] },
+  tank:   { pos: [0.0, 0.8, 5.4], target: [0.0, 0.5, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'propulsion',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.8,
+    maxDistance: 22
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, materials } = engine;
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+const stageGroup = createSpaceStage(engine, 'propulsion', {
+  variant: 'test-gantry',
+  topY: BASE_Y,
+  radius: 2.9,
+  towerH: 5.6
+});
+scene.add(stageGroup);
+
+// Composite Multi-Part Rocket Assembly (de Laval bell nozzle + aft skirt + optical glass propellant tank + liquid column + payload fairing + 4 fins)
+const rocketGroup = new THREE.Group();
+scene.add(rocketGroup);
+
+const TANK_H = 1.95;
+const TANK_R = 0.38;
+
+// de Laval convergent-divergent bell nozzle via LatheGeometry
+const nozzlePts = [
+  new THREE.Vector2(0.14, 0.52),
+  new THREE.Vector2(0.10, 0.40),
+  new THREE.Vector2(0.19, 0.22),
+  new THREE.Vector2(0.29, 0.0)
+];
+const nozzleMesh = new THREE.Mesh(new THREE.LatheGeometry(nozzlePts, 32), materials.darkTitanium);
+const nozzleCoolingRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.016, 10, 32), materials.copper);
+nozzleCoolingRing1.rotation.x = Math.PI * 0.5;
+nozzleCoolingRing1.position.y = 0.19;
+const nozzleCoolingRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.016, 10, 32), materials.brass);
+nozzleCoolingRing2.rotation.x = Math.PI * 0.5;
+nozzleCoolingRing2.position.y = 0.04;
+
+const aftSkirt = new THREE.Mesh(new THREE.CylinderGeometry(TANK_R, 0.26, 0.24, 32), materials.satinSteel);
+aftSkirt.position.y = 0.62;
+
+const tankGlass = new THREE.Mesh(
+  new THREE.CylinderGeometry(TANK_R, TANK_R, TANK_H, 36, 1, true),
+  materials.opticalGlass
+);
+tankGlass.position.y = 0.74 + TANK_H * 0.5;
+
+// Internal liquid LOX/RP-1 propellant column (scales vertically from tank bottom y = 0.76)
+const fuelMat = new THREE.MeshStandardMaterial({
+  color: 0x38bdf8,
+  emissive: 0x0284c7,
+  emissiveIntensity: 0.45,
+  roughness: 0.22,
+  metalness: 0.15,
+  transparent: true,
+  opacity: 0.85
+});
+const fuelCyl = new THREE.Mesh(new THREE.CylinderGeometry(TANK_R - 0.03, TANK_R - 0.03, 1, 32), fuelMat);
+rocketGroup.add(fuelCyl);
+
+// Upper stage bulkhead & aerodynamic payload nosecone
+const upperRing = new THREE.Mesh(new THREE.CylinderGeometry(TANK_R, TANK_R, 0.16, 32), materials.brass);
+upperRing.position.y = 0.74 + TANK_H + 0.08;
+const noseCone = new THREE.Mesh(new THREE.ConeGeometry(TANK_R, 0.72, 32), materials.satinSteel);
+noseCone.position.y = 0.74 + TANK_H + 0.16 + 0.36;
+
+// 4 Stabilizer Fins
+for (let k = 0; k < 4; k++) {
+  const ang = (k / 4) * Math.PI * 2 + Math.PI * 0.25;
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.46, 0.03), materials.agedBronze);
+  fin.position.set(Math.cos(ang) * (TANK_R + 0.09), 0.76, Math.sin(ang) * (TANK_R + 0.09));
+  fin.rotation.y = -ang;
+  rocketGroup.add(fin);
+}
+
+// Mach-diamond supersonic exhaust plume below nozzle (y <= 0)
+const plumeGroup = new THREE.Group();
+const outerPlume = new THREE.Mesh(
+  new THREE.ConeGeometry(0.32, 1.45, 24, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0xff9d42, transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false })
+);
+outerPlume.rotation.x = Math.PI;
+outerPlume.position.y = -0.72;
+const innerCorePlume = new THREE.Mesh(
+  new THREE.ConeGeometry(0.15, 0.85, 20),
+  new THREE.MeshBasicMaterial({ color: 0xe0f7ff, transparent: true, opacity: 0.85, depthWrite: false })
+);
+innerCorePlume.rotation.x = Math.PI;
+innerCorePlume.position.y = -0.42;
+plumeGroup.add(outerPlume, innerCorePlume);
+rocketGroup.add(nozzleMesh, nozzleCoolingRing1, nozzleCoolingRing2, aftSkirt, tankGlass, upperRing, noseCone, plumeGroup);
+
+// Control-Volume Dashed Wire Box surrounding Rocket
+const cvBox = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(1.15, 3.65, 1.15)),
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.32 })
+);
+cvBox.position.y = 1.78;
+rocketGroup.add(cvBox);
+
+// Draggable Propellant Fill-Level Collar Handle on Right Side of Tank
+const fillHandle = new THREE.Group();
+const fhRing = new THREE.Mesh(new THREE.TorusGeometry(TANK_R + 0.06, 0.022, 10, 36), materials.brass);
+fhRing.rotation.x = Math.PI * 0.5;
+const fhKnob = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), materials.glowGold);
+fhKnob.position.x = TANK_R + 0.14;
+fillHandle.add(fhRing, fhKnob);
+rocketGroup.add(fillHandle);
+
+// Thrust (+Y) & Exhaust Momentum-Flux (-Y) & Weight (-Y) 3D Arrows
+const arrowThrust = createVectorArrow3D({ color: 0x6ef0c8, shaftRadius: 0.026 });
+const arrowExhaust = createVectorArrow3D({ color: 0xff857a, shaftRadius: 0.024 });
+const arrowWeight = createVectorArrow3D({ color: 0xffd27a, shaftRadius: 0.020 });
+scene.add(arrowThrust, arrowExhaust, arrowWeight);
+
+const lblTank = labels.add('上下拖拽设定装药比 m_prop', { color: '#ffd27a' });
+const lblThrust = labels.add('推力 F = |ṁ|v_e', { color: '#6ef0c8' });
+const lblFlux = labels.add('尾气动量通量 -|ṁ|v_e', { color: '#ff857a' });
+
+const scope = createMiniScope({
+  title: '齐奥尔科夫斯基速度曲线 Δv(m₀/m)',
+  meta: '单级对数曲线 vs 两级抛壳'
+});
+
+const state = {
+  mDry: 1.0,
+  mProp: 5.00,
+  ve: 3.20,
+  burnRate: 1.10,
+  g: 0.14,
+  t: 0.0,
+  playing: true
+};
+
+function syncUI(cur) {
+  $('slPropV').textContent = state.mProp.toFixed(2);
+  $('slVeV').textContent = state.ve.toFixed(2);
+  $('slBurnV').textContent = state.burnRate.toFixed(2);
+  $('slGV').textContent = state.g.toFixed(2);
+
+  $('metaMR').textContent = cur.massRatioMax.toFixed(2);
+  $('metaDV').textContent = Math.max(0, cur.deltaVMaxActual).toFixed(2);
+
+  $('hudThrust').textContent = cur.thrust.toFixed(2);
+  $('hudFuel').textContent = Math.round(Math.max(0, cur.propellantFraction) * 100) + '%';
+  $('hudDV1').textContent = `${Math.max(0, cur.deltaVMaxActual).toFixed(2)} / ${cur.deltaVMaxIdeal.toFixed(2)}`;
+  $('hudDV2').textContent = cur.deltaV2StageExact.toFixed(2) + ' km/s';
+
+  const gLoss = Math.max(0, cur.deltaVMaxIdeal - Math.max(0, cur.deltaVMaxActual));
+  scope.setEnergyBars([
+    { label: '实际终端 Δv', value: Math.max(0, cur.deltaVMaxActual), color: '#6ef0c8', text: `Δv=${Math.max(0, cur.deltaVMaxActual).toFixed(2)}` },
+    { label: '重力与滞台损耗', value: gLoss, color: '#fb7185', text: `损耗=${gLoss.toFixed(2)}` }
+  ], Math.max(0.1, cur.deltaVMaxIdeal));
+}
+
+function drawMiniScope(cur) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 32, padR = 14, padT = 14, padB = 22;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const maxMR = 12.0;
+  const dvTop = Math.max(8, state.ve * Math.log(maxMR) * 1.18);
+  const mapX = (mr) => padL + ((mr - 1) / (maxMR - 1)) * pw;
+  const mapY = (dv) => padT + ph - (Math.max(0, Math.min(dvTop, dv)) / dvTop) * ph;
+
+  // Ideal single-stage logarithmic curve ve * ln(R)
+  ctx.strokeStyle = '#7fe0ff';
+  ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const mr = 1 + (i / 80) * (maxMR - 1);
+    const dv = state.ve * Math.log(mr);
+    const x = mapX(mr), y = mapY(dv);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Two-stage benchmark dot at current max mass ratio
+  ctx.fillStyle = '#c4b5fd';
+  ctx.beginPath();
+  ctx.arc(mapX(cur.massRatioMax), mapY(cur.deltaV2StageExact), 4.0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Current instantaneous mass ratio m0 / m(t) & actual velocity v(t)
+  const curMR = cur.m0 / cur.mass;
+  ctx.fillStyle = '#ffd27a';
+  ctx.beginPath();
+  ctx.arc(mapX(curMR), mapY(Math.max(0, cur.v)), 4.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  const padTag = (cur.onPad && cur.burning) ? ` · 台面待离陆 (TWR=${(cur.thrust / Math.max(1e-6, cur.mass * state.g)).toFixed(2)})` : '';
+  scope.setMeta(`m₀/m=${curMR.toFixed(2)} · v=${cur.v.toFixed(2)} km/s${padTag}`);
+}
+
+createDirectManipulator(engine, {
+  tipText: '上下拖拽箭体贮箱金环直接调节初始推进剂装填量 m_prop',
+  targets: [
+    {
+      mesh: fillHandle,
+      getPlane(plane, hitPt, camera) {
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        dir.y = 0;
+        if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1);
+        plane.setFromNormalAndCoplanarPoint(dir.normalize().negate(), hitPt);
+      },
+      hint: '上下拖拽调节推进剂质量 m_prop (0.5 ~ 11.0)',
+      onDrag(hit) {
+        const localY = hit.y - rocketGroup.position.y;
+        const frac = Math.max(0.05, Math.min(1.0, (localY - 0.76) / (TANK_H - 0.06)));
+        state.mProp = 0.5 + frac * 10.5;
+        $('slProp').value = state.mProp.toFixed(2);
+        state.t = 0;
+      }
+    }
+  ]
+});
+
+['slProp', 'slVe', 'slBurn', 'slG'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    state.mProp = parseFloat($('slProp').value);
+    state.ve = parseFloat($('slVe').value);
+    state.burnRate = parseFloat($('slBurn').value);
+    state.g = parseFloat($('slG').value);
+    state.t = 0;
+  });
+});
+
+$('playBtn').addEventListener('click', () => {
+  state.playing = !state.playing;
+  $('playBtn').textContent = state.playing ? '暂停' : '继续';
+});
+$('resetBtn').addEventListener('click', () => { state.t = 0; state.playing = true; $('playBtn').textContent = '暂停'; });
+
+$('presetDeepSpace').addEventListener('click', () => {
+  state.mProp = 6.39; state.ve = 3.20; state.burnRate = 1.20; state.g = 0.00; state.t = 0;
+  $('slProp').value = '6.39'; $('slVe').value = '3.20'; $('slBurn').value = '1.20'; $('slG').value = '0.00';
+});
+$('presetHeavyLift').addEventListener('click', () => {
+  state.mProp = 8.50; state.ve = 3.60; state.burnRate = 2.10; state.g = 0.14; state.t = 0;
+  $('slProp').value = '8.50'; $('slVe').value = '3.60'; $('slBurn').value = '2.10'; $('slG').value = '0.14';
+});
+$('presetHover').addEventListener('click', () => {
+  state.mProp = 4.00; state.ve = 2.40; state.burnRate = 0.55; state.g = 0.45; state.t = 0;
+  $('slProp').value = '4.00'; $('slVe').value = '2.40'; $('slBurn').value = '0.55'; $('slG').value = '0.45';
+});
+
+const _pt = new THREE.Vector3();
+const _dir = new THREE.Vector3();
+
+function updateScene(dt, viewW, viewH) {
+  const pre = Phys.rocketMassFlowState(state, 0);
+  const tCycle = pre.tBurn + 1.35;
+  if (state.playing) {
+    state.t += dt * 0.95;
+    if (state.t > tCycle) state.t = 0;
+  }
+
+  const cur = Phys.rocketMassFlowState(state, state.t);
+  const clamped = $('chkClamp').checked;
+  const maxRefH = Math.max(4, pre.deltaVMaxIdeal * pre.tBurn * 0.45);
+  const liftY = clamped ? 0 : Math.min(2.35, (cur.h / maxRefH) * 2.35);
+  const ry = BASE_Y + 0.42 + liftY;
+  rocketGroup.position.set(0, ry, 0);
+
+  // Max tank capacity corresponds to mProp = 11.0; instantaneous height scales by current propellant mass
+  const maxCapH = TANK_H - 0.06;
+  const initCapFrac = (state.mProp - 0.5) / 10.5;
+  const initH = 0.10 + initCapFrac * (maxCapH - 0.10);
+  fillHandle.position.y = 0.76 + initH;
+
+  const curFuelH = Math.max(0.001, initH * Math.max(0, cur.propellantFraction));
+  fuelCyl.visible = cur.propellantFraction > 0.005;
+  fuelCyl.scale.set(1, curFuelH, 1);
+  fuelCyl.position.y = 0.76 + curFuelH * 0.5;
+
+  plumeGroup.visible = cur.burning;
+  if (cur.burning) {
+    const flicker = 0.92 + 0.14 * Math.sin(state.t * 38);
+    const thrustScale = Math.min(1.5, 0.45 + 0.14 * cur.thrust);
+    plumeGroup.scale.set(1, thrustScale * flicker, 1);
+  }
+
+  // Vectors
+  const thrustLen = cur.burning ? Math.min(1.75, 0.34 * cur.thrust) : 0;
+  _pt.set(0.62, ry + 0.9, 0);
+  _dir.set(0, 1, 0);
+  arrowThrust.update(_pt, _dir, thrustLen);
+
+  _pt.set(0, ry - 0.05, 0);
+  _dir.set(0, -1, 0);
+  arrowExhaust.update(_pt, _dir, thrustLen);
+
+  _pt.set(-0.62, ry + 1.3, 0);
+  _dir.set(0, -1, 0);
+  arrowWeight.update(_pt, _dir, Math.min(1.5, 0.45 * cur.mass * state.g + (state.g > 0 ? 0.18 : 0)));
+
+  labels.update(lblTank, _pt.set(TANK_R + 0.35, ry + fillHandle.position.y, 0), engine.camera, viewW, viewH);
+  labels.update(lblThrust, _pt.set(0.75, ry + 0.9 + thrustLen + 0.12, 0), engine.camera, viewW, viewH, undefined, undefined, cur.burning);
+  labels.update(lblFlux, _pt.set(0.55, ry - 0.65, 0), engine.camera, viewW, viewH, undefined, undefined, cur.burning);
+
+  syncUI(cur);
+  drawMiniScope(cur);
+}
+
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, ok, detail) {
+    if (ok) passed++; else failed++;
+    lines.push(`${ok ? 'PASS' : 'FAIL'} ${name} (${detail})`);
+  }
+
+  // Mass ratio e => ideal deltaV = ve * ln(e) = ve
+  const prmE = { mDry: 1, mProp: Math.E - 1, ve: 3.0, burnRate: 1.0, g: 0 };
+  const stEnd = Phys.rocketMassFlowState(prmE, 5.0);
+  check('ST1 质量比 m₀/m_d = e 时零重力速度增量精确等于 v_e', Math.abs(stEnd.v - 3.0) < 1e-10, `Δv=${stEnd.v.toFixed(6)} vs v_e=3.0`);
+
+  const prmG = { mDry: 1, mProp: 4, ve: 3.2, burnRate: 1.0, g: 0.25 };
+  const stG = Phys.rocketMassFlowState(prmG, 4.0);
+  const expected = 3.2 * Math.log(5) - 0.25 * 4.0;
+  check('ST2 重力损耗项 -g·t_b 精确吻合梅谢尔斯基积分', Math.abs(stG.v - expected) < 1e-10,
+    `v=${stG.v.toFixed(5)} vs th=${expected.toFixed(5)}`);
+
+  const stMid = Phys.rocketMassFlowState(prmG, 2.0);
+  check('ST3 喷管质量通量推力 F = |ṁ|v_e 精确守恒', Math.abs(stMid.thrust - 3.2) < 1e-10, `F=${stMid.thrust.toFixed(4)}`);
+  check('ST4 熄火后推力归零且剩余质量锁定干重 m_d', stG.burning === false && Math.abs(stG.mass - 1.0) < 1e-10, `m_end=${stG.mass}`);
+  check('ST5 同总装药量下两级抛壳终端 Δv₂ 严格超越单级理想极限', stG.deltaV2StageExact > stG.deltaVMaxIdeal + 0.5,
+    `Δv₂=${stG.deltaV2StageExact.toFixed(2)} > Δv₁=${stG.deltaVMaxIdeal.toFixed(2)}`);
+
+  const prmLowTWR = { mDry: 1, mProp: 4, ve: 2.4, burnRate: 0.55, g: 0.45 };
+  const stHold = Phys.rocketMassFlowState(prmLowTWR, 0.5);
+  const stAfter = Phys.rocketMassFlowState(prmLowTWR, prmLowTWR.mProp / prmLowTWR.burnRate);
+  check('ST6 低初推重比 (TWR₀<1) 发射台法向支撑防止负速度下沉',
+    stHold.onPad === true && stHold.v === 0 && stHold.padNormalForce > 0 && stAfter.v > 0,
+    `tLift=${stHold.tLift.toFixed(2)}s, v_end=${stAfter.v.toFixed(3)}`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passed}/${passed + failed}`;
+  window.__selftest = { passed, failed, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  setTimeout(runSelfTest, 80);
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  updateScene(dt, viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

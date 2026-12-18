@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>弹簧摆：2:1 参量内共振与三维势能碗 · 动力学天穹</title>
+<meta name="description" content="弹簧摆 3D 交互实验：三维弹性重力耦合等势曲面碗 V(r,θ)、2:1 自参量共振马蹄形李萨如轨迹与鼠标直接拖拽拉伸释放。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#040714">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch4-oscillations-physics.js"></script>
+</head>
+<body data-tm-mx="M26" data-tm-chap="chapter-04-oscillations" data-lab-theme="arena">
+
+<div class="stage">
+  <canvas id="gl" aria-label="弹簧摆 2:1 参量内共振与三维势能碗物理实验舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>弹簧摆：2:1 自参量内共振与能量对流</h1>
+      <span class="brand-meta">M26 · 频率比 ω_r/ω_θ = <b id="ratioMeta">2.00</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接<strong>抓取摆球同时拉长弹簧与拉偏摆角</strong>释放：当 <strong>ω_r = √(k/m) ≈ 2ω_θ = 2√(g/r₀)</strong> 时，三维耦合等势碗 $V(r,\theta)$ 约束出马蹄形李萨如包络，能量在 <span class="c-coral">径向伸缩 E_r</span> 与 <span class="c-cyan">横向摆动 E_θ</span> 之间周期性完全对流。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>拉格朗日量：$L = \tfrac{1}{2}m(\dot{r}^2 + r^2\dot{\theta}^2) + mgr\cos\theta - \tfrac{1}{2}k(r-l_0)^2$</div>
+      <div>耦合方程：$\ddot{r} = r\dot{\theta}^2 + g\cos\theta - \tfrac{k}{m}(r-l_0),\quad \ddot{\theta} = -\dfrac{2\dot{r}\dot{\theta} + g\sin\theta}{r}$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">天穹主视</button>
+      <button type="button" data-cam="front" aria-pressed="false">正视马蹄包络</button>
+      <button type="button" data-cam="bowl" aria-pressed="false">三维势能碗</button>
+      <button type="button" data-cam="spring" aria-pressed="false">螺旋弹簧特写</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="group" style="display:none"><div class="row"><label for="sel-mode">实验场景</label></div><select id="sel-mode"><option value="spring" selected>弹簧摆</option></select></div>
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="stiffK">弹簧刚度 k</label><span class="ctrl-val" id="stiffKV">39.24 N/m</span></div>
+          <input id="stiffK" type="range" min="15" max="120" step="0.12" value="39.24">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="l0">自然原长 l₀</label><span class="ctrl-val" id="l0V">0.75 m</span></div>
+          <input id="l0" type="range" min="0.45" max="1.25" step="0.01" value="0.75">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="dr0">初始径向拉伸 Δr₀</label><span class="ctrl-val" id="dr0V">+0.22 m</span></div>
+          <input id="dr0" type="range" min="-0.25" max="0.35" step="0.01" value="0.22">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="th0">初始摆角 θ₀</label><span class="ctrl-val" id="th0V">7°</span></div>
+          <input id="th0" type="range" min="1" max="65" step="1" value="7">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="reset">重置</button>
+          <button type="button" class="lab-btn" id="presetRes21">2:1 内共振 (径向激发)</button>
+          <button type="button" class="lab-btn" id="presetSwing21">2:1 内共振 (摆动激发)</button>
+          <button type="button" class="lab-btn" id="presetStiff">高刚度失谐 (ω_r≫2ω_θ)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="showShells" type="checkbox" checked> 三维等势碗 V(r,θ) 与 r₀ 弧</label>
+          <label class="lab-check"><input id="showVectors" type="checkbox" checked> 3D 速度与张力矢量</label>
+          <a class="lab-doc-link" href="../../chapters/04-oscillations/manuscripts/book.html#双振子耦合摆与拍">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>t<b id="hudT">0.00</b> s</span>
+    <span>r(t)<b id="hudR" class="is-gold">1.000</b> m</span>
+    <span>θ(t)<b id="hudTh">0.0</b>°</span>
+    <span>E_r / E_θ<b id="hudSplit" class="is-coral">0.00 / 0.00</b> J</span>
+    <span>E_tot (守恒)<b id="hudEtot" class="is-emerald">0.0000</b> J</span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../10-coupled-systems/index.html">‹ 上一章 · M25</a>
+    <a data-tm-nav="next" href="../61-cart-pendulum/index.html">下一章 · M27 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/04-oscillations/index.html?ret=M26" title="退出模拟，返回小振动章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M26">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createMiniScope,
+  createDirectManipulator,
+  createContactShadowDisc,
+  createVectorArrow3D,
+  createLabelManager,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh4Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:    { pos: [1.85, 3.15, 7.65], target: [0.0, 2.05, 0.0] },
+  front:  { pos: [0.0, 2.18, 7.20],  target: [0.0, 2.15, 0.0] },
+  bowl:   { pos: [3.2, 2.55, 5.45],  target: [0.0, 1.90, -0.35] },
+  spring: { pos: [-1.8, 3.15, 4.35], target: [0.0, 2.65, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'arena',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.8,
+    maxDistance: 22,
+    shadowExtent: 8.5
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Open 360° Polar Dynamics Compass Ring (ZERO rectangular optical slab, centered at X=0!)
+const GANTRY_X = 0.0;
+const PIVOT_Y  = 3.88;
+const WORLD_SCALE = 2.08;
+const H_STEP = 0.002;
+
+const arenaStage = createSpaceStage(engine, 'arena', {
+  variant: 'pendulum-ring',
+  centerX: GANTRY_X,
+  radius: 2.45,
+  anchorZ: -0.92
+});
+scene.add(arenaStage);
+
+// 2. Centered Single-Sided Rear Cantilever Suspension Column (zero front occlusion)
+const gantryGroup = new THREE.Group();
+gantryGroup.position.set(GANTRY_X, 0, 0);
+scene.add(gantryGroup);
+
+const colZ = -0.92;
+const baseFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.09, 24), materials.satinSteel);
+baseFlange.position.set(0, 0.045, colZ);
+const col = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.094, PIVOT_Y + 0.16, 22), materials.darkTitanium);
+col.position.set(0, (PIVOT_Y + 0.16) * 0.5, colZ);
+col.castShadow = true;
+const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.16, 20), materials.brass);
+collar.position.set(0, PIVOT_Y, colZ);
+const gusset = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.62, 14), materials.satinSteel);
+gusset.rotation.x = Math.PI * 0.26;
+gusset.position.set(0, PIVOT_Y - 0.22, colZ + 0.24);
+
+const armSpan = Math.abs(colZ) + 0.18;
+const topCrossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.060, 0.060, armSpan, 20), materials.satinSteel);
+topCrossbar.rotation.x = Math.PI * 0.5;
+topCrossbar.position.set(0, PIVOT_Y, (colZ - 0.10) * 0.5 + 0.04);
+const gimbalHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.18, 24), materials.brass);
+gimbalHousing.rotation.x = Math.PI * 0.5;
+gimbalHousing.position.set(0, PIVOT_Y, 0);
+const pivotPin = new THREE.Mesh(new THREE.SphereGeometry(0.075, 18, 14), materials.glowGold);
+pivotPin.position.set(0, PIVOT_Y, 0.10);
+gantryGroup.add(baseFlange, col, collar, gusset, topCrossbar, gimbalHousing, pivotPin);
+
+// 3. 3D Dynamic Helical Coil Spring + Composite Metallic Bob
+const springPivot = new THREE.Group();
+springPivot.position.set(GANTRY_X, PIVOT_Y, 0);
+scene.add(springPivot);
+
+const helixPts = [];
+const COILS = 14;
+for (let i = 0; i <= 180; i++) {
+  const u = i / 180;
+  const ang = u * COILS * Math.PI * 2;
+  const taper = (u < 0.05) ? (u / 0.05) : (u > 0.95 ? (1 - u) / 0.05 : 1);
+  const rad = 0.115 * taper;
+  helixPts.push(new THREE.Vector3(Math.cos(ang) * rad, -u, Math.sin(ang) * rad));
+}
+const springMat = new THREE.MeshStandardMaterial({
+  color: 0xe6bc6c,
+  emissive: 0x221600,
+  emissiveIntensity: 0.35,
+  metalness: 0.88,
+  roughness: 0.22
+});
+const springMesh = new THREE.Mesh(
+  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPts), 190, 0.022, 8, false),
+  springMat
+);
+springMesh.castShadow = true;
+springPivot.add(springMesh);
+
+const bobGroup = new THREE.Group();
+const bobSphere = new THREE.Mesh(new THREE.SphereGeometry(0.195, 28, 22), materials.brass);
+bobSphere.castShadow = true;
+const bobEquator = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.024, 12, 32), materials.glowGold);
+bobEquator.rotation.x = Math.PI * 0.5;
+const bobStem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.14, 16), materials.satinSteel);
+bobStem.position.y = 0.20;
+bobGroup.add(bobSphere, bobEquator, bobStem);
+scene.add(bobGroup);
+
+const bobShadow = createContactShadowDisc(0.32, 0.32, 0.44);
+bobShadow.position.y = 0.006;
+scene.add(bobShadow);
+
+// 4. Embedded 3D Elastic-Gravity Potential Bowl Relief V(r, θ) extruded into -Z behind swing plane!
+// Depth z = -V_depth(r, θ) visualizes the exact curved potential valley where the horseshoe trajectory bounces!
+const BOWL_NR = 22, BOWL_NT = 36;
+const bowlVerts = new Float32Array((BOWL_NR + 1) * (BOWL_NT + 1) * 3);
+const bowlColors = new Float32Array((BOWL_NR + 1) * (BOWL_NT + 1) * 3);
+const bowlIndices = [];
+for (let ir = 0; ir < BOWL_NR; ir++) {
+  for (let it = 0; it < BOWL_NT; it++) {
+    const a = ir * (BOWL_NT + 1) + it;
+    const b = a + 1;
+    const c = a + (BOWL_NT + 1);
+    const d = c + 1;
+    bowlIndices.push(a, c, b, b, c, d);
+  }
+}
+const bowlGeo = new THREE.BufferGeometry();
+bowlGeo.setAttribute('position', new THREE.BufferAttribute(bowlVerts, 3));
+bowlGeo.setAttribute('color', new THREE.BufferAttribute(bowlColors, 3));
+bowlGeo.setIndex(bowlIndices);
+const bowlMesh = new THREE.Mesh(
+  bowlGeo,
+  new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.26,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+const bowlWire = new THREE.Mesh(
+  bowlGeo,
+  new THREE.MeshBasicMaterial({
+    color: 0x60a5fa,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.16,
+    depthWrite: false
+  })
+);
+const bowlGroup = new THREE.Group();
+bowlGroup.add(bowlMesh, bowlWire);
+scene.add(bowlGroup);
+
+function makeRefArc(hex, opacity) {
+  const pts = new Float32Array(81 * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: hex, transparent: true, opacity }));
+  scene.add(line);
+  return { pts, geo, line };
+}
+const arcR0 = makeRefArc(0xffd27a, 0.55);
+const arcL0 = makeRefArc(0x7fe0ff, 0.34);
+
+function updatePotentialBowlAndArcs(p, eq, scale, Etotal) {
+  const rMin = Math.max(0.25, eq.r0 * 0.52);
+  const rMax = eq.r0 * 1.38;
+  const thMax = 1.15;
+  const Vmin = -p.m * p.g * eq.r0 + 0.5 * p.k * (eq.r0 - p.l0) ** 2;
+  const Vspan = Math.max(1.5, Etotal * 2.4 + 2.2);
+  const cLow = new THREE.Color(0x0ea5e9);
+  const cMid = new THREE.Color(0xfbbf24);
+  const cHi  = new THREE.Color(0xf87171);
+  const cTmp = new THREE.Color();
+
+  let idx = 0;
+  for (let ir = 0; ir <= BOWL_NR; ir++) {
+    const r = rMin + ((rMax - rMin) * ir) / BOWL_NR;
+    const rv = r * scale;
+    for (let it = 0; it <= BOWL_NT; it++) {
+      const th = -thMax + (2 * thMax * it) / BOWL_NT;
+      const V = -p.m * p.g * r * Math.cos(th) + 0.5 * p.k * (r - p.l0) ** 2;
+      const u = Math.min(1, Math.max(0, (V - Vmin) / Vspan));
+      const wx = GANTRY_X + rv * Math.sin(th);
+      const wy = Math.max(0.05, PIVOT_Y - rv * Math.cos(th));
+      // Concave 3D potential basin receding from z = -0.78 (minimum) toward z = -0.10 (turning rim)
+      const wz = -0.78 + u * 0.66;
+
+      bowlVerts[idx * 3]     = wx;
+      bowlVerts[idx * 3 + 1] = wy;
+      bowlVerts[idx * 3 + 2] = wz;
+
+      if (u < 0.5) cTmp.copy(cLow).lerp(cMid, u * 2);
+      else cTmp.copy(cMid).lerp(cHi, (u - 0.5) * 2);
+      bowlColors[idx * 3]     = cTmp.r;
+      bowlColors[idx * 3 + 1] = cTmp.g;
+      bowlColors[idx * 3 + 2] = cTmp.b;
+      idx++;
+    }
+  }
+  bowlGeo.attributes.position.needsUpdate = true;
+  bowlGeo.attributes.color.needsUpdate = true;
+
+  for (let i = 0; i <= 80; i++) {
+    const th = -1.15 + (2.30 * i) / 80;
+    arcR0.pts[i * 3]     = GANTRY_X + eq.r0 * scale * Math.sin(th);
+    arcR0.pts[i * 3 + 1] = Math.max(0.04, PIVOT_Y - eq.r0 * scale * Math.cos(th));
+    arcR0.pts[i * 3 + 2] = -0.04;
+
+    arcL0.pts[i * 3]     = GANTRY_X + p.l0 * scale * Math.sin(th);
+    arcL0.pts[i * 3 + 1] = Math.max(0.04, PIVOT_Y - p.l0 * scale * Math.cos(th));
+    arcL0.pts[i * 3 + 2] = -0.04;
+  }
+  arcR0.geo.attributes.position.needsUpdate = true;
+  arcL0.geo.attributes.position.needsUpdate = true;
+}
+
+// Luminous 3D Horseshoe / Lissajous Trajectory Ribbon
+const TRAIL_MAX = 440;
+const trailBuf = new Float32Array(TRAIL_MAX * 3);
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailBuf, 3));
+trailGeo.setDrawRange(0, 0);
+const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0x7fe0ff }));
+trailLine.frustumCulled = false;
+scene.add(trailLine);
+
+const arrowVel   = createVectorArrow3D(0x7fe0ff, 0.030);
+const arrowForce = createVectorArrow3D(0xff857a, 0.030);
+scene.add(arrowVel, arrowForce);
+
+// 5. Collapsible 2D Mini Scope HUD (Modal Energy Exchange Waveform + Segmented Bar)
+const scope = createMiniScope({
+  title: '模态能量对流 E_r(t) ↔ E_θ(t)',
+  meta: 'ω_r/ω_θ = 2.00',
+  defaultOpen: true
+});
+
+// ==================== Physics State ====================
+let playing = true;
+let simT = 0;
+let state = [1.22, 7 * Math.PI / 180, 0, 0];
+let trail = [];
+let history = [];
+let nextSample = 0;
+const HIST_MAX = 320;
+let bowlDirtyKey = '';
+
+function readParams() {
+  return {
+    k: Number($('stiffK').value),
+    l0: Number($('l0').value),
+    m: 1.0,
+    g: 9.81,
+    dr0: Number($('dr0').value),
+    th0Deg: Number($('th0').value)
+  };
+}
+
+function getVisualScale(p, eq) {
+  return Math.min(WORLD_SCALE, 3.05 / Math.max(0.85, eq.r0 + Math.abs(p.dr0)));
+}
+
+function syncLabels() {
+  const p = readParams();
+  const eq = Phys.springEquilibrium(p);
+  $('stiffKV').textContent = p.k.toFixed(2) + ' N/m';
+  $('l0V').textContent     = p.l0.toFixed(2) + ' m';
+  $('dr0V').textContent    = (p.dr0 >= 0 ? '+' : '') + p.dr0.toFixed(2) + ' m';
+  $('th0V').textContent    = p.th0Deg.toFixed(0) + '°';
+  $('ratioMeta').textContent = eq.freqRatio.toFixed(2);
+}
+
+function recordSample(p) {
+  const en = Phys.springEnergies(p, state);
+  trail.push({ x: en.x, y: en.y });
+  if (trail.length > TRAIL_MAX) trail.shift();
+
+  history.push({ t: simT, Er: en.Er, Eth: en.Etheta, Et: en.Etotal });
+  if (history.length > HIST_MAX) history.shift();
+}
+
+function advanceSim(dt) {
+  const p = readParams();
+  let left = Math.min(dt, 0.08);
+  while (left > 1e-12) {
+    const h = Math.min(H_STEP, left);
+    state = Phys.springStepRK4(p, state, h);
+    simT += h;
+    left -= h;
+    if (simT + 1e-12 >= nextSample) {
+      recordSample(p);
+      nextSample += 0.025;
+    }
+  }
+}
+
+function resetSim(prefillSec = 0) {
+  const p = readParams();
+  const eq = Phys.springEquilibrium(p);
+  simT = 0;
+  state = [Math.max(0.18, eq.r0 + p.dr0), (p.th0Deg * Math.PI) / 180, 0, 0];
+  trail = [];
+  history = [];
+  nextSample = 0.025;
+  bowlDirtyKey = '';
+  playing = true;
+  $('play').textContent = '暂停';
+  syncLabels();
+  recordSample(p);
+  if (prefillSec > 0) {
+    const chunks = Math.round(prefillSec / 0.05);
+    for (let i = 0; i < chunks; i++) advanceSim(0.05);
+  }
+}
+
+// ==================== Direct 3D Bob Stretch & Pluck Manipulation ====================
+const manip = createDirectManipulator(engine, {
+  tipText: '可直接抓取摆球向任意方向拉伸弹簧并设初摆角 · 按 G 切换示波窗',
+  getTargets: () => [
+    {
+      mesh: bobGroup,
+      hint: '拖拽拉伸螺旋弹簧 (r, θ)，松手即刻触发耦合自参量振动',
+      planeNormal: new THREE.Vector3(0, 0, 1),
+      planeOrigin: new THREE.Vector3(GANTRY_X, PIVOT_Y, 0),
+      onDragStart: () => {
+        playing = false;
+        $('play').textContent = '继续';
+      },
+      onDrag: (hit) => {
+        const p = readParams();
+        const eq = Phys.springEquilibrium(p);
+        const scale = getVisualScale(p, eq);
+        const dx = hit.x - GANTRY_X;
+        const dy = Math.max(0.28, PIVOT_Y - hit.y);
+        const rPhys = Math.hypot(dx, dy) / scale;
+        const thRad = Math.max(-1.12, Math.min(1.12, Math.atan2(dx, dy)));
+
+        const dr = Math.max(-0.25, Math.min(0.35, rPhys - eq.r0));
+        const thDeg = Math.round((thRad * 180) / Math.PI);
+        $('dr0').value = dr.toFixed(2);
+        $('th0').value = String(Math.max(1, Math.min(65, Math.abs(thDeg) || 1)));
+        syncLabels();
+
+        simT = 0;
+        state = [Math.max(0.22, eq.r0 + dr), thRad, 0, 0];
+        trail = [];
+        history = [];
+        nextSample = 0.025;
+        bowlDirtyKey = '';
+        recordSample(readParams());
+      },
+      onDragEnd: () => {
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    }
+  ]
+});
+
+function drawMiniScope(eq, en) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 28, padR = 10, padT = 12, padB = 18;
+  const pw = W - padL - padR, ph = H - padT - padB;
+
+  ctx.strokeStyle = 'rgba(138, 176, 255, 0.15)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph);
+  ctx.stroke();
+
+  let maxE = Math.max(0.18, en.Etotal, en.Er, en.Etheta);
+  for (const h of history) maxE = Math.max(maxE, h.Et, h.Er, h.Eth);
+  maxE *= 1.1;
+
+  const nH = history.length;
+  if (nH >= 2) {
+    const tEnd = history[nH - 1].t;
+    const tStart = Math.max(0, tEnd - 8.5);
+    const spanT = Math.max(2.0, tEnd - tStart);
+
+    const plotSeries = (key, color, dashed = false) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = dashed ? 1.3 : 1.9;
+      if (dashed) ctx.setLineDash([3, 3]); else ctx.setLineDash([]);
+      ctx.beginPath();
+      for (let i = 0; i < nH; i++) {
+        const q = history[i];
+        const x = padL + Math.max(0, Math.min(1, (q.t - tStart) / spanT)) * pw;
+        const y = padT + ph - (Math.max(0, q[key]) / maxE) * ph;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+    plotSeries('Et',  '#6ef0c8', true);
+    plotSeries('Er',  '#ff857a', false);
+    plotSeries('Eth', '#7fe0ff', false);
+  }
+
+  ctx.fillStyle = '#93a6ce';
+  ctx.font = '10px monospace';
+  ctx.fillText('E_r(红) / E_θ(青)', padL + 4, padT + 10);
+  ctx.fillText('t →', padL + pw - 22, padT + ph + 13);
+
+  scope.setMeta(`ω_r/ω_θ = ${eq.freqRatio.toFixed(2)}`);
+  scope.setEnergyBars([
+    { label: '径向 E_r', value: Math.max(0, en.Er),     color: '#ff857a' },
+    { label: '摆动 E_θ', value: Math.max(0, en.Etheta), color: '#38bdf8' }
+  ], Math.max(1e-5, Math.max(0, en.Er) + Math.max(0, en.Etheta)));
+}
+
+const _p0 = new THREE.Vector3();
+const _p1 = new THREE.Vector3();
+const _cStrain = new THREE.Color();
+
+function updateScene(viewW, viewH) {
+  const p = readParams();
+  const eq = Phys.springEquilibrium(p);
+  const en = Phys.springEnergies(p, state);
+  const scale = getVisualScale(p, eq);
+
+  const bKey = `${p.k.toFixed(2)}:${p.l0.toFixed(2)}:${scale.toFixed(3)}`;
+  if (bKey !== bowlDirtyKey) {
+    bowlDirtyKey = bKey;
+    updatePotentialBowlAndArcs(p, eq, scale, en.Etotal);
+  }
+
+  const rVis = state[0] * scale;
+  const th = state[1];
+
+  springPivot.rotation.z = th;
+  const coilSpan = Math.max(0.18, rVis - 0.16);
+  springMesh.scale.set(1, coilSpan, 1);
+
+  const strain = (state[0] - eq.r0) / Math.max(0.08, eq.r0 * 0.22);
+  if (strain >= 0) {
+    _cStrain.setHex(0xe6bc6c).lerp(new THREE.Color(0x7fe0ff), Math.min(1, strain));
+  } else {
+    _cStrain.setHex(0xe6bc6c).lerp(new THREE.Color(0xff7d73), Math.min(1, -strain));
+  }
+  springMat.color.copy(_cStrain);
+
+  const bobWX = GANTRY_X + rVis * Math.sin(th);
+  const bobWY = PIVOT_Y - rVis * Math.cos(th);
+  bobGroup.position.set(bobWX, bobWY, 0);
+  bobGroup.rotation.z = th;
+  bobShadow.position.set(bobWX, 0.006, 0);
+
+  const showShells = $('showShells').checked;
+  bowlGroup.visible = showShells;
+  arcR0.line.visible = showShells;
+  arcL0.line.visible = showShells;
+
+  const nTr = trail.length;
+  for (let i = 0; i < nTr; i++) {
+    trailBuf[i * 3]     = GANTRY_X + trail[i].x * scale;
+    trailBuf[i * 3 + 1] = PIVOT_Y + trail[i].y * scale;
+    trailBuf[i * 3 + 2] = 0.04;
+  }
+  trailGeo.attributes.position.needsUpdate = true;
+  trailGeo.setDrawRange(0, nTr);
+
+  const showVec = $('showVectors').checked;
+  if (showVec) {
+    _p0.set(bobWX, bobWY, 0.18);
+    const erX = Math.sin(th), erY = -Math.cos(th);
+    const etX = Math.cos(th), etY = Math.sin(th);
+    const vx = state[2] * erX + state[0] * state[3] * etX;
+    const vy = state[2] * erY + state[0] * state[3] * etY;
+    const vMag = Math.hypot(vx, vy);
+    if (vMag > 0.04) {
+      const vLen = Math.min(1.4, 0.28 + vMag * 0.42);
+      _p1.set(bobWX + (vx / vMag) * vLen, bobWY + (vy / vMag) * vLen, 0.18);
+      arrowVel.setEndpoints(_p0, _p1);
+    } else {
+      arrowVel.visible = false;
+    }
+
+    const fSpring = -p.k * (state[0] - p.l0);
+    if (Math.abs(fSpring) > 0.2) {
+      const sg = Math.sign(fSpring);
+      const fLen = Math.min(1.35, 0.26 + (Math.abs(fSpring) / (p.m * 9.81)) * 0.42);
+      _p1.set(bobWX + sg * erX * fLen, bobWY + sg * erY * fLen, 0.18);
+      arrowForce.setEndpoints(_p0, _p1);
+    } else {
+      arrowForce.visible = false;
+    }
+  } else {
+    arrowVel.visible = arrowForce.visible = false;
+  }
+
+  labels.update('gantry', new THREE.Vector3(GANTRY_X, PIVOT_Y + 0.32, 0), camera, viewW, viewH, `悬点 · ω_r=${eq.omegaR.toFixed(2)} / ω_θ=${eq.omegaTheta.toFixed(2)} rad/s`, 'is-gold', true);
+  labels.update('r0arc', new THREE.Vector3(GANTRY_X - eq.r0 * scale * 0.88, PIVOT_Y - eq.r0 * scale * 0.54, 0), camera, viewW, viewH, `静平衡弧 r₀ = ${eq.r0.toFixed(2)} m · 耦合势能碗 V(r,θ)`, 'is-cyan', showShells);
+
+  drawMiniScope(eq, en);
+
+  $('hudT').textContent     = simT.toFixed(2);
+  $('hudR').textContent     = state[0].toFixed(3);
+  $('hudTh').textContent    = ((state[1] * 180) / Math.PI).toFixed(1);
+  $('hudSplit').textContent = `${en.Er.toFixed(2)} / ${en.Etheta.toFixed(2)}`;
+  $('hudEtot').textContent  = en.Etotal.toFixed(4);
+}
+
+// ==================== Controls Wiring ====================
+['stiffK', 'l0', 'dr0', 'th0'].forEach((id) => {
+  $(id).addEventListener('input', () => resetSim(2.4));
+});
+
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+$('reset').addEventListener('click', () => resetSim(0));
+
+$('presetRes21').addEventListener('click', () => {
+  $('stiffK').value = '39.24'; $('l0').value = '0.75'; $('dr0').value = '0.22'; $('th0').value = '7';
+  resetSim(3.4);
+});
+$('presetSwing21').addEventListener('click', () => {
+  $('stiffK').value = '39.24'; $('l0').value = '0.75'; $('dr0').value = '0.01'; $('th0').value = '34';
+  resetSim(3.4);
+});
+$('presetStiff').addEventListener('click', () => {
+  $('stiffK').value = '108.0'; $('l0').value = '0.90'; $('dr0').value = '0.08'; $('th0').value = '26';
+  resetSim(2.4);
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const preset = CAM_PRESETS[key];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, exp, act, tol) {
+    const err = Math.abs(act - exp);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name} : expected=${exp.toExponential(6)} actual=${act.toExponential(6)} err=${err.toExponential(2)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const p = { k: 39.24, l0: 0.75, m: 1.0, g: 9.81 };
+  const eq = Phys.springEquilibrium(p);
+  check('ST1 静平衡摆长 r₀ = l₀ + mg/k = 1.00 m', 1.0, eq.r0, 1e-12);
+  check('ST2 径向圆频率 ω_r = √(k/m)', Math.sqrt(39.24), eq.omegaR, 1e-12);
+  check('ST3 摆动圆频率 ω_θ = √(g/r₀)', Math.sqrt(9.81), eq.omegaTheta, 1e-12);
+  check('ST4 精确 2:1 参量共振频率比 ω_r/ω_θ = 2', 2.0, eq.freqRatio, 1e-12);
+
+  let st = [eq.r0 + 0.14, 0.04, 0, 0];
+  const e0 = Phys.springEnergies(p, st).Etotal;
+  let maxDrift = 0, maxEth = 0;
+  for (let i = 0; i < 4500; i++) {
+    st = Phys.springStepRK4(p, st, 0.002);
+    const en = Phys.springEnergies(p, st);
+    maxDrift = Math.max(maxDrift, Math.abs(en.Etotal - e0));
+    maxEth = Math.max(maxEth, en.Etheta);
+  }
+  check('ST5 RK4 总机械能守恒漂移 |ΔE_tot| < 1e-7', 0, maxDrift, 1e-7);
+  check('ST6 2:1 自参量共振向摆动模转移 >50% 能量', 1, maxEth > 0.5 * e0 ? 1 : 0, 0.1);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+resetSim(3.5);
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try {
+    runSelfTest();
+  } catch (e) {
+    const pp = $('selftestPanel');
+    if (pp) { pp.hidden = false; pp.classList.add('fail'); pp.textContent = 'selftest 异常 : ' + (e && e.message); }
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !manip.isDragging()) advanceSim(dt);
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

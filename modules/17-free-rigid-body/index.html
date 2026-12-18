@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自由刚体与网球拍效应：Poinsot 惯量椭球无滑滚动与中间轴翻转 · 3D 姿态流形空间</title>
+<meta name="description" content="自由刚体欧拉方程与网球拍定理（Dzhanibekov 效应）3D 姿态流形实验：双色复合三维网球拍在零力矩空间的周期性 180° 中间轴翻转，内嵌 Poinsot 惯量椭球在不变平面上的相切无滑滚动及本体极迹/空间极迹。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#050a17">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch5-rigid-body-physics.js"></script>
+</head>
+<body data-tm-mx="M36" data-tm-chap="chapter-05-rigid-body" data-lab-theme="attitude">
+
+<div class="stage">
+  <canvas id="gl" aria-label="自由刚体网球拍效应与 Poinsot 惯量椭球滚动 3D 姿态流形舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>自由刚体与网球拍效应：Poinsot 椭球滚动</h1>
+      <span class="brand-meta">M36 · 翻转增长率 λ = <b id="metaLam">2.34</b> s⁻¹ · 守恒漂移 = <b id="metaDrift">0.000%</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      当网球拍绕<strong>中间主惯量轴 $\hat e_2$</strong>（$I_1 < I_2 < I_3$）旋转时，Poinsot 惯量椭球与角动量球面交于双曲鞍点分界线：微小扰动按 $e^{\lambda t}$ 指数放大，迫使球拍每半周期精确翻转 $180^\circ$（注意观察<strong>正面金边/背面红边</strong>交替朝上）！同时整个<span class="c-cyan">Poinsot 椭球</span>始终贴在垂直于守恒角动量 $\vec L$ 的<span class="c-gold">不变平面</span>上无滑滚动。可直接拖拽拍头注入三维扰动。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>无力矩欧拉方程：$$I_1\dot\omega_1=(I_2-I3)\omega_2\omega_3,\quad I_2\dot\omega_2=(I_3-I_1)\omega_3\omega_1,\quad I_3\dot\omega_3=(I_1-I_2)\omega_1\omega_2$$</div>
+      <div>中间轴不稳定性与 Poinsot 相切距离：$$\lambda=|\Omega_2|\sqrt{\frac{(I_2-I_1)(I_3-I_2)}{I_1 I_3}},\qquad d_{\mathrm{inv}}=\frac{\vec\omega\cdot\vec L}{|\vec L|}=\frac{2T}{|\vec L|}=\mathrm{const}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">姿态流形全景</button>
+      <button type="button" data-cam="poinsot" aria-pressed="false">不变平面相切特写</button>
+      <button type="button" data-cam="Laxis" aria-pressed="false">顺守恒 L 轴俯视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="i2Val">中间主惯量 I₂ (I₁=1.0, I₃=3.2)</label><span class="ctrl-val" id="i2ValV">2.00</span></div>
+          <input id="i2Val" type="range" min="1.15" max="3.05" step="0.05" value="2.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="spinMag">主自旋角速率 Ω</label><span class="ctrl-val" id="spinMagV">4.50 rad/s</span></div>
+          <input id="spinMag" type="range" min="1.50" max="8.00" step="0.10" value="4.50">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="perturb">横向微扰角速度 δω</label><span class="ctrl-val" id="perturbV">0.08 rad/s</span></div>
+          <input id="perturb" type="range" min="0.005" max="1.40" step="0.005" value="0.08">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="bodyKind">三维刚体外观</label><span class="ctrl-val" id="bodyKindV">双色网球拍</span></div>
+          <select id="bodyKind">
+            <option value="racket" selected>双色复合网球拍 (金正/红背)</option>
+            <option value="block">三主轴不等长金属块</option>
+          </select>
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="presetMid">中间轴翻转 (网球拍定理 e₂)</button>
+          <button type="button" class="lab-btn" id="presetMin">最小惯量轴稳定旋转 (拍柄轴 e₁)</button>
+          <button type="button" class="lab-btn" id="presetMax">最大惯量轴稳定旋转 (拍面法线 e₃)</button>
+          <button type="button" class="lab-btn" id="clearTrail">清空极迹</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="showPoinsot" type="checkbox" checked> Poinsot 惯量椭球与不变平面</label>
+          <a class="lab-doc-link" href="../../chapters/05-rigid-body/manuscripts/book.html#主轴稳定性与网球拍定理">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>t<b id="hudT">0.00</b> s</span>
+    <span>ω₁ / ω₂ / ω₃<b id="hudOmega" class="is-cyan">0.08 / 4.50 / 0.05</b></span>
+    <span>守恒 |L|<b id="hudL" class="is-gold">9.002</b></span>
+    <span>守恒动能 T<b id="hudE" class="is-emerald">20.256</b></span>
+    <span>夹角 ∠(ω, L)<b id="hudAng" class="is-coral">0.8°</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../63-newton-shell/index.html">‹ 上一章 · M35</a>
+    <a data-tm-nav="next" href="../21-heavy-top/index.html">下一章 · M37 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/05-rigid-body/index.html?ret=M36" title="退出模拟，返回刚体力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M36">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  createVectorArrow3D,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh5Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:     { pos: [4.35, 3.25, 6.20], target: [0.0, 0.25, 0.0] },
+  poinsot: { pos: [3.10, 1.85, 4.10], target: [0.0, 0.75, 0.0] },
+  Laxis:   { pos: [0.15, 7.60, 1.45], target: [0.0, 0.0, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'attitude',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 2.5,
+    maxDistance: 20
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Suspended SO(3) Geodesic Great Circles Stage (Zero Floor Slab!)
+const attitudeStage = createSpaceStage(engine, 'attitude', { radius: 3.85 });
+scene.add(attitudeStage);
+
+// Helper: Convert Z-up physics vector [vx, vy, vz] & quaternion [w, x, y, z] -> Three.js Y-up right-handed basis (x, z, -y)
+function physVecToThree(v, out) {
+  return out.set(v[0], v[2], -v[1]);
+}
+function physQuatToThree(q, outQuat) {
+  return outQuat.set(q[1], q[3], -q[2], q[0]);
+}
+
+// 2. Co-Rotating Rigid Body Group (oriented by q(t))
+const bodyGroup = new THREE.Group();
+scene.add(bodyGroup);
+
+// (A) Composite 9-Part Two-Tone Tennis Racket:
+// In Three.js local coordinates corresponding to physics body axes (e1 -> +X, e2 -> -Z, e3 -> +Y):
+// - Handle & head long axis along e1 (+X)
+// - Intermediate flip axis e2 along Z (in racket face plane, perpendicular to handle!)
+// - Normal to racket face e3 along +Y (Front face +Y = Gold/Emerald, Back face -Y = Coral-Crimson!)
+const racketModel = new THREE.Group();
+bodyGroup.add(racketModel);
+
+// Oval head frame centered at x = +0.52 in XZ plane
+const headCenter = 0.50;
+const headGroup = new THREE.Group();
+headGroup.position.x = headCenter;
+headGroup.scale.set(1.26, 1.0, 0.96);
+
+const hoopCore = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.052, 16, 56), materials.darkTitanium);
+hoopCore.rotation.x = Math.PI * 0.5;
+const hoopFrontGold = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.030, 12, 56), materials.glowGold);
+hoopFrontGold.rotation.x = Math.PI * 0.5;
+hoopFrontGold.position.y = 0.036;
+const hoopBackCoral = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.030, 12, 56), materials.glowCoral);
+hoopBackCoral.rotation.x = Math.PI * 0.5;
+hoopBackCoral.position.y = -0.036;
+headGroup.add(hoopCore, hoopFrontGold, hoopBackCoral);
+
+// Woven string bed lattice inside oval head
+const stringPts = [];
+for (let i = -5; i <= 5; i++) {
+  const u = (i / 6) * 0.63;
+  const span = Math.sqrt(Math.max(0, 0.64 * 0.64 - u * u));
+  stringPts.push(new THREE.Vector3(-span, 0, u), new THREE.Vector3(span, 0, u));
+  stringPts.push(new THREE.Vector3(u, 0, -span), new THREE.Vector3(u, 0, span));
+}
+const stringBed = new THREE.LineSegments(
+  new THREE.BufferGeometry().setFromPoints(stringPts),
+  new THREE.LineBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.48 })
+);
+headGroup.add(stringBed);
+racketModel.add(headGroup);
+
+// V-Throat Yoke Arms + Knurled Grip Handle + Butt Cap along -X
+for (const sz of [-1, 1]) {
+  const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.62, 14), materials.satinSteel);
+  strut.position.set(-0.54, 0, sz * 0.18);
+  strut.rotation.z = Math.PI * 0.5;
+  strut.rotation.y = -sz * 0.34;
+  racketModel.add(strut);
+}
+const throatBridge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 0.52), materials.brass);
+throatBridge.position.set(-0.32, 0, 0);
+const gripHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.070, 0.96, 8), materials.castIron);
+gripHandle.rotation.z = Math.PI * 0.5;
+gripHandle.position.set(-1.24, 0, 0);
+const buttCap = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.082, 0.09, 8), materials.brass);
+buttCap.rotation.z = Math.PI * 0.5;
+buttCap.position.set(-1.74, 0, 0);
+racketModel.add(throatBridge, gripHandle, buttCap);
+
+// (B) Alternative Asymmetric Principal-Axis Block (long X [min I1], medium Z [mid I2], flat wide Y? Wait: I1 = m(b^2+c^2)/12!
+// For I1 < I2 < I3: side along e1 (+X) is LONGEST, side along e2 (-Z) is MEDIUM, side along e3 (+Y) is THINNEST!)
+const blockModel = new THREE.Group();
+const blkCore = new THREE.Mesh(new THREE.BoxGeometry(2.10, 0.34, 1.15), materials.satinSteel);
+const blkTopGold = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.04, 0.98), materials.glowGold);
+blkTopGold.position.y = 0.18;
+const blkBotCoral = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.04, 0.98), materials.glowCoral);
+blkBotCoral.position.y = -0.18;
+blockModel.add(blkCore, blkTopGold, blkBotCoral);
+bodyGroup.add(blockModel);
+
+// Body principal axis stubs e1 (+X), e2 (-Z), e3 (+Y)
+const bodyAxesPts = [
+  new THREE.Vector3(-1.95, 0, 0), new THREE.Vector3(1.95, 0, 0),
+  new THREE.Vector3(0, 0, -1.55), new THREE.Vector3(0, 0, 1.55),
+  new THREE.Vector3(0, -1.25, 0), new THREE.Vector3(0, 1.25, 0)
+];
+const bodyAxesLines = new THREE.LineSegments(
+  new THREE.BufferGeometry().setFromPoints(bodyAxesPts),
+  new THREE.LineBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.32 })
+);
+bodyGroup.add(bodyAxesLines);
+
+// Tight grab proxy matching the actual racket/block dimensions (does NOT swallow the whole 3D viewport!)
+const bodyGrabProxy = new THREE.Mesh(
+  new THREE.BoxGeometry(2.35, 0.42, 1.32),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+bodyGroup.add(bodyGrabProxy);
+
+// 3. Embedded 3D Poinsot Inertia Ellipsoid (co-rotating inside bodyGroup!) & Polhode Trail
+const poinsotEllipsoid = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 40, 28),
+  new THREE.MeshPhysicalMaterial({
+    color: 0x7fe0ff,
+    metalness: 0.10,
+    roughness: 0.18,
+    clearcoat: 0.6,
+    transparent: true,
+    opacity: 0.24,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+const poinsotWire = new THREE.Mesh(
+  new THREE.SphereGeometry(1.002, 24, 16),
+  new THREE.MeshBasicMaterial({ color: 0x7fe0ff, wireframe: true, transparent: true, opacity: 0.14 })
+);
+bodyGroup.add(poinsotEllipsoid, poinsotWire);
+
+const TRAIL_MAX = 620;
+const polhodePos = new Float32Array(TRAIL_MAX * 3);
+const polhodeGeo = new THREE.BufferGeometry();
+polhodeGeo.setAttribute('position', new THREE.BufferAttribute(polhodePos, 3));
+polhodeGeo.setDrawRange(0, 0);
+const polhodeLine = new THREE.Line(
+  polhodeGeo,
+  new THREE.LineBasicMaterial({ color: 0xff857a, linewidth: 2 })
+);
+bodyGroup.add(polhodeLine); // co-rotates with body ellipsoid!
+
+// Fixed Inertial Invariable Plane & Herpolhode Trail in World Space!
+const invariableGroup = new THREE.Group();
+const invDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(2.35, 64),
+  new THREE.MeshPhysicalMaterial({
+    color: 0xffd27a,
+    metalness: 0.15,
+    roughness: 0.25,
+    transparent: true,
+    opacity: 0.16,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+const invRing = new THREE.Mesh(
+  new THREE.TorusGeometry(2.35, 0.014, 10, 84),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.46 })
+);
+invariableGroup.add(invDisc, invRing);
+scene.add(invariableGroup);
+
+const herpolhodePos = new Float32Array(TRAIL_MAX * 3);
+const herpolhodeGeo = new THREE.BufferGeometry();
+herpolhodeGeo.setAttribute('position', new THREE.BufferAttribute(herpolhodePos, 3));
+herpolhodeGeo.setDrawRange(0, 0);
+const herpolhodeLine = new THREE.Line(
+  herpolhodeGeo,
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8 })
+);
+scene.add(herpolhodeLine);
+
+// Interactive Draggable Gizmo at the Tip of Instantaneous Angular Velocity Arrow omega!
+const omegaTipGroup = new THREE.Group();
+const contactJewel = new THREE.Mesh(new THREE.SphereGeometry(0.088, 20, 16), materials.glowEmerald);
+contactJewel.renderOrder = 14;
+const omegaRingMat = new THREE.MeshBasicMaterial({
+  color: 0x7fe0ff,
+  transparent: true,
+  opacity: 0.92,
+  depthTest: false
+});
+const omegaGrabRingA = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.018, 12, 40), omegaRingMat);
+omegaGrabRingA.renderOrder = 15;
+const omegaGrabRingB = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.018, 12, 40), omegaRingMat);
+omegaGrabRingB.rotation.x = Math.PI * 0.5;
+omegaGrabRingB.renderOrder = 15;
+const omegaGrabProxy = new THREE.Mesh(
+  new THREE.SphereGeometry(0.42, 16, 12),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+omegaTipGroup.add(contactJewel, omegaGrabRingA, omegaGrabRingB, omegaGrabProxy);
+scene.add(omegaTipGroup);
+
+// 3D Vectors: Fixed Angular Momentum L (Gold) & Instantaneous Angular Velocity omega (Cyan)
+const arrowL     = createVectorArrow3D(0xffd27a, 0.036);
+const arrowOmega = createVectorArrow3D(0x7fe0ff, 0.036);
+scene.add(arrowL, arrowOmega);
+
+// 4. Collapsible 2D Mini Scope: omega_1(t), omega_2(t), omega_3(t) waveform + T & |L| conservation
+const scope = createMiniScope({
+  title: '本体角速度 ω₁(青) · ω₂(金·翻转) · ω₃(红)',
+  meta: '|L|, T 守恒',
+  width: 286,
+  height: 152
+});
+
+// ==================== Physics State ====================
+const I1_CONST = 1.0;
+const I3_CONST = 3.2;
+let activeAxis = 'mid'; // 'mid' | 'min' | 'max'
+let playing = true;
+let dragging = false;
+let simT = 0;
+let state = { q: [1, 0, 0, 0], w: [0.08, 4.5, 0.05] };
+let initL = 9.0, initT = 20.25;
+let polCount = 0;
+let history = [];
+let nextSample = 0;
+const HIST_MAX = 260;
+
+const _origin = new THREE.Vector3(0, 0, 0);
+const _vThree = new THREE.Vector3();
+const _lThree = new THREE.Vector3();
+const _qThree = new THREE.Quaternion();
+const _qInvThree = new THREE.Quaternion();
+const _zAxisThree = new THREE.Vector3(0, 0, 1);
+const _lblL = new THREE.Vector3();
+const _lblW = new THREE.Vector3();
+const _lblInv = new THREE.Vector3();
+const _dragTipOffset = new THREE.Vector3();
+const _dragTargetWorld = new THREE.Vector3();
+const _dragBodyThree = new THREE.Vector3();
+let dragVisScale = 0.35;
+
+function readParams() {
+  return {
+    I: [I1_CONST, Number($('i2Val').value), I3_CONST],
+    spin: Number($('spinMag').value),
+    eps: Number($('perturb').value),
+    kind: $('bodyKind').value,
+    showPoinsot: $('showPoinsot').checked
+  };
+}
+
+function getPoinsotScale(inv) {
+  // Scale Poinsot space so semi-major axis sqrt(2T/I1) fits nicely around radius ~ 1.75
+  const maxSemi = Math.max(0.2, inv.semiAxes[0]);
+  return 1.75 / maxSemi;
+}
+
+function clearTrails() {
+  polCount = 0;
+  polhodeGeo.setDrawRange(0, 0);
+  herpolhodeGeo.setDrawRange(0, 0);
+}
+
+function initAxisPreset(which) {
+  activeAxis = which;
+  const p = readParams();
+  let wBody;
+  if (which === 'min') {
+    wBody = [p.spin, p.eps, p.eps * 0.7];
+  } else if (which === 'max') {
+    wBody = [p.eps, p.eps * 0.7, p.spin];
+  } else {
+    // Intermediate axis e2 -> Dzhanibekov tennis racket flip!
+    wBody = [p.eps, p.spin, p.eps * 0.65];
+  }
+
+  // Orient initial attitude q0 so initial L_world points straight up along physics +Z (Three.js +Y)!
+  const Lb0 = [p.I[0] * wBody[0], p.I[1] * wBody[1], p.I[2] * wBody[2]];
+  const Lmag0 = Math.hypot(Lb0[0], Lb0[1], Lb0[2]);
+  const uL = [Lb0[0] / Lmag0, Lb0[1] / Lmag0, Lb0[2] / Lmag0];
+  // Rotate uL to [0, 0, 1]: cross(uL, [0,0,1]) = [uL[1], -uL[0], 0]
+  const cx = uL[1], cy = -uL[0];
+  const s = Math.hypot(cx, cy);
+  const q0 = s > 1e-8 ? Phys.quatFromAxisAngle([cx / s, cy / s, 0], Math.acos(Phys.clamp(uL[2], -1, 1))) : [1, 0, 0, 0];
+
+  simT = 0;
+  state = { q: q0, w: wBody };
+  const inv = Phys.freeRigidInvariants(p.I, state);
+  initL = inv.Lmag;
+  initT = inv.T;
+  history = [];
+  nextSample = 0;
+  clearTrails();
+  recordTrailAndHistory(p, inv);
+}
+
+function recordTrailAndHistory(p, inv) {
+  const sc = getPoinsotScale(inv);
+  // Polhode point in body Three.js coords: physVecToThree(state.w) * sc
+  const bx = state.w[0] * sc;
+  const by = state.w[2] * sc;
+  const bz = -state.w[1] * sc;
+
+  const wx = inv.omegaWorld[0] * sc;
+  const wy = inv.omegaWorld[2] * sc;
+  const wz = -inv.omegaWorld[1] * sc;
+
+  if (polCount >= TRAIL_MAX) {
+    polhodePos.copyWithin(0, 3);
+    herpolhodePos.copyWithin(0, 3);
+    polCount = TRAIL_MAX - 1;
+  }
+  const idx = polCount * 3;
+  polhodePos[idx] = bx; polhodePos[idx + 1] = by; polhodePos[idx + 2] = bz;
+  herpolhodePos[idx] = wx; herpolhodePos[idx + 1] = wy; herpolhodePos[idx + 2] = wz;
+  polCount++;
+  polhodeGeo.setDrawRange(0, polCount);
+  herpolhodeGeo.setDrawRange(0, polCount);
+  polhodeGeo.attributes.position.needsUpdate = true;
+  herpolhodeGeo.attributes.position.needsUpdate = true;
+
+  history.push({ t: simT, w1: state.w[0], w2: state.w[1], w3: state.w[2] });
+  if (history.length > HIST_MAX) history.shift();
+}
+
+function advanceSim(dt) {
+  const p = readParams();
+  let left = Math.min(dt, 0.06);
+  const hStep = 0.004;
+  while (left > 1e-12) {
+    const h = Math.min(hStep, left);
+    state = Phys.freeRigidStepRK4(p.I, state, h);
+    simT += h;
+    left -= h;
+    if (simT >= nextSample) {
+      const inv = Phys.freeRigidInvariants(p.I, state);
+      recordTrailAndHistory(p, inv);
+      nextSample = simT + 0.032;
+    }
+  }
+}
+
+function drawMiniScope(p, inv) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 28, padR = 10, padT = 12, padB = 18;
+  const pw = W - padL - padR, ph = H - padT - padB, midY = padT + ph * 0.5;
+
+  ctx.strokeStyle = 'rgba(148, 178, 235, 0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(padL, midY); ctx.lineTo(padL + pw, midY); ctx.stroke();
+
+  const n = history.length;
+  if (n >= 2) {
+    const tEnd = history[n - 1].t;
+    const tStart = Math.max(0, tEnd - 11.0);
+    const spanT = Math.max(2.0, tEnd - tStart);
+    const wMax = Math.max(1.5, inv.semiAxes[0] * 1.08);
+
+    const series = [
+      { key: 'w1', col: '#7fe0ff', lw: 1.5 },
+      { key: 'w3', col: '#ff857a', lw: 1.5 },
+      { key: 'w2', col: '#ffd27a', lw: 2.1 }
+    ];
+    for (const s of series) {
+      ctx.strokeStyle = s.col;
+      ctx.lineWidth = s.lw;
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const q = history[i];
+        const px = padL + Math.max(0, Math.min(1, (q.t - tStart) / spanT)) * pw;
+        const py = midY - (q[s.key] / wMax) * (ph * 0.45);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+  }
+
+  ctx.fillStyle = 'rgba(196, 210, 238, 0.84)';
+  ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.fillText('+Ω', 4, padT + 8);
+  ctx.fillText('0', 10, midY + 3);
+  ctx.fillText('-Ω', 4, padT + ph);
+
+  const e1 = 0.5 * p.I[0] * state.w[0] * state.w[0];
+  const e2 = 0.5 * p.I[1] * state.w[1] * state.w[1];
+  const e3 = 0.5 * p.I[2] * state.w[2] * state.w[2];
+  scope.setEnergyBars([
+    { label: 'T₁ (柄轴)', value: e1, color: '#7fe0ff' },
+    { label: 'T₂ (中轴)', value: e2, color: '#ffd27a' },
+    { label: 'T₃ (法轴)', value: e3, color: '#ff857a' }
+  ], Math.max(1e-5, inv.T));
+}
+
+function updateScene(viewW, viewH) {
+  const p = readParams();
+  const inv = Phys.freeRigidInvariants(p.I, state);
+  const gr = Phys.tennisRacketGrowthRate(p.I, p.spin);
+
+  $('i2ValV').textContent    = p.I[1].toFixed(2);
+  $('spinMagV').textContent  = `${p.spin.toFixed(2)} rad/s`;
+  $('perturbV').textContent  = `${p.eps.toFixed(3)} rad/s`;
+  $('bodyKindV').textContent = p.kind === 'racket' ? '双色网球拍' : '三轴惯量块';
+  $('metaLam').textContent   = gr.lambda.toFixed(2);
+
+  const driftPct = Math.max(
+    Math.abs(inv.Lmag - initL) / Math.max(1e-9, initL),
+    Math.abs(inv.T - initT) / Math.max(1e-9, initT)
+  ) * 100;
+  $('metaDrift').textContent = `${driftPct.toFixed(4)}%`;
+
+  racketModel.visible = p.kind === 'racket';
+  blockModel.visible  = p.kind === 'block';
+
+  // Apply attitude quaternion
+  physQuatToThree(state.q, _qThree);
+  bodyGroup.quaternion.copy(_qThree);
+
+  // Scale Poinsot Inertia Ellipsoid in body Three.js coords:
+  // semiAxes = [a1 (e1 -> X), a2 (e2 -> Z), a3 (e3 -> Y)]
+  // While actively dragging the omega arrow tip, freeze visual scale factor so arrow length tracks mouse 1:1 without auto-zooming feedback!
+  const sc = dragging ? dragVisScale : getPoinsotScale(inv);
+  poinsotEllipsoid.visible = poinsotWire.visible = polhodeLine.visible = p.showPoinsot;
+  invariableGroup.visible = herpolhodeLine.visible = p.showPoinsot;
+
+  if (p.showPoinsot) {
+    const sx = inv.semiAxes[0] * sc;
+    const sy = inv.semiAxes[2] * sc;
+    const sz = inv.semiAxes[1] * sc;
+    poinsotEllipsoid.scale.set(sx, sy, sz);
+    poinsotWire.scale.set(sx, sy, sz);
+
+    // Position Invariable Plane perpendicular to L_world at exact distance invariableDist * sc!
+    physVecToThree(inv.Lworld, _lThree);
+    if (_lThree.lengthSq() > 1e-10) {
+      _lThree.normalize();
+      invariableGroup.position.copy(_lThree).multiplyScalar(inv.invariableDist * sc);
+      invariableGroup.quaternion.setFromUnitVectors(_zAxisThree, _lThree);
+    }
+  }
+
+  // Vectors: Fixed Angular Momentum L & Instantaneous omega (with draggable tip gizmo always anchored right at the arrow head!)
+  physVecToThree(inv.omegaWorld, _vThree).multiplyScalar(sc);
+  omegaTipGroup.position.copy(_vThree);
+  arrowOmega.setEndpoints(_origin, _vThree);
+  _lblW.copy(_vThree).add(new THREE.Vector3(0.14, 0.16, 0));
+
+  physVecToThree(inv.Lworld, _lThree);
+  if (_lThree.lengthSq() > 1e-10) {
+    _lThree.normalize().multiplyScalar(2.35);
+    arrowL.setEndpoints(_origin, _lThree);
+    _lblL.copy(_lThree).add(new THREE.Vector3(0, 0.14, 0));
+  }
+
+  drawMiniScope(p, inv);
+
+  // HUD
+  $('hudT').textContent     = simT.toFixed(2);
+  $('hudOmega').textContent = `${state.w[0].toFixed(2)} / ${state.w[1].toFixed(2)} / ${state.w[2].toFixed(2)}`;
+  $('hudL').textContent     = inv.Lmag.toFixed(3);
+  $('hudE').textContent     = inv.T.toFixed(3);
+  $('hudAng').textContent   = `${(inv.angleLW * Phys.RAD2DEG).toFixed(1)}°`;
+
+  labels.update('L', _lblL, camera, viewW, viewH, `守恒角动量 L = ${inv.Lmag.toFixed(2)}`, 'is-gold', true);
+  labels.update('W', _lblW, camera, viewW, viewH, '瞬时角速度 ω (直接拖拽箭头操控方向与转速)', 'is-cyan', true);
+  if (p.showPoinsot) {
+    _lblInv.copy(invariableGroup.position).add(new THREE.Vector3(1.55, 0.08, 0));
+    labels.update('inv', _lblInv, camera, viewW, viewH, 'Poinsot 不变平面 (椭球无滑滚动面)', 'is-emerald', true);
+  } else {
+    labels.hide('inv');
+  }
+}
+
+// Helper: Apply a desired world-space 3D omega tip vector directly into body-frame state.w with 1:1 cursor tracking!
+function applyWorldOmegaTip(worldTipVec) {
+  const p = readParams();
+  const rawVisLen = worldTipVec.length();
+  if (rawVisLen < 0.08) return;
+
+  // Convert visual length -> physical spin magnitude clamped smoothly to slider range [1.50, 8.00]
+  const physMag = Math.max(1.50, Math.min(8.00, rawVisLen / Math.max(0.12, dragVisScale)));
+
+  // Transform world Three.js direction into local body Three.js frame via q^-1
+  physQuatToThree(state.q, _qThree);
+  _qInvThree.copy(_qThree).invert();
+  _dragBodyThree.copy(worldTipVec).divideScalar(rawVisLen).applyQuaternion(_qInvThree);
+
+  // Map Three.js local (x, y, z) -> physics body axes [w1, w2, w3] = [x, -z, y]
+  const w1 = _dragBodyThree.x * physMag;
+  const w2 = -_dragBodyThree.z * physMag;
+  const w3 = _dragBodyThree.y * physMag;
+  state.w = [w1, w2, w3];
+
+  // Sync dominant axis & sliders smoothly without snapping state.q
+  const a1 = Math.abs(w1), a2 = Math.abs(w2), a3 = Math.abs(w3);
+  let domSpin = a2, transEps = Math.hypot(w1, w3);
+  if (a1 >= a2 && a1 >= a3) {
+    activeAxis = 'min';
+    domSpin = Math.max(1.5, a1);
+    transEps = Math.hypot(w2, w3);
+  } else if (a3 >= a1 && a3 >= a2) {
+    activeAxis = 'max';
+    domSpin = Math.max(1.5, a3);
+    transEps = Math.hypot(w1, w2);
+  } else {
+    activeAxis = 'mid';
+    domSpin = Math.max(1.5, a2);
+    transEps = Math.hypot(w1, w3);
+  }
+  $('spinMag').value = Math.max(1.50, Math.min(8.00, domSpin)).toFixed(2);
+  $('perturb').value = Math.max(0.005, Math.min(1.40, transEps)).toFixed(3);
+
+  const inv = Phys.freeRigidInvariants(p.I, state);
+  initL = inv.Lmag;
+  initT = inv.T;
+  simT = 0;
+  nextSample = 0;
+  history = [];
+  clearTrails();
+  recordTrailAndHistory(p, inv);
+}
+
+// Direct 3D Drag:
+// Priority 1: Drag the glowing cyan-emerald gizmo at the tip of arrowOmega -> 1:1 zero-jump 3D steering of omega!
+// Priority 2: Drag the tennis racket / block directly -> tilts omega smoothly toward dragged handle direction!
+createDirectManipulator(engine, {
+  tipText: '直接按住青色角速度箭头 ω 顶端的双环靶球，1:1 自由拖拽箭头指向与长短；空白处拖动旋转镜头',
+  onHover: (t) => {
+    omegaRingMat.color.setHex(t && t.mesh === omegaGrabProxy ? 0xffd27a : 0x7fe0ff);
+  },
+  targets: [
+    {
+      mesh: omegaGrabProxy,
+      hint: '按住 ω 箭头顶端靶球自由拖拽：指哪打哪调节三维角速度方向与转速，松手即刻沿 Poinsot 椭球演化',
+      getPlane: (plane, hitPt, cam) => {
+        const dir = new THREE.Vector3();
+        cam.getWorldDirection(dir).negate();
+        plane.setFromNormalAndCoplanarPoint(dir, omegaTipGroup.position);
+      },
+      onDragStart: (pickedPt) => {
+        dragging = true;
+        omegaRingMat.color.setHex(0xffd27a);
+        const p = readParams();
+        const inv = Phys.freeRigidInvariants(p.I, state);
+        dragVisScale = getPoinsotScale(inv);
+        _dragTipOffset.subVectors(omegaTipGroup.position, pickedPt);
+      },
+      onDrag: (hit) => {
+        _dragTargetWorld.addVectors(hit, _dragTipOffset);
+        applyWorldOmegaTip(_dragTargetWorld);
+      },
+      onDragEnd: () => {
+        dragging = false;
+        omegaRingMat.color.setHex(0x7fe0ff);
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    },
+    {
+      mesh: bodyGrabProxy,
+      hint: '拨动网球拍框注入横向扰动角速度 δω，松手观察中间轴 180° 翻转',
+      getPlane: (plane, hitPt, cam) => {
+        const dir = new THREE.Vector3();
+        cam.getWorldDirection(dir).negate();
+        plane.setFromNormalAndCoplanarPoint(dir, omegaTipGroup.position);
+      },
+      onDragStart: (pickedPt) => {
+        dragging = true;
+        const p = readParams();
+        const inv = Phys.freeRigidInvariants(p.I, state);
+        dragVisScale = getPoinsotScale(inv);
+        _dragTipOffset.subVectors(omegaTipGroup.position, pickedPt);
+      },
+      onDrag: (hit) => {
+        _dragTargetWorld.addVectors(hit, _dragTipOffset);
+        applyWorldOmegaTip(_dragTargetWorld);
+      },
+      onDragEnd: () => {
+        dragging = false;
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    }
+  ]
+});
+
+['i2Val', 'spinMag', 'perturb'].forEach((id) => {
+  $(id).addEventListener('input', () => initAxisPreset(activeAxis));
+});
+$('bodyKind').addEventListener('change', () => engine.requestRender());
+$('showPoinsot').addEventListener('change', () => engine.requestRender());
+
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+$('presetMid').addEventListener('click', () => {
+  $('perturb').value = '0.080';
+  initAxisPreset('mid');
+  playing = true; $('play').textContent = '暂停';
+});
+$('presetMin').addEventListener('click', () => {
+  $('perturb').value = '0.350';
+  initAxisPreset('min');
+  playing = true; $('play').textContent = '暂停';
+});
+$('presetMax').addEventListener('click', () => {
+  $('perturb').value = '0.350';
+  initAxisPreset('max');
+  playing = true; $('play').textContent = '暂停';
+});
+$('clearTrail').addEventListener('click', clearTrails);
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const preset = CAM_PRESETS[btn.getAttribute('data-cam')];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function check(name, ok, detail) {
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name}: ${detail}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const I = [1.0, 2.0, 3.2];
+  let st = { q: [1, 0, 0, 0], w: [0.05, 5.0, 0.04] };
+  const inv0 = Phys.freeRigidInvariants(I, st);
+  let minW2 = st.w[1];
+  for (let i = 0; i < 1600; i++) {
+    st = Phys.freeRigidStepRK4(I, st, 0.005);
+    if (st.w[1] < minW2) minW2 = st.w[1];
+  }
+  const inv1 = Phys.freeRigidInvariants(I, st);
+  const relE = Math.abs(inv1.T - inv0.T) / inv0.T;
+  const relL = Math.abs(inv1.Lmag - inv0.Lmag) / inv0.Lmag;
+  const qNorm = Math.hypot(st.q[0], st.q[1], st.q[2], st.q[3]);
+
+  check('ST1 中间轴失稳翻转 ω₂ 反向至 -4.9 以下', minW2 < -4.9, `min(ω₂)=${minW2.toFixed(4)}`);
+  check('ST2 动能守恒相对漂移 < 1e-6', relE < 1e-6, `relErr(T)=${relE.toExponential(2)}`);
+  check('ST3 角动量模长守恒相对漂移 < 1e-6', relL < 1e-6, `relErr(|L|)=${relL.toExponential(2)}`);
+  check('ST4 惯性系角动量分量 L_z 守恒', Math.abs(inv1.Lworld[2] - inv0.Lworld[2]) < 1e-4, `ΔLz=${Math.abs(inv1.Lworld[2] - inv0.Lworld[2]).toExponential(2)}`);
+  check('ST5 单位四元数范数 |q| ≡ 1', Math.abs(qNorm - 1) < 1e-12, `|q|=${qNorm.toFixed(12)}`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+initAxisPreset('mid');
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try { runSelfTest(); } catch (e) {
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !dragging) advanceSim(dt);
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

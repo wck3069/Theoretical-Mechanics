@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>受迫振动与共振：相位滞后扇面、半功率带宽与拍 · 3D 激振圆台</title>
+<meta name="description" content="受迫振动与共振 3D 动力学圆台实验：曲柄谐波激振器、三维相位滞后扇面罗盘、导轨稳态包络门限、直接拨动滑块注入瞬态扰动与共振频谱示波。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#040714">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch4-oscillations-physics.js"></script>
+</head>
+<body data-tm-mx="M30" data-tm-chap="chapter-04-oscillations" data-lab-theme="arena">
+
+<div class="stage">
+  <canvas id="gl" aria-label="受迫振动、三维相位滞后罗盘与双频拍 3D 物理实验舞台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>受迫振动与共振：相位滞后、品质因数与拍</h1>
+      <span class="brand-meta">M30 · 品质因数 Q = <b id="qMeta">6.25</b> · 相位滞后 δ = <b id="deltaMeta">79.4°</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接拖拽<span class="c-gold">滑块质量</span>可注入任意瞬态初位移 $x(0)$，观察齐次瞬态项按 $e^{-\gamma t}$ 衰减并收敛回导轨上的<span class="c-cyan">稳态振幅包络环 $\pm A(\omega)$</span>；拖拽<span class="c-gold">相量轮盘</span>可连续扫频，直观对比<strong>幅频峰 $\omega_R=\sqrt{\omega_0^2-2\gamma^2}$</strong> 与<strong>功频峰 $\omega_0$ ($\delta=90^\circ$)</strong>。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>受迫阻尼方程：$\ddot{x} + 2\gamma\dot{x} + \omega_0^2 x = F_0\cos\omega t \implies A(\omega) = \dfrac{F_0}{\sqrt{(\omega_0^2-\omega^2)^2+4\gamma^2\omega^2}},\quad \tan\delta = \dfrac{2\gamma\omega}{\omega_0^2-\omega^2}$</div>
+      <div>平均吸收功率与拍：$\bar{P}(\omega) = \dfrac{\gamma\omega^2 F_0^2}{(\omega_0^2-\omega^2)^2+4\gamma^2\omega^2},\quad \cos\omega_1 t+\cos\omega_2 t = 2\cos\!\left(\tfrac{\Delta\omega}{2}t\right)\cos(\bar{\omega}t)$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">激振圆台</button>
+      <button type="button" data-cam="phasor" aria-pressed="false">相位滞后扇面</button>
+      <button type="button" data-cam="rail" aria-pressed="false">导轨包络与阻尼</button>
+      <button type="button" data-cam="top" aria-pressed="false">俯视双轨拍</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="modeSel">实验模式</label><span class="ctrl-val" id="modeSelV">受迫与共振</span></div>
+          <select id="modeSel">
+            <option value="forced" selected>受迫振动 + 共振频谱</option>
+            <option value="beats">双频叠加拍 (ω₁ + ω₂)</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="omega" id="lblOmega">驱动频率 ω</label><span class="ctrl-val" id="omegaV">0.96 rad/s</span></div>
+          <input id="omega" type="range" min="0.10" max="2.60" step="0.02" value="0.96">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="omega0" id="lblOmega0">固有频率 ω₀ (或 ω₂)</label><span class="ctrl-val" id="omega0V">1.00 rad/s</span></div>
+          <input id="omega0" type="range" min="0.40" max="2.40" step="0.02" value="1.00">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="gamma">阻尼系数 γ</label><span class="ctrl-val" id="gammaV">0.080</span></div>
+          <input id="gamma" type="range" min="0.02" max="0.55" step="0.005" value="0.08">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="f0">驱动力幅 F₀</label><span class="ctrl-val" id="f0V">1.00</span></div>
+          <input id="f0" type="range" min="0.20" max="1.80" step="0.05" value="1.00">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="reset">重置零初值瞬态</button>
+          <button type="button" class="lab-btn" id="presetRes">共振峰 (ω=ω₀, δ=90°)</button>
+          <button type="button" class="lab-btn" id="presetHighQ">高Q尖峰 (γ=0.025)</button>
+          <button type="button" class="lab-btn" id="presetAnti">高频反相 (ω=2.3, δ→180°)</button>
+          <button type="button" class="lab-btn" id="presetBeats">经典拍频 (1.00 + 1.14)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="showSteady" type="checkbox" checked> 稳态振幅环 ±A(ω) 与包络线</label>
+          <a class="lab-doc-link" href="../../chapters/04-oscillations/manuscripts/book.html#稳态相位和平均吸收功率">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>t<b id="hudT">0.00</b> s</span>
+    <span>x(t)<b id="hudX" class="is-gold">0.000</b></span>
+    <span>A(ω)<b id="hudA">5.950</b></span>
+    <span>P̄(ω)<b id="hudP" class="is-emerald">2.845</b></span>
+    <span>Δω=2γ / ω_R<b id="hudBW" class="is-coral">0.160 / 0.994</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../57-double-pendulum/index.html">‹ 上一章 · M29</a>
+    <a data-tm-nav="next" href="../35-lattice-dispersion/index.html">下一章 · M31 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/04-oscillations/index.html?ret=M30" title="退出模拟，返回小振动章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M30">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh4Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:    { pos: [0.35, 4.15, 8.85], target: [0.0, 1.15, 0.0] },
+  phasor: { pos: [-2.15, 2.35, 4.95], target: [-2.45, 1.85, 0.30] },
+  rail:   { pos: [0.25, 2.05, 5.60],  target: [0.15, 0.78, 0.25] },
+  top:    { pos: [0.0,  8.65, 1.90],  target: [0.0, 0.72, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'arena',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.2,
+    maxDistance: 24,
+    shadowExtent: 8.4
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Open Circular Graduated Shaker Arena Pad (no wide rectangular bench!)
+const shakerPad = createSpaceStage(engine, 'arena', {
+  variant: 'shaker-pad',
+  centerX: 0,
+  centerZ: 0,
+  radius: 3.65
+});
+scene.add(shakerPad);
+
+const RIG_Y     = 0.72;
+const SHAKER_X  = -2.55;
+const EQ_MASS_X =  0.05;
+const WALL_X    =  2.42;
+const Z_MAIN    =  0.34;
+const Z_BEAT2   = -0.62;
+const H_STEP    =  0.004;
+
+// 2. Centered Mechanical Driven-Damped Oscillator & 3D Phase-Lag Phasor Compass
+const shakerBase = new THREE.Group();
+shakerBase.position.set(SHAKER_X, 0, Z_MAIN);
+scene.add(shakerBase);
+
+const pedestal = new THREE.Mesh(new THREE.BoxGeometry(0.70, RIG_Y + 0.16, 0.70), materials.darkTitanium);
+pedestal.position.y = (RIG_Y + 0.16) * 0.5;
+pedestal.castShadow = true;
+const pedTrim = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.06, 0.78), materials.brass);
+pedTrim.position.y = 0.03;
+
+// Elevated 3D Rotating Phasor Dial + Embedded Phase-Lag Wedge Sector Mesh (sweeps angle δ between ωt and ωt - δ!)
+const DIAL_Y = RIG_Y + 1.18;
+const DIAL_R = 0.64;
+const dialRing = new THREE.Mesh(new THREE.TorusGeometry(DIAL_R, 0.024, 14, 56), materials.brass);
+dialRing.position.set(0, DIAL_Y, 0);
+const dialBack = new THREE.Mesh(new THREE.CylinderGeometry(DIAL_R - 0.01, DIAL_R - 0.01, 0.022, 44), materials.opticalGlass);
+dialBack.rotation.x = Math.PI * 0.5;
+dialBack.position.set(0, DIAL_Y, -0.02);
+
+// Quadrature 90° reference ticks on Phasor Dial
+for (let k = 0; k < 4; k++) {
+  const ang = (k * Math.PI) / 2;
+  const tick = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.018, 0.03), materials.satinSteel);
+  tick.position.set(Math.cos(ang) * (DIAL_R - 0.05), DIAL_Y + Math.sin(ang) * (DIAL_R - 0.05), 0.01);
+  tick.rotation.z = ang;
+  shakerBase.add(tick);
+}
+
+// Dynamic 3D Phase-Lag Wedge Sector (32-segment fan between response hand and drive hand)
+const WEDGE_SEGS = 32;
+const wedgePos = new Float32Array(WEDGE_SEGS * 3 * 3);
+const wedgeGeo = new THREE.BufferGeometry();
+wedgeGeo.setAttribute('position', new THREE.BufferAttribute(wedgePos, 3));
+const wedgeMat = new THREE.MeshBasicMaterial({
+  color: 0x38bdf8,
+  transparent: true,
+  opacity: 0.30,
+  side: THREE.DoubleSide,
+  depthWrite: false
+});
+const phaseWedge = new THREE.Mesh(wedgeGeo, wedgeMat);
+phaseWedge.position.set(0, DIAL_Y, 0.02);
+shakerBase.add(phaseWedge);
+
+const dialGrabProxy = new THREE.Mesh(
+  new THREE.CylinderGeometry(DIAL_R + 0.14, DIAL_R + 0.14, 0.24, 24),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+dialGrabProxy.rotation.x = Math.PI * 0.5;
+dialGrabProxy.position.set(0, DIAL_Y, 0.02);
+shakerBase.add(dialGrabProxy);
+
+function makeDialHand(mat, len, zOff) {
+  const g = new THREE.Group();
+  g.position.set(0, DIAL_Y, zOff);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(len, 0.042, 0.026), mat);
+  bar.position.x = len * 0.5;
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.054, 14, 12), mat);
+  tip.position.x = len;
+  g.add(bar, tip);
+  shakerBase.add(g);
+  return g;
+}
+const handDrive = makeDialHand(materials.glowGold, DIAL_R - 0.08, 0.04);
+const handResp  = makeDialHand(materials.glowCyan, DIAL_R - 0.12, 0.07);
+
+const flywheel = new THREE.Group();
+flywheel.position.set(0, RIG_Y, 0.37);
+const fwDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.06, 28), materials.satinSteel);
+fwDisc.rotation.x = Math.PI * 0.5;
+const fwPin = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.12, 14), materials.glowGold);
+fwPin.rotation.x = Math.PI * 0.5;
+fwPin.position.set(0.20, 0, 0.05);
+flywheel.add(fwDisc, fwPin);
+shakerBase.add(pedestal, pedTrim, dialRing, dialBack, flywheel);
+
+const driverHead = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.48), materials.brass);
+driverHead.position.set(SHAKER_X + 0.55, RIG_Y, Z_MAIN);
+scene.add(driverHead);
+
+function buildOscillatorTrack(zTrack, withGrabProxy) {
+  const grp = new THREE.Group();
+  const span = WALL_X - (SHAKER_X + 0.45);
+  const midX = (WALL_X + SHAKER_X + 0.45) * 0.5;
+  const rGeo = new THREE.CylinderGeometry(0.028, 0.028, span, 14);
+  rGeo.rotateZ(Math.PI * 0.5);
+  for (const dz of [-0.21, 0.21]) {
+    const r = new THREE.Mesh(rGeo, materials.satinSteel);
+    r.position.set(midX, RIG_Y - 0.18, zTrack + dz);
+    grp.add(r);
+  }
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.94, 0.64), materials.darkTitanium);
+  wall.position.set(WALL_X, 0.47, zTrack);
+  wall.castShadow = true;
+  const wallCap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.68), materials.brass);
+  wallCap.position.set(WALL_X, 0.95, zTrack);
+  grp.add(wall, wallCap);
+
+  // Equilibrium datum ring at EQ_MASS_X
+  const datumTick = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.02, 0.66), materials.brass);
+  datumTick.position.set(EQ_MASS_X, 0.015, zTrack);
+  grp.add(datumTick);
+
+  const hPts = [];
+  for (let i = 0; i <= 140; i++) {
+    const u = i / 140;
+    const ang = u * 11 * Math.PI * 2;
+    const rad = (u < 0.06 || u > 0.94) ? 0 : 0.10;
+    hPts.push(new THREE.Vector3(u, Math.cos(ang) * rad, Math.sin(ang) * rad));
+  }
+  const spring = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hPts), 150, 0.019, 8, false),
+    materials.copper
+  );
+  spring.position.set(SHAKER_X + 0.62, RIG_Y, zTrack);
+  grp.add(spring);
+
+  const block = new THREE.Group();
+  block.position.set(EQ_MASS_X, RIG_Y, zTrack);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.42, 0.52), materials.satinSteel);
+  body.castShadow = true;
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.06, 0.56), materials.brass);
+  trim.position.y = 0.22;
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 12), materials.glowGold);
+  beacon.position.y = 0.30;
+  block.add(body, trim, beacon);
+
+  let grabProxy = null;
+  if (withGrabProxy) {
+    grabProxy = new THREE.Mesh(
+      new THREE.BoxGeometry(0.76, 0.68, 0.72),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    block.add(grabProxy);
+  }
+  grp.add(block);
+
+  scene.add(grp);
+  return { grp, spring, block, beacon, grabProxy };
+}
+
+const track1 = buildOscillatorTrack(Z_MAIN, true);
+const track2 = buildOscillatorTrack(Z_BEAT2, false);
+track2.beacon.material = materials.glowCyan;
+
+// Embedded 3D Steady-State Amplitude Envelope Gate Rings (±A(ω)) directly on the linear guide rail!
+const envGateL = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.018, 12, 36), materials.glowCyan);
+envGateL.rotation.y = Math.PI * 0.5;
+envGateL.position.set(EQ_MASS_X - 0.85, RIG_Y, Z_MAIN);
+const envGateR = envGateL.clone();
+envGateR.position.set(EQ_MASS_X + 0.85, RIG_Y, Z_MAIN);
+scene.add(envGateL, envGateR);
+
+// Viscous Optical-Glass Dashpot Damper
+const dashpotCylinder = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.115, 0.115, 1.12, 20),
+  materials.opticalGlass
+);
+dashpotCylinder.rotation.z = Math.PI * 0.5;
+dashpotCylinder.position.set(WALL_X - 0.66, RIG_Y + 0.04, Z_MAIN);
+const dashpotPiston = new THREE.Group();
+const pRod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.42, 12), materials.satinSteel);
+pRod.rotation.z = Math.PI * 0.5;
+pRod.position.x = 0.70;
+const pHead = new THREE.Mesh(new THREE.CylinderGeometry(0.090, 0.090, 0.06, 18), materials.glowCoral);
+pHead.rotation.z = Math.PI * 0.5;
+pHead.position.x = 1.30;
+dashpotPiston.add(pRod, pHead);
+dashpotPiston.position.set(EQ_MASS_X + 0.27, RIG_Y + 0.04, Z_MAIN);
+scene.add(dashpotCylinder, dashpotPiston);
+
+// 3. Collapsible 2D Mini Scope (Resonance Bode/Power Spectrum + Transient/Beat Waveform)
+const scope = createMiniScope({
+  title: '共振频谱 A(ω)/P̄(ω) 与时域响应',
+  meta: 'Δω = 2γ',
+  width: 282,
+  height: 154
+});
+
+// ==================== Physics State ====================
+let playing = true;
+let isDraggingMass = false;
+let simT = 0;
+let state = [0, 0];
+let history = [];
+let nextSample = 0;
+const HIST_MAX = 320;
+
+const _lblPhasor = new THREE.Vector3(SHAKER_X, DIAL_Y + DIAL_R + 0.18, Z_MAIN);
+const _lblDamper = new THREE.Vector3(WALL_X - 0.66, RIG_Y + 0.36, Z_MAIN);
+const _lblGate   = new THREE.Vector3();
+
+function readParams() {
+  return {
+    mode: $('modeSel').value,
+    omega: Number($('omega').value),
+    omega0: Number($('omega0').value),
+    gamma: Number($('gamma').value),
+    f0: Number($('f0').value)
+  };
+}
+
+function getNormScale(p, ampSteady) {
+  return 0.88 / Math.max(1.2, ampSteady);
+}
+
+function syncLabels() {
+  const p = readParams();
+  const isBeats = p.mode === 'beats';
+  $('modeSelV').textContent = isBeats ? '双频拍叠加' : '受迫与共振';
+  $('lblOmega').textContent = isBeats ? '振子1 频率 ω₁' : '驱动频率 ω';
+  $('lblOmega0').textContent = isBeats ? '振子2 频率 ω₂' : '固有频率 ω₀';
+  $('omegaV').textContent   = p.omega.toFixed(2) + ' rad/s';
+  $('omega0V').textContent  = p.omega0.toFixed(2) + ' rad/s';
+  $('gammaV').textContent   = p.gamma.toFixed(3);
+  $('f0V').textContent      = p.f0.toFixed(2);
+
+  const hp = Phys.forcedHalfPower(p);
+  const deltaDeg = (Phys.forcedPhase(p, p.omega) * 180) / Math.PI;
+  $('qMeta').textContent = hp.Q.toFixed(2);
+  $('deltaMeta').textContent = isBeats ? `Δω=${Math.abs(p.omega0 - p.omega).toFixed(2)}` : `${deltaDeg.toFixed(1)}°`;
+}
+
+function recordSample(p) {
+  if (p.mode === 'beats') {
+    const bt = Phys.beatsStateAt({ omega1: p.omega, omega2: p.omega0, amp: p.f0 * 0.5 }, simT);
+    history.push({ t: simT, y: bt.x, refHi: Math.abs(bt.env), refLo: -Math.abs(bt.env) });
+  } else {
+    history.push({ t: simT, y: state[0], refHi: Phys.forcedSteadyAt(p, simT), refLo: 0 });
+  }
+  if (history.length > HIST_MAX) history.shift();
+}
+
+function advanceSim(dt) {
+  const p = readParams();
+  let left = Math.min(dt, 0.10);
+  const sampleDt = p.mode === 'beats' ? 0.14 : 0.07;
+  while (left > 1e-12) {
+    const h = Math.min(H_STEP, left);
+    if (p.mode === 'forced') {
+      state = Phys.forcedStepRK4(p, state, simT, h);
+    }
+    simT += h;
+    left -= h;
+    if (simT + 1e-12 >= nextSample) {
+      recordSample(p);
+      nextSample += sampleDt;
+    }
+  }
+}
+
+function resetSim(prefillSec = 0) {
+  const p = readParams();
+  simT = 0;
+  state = [0, 0];
+  history = [];
+  nextSample = p.mode === 'beats' ? 0.14 : 0.07;
+  playing = true;
+  $('play').textContent = '暂停';
+  syncLabels();
+  recordSample(p);
+  if (prefillSec > 0) {
+    const steps = Math.round(prefillSec / 0.08);
+    for (let i = 0; i < steps; i++) advanceSim(0.08);
+  }
+}
+
+// Direct 3D Manipulation: Drag Sliding Mass Block (injects custom initial displacement x(0)) or Phasor Dial (scrubs ω)
+const _zPlane = new THREE.Vector3(0, 0, 1);
+const _massOrigin = new THREE.Vector3(EQ_MASS_X, RIG_Y, Z_MAIN);
+const _dialOrigin = new THREE.Vector3(SHAKER_X, DIAL_Y, Z_MAIN);
+
+createDirectManipulator(engine, {
+  tipText: '沿导轨拖拽滑块注入瞬态偏移 x(0)，或上下拖动左侧相量盘连续调节驱动频率 ω',
+  targets: [
+    {
+      mesh: track1.grabProxy,
+      planeNormal: _zPlane,
+      planeOrigin: _massOrigin,
+      hint: '拖拽质量块注入瞬态偏移 x(0)，松手观察 e^(-γt) 衰减并锁定稳态吸引子',
+      onDragStart: () => {
+        if ($('modeSel').value === 'beats') $('modeSel').value = 'forced';
+        isDraggingMass = true;
+      },
+      onDrag: (hit) => {
+        const p = readParams();
+        const ampSteady = Phys.forcedAmp(p, p.omega);
+        const normScale = getNormScale(p, ampSteady);
+        const xVis = Math.max(-1.12, Math.min(1.12, hit.x - EQ_MASS_X));
+        state = [xVis / normScale, 0];
+        recordSample(p);
+      },
+      onDragEnd: () => {
+        isDraggingMass = false;
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    },
+    {
+      mesh: dialGrabProxy,
+      planeNormal: _zPlane,
+      planeOrigin: _dialOrigin,
+      hint: '拖拽相量盘连续扫频 ω ∈ [0.10, 2.60] rad/s，观察相位滞后扇面 δ 跨越 90°',
+      onDrag: (hit) => {
+        const u = Math.max(0, Math.min(1, (hit.y - (DIAL_Y - DIAL_R)) / (2 * DIAL_R)));
+        const wNext = (0.10 + u * 2.50).toFixed(2);
+        $('omega').value = wNext;
+        syncLabels();
+      }
+    }
+  ]
+});
+
+function updatePhaseWedge(driveAng, respAng) {
+  // Sweep sector from respAng to driveAng
+  let span = driveAng - respAng;
+  while (span < 0) span += Math.PI * 2;
+  while (span > Math.PI * 2) span -= Math.PI * 2;
+  const rIn = DIAL_R - 0.14;
+  for (let i = 0; i < WEDGE_SEGS; i++) {
+    const a0 = respAng + (i / WEDGE_SEGS) * span;
+    const a1 = respAng + ((i + 1) / WEDGE_SEGS) * span;
+    const k = i * 9;
+    wedgePos[k]     = 0; wedgePos[k + 1] = 0; wedgePos[k + 2] = 0;
+    wedgePos[k + 3] = Math.cos(a0) * rIn; wedgePos[k + 4] = Math.sin(a0) * rIn; wedgePos[k + 5] = 0;
+    wedgePos[k + 6] = Math.cos(a1) * rIn; wedgePos[k + 7] = Math.sin(a1) * rIn; wedgePos[k + 8] = 0;
+  }
+  wedgeGeo.attributes.position.needsUpdate = true;
+}
+
+function drawMiniScope(p, ampSteady, hp, showRef, xMain, vMain) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+  const isBeats = p.mode === 'beats';
+
+  if (!isBeats) {
+    // Upper subplot: Analytical Resonance Spectrum A(ω) (cyan) & P̄(ω) (gold) + Δω=2γ shaded gate
+    const padL = 28, padR = 10, topY = 8, specH = 62;
+    const pw = W - padL - padR;
+    const wMax = 2.6;
+    const wR = Phys.forcedOmegaR(p);
+    const peakA = Math.max(1.0, Phys.forcedAmp(p, wR > 0.05 ? wR : 0.05));
+    const peakP = Math.max(0.25, hp.Pmax);
+    const mapWX = (w) => padL + (Math.min(wMax, Math.max(0, w)) / wMax) * pw;
+
+    // Half-power bandwidth shaded band [hp.lo, hp.hi]
+    const bx0 = mapWX(hp.lo), bx1 = mapWX(hp.hi);
+    ctx.fillStyle = 'rgba(110, 240, 200, 0.16)';
+    ctx.fillRect(bx0, topY, Math.max(2, bx1 - bx0), specH);
+
+    // Baseline
+    ctx.strokeStyle = 'rgba(138, 178, 255, 0.20)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, topY + specH); ctx.lineTo(padL + pw, topY + specH);
+    ctx.stroke();
+
+    // P̄(ω) Gold curve
+    ctx.strokeStyle = '#ffd27a';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i <= 110; i++) {
+      const w = 0.04 + ((wMax - 0.04) * i) / 110;
+      const py = topY + specH - Math.min(1, Phys.forcedAvgPower(p, w) / peakP) * (specH - 4);
+      const px = mapWX(w);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // A(ω) Cyan curve
+    ctx.strokeStyle = '#7fe0ff';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let i = 0; i <= 110; i++) {
+      const w = 0.04 + ((wMax - 0.04) * i) / 110;
+      const py = topY + specH - Math.min(1, Phys.forcedAmp(p, w) / peakA) * (specH - 4);
+      const px = mapWX(w);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Live operating cursor at p.omega
+    const curX = mapWX(p.omega);
+    ctx.strokeStyle = '#ff857a';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(curX, topY); ctx.lineTo(curX, topY + specH);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(182, 199, 232, 0.80)';
+    ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.fillText('A,P̄', 4, topY + 10);
+    ctx.fillText(`ω=${p.omega.toFixed(2)}`, padL + 4, topY + 10);
+
+    // Lower subplot: Time series x(t) (gold) vs Steady-state (cyan)
+    const wvTop = 82, wvH = 60, wvMid = wvTop + wvH * 0.5;
+    ctx.strokeStyle = 'rgba(138, 178, 255, 0.14)';
+    ctx.beginPath();
+    ctx.moveTo(padL, wvMid); ctx.lineTo(padL + pw, wvMid);
+    ctx.stroke();
+    ctx.fillText('x(t)', 4, wvMid + 3);
+
+    const nH = history.length;
+    if (nH >= 2) {
+      const tEnd = history[nH - 1].t;
+      const tStart = Math.max(0, tEnd - 22);
+      const spanT = Math.max(4, tEnd - tStart);
+      let maxY = Math.max(0.5, ampSteady * 1.18);
+      for (let i = 0; i < nH; i++) maxY = Math.max(maxY, Math.abs(history[i].y) * 1.06);
+
+      if (showRef) {
+        ctx.strokeStyle = 'rgba(127, 224, 255, 0.72)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let i = 0; i < nH; i++) {
+          const q = history[i];
+          const px = padL + Math.max(0, Math.min(1, (q.t - tStart) / spanT)) * pw;
+          const py = wvMid - (q.refHi / maxY) * (wvH * 0.45);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#ffd27a';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let i = 0; i < nH; i++) {
+        const q = history[i];
+        const px = padL + Math.max(0, Math.min(1, (q.t - tStart) / spanT)) * pw;
+        const py = wvMid - (q.y / maxY) * (wvH * 0.45);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    scope.setTitle('共振谱 A(青)/P̄(金) 与瞬态波形');
+    scope.setMeta(`Δω = ${hp.bw.toFixed(2)}`);
+  } else {
+    // Full height Beats waveform + ±envelope
+    const padL = 28, padR = 10, padT = 14, padB = 18;
+    const pw = W - padL - padR, ph = H - padT - padB, midY = padT + ph * 0.5;
+    ctx.strokeStyle = 'rgba(138, 178, 255, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(padL, midY); ctx.lineTo(padL + pw, midY);
+    ctx.stroke();
+
+    const nH = history.length;
+    if (nH >= 2) {
+      const tEnd = history[nH - 1].t;
+      const tStart = Math.max(0, tEnd - 50);
+      const spanT = Math.max(6, tEnd - tStart);
+      const maxY = Math.max(0.5, p.f0 * 1.12);
+
+      if (showRef) {
+        ctx.strokeStyle = '#7fe0ff';
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([3, 2]);
+        for (const key of ['refHi', 'refLo']) {
+          ctx.beginPath();
+          for (let i = 0; i < nH; i++) {
+            const q = history[i];
+            const px = padL + Math.max(0, Math.min(1, (q.t - tStart) / spanT)) * pw;
+            const py = midY - (q[key] / maxY) * (ph * 0.45);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      }
+
+      ctx.strokeStyle = '#ffd27a';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let i = 0; i < nH; i++) {
+        const q = history[i];
+        const px = padL + Math.max(0, Math.min(1, (q.t - tStart) / spanT)) * pw;
+        const py = midY - (q.y / maxY) * (ph * 0.45);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    scope.setTitle('双频拍叠加 x₁+x₂ 与调幅包络');
+    scope.setMeta(`T_b = ${(2 * Math.PI / Math.max(0.01, Math.abs(p.omega0 - p.omega))).toFixed(1)}s`);
+  }
+
+  const eKin = 0.5 * vMain * vMain;
+  const ePot = 0.5 * p.omega0 * p.omega0 * xMain * xMain;
+  scope.setEnergyBars([
+    { label: '动能 T', value: eKin, color: '#7fe0ff' },
+    { label: '弹性势能 V', value: ePot, color: '#ffd27a' }
+  ]);
+}
+
+function updateScene(viewW, viewH) {
+  const p = readParams();
+  const isBeats = p.mode === 'beats';
+  const showRef = $('showSteady').checked;
+
+  track2.grp.visible = isBeats;
+  dashpotCylinder.visible = !isBeats;
+  dashpotPiston.visible = !isBeats;
+
+  let xDisp1 = 0, xDisp2 = 0, xMainReadout = 0, vMainReadout = 0;
+  const ampSteady = Phys.forcedAmp(p, p.omega);
+  const deltaRad  = Phys.forcedPhase(p, p.omega);
+  const normScale = getNormScale(p, ampSteady);
+
+  if (isBeats) {
+    const bt = Phys.beatsStateAt({ omega1: p.omega, omega2: p.omega0, amp: p.f0 * 0.5 }, simT);
+    xDisp1 = bt.x * 0.54;
+    xDisp2 = bt.x2 * 0.72;
+    xMainReadout = bt.x;
+    vMainReadout = -p.omega * bt.x1 - p.omega0 * bt.x2;
+    flywheel.rotation.z = -p.omega * simT;
+    handDrive.rotation.z = p.omega * simT;
+    handResp.rotation.z  = p.omega0 * simT;
+    updatePhaseWedge(p.omega * simT, p.omega0 * simT);
+    envGateL.visible = envGateR.visible = false;
+  } else {
+    xDisp1 = Math.max(-1.14, Math.min(1.14, state[0] * normScale));
+    xMainReadout = state[0];
+    vMainReadout = state[1];
+    const driveAng = p.omega * simT;
+    const respAng  = p.omega * simT - deltaRad;
+    flywheel.rotation.z  = -driveAng;
+    handDrive.rotation.z = driveAng;
+    handResp.rotation.z  = respAng;
+    updatePhaseWedge(driveAng, respAng);
+
+    // Position 3D ±A(ω) Steady-State Envelope Rings along rail
+    const envSpan = Math.min(1.12, ampSteady * normScale);
+    envGateL.position.x = EQ_MASS_X - envSpan;
+    envGateR.position.x = EQ_MASS_X + envSpan;
+    envGateL.visible = envGateR.visible = showRef;
+  }
+
+  const drvOffset = isBeats ? 0 : 0.20 * Math.cos(p.omega * simT);
+  const drvWX = SHAKER_X + 0.55 + drvOffset;
+  driverHead.position.x = drvWX;
+
+  const m1WX = EQ_MASS_X + xDisp1;
+  track1.block.position.x = m1WX;
+  const sp1Start = drvWX + 0.07;
+  const sp1Span = Math.max(0.25, (m1WX - 0.27) - sp1Start);
+  track1.spring.position.x = sp1Start;
+  track1.spring.scale.set(sp1Span, 1, 1);
+
+  dashpotPiston.position.x = m1WX + 0.27;
+
+  if (isBeats) {
+    const m2WX = EQ_MASS_X + xDisp2;
+    track2.block.position.x = m2WX;
+    const sp2Start = SHAKER_X + 0.62;
+    track2.spring.position.x = sp2Start;
+    track2.spring.scale.set(Math.max(0.25, (m2WX - 0.27) - sp2Start), 1, 1);
+  }
+
+  const hp = Phys.forcedHalfPower(p);
+  const wR = Phys.forcedOmegaR(p);
+
+  drawMiniScope(p, ampSteady, hp, showRef, xMainReadout, vMainReadout);
+
+  // Projected 3D Labels
+  labels.update(
+    'phasor',
+    _lblPhasor,
+    camera,
+    viewW,
+    viewH,
+    isBeats ? '双频相量盘 ω₁(金) / ω₂(青)' : `相位滞后扇面 δ = ${((deltaRad * 180) / Math.PI).toFixed(1)}° (可拖拽扫频)`,
+    'is-gold',
+    true
+  );
+  labels.update('damper', _lblDamper, camera, viewW, viewH, `粘性阻尼器 2γẋ (γ=${p.gamma.toFixed(3)})`, 'is-coral', !isBeats);
+  _lblGate.set(envGateR.position.x, RIG_Y + 0.46, Z_MAIN);
+  labels.update('envGate', _lblGate, camera, viewW, viewH, `稳态包络 +A(ω) = ${ampSteady.toFixed(2)}`, 'is-cyan', !isBeats && showRef);
+
+  // HUD
+  $('hudT').textContent  = simT.toFixed(1);
+  $('hudX').textContent  = xMainReadout.toFixed(3);
+  $('hudA').textContent  = ampSteady.toFixed(3);
+  $('hudP').textContent  = Phys.forcedAvgPower(p, p.omega).toFixed(3);
+  $('hudBW').textContent = `${hp.bw.toFixed(3)} / ${wR.toFixed(3)}`;
+}
+
+// ==================== Controls Wiring ====================
+$('modeSel').addEventListener('change', () => {
+  const isB = $('modeSel').value === 'beats';
+  resetSim(isB ? 42 : 18);
+});
+['omega', 'omega0', 'gamma', 'f0'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    const isB = $('modeSel').value === 'beats';
+    resetSim(isB ? 42 : 18);
+  });
+});
+
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+$('reset').addEventListener('click', () => resetSim(0));
+
+$('presetRes').addEventListener('click', () => {
+  $('modeSel').value = 'forced'; $('omega').value = '1.00'; $('omega0').value = '1.00'; $('gamma').value = '0.08'; $('f0').value = '1.00';
+  resetSim(18);
+});
+$('presetHighQ').addEventListener('click', () => {
+  $('modeSel').value = 'forced'; $('omega').value = '1.00'; $('omega0').value = '1.00'; $('gamma').value = '0.025'; $('f0').value = '1.00';
+  resetSim(22);
+});
+$('presetAnti').addEventListener('click', () => {
+  $('modeSel').value = 'forced'; $('omega').value = '2.30'; $('omega0').value = '1.00'; $('gamma').value = '0.10'; $('f0').value = '1.20';
+  resetSim(16);
+});
+$('presetBeats').addEventListener('click', () => {
+  $('modeSel').value = 'beats'; $('omega').value = '1.00'; $('omega0').value = '1.14'; $('f0').value = '1.00';
+  resetSim(46);
+});
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const preset = CAM_PRESETS[key];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function relCheck(name, exp, act, tol) {
+    const rel = Math.abs(act - exp) / Math.max(Math.abs(exp), 1e-12);
+    const ok = Number.isFinite(rel) && rel <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name} : expected=${exp.toExponential(6)} actual=${act.toExponential(6)} relerr=${rel.toExponential(2)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const pp = { omega: 1.0, omega0: 1.0, gamma: 0.1, f0: 1.0 };
+  for (const w of [0.5, 1.0, 2.0]) {
+    const testP = { ...pp, omega: w };
+    let st = [0, 0], t = 0;
+    const h = 0.004;
+    while (t < 95) { st = Phys.forcedStepRK4(testP, st, t, h); t += h; }
+    const T = 6 * ((2 * Math.PI) / w);
+    const n = Math.round(T / h);
+    const hn = T / n;
+    let s2 = 0, sc = 0, ss = 0;
+    for (let i = 0; i < n; i++) {
+      st = Phys.forcedStepRK4(testP, st, t, hn);
+      t += hn;
+      s2 += st[0] * st[0];
+      sc += st[0] * Math.cos(w * t);
+      ss += st[0] * Math.sin(w * t);
+    }
+    const measA = Math.sqrt((2 * s2) / n);
+    const measD = Math.atan2((2 * ss) / n, (2 * sc) / n);
+    relCheck(`ST1 RK4 稳态幅值 ω=${w}`, Phys.forcedAmp(testP, w), measA, 1.5e-3);
+    relCheck(`ST2 RK4 相位滞后 δ ω=${w}`, Phys.forcedPhase(testP, w), measD, 2e-3);
+  }
+
+  relCheck('ST3 幅值共振频率 ω_R = √(ω₀²-2γ²)', Math.sqrt(1 - 0.02), Phys.forcedOmegaR(pp), 1e-12);
+  const hp = Phys.forcedHalfPower({ omega0: 1.0, gamma: 0.05, f0: 1.0 });
+  relCheck('ST4 半功率带宽 Δω = 2γ', 0.10, hp.hi - hp.lo, 1e-12);
+  relCheck('ST5 半功率点吸收功率 P(ω₊) = P_max/2', 0.5 * hp.Pmax, Phys.forcedAvgPower({ omega0: 1.0, gamma: 0.05, f0: 1.0 }, hp.hi), 1e-12);
+
+  const bt = Phys.beatsStateAt({ omega1: 1.0, omega2: 1.1, amp: 1.0 }, 0);
+  relCheck('ST6 拍周期 T_b = 2π/|Δω|', (2 * Math.PI) / 0.1, bt.beatPeriod, 1e-12);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+resetSim(18);
+
+if (/[?&]selftest=1/.test(location.search)) {
+  try {
+    runSelfTest();
+  } catch (e) {
+    const pp = $('selftestPanel');
+    if (pp) { pp.hidden = false; pp.classList.add('fail'); pp.textContent = 'selftest 异常 : ' + (e && e.message); }
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !isDraggingMass) advanceSim(dt * 2.2);
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

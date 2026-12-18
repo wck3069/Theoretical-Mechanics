@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>散射与俘获：三维卢瑟福立体散射锥与吸引势垒俘获截面 · 3D 天体力学实验室</title>
+<meta name="description" content="中心力散射偏转角 Θ(b)、微分散射截面 dσ/dΩ 与吸引势垒俘获截面 σ=πb_c² 原生 3D 实验室：直接拖拽三维环形入射靶圈半径 b，观测 360° 立体角发散束流与黑洞式临界俘获半径。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#040713">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch1-newton-physics.js"></script>
+</head>
+<body data-tm-mx="M4" data-tm-chap="chapter-01-newton" data-lab-theme="gravwell">
+
+<div class="stage">
+  <canvas id="gl" aria-label="中心力立体散射锥、微分散射截面与吸引势垒俘获圆盘三维实验台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>散射与俘获</h1>
+      <span class="brand-meta">M4 · 散射偏转角 Θ = <b id="metaTheta">53.1°</b> · <b id="metaState">双曲弹性散射</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接推拉上游<strong>三维瞄准距圆环靶 $b$</strong>，观察环形粒子束流 $\mathrm{d}\sigma=2\pi b\,\mathrm{d}b$ 经中心核偏转后张成立体角锥 $\mathrm{d}\Omega=2\pi\sin\Theta\,\mathrm{d}\Theta$：库仑/卢瑟福势 $V=\kappa/r$ 给出著名的 $\sin^{-4}(\Theta/2)$ 截面分布；切换至<strong>吸引极化势 $V=-\alpha_4/r^4$</strong> 时，一旦瞄准距落入珊瑚红靶盘 $|b|&lt;b_c=(4\alpha_4/E)^{1/4}$，入射能量越过离心势垒峰值，束流螺旋坠入中心被完全俘获（$\sigma_{\mathrm{cap}}=\pi b_c^2$）！
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>卢瑟福散射（$V=\kappa/r$）与排斥平方反比势（$V=\gamma_2/r^2$，讲义 Q2）：$$\tan\frac{\Theta_{\mathrm{Coul}}}{2}=\frac{|\kappa|}{2Eb},\quad \frac{\mathrm{d}\sigma}{\mathrm{d}\Omega}=\left(\frac{\kappa}{4E\sin^2(\Theta/2)}\right)^{\!2};\qquad \Theta_{r^{-2}}(b)=\pi\!\left(1-\frac{1}{\sqrt{1+\gamma_2/(Eb^2)}}\right)$$</div>
+      <div>奇异吸引势 $V(r)=-\alpha_4/r^4$（讲义 Q3）的离心势垒与俘获总截面：$$V_{\mathrm{eff}}(r)=\frac{Eb^2}{r^2}-\frac{\alpha_4}{r^4}\implies V_{\max}=\frac{E^2 b^4}{4\alpha_4},\quad b&lt;b_c=\left(\frac{4\alpha_4}{E}\right)^{\!1/4}\!\implies \sigma_{\mathrm{cap}}=\pi b_c^2=2\pi\sqrt{\frac{\alpha_4}{E}}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools" id="stageTools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">立体散射锥全景</button>
+      <button type="button" data-cam="top" aria-pressed="false">散射平面正视</button>
+      <button type="button" data-cam="target" aria-pressed="false">入射靶环轴向视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slB">瞄准距 (碰撞参数) b</label><span class="ctrl-val" id="slBV">0.85</span></div>
+          <input id="slB" type="range" min="0.06" max="2.60" step="0.02" value="0.85">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slE">入射渐近动能 E = ½mv∞²</label><span class="ctrl-val" id="slEV">1.20</span></div>
+          <input id="slE" type="range" min="0.35" max="3.20" step="0.05" value="1.20">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slStrength">势场耦合强度 (|κ| 或 α₄)</label><span class="ctrl-val" id="slStrengthV">1.00</span></div>
+          <input id="slStrength" type="range" min="0.25" max="2.40" step="0.05" value="1.00">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="modeRepul">排斥卢瑟福 (+κ/r)</button>
+          <button type="button" class="lab-btn" id="modeAttr">吸引库仑引力 (-|κ|/r)</button>
+          <button type="button" class="lab-btn" id="modeInvSq">排斥平方反比势 (+γ₂/r² · 讲义Q2)</button>
+          <button type="button" class="lab-btn" id="modeCap">吸引势垒俘获 (-α₄/r⁴ · 讲义Q3)</button>
+          <button type="button" class="lab-btn" id="presetBack">大角背散射 (b=0.18)</button>
+          <button type="button" class="lab-btn" id="presetCrit">贴近临界俘获环 b ≈ b_c</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkCone" type="checkbox" checked> 3D 环形束流立体锥</label>
+          <a class="lab-doc-link" href="./note.html">阅读推导讲义 →</a>
+          <a class="lab-doc-link" href="../../chapters/01-newton/manuscripts/book.html#散射截面与卢瑟福散射">本章书稿 §1.7.5 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>散射角 Θ(b)<b id="hudTheta" class="is-gold">53.13°</b></span>
+    <span>最近距离 r_min<b id="hudRmin" class="is-cyan">1.351</b></span>
+    <span>微分散射截面 dσ/dΩ<b id="hudDsigma" class="is-emerald">0.916</b></span>
+    <span>俘获截面 σ_cap = πb_c²<b id="hudCap" class="is-violet">— (无俘获)</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../36-virial-power-law/index.html">‹ 上一模块 · M3</a>
+    <a data-tm-nav="next" href="../03-two-body/index.html">下一模块 · M5 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/01-newton/index.html?ret=M4" title="退出模拟，返回牛顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M4">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh1Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:    { pos: [2.8, 4.4, 9.6], target: [0.0, 0.0, 0.0] },
+  top:    { pos: [0.0, 0.15, 11.8], target: [0.0, 0.0, 0.0] },
+  target: { pos: [-10.5, 1.2, 2.2], target: [0.0, 0.0, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'gravwell',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.4,
+    maxDistance: 26
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, materials } = engine;
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+const stageGroup = createSpaceStage(engine, 'gravwell', { radius: 6.2, rings: 4, floorY: -2.4 });
+scene.add(stageGroup);
+
+// Beam axis line (-X to +X) & Central Target Nucleus / Capture Core
+const axisLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-7.2, 0, 0), new THREE.Vector3(7.2, 0, 0)]),
+  new THREE.LineBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.30 })
+);
+scene.add(axisLine);
+
+const targetGroup = new THREE.Group();
+const nucleusMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(0.24, 32, 24),
+  new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xd97706, emissiveIntensity: 0.9, roughness: 0.25 })
+);
+const nucleusCollar = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.018, 10, 48), materials.brass);
+const captureHorizonSphere = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 28, 20),
+  new THREE.MeshPhysicalMaterial({ color: 0x111827, emissive: 0xef4444, emissiveIntensity: 0.28, roughness: 0.2, transparent: true, opacity: 0.65 })
+);
+captureHorizonSphere.visible = false;
+targetGroup.add(nucleusMesh, nucleusCollar, captureHorizonSphere);
+scene.add(targetGroup);
+
+// Upstream Impact-Parameter Target Plane at x = -5.6 (YZ disk):
+// 1) Draggable Gold Ring of radius b (d_sigma = 2*pi*b*db)
+// 2) Coral Capture Cross-Section Disc of radius b_c (when in 'capture' mode)
+const X_GUN = -5.6;
+const impactRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1, 0.028, 12, 72),
+  materials.brass
+);
+impactRing.rotation.y = Math.PI * 0.5;
+impactRing.position.x = X_GUN;
+
+const captureDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(1, 64),
+  new THREE.MeshBasicMaterial({ color: 0xff6b6b, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false })
+);
+captureDisc.rotation.y = Math.PI * 0.5;
+captureDisc.position.x = X_GUN - 0.01;
+const captureRim = new THREE.Mesh(
+  new THREE.TorusGeometry(1, 0.018, 10, 64),
+  new THREE.MeshBasicMaterial({ color: 0xff857a, transparent: true, opacity: 0.85 })
+);
+captureRim.rotation.y = Math.PI * 0.5;
+captureRim.position.x = X_GUN - 0.01;
+scene.add(impactRing, captureDisc, captureRim);
+
+// Draggable Handle on top of the Impact Ring (X_GUN, b, 0)
+const dragHandle = new THREE.Group();
+const dhKnob = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), materials.glowGold);
+const dhRing = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.024, 10, 28), materials.brass);
+dragHandle.add(dhKnob, dhRing);
+scene.add(dragHandle);
+
+// 3D Azimuthal Bundle of N_RAYS = 12 trajectories forming the 3D solid-angle scattering cone!
+const N_RAYS = 12;
+const MAX_RAY_PTS = 900;
+const coneGroup = new THREE.Group();
+scene.add(coneGroup);
+
+const rayLines = [];
+const rayBeads = [];
+for (let k = 0; k < N_RAYS; k++) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_RAY_PTS * 3), 3));
+  const isPrimary = (k === 0);
+  const mat = new THREE.LineBasicMaterial({
+    color: isPrimary ? 0xffd27a : 0x7fe0ff,
+    transparent: !isPrimary,
+    opacity: isPrimary ? 1.0 : 0.42
+  });
+  const line = new THREE.Line(geo, mat);
+  coneGroup.add(line);
+  rayLines.push(line);
+
+  const bead = new THREE.Mesh(
+    new THREE.SphereGeometry(isPrimary ? 0.095 : 0.055, 16, 12),
+    isPrimary ? materials.glowGold : materials.glowCyan
+  );
+  coneGroup.add(bead);
+  rayBeads.push(bead);
+}
+
+const lblTarget = labels.add('散射中心核 O', { color: '#ffd27a' });
+const lblHandle = labels.add('拖拽瞄准距靶环 b', { color: '#ffe3a3' });
+const lblCap = labels.add('临界俘获截面 σ=πb_c²', { color: '#ff857a' });
+
+const scope = createMiniScope($('stage'), {
+  toolsContainer: $('stageTools'),
+  title: '散射角 Θ(b) 与俘获阈值曲线',
+  meta: 'b vs Θ(b)'
+});
+
+const state = {
+  subMode: 'repul', // 'repul' | 'attr' | 'capture'
+  b: 0.85,
+  E: 1.20,
+  strength: 1.00,
+  trace: null,
+  pulsePhase: 0
+};
+
+function recomputeScattering() {
+  const isCap = state.subMode === 'capture';
+  const isInvSq = state.subMode === 'invsq';
+  const kappa = state.subMode === 'attr' ? -state.strength : state.strength;
+  state.trace = Phys.traceScatteringTrajectory({
+    mode: isCap ? 'capture' : (isInvSq ? 'invsq' : 'rutherford'),
+    E: state.E,
+    b: state.b,
+    kappa: kappa,
+    gamma2: state.strength,
+    alpha4: state.strength,
+    rStart: 6.2
+  });
+
+  impactRing.scale.setScalar(Math.max(0.05, state.b));
+  dragHandle.position.set(X_GUN, state.b, 0);
+
+  if (isCap && state.trace.captureInfo) {
+    const bc = state.trace.captureInfo.bCrit;
+    captureDisc.visible = captureRim.visible = captureHorizonSphere.visible = true;
+    captureDisc.scale.setScalar(bc);
+    captureRim.scale.setScalar(bc);
+    captureHorizonSphere.scale.setScalar(Math.max(0.28, state.trace.captureInfo.rBarrierCrit * 0.72));
+  } else {
+    captureDisc.visible = captureRim.visible = captureHorizonSphere.visible = false;
+  }
+
+  // Populate all 12 azimuthal 3D rays by rotating the 2D (x, y) trajectory around X-axis by phi_k!
+  const pts = state.trace.points;
+  const n = Math.min(pts.length, MAX_RAY_PTS);
+  for (let k = 0; k < N_RAYS; k++) {
+    const phi = (k / N_RAYS) * Math.PI * 2;
+    const cp = Math.cos(phi), sp = Math.sin(phi);
+    const line = rayLines[k];
+    line.visible = (k === 0) || $('chkCone').checked;
+    rayBeads[k].visible = line.visible;
+    if (state.trace.captured) {
+      line.material.color.setHex(k === 0 ? 0xff857a : 0xfb7185);
+    } else {
+      line.material.color.setHex(k === 0 ? 0xffd27a : 0x7fe0ff);
+    }
+    const buf = line.geometry.attributes.position.array;
+    for (let i = 0; i < n; i++) {
+      const x = pts[i][0], y = pts[i][1];
+      buf[i * 3] = x;
+      buf[i * 3 + 1] = y * cp;
+      buf[i * 3 + 2] = y * sp;
+    }
+    line.geometry.setDrawRange(0, n);
+    line.geometry.attributes.position.needsUpdate = true;
+  }
+
+  syncReadouts();
+}
+
+function syncReadouts() {
+  $('slBV').textContent = state.b.toFixed(2);
+  $('slEV').textContent = state.E.toFixed(2);
+  $('slStrengthV').textContent = state.strength.toFixed(2);
+
+  ['modeRepul', 'modeAttr', 'modeInvSq', 'modeCap'].forEach((id) => $(id).classList.remove('is-primary'));
+  if (state.subMode === 'repul') $('modeRepul').classList.add('is-primary');
+  else if (state.subMode === 'attr') $('modeAttr').classList.add('is-primary');
+  else if (state.subMode === 'invsq') $('modeInvSq').classList.add('is-primary');
+  else $('modeCap').classList.add('is-primary');
+
+  const tr = state.trace;
+  if (tr.captured) {
+    $('metaTheta').textContent = '螺旋坠心';
+    $('metaState').textContent = '势垒越顶 · 完全俘获 (b < b_c)';
+    $('hudTheta').textContent = '俘获 (∞)';
+    $('hudRmin').textContent = '0.000 (坠心)';
+    $('hudDsigma').textContent = '— (被吸收)';
+  } else {
+    const exactAnalytic = tr.rutherfordInfo || tr.invSqInfo;
+    const thRad = exactAnalytic ? exactAnalytic.theta : (tr.deflectionAngle || 0);
+    const rMinVal = exactAnalytic ? exactAnalytic.rMin : tr.rMin;
+    const deg = (thRad * 180) / Math.PI;
+    $('metaTheta').textContent = deg.toFixed(1) + '°';
+    $('metaState').textContent = state.subMode === 'capture'
+      ? '势垒反射散射 (b > b_c)'
+      : (state.subMode === 'invsq' ? '平方反比势弹性散射 (+γ₂/r²)' : '库仑双曲弹性散射');
+    $('hudTheta').textContent = deg.toFixed(2) + '°';
+    $('hudRmin').textContent = rMinVal.toFixed(3);
+    $('hudDsigma').textContent = exactAnalytic ? exactAnalytic.dSigmaDOmega.toFixed(3) : '数值散射态';
+  }
+
+  if (tr.captureInfo) {
+    $('hudCap').textContent = `${tr.captureInfo.captureCrossSection.toFixed(2)} (b_c=${tr.captureInfo.bCrit.toFixed(2)})`;
+  } else {
+    $('hudCap').textContent = '— (无俘获)';
+  }
+}
+
+function drawMiniScope() {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 32, padR = 12, padT = 14, padB = 22;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const bMax = 2.6;
+  const mapX = (b) => padL + (b / bMax) * pw;
+  const mapY = (thRad) => padT + ph * (1 - Math.min(1, thRad / Math.PI));
+
+  const isCap = state.subMode === 'capture';
+  if (isCap && state.trace && state.trace.captureInfo) {
+    const bc = state.trace.captureInfo.bCrit;
+    const xBc = mapX(Math.min(bMax, bc));
+    ctx.fillStyle = 'rgba(255, 107, 107, 0.16)';
+    ctx.fillRect(padL, padT, Math.max(0, xBc - padL), ph);
+    ctx.strokeStyle = '#ff857a';
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(xBc, padT); ctx.lineTo(xBc, H - padB);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.strokeStyle = '#7fe0ff';
+  ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  let started = false;
+  for (let i = 1; i <= 70; i++) {
+    const bb = (i / 70) * bMax;
+    let th = 0;
+    if (isCap) {
+      const bc = Phys.captureThreshold(state.E, state.strength).bCrit;
+      if (bb <= bc * 1.01) continue;
+      const t = Phys.traceScatteringTrajectory({ mode: 'capture', E: state.E, b: bb, alpha4: state.strength, rStart: 5.5 });
+      if (t.captured) continue;
+      th = Math.min(Math.PI, t.deflectionAngle || 0);
+    } else if (state.subMode === 'invsq') {
+      th = Phys.inverseSquarePotentialScattering(state.E, bb, state.strength).theta;
+    } else {
+      th = Phys.rutherfordScattering(state.E, bb, state.strength).theta;
+    }
+    const x = mapX(bb), y = mapY(th);
+    if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  if (state.trace && !state.trace.captured) {
+    ctx.fillStyle = '#ffd27a';
+    ctx.beginPath();
+    ctx.arc(mapX(state.b), mapY(state.trace.deflectionAngle || 0), 4.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  scope.setMeta(`b=${state.b.toFixed(2)} · E=${state.E.toFixed(2)}`);
+}
+
+createDirectManipulator(engine, {
+  tipText: '直接在入射靶面上下推拉琥珀色靶环改变碰撞瞄准距 b',
+  targets: [
+    {
+      mesh: dragHandle,
+      planeNormal: new THREE.Vector3(1, 0, 0),
+      planeOrigin: new THREE.Vector3(X_GUN, 0, 0),
+      hint: '径向拖拽改变瞄准距靶环半径 b（落入红盘即被势垒俘获）',
+      onDrag(hit) {
+        state.b = Math.max(0.06, Math.min(2.60, Math.hypot(hit.y, hit.z)));
+        $('slB').value = state.b.toFixed(2);
+        recomputeScattering();
+      }
+    }
+  ]
+});
+
+['slB', 'slE', 'slStrength'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    state.b = parseFloat($('slB').value);
+    state.E = parseFloat($('slE').value);
+    state.strength = parseFloat($('slStrength').value);
+    recomputeScattering();
+  });
+});
+
+$('chkCone').addEventListener('change', () => recomputeScattering());
+$('modeRepul').addEventListener('click', () => { state.subMode = 'repul'; recomputeScattering(); });
+$('modeAttr').addEventListener('click', () => { state.subMode = 'attr'; recomputeScattering(); });
+$('modeInvSq').addEventListener('click', () => { state.subMode = 'invsq'; recomputeScattering(); });
+$('modeCap').addEventListener('click', () => { state.subMode = 'capture'; recomputeScattering(); });
+$('presetBack').addEventListener('click', () => {
+  state.subMode = 'repul'; state.b = 0.18; $('slB').value = 0.18;
+  recomputeScattering();
+});
+$('presetCrit').addEventListener('click', () => {
+  state.subMode = 'capture';
+  const bc = Phys.captureThreshold(state.E, state.strength).bCrit;
+  state.b = Math.min(2.55, Math.max(0.08, bc * 0.96));
+  $('slB').value = state.b.toFixed(2);
+  recomputeScattering();
+});
+
+recomputeScattering();
+
+const _tmpV = new THREE.Vector3();
+
+function updateScene(dt, viewW, viewH) {
+  state.pulsePhase = (state.pulsePhase + dt * 0.55) % 1;
+  const pts = state.trace ? state.trace.points : [];
+  if (pts.length > 1) {
+    const idx = Math.min(pts.length - 1, Math.floor(state.pulsePhase * pts.length));
+    const x = pts[idx][0], y = pts[idx][1];
+    for (let k = 0; k < N_RAYS; k++) {
+      if (!rayBeads[k].visible) continue;
+      const phi = (k / N_RAYS) * Math.PI * 2;
+      rayBeads[k].position.set(x, y * Math.cos(phi), y * Math.sin(phi));
+    }
+  }
+
+  labels.update(lblTarget, _tmpV.set(0, 0.45, 0), engine.camera, viewW, viewH);
+  labels.update(lblHandle, _tmpV.set(X_GUN, state.b + 0.30, 0), engine.camera, viewW, viewH);
+  if (state.subMode === 'capture' && state.trace && state.trace.captureInfo) {
+    labels.update(lblCap, _tmpV.set(X_GUN, -state.trace.captureInfo.bCrit - 0.25, 0), engine.camera, viewW, viewH);
+  } else {
+    labels.hide(lblCap);
+  }
+  drawMiniScope();
+}
+
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, ok, detail) {
+    if (ok) passed++; else failed++;
+    lines.push(`${ok ? 'PASS' : 'FAIL'} ${name} (${detail})`);
+  }
+
+  const r90 = Phys.rutherfordScattering(1.0, 0.5, 1.0); // tan(Theta/2) = 1 / (2 * 1 * 0.5) = 1 => Theta = 90°
+  check('ST1 卢瑟福 b=|κ|/(2E) 时精确 90° 散射', Math.abs(r90.theta - Math.PI / 2) < 1e-12, `Θ=${(r90.theta * 180 / Math.PI).toFixed(2)}°`);
+
+  const tr = Phys.traceScatteringTrajectory({ mode: 'rutherford', E: 1.2, b: 0.85, kappa: 1.0, rStart: 12 });
+  check('ST2 RK4 散射轨迹偏转角与卢瑟福公式吻合', Math.abs(tr.deflectionAngle - tr.rutherfordInfo.theta) < 0.04,
+    `RK4=${tr.deflectionAngle.toFixed(3)} vs th=${tr.rutherfordInfo.theta.toFixed(3)}`);
+
+  const cap = Phys.captureThreshold(1.5, 0.9);
+  check('ST3 吸引势垒俘获截面公式 σ=2π√(α₄/E)', Math.abs(cap.captureCrossSection - 2 * Math.PI * Math.sqrt(0.9 / 1.5)) < 1e-12,
+    `σ=${cap.captureCrossSection.toFixed(4)}`);
+
+  const hitIn = Phys.traceScatteringTrajectory({ mode: 'capture', E: 1.5, b: cap.bCrit * 0.80, alpha4: 0.9 });
+  const hitOut = Phys.traceScatteringTrajectory({ mode: 'capture', E: 1.5, b: cap.bCrit * 1.20, alpha4: 0.9 });
+  check('ST4 b < b_c 螺旋俘获坠心', hitIn.captured === true, `captured=${hitIn.captured}`);
+  check('ST5 b > b_c 势垒外反射逃逸', hitOut.captured === false, `captured=${hitOut.captured}`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passed}/${passed + failed}`;
+  window.__selftest = { passed, failed, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  setTimeout(runSelfTest, 80);
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  updateScene(dt, viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

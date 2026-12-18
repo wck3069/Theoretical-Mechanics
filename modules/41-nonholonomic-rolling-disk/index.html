@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>非完整滚动圆盘：达朗贝尔 vs 变分约束 · 极坐标动力学场馆</title>
+<meta name="description" content="非完整滚动圆盘 3D 交互实验：360° 极坐标滚动场馆、达朗贝尔纯滚动圆 vs Vakonomic 乘子偏移轨迹、内嵌 λ⊥v 正交角标与实时动量罗盘示波。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#040714">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch3-lagrangian-physics.js"></script>
+</head>
+<body data-tm-mx="M22" data-tm-chap="chapter-03-lagrangian" data-lab-theme="arena">
+
+<div class="stage">
+  <canvas id="gl" aria-label="非完整滚动圆盘 3D 极坐标动力学场馆"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>非完整滚动圆盘：达朗贝尔 vs 变分约束</h1>
+      <span class="brand-meta">M22 · 解析圆半径 r_c <b id="metaRc">2.000</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      直接<strong>横向拖拽青色圆盘调节进动率 $\omega_0$，或拖拽珊瑚色圆盘调节变分乘子偏移 $(C_1,C_2)$</strong>：<span class="c-cyan">达朗贝尔圆盘</span>约束力 <strong>λ ⊥ v 不做功</strong>、曲率半径杆锁定纯滚动圆；<span class="c-coral">Vakonomic 圆盘</span>因 $(C_1,C_2)$ 偏离（归零时严格重合）。
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>达朗贝尔：$\dot{\theta}=\omega_0,\;\dot{\phi}=\Omega_0,\;r_c = R|\Omega_0|/|\omega_0|,\;\vec{\lambda}\cdot\vec{v}=0$</div>
+      <div>Vakonomic：$P_\phi = (I_\phi+mR^2)\dot{\phi} - R(C_1\cos\theta+C_2\sin\theta)=\text{const},\quad I_\theta\ddot{\theta} = R\dot{\phi}(C_1\sin\theta-C_2\cos\theta)$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">极坐标场馆</button>
+      <button type="button" data-cam="chase" aria-pressed="false">圆盘近景</button>
+      <button type="button" data-cam="top" aria-pressed="false">俯视轨迹</button>
+      <button type="button" data-cam="compass" aria-pressed="false">λ⊥v 正交特写</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="Om">自转率 Ω₀ = φ̇₀</label><span class="ctrl-val" id="OmV">2.0</span></div>
+          <input id="Om" type="range" min="-4" max="4" step="0.1" value="2.0">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="om">进动率 ω₀ = θ̇₀</label><span class="ctrl-val" id="omV">1.00</span></div>
+          <input id="om" type="range" min="-3" max="3" step="0.05" value="1.0">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="R">圆盘半径 R</label><span class="ctrl-val" id="RV">1.00</span></div>
+          <input id="R" type="range" min="0.3" max="2.0" step="0.05" value="1.0">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="C1">变分偏移 C₁</label><span class="ctrl-val" id="C1V">1.20</span></div>
+          <input id="C1" type="range" min="-2" max="2" step="0.05" value="1.2">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="C2">变分偏移 C₂</label><span class="ctrl-val" id="C2V">0.40</span></div>
+          <input id="C2" type="range" min="-2" max="2" step="0.05" value="0.4">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="view">显示模型</label><span class="ctrl-val" id="viewV">叠加</span></div>
+          <select id="view" aria-label="选择显示的模型">
+            <option value="both" selected>叠加 (达朗贝尔 vs Vakonomic)</option>
+            <option value="da">仅达朗贝尔 (青)</option>
+            <option value="va">仅 Vakonomic (珊瑚)</option>
+          </select>
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="play">暂停</button>
+          <button type="button" class="lab-btn" id="reset">重置</button>
+          <button type="button" class="lab-btn" id="p1">纯滚动圆 (C₁=C₂=0)</button>
+          <button type="button" class="lab-btn" id="p2">变分偏离 (C₁=1.2, C₂=0.4)</button>
+          <button type="button" class="lab-btn" id="p3">直行退化 (ω₀=0)</button>
+        </div>
+        <div class="btn-group">
+          <a class="lab-doc-link" href="../../chapters/03-lagrangian/manuscripts/book.html#滚动圆盘完整的求解与守恒检查">阅读书稿推导 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>t<b id="hT">0.00 s</b></span>
+    <span>r_c<b id="hRc">2.000</b></span>
+    <span>|p|<b id="hP" class="is-gold">2.000</b></span>
+    <span>Δp_x<b id="hDp">0.000</b></span>
+    <span>|λ|<b id="hLam">2.000</b></span>
+    <span>P_φ<b id="hPp" class="is-coral">1.800</b></span>
+    <span>E_vak<b id="hE" class="is-emerald">3.125</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../09-atwood-pulley/index.html">‹ 上一章 · M21</a>
+    <a data-tm-nav="next" href="../44-driven-rod-energy-budget/index.html">下一章 · M23 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/03-lagrangian/index.html?ret=M22" title="退出模拟，返回拉格朗日力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M22">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createMiniScope,
+  createDirectManipulator,
+  createContactShadowDisc,
+  createVectorArrow3D,
+  createLabelManager,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh3Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:     { pos: [0.6, 7.2, 10.6], target: [0.0, 0.65, 0.0] },
+  chase:   { pos: [-2.6, 3.2, 5.8], target: [-0.4, 0.85, 0.0] },
+  top:     { pos: [0.0, 13.4, 0.8], target: [0.0, 0.15, 0.0] },
+  compass: { pos: [2.2, 2.8, 4.4],  target: [0.0, 0.78, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'arena',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.2,
+    maxDistance: 28,
+    shadowExtent: 10.2
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, camera, materials } = engine;
+
+// 1. Open 360° Polar Graduated Rolling Arena Floor (NO rectangular optical breadboard, NO side pedestal!)
+const ARENA_CX = 0.0;
+const ARENA_CZ = 0.0;
+const ARENA_RADIUS = 4.65;
+const ARENA_MAX_SPAN = 6.6;
+
+const arenaStage = createSpaceStage(engine, 'arena', {
+  variant: 'polar-floor',
+  centerX: ARENA_CX,
+  centerZ: ARENA_CZ,
+  radius: ARENA_RADIUS,
+  topY: 0
+});
+scene.add(arenaStage);
+
+// 2. Composite 8-Part Upright Rolling Metallic Disk Factory
+function createRollingDiskAssembly(rimMat, webHex, indexMat) {
+  const root = new THREE.Group();
+  const centerNode = new THREE.Group();
+  centerNode.position.y = 1.0;
+  root.add(centerNode);
+
+  const wheelSpin = new THREE.Group();
+  centerNode.add(wheelSpin);
+
+  const webMat = new THREE.MeshStandardMaterial({
+    color: webHex,
+    metalness: 0.82,
+    roughness: 0.26,
+    bumpMap: materials.brushedBump,
+    bumpScale: 0.006
+  });
+
+  const tire = new THREE.Mesh(new THREE.TorusGeometry(0.965, 0.055, 16, 48), rimMat);
+  tire.castShadow = true;
+  wheelSpin.add(tire);
+
+  const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.04, 12, 36), webMat);
+  const hubCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.13, 20), materials.brass);
+  hubCyl.rotation.x = Math.PI * 0.5;
+  wheelSpin.add(innerRing, hubCyl);
+
+  const spokeGeo = new THREE.CylinderGeometry(0.028, 0.032, 0.92, 10);
+  for (let k = 0; k < 6; k++) {
+    const ang = (k * Math.PI) / 3;
+    const sp = new THREE.Mesh(spokeGeo, k === 0 ? indexMat : webMat);
+    sp.position.set(Math.cos(ang) * 0.46, Math.sin(ang) * 0.46, 0);
+    sp.rotation.z = ang - Math.PI * 0.5;
+    sp.castShadow = true;
+    wheelSpin.add(sp);
+  }
+
+  const forkGroup = new THREE.Group();
+  const legGeo = new THREE.BoxGeometry(0.07, 0.72, 0.05);
+  const legF = new THREE.Mesh(legGeo, materials.darkTitanium);
+  legF.position.set(0, 0.36, 0.13);
+  const legB = legF.clone();
+  legB.position.z = -0.13;
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.07, 0.34), materials.brass);
+  crown.position.set(0, 0.74, 0);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.24, 14), materials.satinSteel);
+  stem.position.set(0, 0.88, 0);
+  const pointer = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.22, 12), indexMat);
+  pointer.rotation.z = -Math.PI * 0.5;
+  pointer.position.set(0.20, 0.75, 0);
+  forkGroup.add(legF, legB, crown, stem, pointer);
+  centerNode.add(forkGroup);
+
+  const shadow = createContactShadowDisc(0.85, 0.42, 0.46);
+  shadow.position.y = 0.008;
+  root.add(shadow);
+
+  return { root, wheelSpin, centerNode };
+}
+
+const cyanRimMat = new THREE.MeshStandardMaterial({
+  color: 0x6ce0ff,
+  emissive: 0x1e8bb8,
+  emissiveIntensity: 0.34,
+  metalness: 0.85,
+  roughness: 0.20
+});
+const coralRimMat = new THREE.MeshStandardMaterial({
+  color: 0xff8575,
+  emissive: 0xb83b30,
+  emissiveIntensity: 0.34,
+  metalness: 0.85,
+  roughness: 0.22
+});
+
+const diskDA = createRollingDiskAssembly(cyanRimMat, 0x3b7fa8, materials.glowCyan);
+const diskVA = createRollingDiskAssembly(coralRimMat, 0xa8554c, materials.glowCoral);
+scene.add(diskDA.root, diskVA.root);
+
+// 3. 3D Glowing Trajectory Tubes & Preview Rails on Polar Floor
+const previewGroup = new THREE.Group();
+const activeTubeGroup = new THREE.Group();
+scene.add(previewGroup, activeTubeGroup);
+
+const matPrevDA = new THREE.MeshStandardMaterial({
+  color: 0x52c8f5,
+  emissive: 0x1a6892,
+  emissiveIntensity: 0.45,
+  transparent: true,
+  opacity: 0.34,
+  roughness: 0.35
+});
+const matPrevVA = new THREE.MeshStandardMaterial({
+  color: 0xf57464,
+  emissive: 0x922f24,
+  emissiveIntensity: 0.45,
+  transparent: true,
+  opacity: 0.34,
+  roughness: 0.35
+});
+
+const MAX_PTS = 725;
+function createDynamicPolyline(colorHex) {
+  const geo = new THREE.BufferGeometry();
+  const buf = new Float32Array(MAX_PTS * 3);
+  geo.setAttribute('position', new THREE.BufferAttribute(buf, 3));
+  geo.setDrawRange(0, 0);
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: colorHex }));
+  line.frustumCulled = false;
+  return { line, geo, buf };
+}
+const activeLineDA = createDynamicPolyline(0x9ef0ff);
+const activeLineVA = createDynamicPolyline(0xffa89c);
+scene.add(activeLineDA.line, activeLineVA.line);
+
+let meshPrevDA = null, meshPrevVA = null;
+let meshActDA = null, meshActVA = null;
+let lastTubeIdx = -1;
+
+function disposeMesh(m, parent) {
+  if (!m) return;
+  parent.remove(m);
+  if (m.geometry) m.geometry.dispose();
+}
+
+function buildTubeFromPoints(pts3d, radius, mat, radialSeg = 8) {
+  if (pts3d.length < 2) return null;
+  const clean = [pts3d[0]];
+  for (let i = 1; i < pts3d.length; i++) {
+    if (pts3d[i].distanceToSquared(clean[clean.length - 1]) > 1e-6) {
+      clean.push(pts3d[i]);
+    }
+  }
+  if (clean.length < 2) return null;
+  const curve = new THREE.CatmullRomCurve3(clean);
+  const segs = Math.min(260, Math.max(12, clean.length * 2));
+  return new THREE.Mesh(new THREE.TubeGeometry(curve, segs, radius, radialSeg, false), mat);
+}
+
+// 4. Embedded 3D Curvature Radius Arm (r_c) + Zero-Power Right-Angle Orthogonality Bracket (λ ⊥ v)
+const rcCenterGroup = new THREE.Group();
+const rcRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.024, 10, 28), materials.glowCyan);
+rcRing.rotation.x = Math.PI * 0.5;
+const rcPin = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.24, 14), materials.brass);
+rcPin.position.y = 0.12;
+const rcKnob = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), materials.glowCyan);
+rcKnob.position.y = 0.25;
+rcCenterGroup.add(rcRing, rcPin, rcKnob);
+rcCenterGroup.position.y = 0.015;
+scene.add(rcCenterGroup);
+
+// Embedded glowing radial arm from circle center r_c to contact point + zero-slip contact halo
+const rcArmGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]);
+const rcArmLine = new THREE.Line(
+  rcArmGeo,
+  new THREE.LineBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.55 })
+);
+scene.add(rcArmLine);
+
+const contactHalo = new THREE.Mesh(
+  new THREE.TorusGeometry(0.16, 0.016, 10, 28),
+  materials.glowEmerald
+);
+contactHalo.rotation.x = Math.PI * 0.5;
+contactHalo.position.y = 0.018;
+scene.add(contactHalo);
+
+// 3D Right-angle square bracket showing λ ⊥ p (zero constraint power λ·v = 0!)
+const orthoPts = new Float32Array(9);
+const orthoGeo = new THREE.BufferGeometry();
+orthoGeo.setAttribute('position', new THREE.BufferAttribute(orthoPts, 3));
+const orthoBracket = new THREE.Line(
+  orthoGeo,
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8 })
+);
+orthoBracket.frustumCulled = false;
+scene.add(orthoBracket);
+
+// 3D Vectors on Active Disk: Violet Constraint Force λ (⊥ v) & Gold Momentum p (∥ v)
+const arrowLambda = createVectorArrow3D(0xc9a7ff, 0.036);
+const arrowMom    = createVectorArrow3D(0xffd27a, 0.038);
+scene.add(arrowLambda, arrowMom);
+
+// 5. Collapsible 2D Mini Scope HUD (Polar Momentum Compass p(t) + Kinetic Energy Share Bar)
+const scope = createMiniScope({
+  title: '动量极坐标罗盘 p(t) = (p_x, p_y)',
+  meta: 'λ ⊥ v · |p| 恒定',
+  defaultOpen: true,
+  height: 146
+});
+
+// ==================== Precomputed Trajectory Cache & Simulation State ====================
+let playing = true;
+let simTime = 3.2;
+let cached = null;
+
+function readParams() {
+  return Phys.diskParams(
+    Number($('Om').value),
+    Number($('om').value),
+    Number($('R').value),
+    Number($('C1').value),
+    Number($('C2').value),
+    1
+  );
+}
+
+function previewSpan(p) {
+  return Math.abs(p.om) > 1e-6
+    ? Math.min(40, Math.max((4 * Math.PI) / Math.abs(p.om), 10))
+    : 12;
+}
+
+function rebuildTrajectories() {
+  const p = readParams();
+  const Pp = Phys.diskPPhi(p);
+  const span = previewSpan(p);
+  const NS = 720;
+  const dt = span / NS;
+  const fullDA = [];
+  const fullVA = [];
+  const statesVA = [];
+  let s = [0, p.om, 0, 0, 0];
+
+  for (let i = 0; i <= NS; i++) {
+    fullDA.push(Phys.diskDAlembert(p, i * dt));
+    fullVA.push(Phys.diskVaPoint(p, Pp, s));
+    statesVA.push(s.slice());
+    s = Phys.diskVaStepRK4(s, dt, p, Pp);
+  }
+
+  const view = $('view').value;
+  const showDA = view !== 'va';
+  const showVA = view !== 'da';
+  const pts = [];
+  if (showDA) pts.push(...fullDA);
+  if (showVA) pts.push(...fullVA);
+
+  let minx = 1e12, maxx = -1e12, miny = 1e12, maxy = -1e12;
+  for (const q of pts) {
+    if (q.x < minx) minx = q.x;
+    if (q.x > maxx) maxx = q.x;
+    if (q.y < miny) miny = q.y;
+    if (q.y > maxy) maxy = q.y;
+  }
+  const dx = Math.max(1.4, maxx - minx);
+  const dy = Math.max(1.4, maxy - miny);
+  const worldScale = Math.min(ARENA_MAX_SPAN / dx, (ARENA_MAX_SPAN * 0.86) / dy, 1.85);
+  const ccx = 0.5 * (minx + maxx);
+  const ccy = 0.5 * (miny + maxy);
+  const rVis = Math.max(0.42, Math.min(0.90, p.R * Math.max(0.45, worldScale * 0.54)));
+
+  function toWorldX(px) { return ARENA_CX + (px - ccx) * worldScale; }
+  function toWorldZ(py) { return ARENA_CZ - (py - ccy) * worldScale; }
+
+  disposeMesh(meshPrevDA, previewGroup); meshPrevDA = null;
+  disposeMesh(meshPrevVA, previewGroup); meshPrevVA = null;
+  disposeMesh(meshActDA, activeTubeGroup); meshActDA = null;
+  disposeMesh(meshActVA, activeTubeGroup); meshActVA = null;
+  lastTubeIdx = -1;
+
+  if (showDA) {
+    const p3 = [];
+    for (let i = 0; i <= NS; i += 4) p3.push(new THREE.Vector3(toWorldX(fullDA[i].x), 0.016, toWorldZ(fullDA[i].y)));
+    meshPrevDA = buildTubeFromPoints(p3, 0.022, matPrevDA, 6);
+    if (meshPrevDA) previewGroup.add(meshPrevDA);
+  }
+  if (showVA) {
+    const p3 = [];
+    for (let i = 0; i <= NS; i += 4) p3.push(new THREE.Vector3(toWorldX(fullVA[i].x), 0.014, toWorldZ(fullVA[i].y)));
+    meshPrevVA = buildTubeFromPoints(p3, 0.022, matPrevVA, 6);
+    if (meshPrevVA) previewGroup.add(meshPrevVA);
+  }
+
+  cached = { p, Pp, span, NS, dt, fullDA, fullVA, statesVA, worldScale, ccx, ccy, rVis, toWorldX, toWorldZ };
+}
+
+function resetSim() {
+  simTime = 0;
+  playing = true;
+  $('play').textContent = '暂停';
+  rebuildTrajectories();
+}
+
+// ==================== Direct 3D Disk & Curvature Manipulation ====================
+const manip = createDirectManipulator(engine, {
+  tipText: '可直接在极坐标地板上拖动青色圆盘调节进动率 ω₀（曲率半径 r_c），或拖动珊瑚色圆盘调节变分乘子偏移 (C₁, C₂) · 按 G 切换动量罗盘',
+  getTargets: () => [
+    {
+      mesh: diskDA.root,
+      hint: '横向拖动青色达朗贝尔圆盘（或圆心柱）调节进动率 ω₀ ∈ [−3, 3]，实时改变纯滚动圆曲率 r_c',
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, 0.4, 0),
+      onDragStart: () => {
+        playing = false;
+        $('play').textContent = '继续';
+      },
+      onDrag: (hit) => {
+        const omVal = Math.max(-3.0, Math.min(3.0, Math.round((-hit.z * 0.72) * 20) / 20));
+        $('om').value = omVal.toFixed(2);
+        simTime = Math.min(simTime || 2.4, 3.2);
+        rebuildTrajectories();
+      },
+      onDragEnd: () => {
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    },
+    {
+      mesh: rcCenterGroup,
+      hint: '拖动纯滚动圆心柱调节进动率 ω₀，观察曲率半径 r_c = R|Ω₀|/|ω₀| 伸缩',
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, 0.1, 0),
+      onDragStart: () => {
+        playing = false;
+        $('play').textContent = '继续';
+      },
+      onDrag: (hit) => {
+        const omVal = Math.max(-3.0, Math.min(3.0, Math.round((-hit.z * 0.75) * 20) / 20));
+        $('om').value = omVal.toFixed(2);
+        rebuildTrajectories();
+      },
+      onDragEnd: () => {
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    },
+    {
+      mesh: diskVA.root,
+      hint: '在水平面上拖动珊瑚色 Vakonomic 圆盘设定乘子初值偏移 (C₁, C₂) ∈ [−2, 2]²（拖回中心归零重合）',
+      planeNormal: new THREE.Vector3(0, 1, 0),
+      planeOrigin: new THREE.Vector3(0, 0.4, 0),
+      onDragStart: () => {
+        playing = false;
+        $('play').textContent = '继续';
+      },
+      onDrag: (hit) => {
+        const c1 = Math.max(-2.0, Math.min(2.0, Math.round((hit.x * 0.58) * 20) / 20));
+        const c2 = Math.max(-2.0, Math.min(2.0, Math.round((-hit.z * 0.58) * 20) / 20));
+        $('C1').value = c1.toFixed(2);
+        $('C2').value = c2.toFixed(2);
+        simTime = Math.max(1.8, Math.min(simTime || 2.8, 4.0));
+        rebuildTrajectories();
+      },
+      onDragEnd: () => {
+        playing = true;
+        $('play').textContent = '暂停';
+      }
+    }
+  ]
+});
+
+function drawMomentumCompassScope(p, qd, qv, showDA, showVA) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const cx = 74, cy = H * 0.5, rad = Math.min(54, H * 0.41);
+
+  // Polar compass rings
+  ctx.strokeStyle = 'rgba(130, 178, 255, 0.22)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, rad * 0.5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - rad - 6, cy); ctx.lineTo(cx + rad + 6, cy);
+  ctx.moveTo(cx, cy - rad - 6); ctx.lineTo(cx, cy + rad + 6);
+  ctx.stroke();
+
+  const pRefMag = Math.max(0.25, Math.abs(p.m * p.R * p.Om), Math.hypot(qv.px, qv.py));
+  // Reference p(0) along +x
+  const p0x = cx + ((p.m * p.R * p.Om) / pRefMag) * rad * 0.88;
+  ctx.strokeStyle = 'rgba(255, 210, 122, 0.35)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(p0x, cy);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // d'Alembert p(t) needle (cyan/gold)
+  if (showDA) {
+    const dx = cx + (qd.px / pRefMag) * rad * 0.88;
+    const dy = cy - (qd.py / pRefMag) * rad * 0.88;
+    ctx.strokeStyle = '#ffd27a';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(dx, dy);
+    ctx.stroke();
+    ctx.fillStyle = '#ffd27a';
+    ctx.beginPath();
+    ctx.arc(dx, dy, 3.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Vakonomic p_vak(t) needle (coral)
+  if (showVA) {
+    const vx = cx + (qv.px / pRefMag) * rad * 0.88;
+    const vy = cy - (qv.py / pRefMag) * rad * 0.88;
+    ctx.strokeStyle = '#ff857a';
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(vx, vy);
+    ctx.stroke();
+    ctx.fillStyle = '#ff857a';
+    ctx.beginPath();
+    ctx.arc(vx, vy, 2.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Right-side invariant readouts inside scope
+  const cur = showDA ? qd : qv;
+  const pwr = Math.abs(cur.l1 * cur.vx + cur.l2 * cur.vy);
+  ctx.fillStyle = '#dce8ff';
+  ctx.font = '10.5px monospace';
+  ctx.fillText(`|p_DA| = ${Math.hypot(qd.px, qd.py).toFixed(3)}`, 144, 30);
+  ctx.fillStyle = '#6ef0c8';
+  ctx.fillText(`λ·v = ${pwr.toFixed(4)} W`, 144, 52);
+  ctx.fillStyle = '#ff857a';
+  ctx.fillText(`P_φ = ${cached.Pp.toFixed(3)}`, 144, 74);
+  ctx.fillStyle = '#93a6ce';
+  ctx.fillText(`C=(${p.C1.toFixed(1)}, ${p.C2.toFixed(1)})`, 144, 96);
+  ctx.fillText('虚线 p(0) · 实线 p(t)', 144, 118);
+
+  const kSpin = 0.5 * p.Ieff * cur.Om * cur.Om;
+  const kSteer = 0.5 * p.Ith * cur.om * cur.om;
+  scope.setMeta(`|p|=${Math.hypot(cur.px, cur.py).toFixed(2)} · λ·v=0`);
+  scope.setEnergyBars([
+    { label: '滚转平动 ½I_eff φ̇²', value: kSpin, color: '#38bdf8' },
+    { label: '进动动能 ½I_θ θ̇²', value: kSteer, color: '#ffd27a' }
+  ], Math.max(1e-4, kSpin + kSteer));
+}
+
+const _v1 = new THREE.Vector3();
+const _v2 = new THREE.Vector3();
+const _vMomOrigin = new THREE.Vector3();
+
+function updateScene(viewW, viewH) {
+  if (!cached) rebuildTrajectories();
+  const { p, Pp, span, NS, dt, fullDA, fullVA, statesVA, rVis, toWorldX, toWorldZ } = cached;
+  const view = $('view').value;
+  const showDA = view !== 'va';
+  const showVA = view !== 'da';
+
+  const t = Math.min(span, simTime);
+  const k = Math.max(0, Math.min(NS, Math.floor(t / dt)));
+
+  const qd = Phys.diskDAlembert(p, t);
+  const se = Phys.diskVaStepRK4(statesVA[k], t - k * dt, p, Pp);
+  const qv = Phys.diskVaPoint(p, Pp, se);
+
+  function updateTrail(poly, arr, tip, yLift, vis) {
+    poly.line.visible = vis;
+    if (!vis) return;
+    const n = Math.min(MAX_PTS - 1, k + 1);
+    for (let i = 0; i < n; i++) {
+      poly.buf[i * 3]     = toWorldX(arr[i].x);
+      poly.buf[i * 3 + 1] = yLift;
+      poly.buf[i * 3 + 2] = toWorldZ(arr[i].y);
+    }
+    poly.buf[n * 3]     = toWorldX(tip.x);
+    poly.buf[n * 3 + 1] = yLift;
+    poly.buf[n * 3 + 2] = toWorldZ(tip.y);
+    poly.geo.attributes.position.needsUpdate = true;
+    poly.geo.setDrawRange(0, n + 1);
+  }
+
+  updateTrail(activeLineDA, fullDA, qd, 0.032, showDA);
+  updateTrail(activeLineVA, fullVA, qv, 0.030, showVA);
+
+  const tubeBucket = Math.floor(k / 4);
+  if (tubeBucket !== lastTubeIdx) {
+    lastTubeIdx = tubeBucket;
+    disposeMesh(meshActDA, activeTubeGroup); meshActDA = null;
+    disposeMesh(meshActVA, activeTubeGroup); meshActVA = null;
+    if (showDA && k >= 2) {
+      const p3 = [];
+      for (let i = 0; i <= k; i += 3) p3.push(new THREE.Vector3(toWorldX(fullDA[i].x), 0.028, toWorldZ(fullDA[i].y)));
+      p3.push(new THREE.Vector3(toWorldX(qd.x), 0.028, toWorldZ(qd.y)));
+      meshActDA = buildTubeFromPoints(p3, 0.038, materials.glowCyan, 8);
+      if (meshActDA) activeTubeGroup.add(meshActDA);
+    }
+    if (showVA && k >= 2) {
+      const p3 = [];
+      for (let i = 0; i <= k; i += 3) p3.push(new THREE.Vector3(toWorldX(fullVA[i].x), 0.026, toWorldZ(fullVA[i].y)));
+      p3.push(new THREE.Vector3(toWorldX(qv.x), 0.026, toWorldZ(qv.y)));
+      meshActVA = buildTubeFromPoints(p3, 0.036, materials.glowCoral, 8);
+      if (meshActVA) activeTubeGroup.add(meshActVA);
+    }
+  }
+
+  const daWX = toWorldX(qd.x), daWZ = toWorldZ(qd.y);
+  diskDA.root.visible = showDA;
+  if (showDA) {
+    diskDA.root.position.set(daWX, 0, daWZ);
+    diskDA.root.scale.setScalar(rVis);
+    diskDA.root.rotation.y = qd.th;
+    diskDA.wheelSpin.rotation.z = -qd.phi;
+  }
+
+  diskVA.root.visible = showVA;
+  if (showVA) {
+    const zNudge = (showDA && Math.abs(p.C1) < 1e-6 && Math.abs(p.C2) < 1e-6) ? 0.02 : 0;
+    diskVA.root.position.set(toWorldX(qv.x), 0, toWorldZ(qv.y) + zNudge);
+    diskVA.root.scale.setScalar(rVis);
+    diskVA.root.rotation.y = qv.th;
+    diskVA.wheelSpin.rotation.z = -qv.phi;
+  }
+
+  // Embedded 3D Curvature Radius Arm (r_c) & Contact Zero-Slip Halo
+  if (showDA && Math.abs(p.om) > 1e-6) {
+    const rc = (p.R * p.Om) / p.om;
+    const rcx = toWorldX(0), rcz = toWorldZ(rc);
+    rcCenterGroup.visible = true;
+    rcCenterGroup.position.set(rcx, 0.015, rcz);
+
+    const armArr = rcArmGeo.attributes.position.array;
+    armArr[0] = rcx; armArr[1] = 0.025; armArr[2] = rcz;
+    armArr[3] = daWX; armArr[4] = 0.025; armArr[5] = daWZ;
+    rcArmGeo.attributes.position.needsUpdate = true;
+    rcArmLine.visible = true;
+  } else {
+    rcCenterGroup.visible = false;
+    rcArmLine.visible = false;
+  }
+
+  const cur = showDA ? qd : qv;
+  const hubX = toWorldX(cur.x);
+  const hubY = rVis;
+  const hubZ = toWorldZ(cur.y);
+  contactHalo.position.set(hubX, 0.018, hubZ);
+
+  _v1.set(hubX, hubY, hubZ);
+  const lm = Math.hypot(cur.l1, cur.l2);
+  if (lm > 1e-6) {
+    const lLen = Math.min(2.1, 0.55 + lm * 0.34);
+    _v2.set(hubX + (cur.l1 / lm) * lLen, hubY, hubZ - (cur.l2 / lm) * lLen);
+    arrowLambda.setEndpoints(_v1, _v2);
+  } else {
+    arrowLambda.visible = false;
+  }
+
+  const pm = Math.hypot(cur.px, cur.py);
+  if (pm > 1e-6) {
+    const pLen = Math.min(2.1, 0.55 + pm * 0.34);
+    _vMomOrigin.set(hubX, hubY + 0.04, hubZ);
+    _v2.set(hubX + (cur.px / pm) * pLen, hubY + 0.04, hubZ - (cur.py / pm) * pLen);
+    arrowMom.setEndpoints(_vMomOrigin, _v2);
+  } else {
+    arrowMom.visible = false;
+  }
+
+  // Embedded 3D Right-Angle Orthogonality Bracket between λ and p (proving λ ⊥ v in 3D!)
+  if (lm > 1e-6 && pm > 1e-6 && showDA) {
+    const bSize = 0.24;
+    const ulx = cur.l1 / lm, ulz = -cur.l2 / lm;
+    const upx = cur.px / pm, upz = -cur.py / pm;
+    orthoPts[0] = hubX + ulx * bSize; orthoPts[1] = hubY + 0.02; orthoPts[2] = hubZ + ulz * bSize;
+    orthoPts[3] = hubX + (ulx + upx) * bSize; orthoPts[4] = hubY + 0.02; orthoPts[5] = hubZ + (ulz + upz) * bSize;
+    orthoPts[6] = hubX + upx * bSize; orthoPts[7] = hubY + 0.02; orthoPts[8] = hubZ + upz * bSize;
+    orthoGeo.attributes.position.needsUpdate = true;
+    orthoBracket.visible = true;
+  } else {
+    orthoBracket.visible = false;
+  }
+
+  drawMomentumCompassScope(p, qd, qv, showDA, showVA);
+
+  // 3D Projected Labels
+  labels.update(
+    'da',
+    new THREE.Vector3(daWX, rVis * 2.05, daWZ),
+    camera, viewW, viewH,
+    '达朗贝尔 (λ⊥v 零功率)',
+    'is-cyan',
+    showDA
+  );
+  const separated = !showDA || Math.hypot(qv.x - qd.x, qv.y - qd.y) > 0.12;
+  labels.update(
+    'va',
+    new THREE.Vector3(toWorldX(qv.x), rVis * (separated ? 2.05 : 2.48), toWorldZ(qv.y)),
+    camera, viewW, viewH,
+    separated ? 'Vakonomic (拖拽调 C₁,C₂)' : 'Vakonomic (与达朗贝尔重合)',
+    'is-coral',
+    showVA
+  );
+  if (arrowLambda.visible) {
+    const lLen = Math.min(2.1, 0.55 + lm * 0.34);
+    labels.update(
+      'lam',
+      new THREE.Vector3(hubX + (cur.l1 / lm) * lLen, hubY + 0.16, hubZ - (cur.l2 / lm) * lLen),
+      camera, viewW, viewH,
+      `λ = ${lm.toFixed(2)}`,
+      'is-violet',
+      true
+    );
+  } else {
+    labels.hide('lam');
+  }
+  if (arrowMom.visible) {
+    const pLen = Math.min(2.1, 0.55 + pm * 0.34);
+    labels.update(
+      'mom',
+      new THREE.Vector3(hubX + (cur.px / pm) * pLen, hubY + 0.22, hubZ - (cur.py / pm) * pLen),
+      camera, viewW, viewH,
+      `p = ${pm.toFixed(2)}`,
+      'is-gold',
+      true
+    );
+  } else {
+    labels.hide('mom');
+  }
+  labels.update(
+    'rc',
+    new THREE.Vector3(rcCenterGroup.position.x, 0.38, rcCenterGroup.position.z),
+    camera, viewW, viewH,
+    `纯滚动圆心 r_c = ${(Math.abs(p.R * p.Om) / Math.max(1e-6, Math.abs(p.om))).toFixed(2)}`,
+    'is-cyan',
+    rcCenterGroup.visible
+  );
+
+  // Update DOM HUD & Control Labels
+  const rcVal = Math.abs(p.om) > 1e-9 ? (p.R * Math.abs(p.Om)) / Math.abs(p.om) : Infinity;
+  const rcText = Number.isFinite(rcVal) ? rcVal.toFixed(3) : '∞ (直行)';
+  $('metaRc').textContent = rcText;
+  $('hT').textContent = t.toFixed(2) + ' s';
+  $('hRc').textContent = rcText;
+  $('hP').textContent = pm.toFixed(3);
+  $('hDp').textContent = Math.abs(cur.px - p.m * p.R * p.Om).toFixed(3);
+  $('hLam').textContent = lm.toFixed(3);
+  $('hPp').textContent = Pp.toFixed(3);
+  $('hE').textContent = (0.5 * p.Ieff * cur.Om * cur.Om + 0.5 * p.Ith * cur.om * cur.om).toFixed(3);
+
+  $('OmV').textContent = p.Om.toFixed(1);
+  $('omV').textContent = p.om.toFixed(2);
+  $('RV').textContent  = p.R.toFixed(2);
+  $('C1V').textContent = p.C1.toFixed(2);
+  $('C2V').textContent = p.C2.toFixed(2);
+  $('viewV').textContent = view === 'both' ? '叠加' : (view === 'da' ? '达朗贝尔' : 'Vakonomic');
+}
+
+// ==================== Controls Wiring ====================
+['Om', 'om', 'R', 'C1', 'C2'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    simTime = 0;
+    rebuildTrajectories();
+  });
+});
+$('view').addEventListener('change', () => {
+  rebuildTrajectories();
+});
+
+$('play').addEventListener('click', () => {
+  if (cached && simTime >= cached.span - 1e-4) {
+    simTime = 0;
+    playing = true;
+  } else {
+    playing = !playing;
+  }
+  $('play').textContent = playing ? '暂停' : '继续';
+});
+
+$('reset').addEventListener('click', resetSim);
+
+function applyPreset(Om, om, R, C1, C2) {
+  $('Om').value = String(Om);
+  $('om').value = String(om);
+  $('R').value  = String(R);
+  $('C1').value = String(C1);
+  $('C2').value = String(C2);
+  resetSim();
+}
+$('p1').addEventListener('click', () => applyPreset(2, 1, 1, 0, 0));
+$('p2').addEventListener('click', () => applyPreset(2, 1, 1, 1.2, 0.4));
+$('p3').addEventListener('click', () => applyPreset(1.5, 0, 1, 0.4, 0.3));
+
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-cam');
+    const preset = CAM_PRESETS[key];
+    if (!preset) return;
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    engine.setCameraPreset(preset.pos, preset.target);
+  });
+});
+
+// ==================== Selftest (?selftest=1, ST1–ST10) ====================
+function runSelfTest() {
+  const lines = [];
+  let passN = 0, failN = 0;
+  function relLine(name, exp, act, tol) {
+    const rel = Math.abs(act - exp) / Math.max(Math.abs(exp), 1e-12);
+    const ok = Number.isFinite(rel) && rel <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name} : expected=${exp.toExponential(6)} actual=${act.toExponential(6)} relerr=${rel.toExponential(2)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+  function absLine(name, exp, act, tol, unit) {
+    const err = Math.abs(act - exp);
+    const ok = Number.isFinite(err) && err <= tol;
+    lines.push(`${ok ? '[PASS] ' : '[FAIL] '}${name} : expected=${exp.toFixed(6)} actual=${act.toFixed(6)} ${unit}=${err.toExponential(2)} tol=${tol}`);
+    if (ok) passN++; else failN++;
+  }
+
+  const p = Phys.diskParams(2, 1, 1, 0, 0, 1);
+  const T = (2 * Math.PI) / Math.abs(p.om);
+  const N = 4000;
+  const rc = (p.R * p.Om) / p.om;
+  let maxRes = 0, maxPow = 0, maxRad = 0, maxDp = 0;
+  for (let i = 0; i <= N; i++) {
+    const tt = (T * i) / N;
+    const q = Phys.diskDAlembert(p, tt);
+    const res = Math.abs(q.vx - p.R * q.Om * Math.cos(q.th)) + Math.abs(q.vy - p.R * q.Om * Math.sin(q.th));
+    if (res > maxRes) maxRes = res;
+    const pw = Math.abs(q.l1 * q.vx + q.l2 * q.vy);
+    if (pw > maxPow) maxPow = pw;
+    const rad = Math.abs(Math.hypot(q.x, q.y - rc) - Math.abs(rc));
+    if (rad > maxRad) maxRad = rad;
+    maxDp = Math.max(maxDp, Math.abs(q.px - p.m * p.R * p.Om));
+  }
+  const qHalf = Phys.diskDAlembert(p, Math.PI / Math.abs(p.om));
+  maxDp = Math.max(maxDp, Math.abs(qHalf.px - p.m * p.R * p.Om));
+
+  absLine('ST1 达朗贝尔约束残差 |ẋ−Rφ̇cosθ|+|ẏ−Rφ̇sinθ|', 0, maxRes, 1e-10, 'abs');
+  relLine('ST2 圆心半径 r_c=R|Ω₀|/|ω₀|', Math.abs(rc), Math.abs(rc) * (1 + maxRad / Math.abs(rc)), 1e-8);
+  absLine('ST2b 圆轨迹半径偏差', 0, maxRad, 1e-8, 'abs');
+  absLine('ST3 约束功率 P_R=λ₁ẋ+λ₂ẏ=0', 0, maxPow, 1e-10, 'abs');
+  relLine('ST4 |pₓ(t)−pₓ(0)| 峰值 = 2mR|Ω₀|', 2 * p.m * p.R * Math.abs(p.Om), maxDp, 1e-6);
+
+  const pl = Phys.diskParams(1.5, 0, 1, 0, 0, 1);
+  let cross = 0, linErr = 0;
+  for (let i = 1; i <= 2000; i++) {
+    const tt = (5 * i) / 2000;
+    const q = Phys.diskDAlembert(pl, tt);
+    cross = Math.max(cross, Math.abs(q.y));
+    linErr = Math.max(linErr, Math.abs(q.x - pl.R * pl.Om * tt));
+  }
+  absLine('ST5 直行退化（ω₀=0）：y=0', 0, cross, 1e-10, 'abs');
+  absLine('ST5b 直行退化 x=RΩ₀t', 0, linErr, 1e-10, 'abs');
+
+  const pz = Phys.diskParams(0, 2, 1, 0, 0, 1);
+  let drift = 0;
+  for (let i = 1; i <= 2000; i++) {
+    const q = Phys.diskDAlembert(pz, (5 * i) / 2000);
+    drift = Math.max(drift, Math.hypot(q.x, q.y));
+  }
+  absLine('ST5c Ω₀=0 时 r_c=0，圆心不动', 0, drift, 1e-10, 'abs');
+
+  const pv = Phys.diskParams(2, 1, 1, 1.2, 0.5, 1);
+  const Pp = Phys.diskPPhi(pv);
+  let s = [0, pv.om, 0, 0, 0];
+  const h = 0.001, Nv = 6000;
+  const E0 = Phys.diskVaEnergy(pv, Pp, s);
+  let dP = 0, dE = 0, dRes = 0;
+  const hist = [];
+  for (let i = 0; i < Nv; i++) {
+    s = Phys.diskVaStepRK4(s, h, pv, Pp);
+    const O = Phys.diskVaOmega(pv, Pp, s[0]);
+    hist.push([s[3], s[4], s[0], O]);
+    const pc = pv.Ieff * O - pv.R * (pv.C1 * Math.cos(s[0]) + pv.C2 * Math.sin(s[0]));
+    dP = Math.max(dP, Math.abs(pc - Pp));
+    const Ev = Phys.diskVaEnergy(pv, Pp, s);
+    dE = Math.max(dE, Math.abs(Ev - E0));
+    const dv = Phys.diskVaDeriv(s, pv, Pp);
+    const rsv = Math.abs(dv[3] - pv.R * O * Math.cos(s[0])) + Math.abs(dv[4] - pv.R * O * Math.sin(s[0]));
+    dRes = Math.max(dRes, rsv);
+  }
+  absLine('ST6 Vakonomic 约束残差（速度）', 0, dRes, 1e-10, 'abs');
+
+  let fdRes = 0;
+  for (let i = 2; i < Nv - 2; i++) {
+    const ha = hist[i - 2], hb = hist[i - 1], hc = hist[i], hd = hist[i + 1], he = hist[i + 2];
+    const vX = (ha[0] - 8 * hb[0] + 8 * hd[0] - he[0]) / (12 * h);
+    const vY = (ha[1] - 8 * hb[1] + 8 * hd[1] - he[1]) / (12 * h);
+    fdRes = Math.max(fdRes, Math.abs(vX - pv.R * hc[3] * Math.cos(hc[2])) + Math.abs(vY - pv.R * hc[3] * Math.sin(hc[2])));
+  }
+  absLine('ST6b Vakonomic 轨迹差分残差（5 点）', 0, fdRes, 1e-9, 'abs');
+  absLine('ST7 Vakonomic P_φ 守恒漂移', 0, dP, 1e-7, 'abs');
+  absLine('ST8 Vakonomic 动能 E 守恒漂移', 0, dE, 1e-7, 'abs');
+
+  const pd = Phys.diskParams(2, 1, 1, 0, 0, 1), Ppd = Phys.diskPPhi(pd);
+  const pv2 = Phys.diskParams(2, 1, 1, 1.2, 0, 1), Pp2 = Phys.diskPPhi(pv2);
+  let sd = [0, pd.om, 0, 0, 0], sv = [0, pv2.om, 0, 0, 0];
+  for (let i = 0; i < 3000; i++) {
+    sd = Phys.diskVaStepRK4(sd, 0.001, pd, Ppd);
+    sv = Phys.diskVaStepRK4(sv, 0.001, pv2, Pp2);
+  }
+  const q0 = Phys.diskDAlembert(pd, 3);
+  const sep0 = Math.hypot(sd[3] - q0.x, sd[4] - q0.y);
+  const sep1 = Math.hypot(sv[3] - q0.x, sv[4] - q0.y);
+  absLine('ST9 C₁=C₂=0 时两模型重合', 0, sep0, 1e-8, 'abs');
+  const ok10 = sep1 > 0.02;
+  lines.push(`${ok10 ? '[PASS] ' : '[FAIL] '}ST10 C₁≠0 时 Vakonomic 偏离达朗贝尔 : 分离=${sep1.toFixed(6)}（阈值 0.02）`);
+  if (ok10) passN++; else failN++;
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failN > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passN}/${passN + failN} ${failN ? '✗' : '✓'}`;
+  window.__selftest = { passed: passN, failed: failN, details: lines.join('\n') };
+}
+
+rebuildTrajectories();
+if (/[?&]selftest=1/.test(location.search)) {
+  try {
+    runSelfTest();
+  } catch (e) {
+    const pp = $('selftestPanel');
+    if (pp) { pp.hidden = false; pp.classList.add('fail'); pp.textContent = 'selftest 异常 : ' + (e && e.message); }
+    window.__selftest = { passed: 0, failed: 1, details: String(e && e.message) };
+  }
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  if (playing && !manip.isDragging() && cached) {
+    simTime += dt;
+    if (simTime >= cached.span) {
+      simTime = cached.span;
+      playing = false;
+      $('play').textContent = '重放';
+    }
+  }
+  updateScene(viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>

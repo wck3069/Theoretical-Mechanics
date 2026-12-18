@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>两体问题与系外行星：质心互绕、约化质量与视向速度多普勒反演 · 3D 天体力学实验室</title>
+<meta name="description" content="两体问题约化质量 μ=M₁M₂/(M₁+M₂) 与系外行星视向速度 RV 多普勒反演原生 3D 实验室：三维双天体绕固定质心互绕、等效单体映射及直接拖拽轨道倾角手柄观察红移/蓝移光谱曲线。">
+<meta name="author" content="wck3069">
+<meta name="theme-color" content="#040713">
+<link rel="stylesheet" href="../../assets/ch2-lab3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../vendor/three/build/three.module.js",
+    "three/addons/": "../../vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="../../assets/mathjax/tex-svg.js"></script>
+<script src="../../assets/ch1-newton-physics.js"></script>
+</head>
+<body data-tm-mx="M5" data-tm-chap="chapter-01-newton" data-lab-theme="gravwell">
+
+<div class="stage">
+  <canvas id="gl" aria-label="三维双星绕质心互绕、约化质量等效单体与系外行星视向速度多普勒实验台"></canvas>
+  <div class="labels-layer" id="labelsLayer"></div>
+
+  <div class="brand">
+    <div class="brand-top">
+      <h1>两体问题与系外行星</h1>
+      <span class="brand-meta">M5 · 约化质量 μ = <b id="metaMu">0.231</b> · 恒星 RV 半振幅 K₁ = <b id="metaK1">0.214</b></span>
+    </div>
+    <div class="insight" id="insightBox">
+      孤立两体总动量守恒令质心静止，相对位矢 $\mathbf{r}=\mathbf{r}_2-\mathbf{r}_1$ 化为质量 $\mu=\frac{M_1 M_2}{M_1+M_2}$ 绕总质量 $M_1+M_2$ 的等效开普勒问题，主星与伴星始终在质心两侧共线互绕（$M_1\mathbf{r}_1+M_2\mathbf{r}_2=\mathbf{0}$）；沿 $+Z$ 观测者视线方向测量主星的<strong>多普勒视向速度 $v_{r,1}(t)$</strong>（红移退行/蓝移接近），直接拖拽<strong>轨道倾角手柄 $i$</strong> 即可观察面朝（$i=0^\circ,\;K_1=0$）到侧向凌星（$i=90^\circ$）的振幅调制！
+    </div>
+    <div class="eq-pop" id="eqPop" hidden>
+      <div>质心分解、约化质量与精确开普勒第三定律：$$\mathbf{r}_1=-\frac{M_2}{M_1+M_2}\mathbf{r},\quad \mathbf{r}_2=\frac{M_1}{M_1+M_2}\mathbf{r},\qquad \mu=\frac{M_1M_2}{M_1+M_2},\qquad T=2\pi\sqrt{\frac{a^3}{G(M_1+M_2)}}$$</div>
+      <div>系外行星主星视向速度曲线（视线沿 $+Z$，倾角 $i$，$\omega$ 为伴星近星点幅角，$\omega_\star=\omega+\pi$）：$$v_{r,1}(f)=-\dot z_1=-K_1\bigl[\cos(\omega+f)+e\cos\omega\bigr],\qquad K_1=\frac{M_2\sin i}{M_1+M_2}\sqrt{\frac{G(M_1+M_2)}{a(1-e^2)}}$$</div>
+    </div>
+  </div>
+
+  <div class="stage-tools" id="stageTools">
+    <div class="seg" role="group" aria-label="镜头视角">
+      <button type="button" data-cam="iso" aria-pressed="true">双星互绕三维视</button>
+      <button type="button" data-cam="observer" aria-pressed="false">地球望远镜视线 (+Z)</button>
+      <button type="button" data-cam="top" aria-pressed="false">黄道面俯视</button>
+    </div>
+    <div class="seg seg-cyan">
+      <button type="button" id="btnEq" aria-pressed="false">公式</button>
+    </div>
+  </div>
+
+  <div class="dock-shell" id="dockShell">
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true">▾ 收起控制台 (H)</button>
+    <div class="dock-body">
+      <div class="dock-sliders">
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slQ">伴星/主星质量比 q = M₂/M₁</label><span class="ctrl-val" id="slQV">0.30</span></div>
+          <input id="slQ" type="range" min="0.02" max="1.00" step="0.02" value="0.30">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slEcc">轨道偏心率 e</label><span class="ctrl-val" id="slEccV">0.42</span></div>
+          <input id="slEcc" type="range" min="0.00" max="0.80" step="0.02" value="0.42">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slInc">视线轨道倾角 i</label><span class="ctrl-val" id="slIncV">72°</span></div>
+          <input id="slInc" type="range" min="0" max="90" step="1" value="72">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><label for="slOmega">伴星近星点幅角 ω</label><span class="ctrl-val" id="slOmegaV">35°</span></div>
+          <input id="slOmega" type="range" min="0" max="360" step="5" value="35">
+        </div>
+      </div>
+      <div class="dock-actions">
+        <div class="btn-group">
+          <button type="button" class="lab-btn is-primary" id="playBtn">暂停</button>
+          <button type="button" class="lab-btn" id="presetHotJup">热木星摆动 (q=0.08, e=0.05, i=86°)</button>
+          <button type="button" class="lab-btn" id="presetEccExo">高偏心系外行星 (e=0.68, ω=45°)</button>
+          <button type="button" class="lab-btn" id="presetBinary">等质量双星系统 (q=1.00)</button>
+          <button type="button" class="lab-btn" id="presetFaceOn">天球正视零多普勒 (i=0°)</button>
+        </div>
+        <div class="btn-group">
+          <label class="lab-check"><input id="chkReduced" type="checkbox" checked> 显示等效约化质量单体轨</label>
+          <a class="lab-doc-link" href="./note.html">阅读推导讲义 →</a>
+          <a class="lab-doc-link" href="../../chapters/01-newton/manuscripts/book.html#两体问题与约化质量">本章书稿 §1.5.5 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <span>主星半长轴 a₁<b id="hudA1" class="is-gold">0.692</b></span>
+    <span>伴星半长轴 a₂<b id="hudA2" class="is-cyan">2.308</b></span>
+    <span>轨道周期 T<b id="hudT" class="is-emerald">28.64</b></span>
+    <span>瞬时视向速度 v_r1<b id="hudRV" class="is-violet">+0.000</b></span>
+  </div>
+
+  <div id="selftestPanel" class="selftest" hidden></div>
+  <div id="webglFallback" class="webgl-fallback" hidden>当前浏览器不支持 WebGL，请开启硬件或软件加速后刷新。</div>
+
+  <nav class="tm-orbit-nav" aria-label="章节导航">
+    <a data-tm-nav="index" href="../../index.html">✦ 星图</a>
+    <a data-tm-nav="prev" href="../02-scattering/index.html">‹ 上一模块 · M4</a>
+    <a data-tm-nav="next" href="../06-collisions/index.html">下一模块 · M6 ›</a>
+    <a data-tm-nav="exit" href="../../chapters/01-newton/index.html?ret=M5" title="退出模拟，返回牛顿力学章节">退出模拟</a>
+    <a data-tm-nav="ask" href="../../index.html?ask=1&amp;m=M5">问星</a>
+  </nav>
+</div>
+
+<script>
+window.addEventListener('error', function(e){
+  var d = document.getElementById('errbox');
+  if (!d) { d = document.createElement('div'); d.id = 'errbox'; document.body.appendChild(d); }
+  d.textContent = '脚本错误：' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  createLabEngine,
+  createSpaceStage,
+  createLabelManager,
+  createMiniScope,
+  createDirectManipulator,
+  wireDockCollapse
+} from '../../assets/ch2-lab3d.js';
+
+const Phys = window.TMCh1Physics;
+const $ = (id) => document.getElementById(id);
+
+const canvas = $('gl');
+const labels = createLabelManager($('labelsLayer'));
+wireDockCollapse($('dockShell'), $('dockToggle'), $('btnEq'), $('eqPop'));
+
+const CAM_PRESETS = {
+  iso:      { pos: [5.2, 4.4, 8.6], target: [0.0, 0.0, 0.0] },
+  observer: { pos: [0.0, 0.0, 11.4], target: [0.0, 0.0, 0.0] },
+  top:      { pos: [0.05, 11.4, 0.25], target: [0.0, 0.0, 0.0] }
+};
+
+let engine;
+try {
+  engine = createLabEngine(canvas, {
+    theme: 'gravwell',
+    cameraPos: CAM_PRESETS.iso.pos,
+    cameraTarget: CAM_PRESETS.iso.target,
+    minDistance: 3.4,
+    maxDistance: 26
+  });
+} catch (err) {
+  $('webglFallback').hidden = false;
+  throw err;
+}
+
+const { scene, materials } = engine;
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = CAM_PRESETS[btn.dataset.cam];
+    if (p) engine.setCameraPreset(p.pos, p.target);
+  });
+});
+
+const stageGroup = createSpaceStage(engine, 'gravwell', { radius: 5.2, rings: 4 });
+scene.add(stageGroup);
+
+// Fixed Barycenter Crosshair & Observer Line-of-Sight Telescope Axis (+Z toward observer!)
+const baryHub = new THREE.Group();
+const baryCross = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), materials.brass);
+const baryRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.016, 10, 32), materials.satinSteel);
+baryRing.rotation.x = Math.PI * 0.5;
+baryHub.add(baryCross, baryRing);
+scene.add(baryHub);
+
+const losLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, -5.2), new THREE.Vector3(0, 0, 5.4)]),
+  new THREE.LineBasicMaterial({ color: 0x6ef0c8, transparent: true, opacity: 0.35 })
+);
+const telescopeReticle = new THREE.Group();
+telescopeReticle.position.set(0, 0, 5.1);
+const retOuter = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.022, 12, 36), materials.brass);
+const retBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.36, 20, 1, true), materials.darkTitanium);
+retBarrel.rotation.x = Math.PI * 0.5;
+retBarrel.position.z = 0.2;
+telescopeReticle.add(retOuter, retBarrel);
+scene.add(losLine, telescopeReticle);
+
+// Orbit ellipses: Star M1 (gold), Planet M2 (cyan), Equivalent Reduced-Mass Relative Orbit (violet)
+const N_ELL = 180;
+function makeOrbitLoop(colorHex, opacity = 0.85) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N_ELL + 1) * 3), 3));
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: colorHex, transparent: opacity < 1, opacity }));
+  scene.add(line);
+  return line;
+}
+const orbitStar = makeOrbitLoop(0xffd27a, 0.92);
+const orbitPlanet = makeOrbitLoop(0x7fe0ff, 0.88);
+const orbitReduced = makeOrbitLoop(0xb9a7ff, 0.45);
+
+// Bodies + Barycentric Lever Line connecting Star M1 -- Barycenter -- Planet M2
+const starMat = new THREE.MeshStandardMaterial({ color: 0xffe092, emissive: 0xf59e0b, emissiveIntensity: 0.95, roughness: 0.26 });
+const starMesh = new THREE.Mesh(new THREE.SphereGeometry(0.28, 32, 24), starMat);
+const planetMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(0.16, 28, 20),
+  new THREE.MeshStandardMaterial({ color: 0x7fe0ff, roughness: 0.34, metalness: 0.22 })
+);
+const planetRing = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.018, 8, 36), materials.copper);
+planetRing.rotation.x = Math.PI * 0.4;
+planetMesh.add(planetRing);
+
+const reducedBead = new THREE.Mesh(
+  new THREE.SphereGeometry(0.095, 18, 14),
+  new THREE.MeshBasicMaterial({ color: 0xb9a7ff, transparent: true, opacity: 0.82 })
+);
+
+const leverGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const leverLine = new THREE.Line(leverGeo, new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.5 }));
+scene.add(starMesh, planetMesh, reducedBead, leverLine);
+
+// Draggable Inclination Handle on Orbital Angular-Momentum Normal L = (0, sin i, cos i)
+const normalGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 3.3)]);
+const normalLine = new THREE.Line(normalGeo, new THREE.LineBasicMaterial({ color: 0xffe3a3, transparent: true, opacity: 0.55 }));
+const incHandle = new THREE.Group();
+const ihBall = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), materials.glowGold);
+const ihRing = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.022, 10, 28), materials.brass);
+incHandle.add(ihBall, ihRing);
+scene.add(normalLine, incHandle);
+
+const lblBary = labels.add('质心 CM', { color: '#e2e8f0' });
+const lblStar = labels.add('主星 M₁ (多普勒源)', { color: '#ffd27a' });
+const lblPlanet = labels.add('伴星/系外行星 M₂', { color: '#7fe0ff' });
+const lblLos = labels.add('观测者视线 (+Z)', { color: '#6ef0c8' });
+const lblInc = labels.add('轨道法向 L · 拖拽倾角 i', { color: '#ffe3a3' });
+
+const scope = createMiniScope($('stage'), {
+  toolsContainer: $('stageTools'),
+  title: '主星多普勒视向速度曲线 v_r1(t)',
+  meta: '红移 (>0) / 蓝移 (<0)'
+});
+
+const state = {
+  M1: 1.0,
+  q: 0.30,
+  a: 3.0,
+  e: 0.42,
+  incDeg: 72,
+  omegaDeg: 35,
+  meanAnomaly: 0,
+  playing: true,
+  rvCurve: []
+};
+
+function paramsObj() {
+  return {
+    M1: state.M1,
+    M2: state.M1 * state.q,
+    a: state.a,
+    e: state.e,
+    incDeg: state.incDeg,
+    omegaDeg: state.omegaDeg,
+    G: 1.0
+  };
+}
+
+function rebuildOrbits() {
+  const prm = paramsObj();
+  const b1 = orbitStar.geometry.attributes.position.array;
+  const b2 = orbitPlanet.geometry.attributes.position.array;
+  const bR = orbitReduced.geometry.attributes.position.array;
+  state.rvCurve = [];
+
+  for (let i = 0; i <= N_ELL; i++) {
+    const M = (i / N_ELL) * Math.PI * 2;
+    const st = Phys.twoBodyState(prm, M);
+    b1[i * 3] = st.starPos[0]; b1[i * 3 + 1] = st.starPos[1]; b1[i * 3 + 2] = st.starPos[2];
+    b2[i * 3] = st.planetPos[0]; b2[i * 3 + 1] = st.planetPos[1]; b2[i * 3 + 2] = st.planetPos[2];
+    bR[i * 3] = st.relPos[0]; bR[i * 3 + 1] = st.relPos[1]; bR[i * 3 + 2] = st.relPos[2];
+    state.rvCurve.push(st.rvStar);
+  }
+  orbitStar.geometry.attributes.position.needsUpdate = true;
+  orbitPlanet.geometry.attributes.position.needsUpdate = true;
+  orbitReduced.geometry.attributes.position.needsUpdate = true;
+
+  planetMesh.scale.setScalar(0.75 + 0.65 * Math.pow(state.q, 0.33));
+  const incRad = (state.incDeg * Math.PI) / 180;
+  const ny = 3.3 * Math.sin(incRad);
+  const nz = 3.3 * Math.cos(incRad);
+  incHandle.position.set(0, ny, nz);
+  normalGeo.attributes.position.setXYZ(1, 0, ny, nz);
+  normalGeo.attributes.position.needsUpdate = true;
+
+  syncReadouts();
+}
+
+function syncReadouts() {
+  const st = Phys.twoBodyState(paramsObj(), state.meanAnomaly);
+  $('slQV').textContent = state.q.toFixed(2);
+  $('slEccV').textContent = state.e.toFixed(2);
+  $('slIncV').textContent = Math.round(state.incDeg) + '°';
+  $('slOmegaV').textContent = Math.round(state.omegaDeg) + '°';
+
+  $('metaMu').textContent = st.reducedMass.toFixed(3);
+  $('metaK1').textContent = st.K1.toFixed(3);
+  $('hudA1').textContent = st.a1.toFixed(3);
+  $('hudA2').textContent = st.a2.toFixed(3);
+  $('hudT').textContent = st.period.toFixed(2);
+  $('hudRV').textContent = (st.rvStar >= 0 ? '+' : '') + st.rvStar.toFixed(3);
+}
+
+function drawMiniScope(curSt) {
+  if (!scope.isOpen()) return;
+  const ctx = scope.ctx;
+  const W = scope.width, H = scope.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 34, padR = 12, padT = 14, padB = 22;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const kScale = Math.max(0.15, curSt.K1 * (1 + state.e) * 1.2);
+  const mapX = (u01) => padL + u01 * pw;
+  const mapY = (rv) => padT + ph * 0.5 - (rv / kScale) * (ph * 0.44);
+
+  // Zero velocity baseline
+  ctx.strokeStyle = 'rgba(148, 184, 248, 0.25)';
+  ctx.beginPath();
+  ctx.moveTo(padL, mapY(0)); ctx.lineTo(W - padR, mapY(0));
+  ctx.stroke();
+
+  ctx.strokeStyle = '#ffd27a';
+  ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  for (let i = 0; i < state.rvCurve.length; i++) {
+    const x = mapX(i / (state.rvCurve.length - 1));
+    const y = mapY(state.rvCurve[i]);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  const phase01 = ((state.meanAnomaly % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI * 2);
+  ctx.fillStyle = curSt.rvStar > 0.005 ? '#ff7b72' : (curSt.rvStar < -0.005 ? '#6fd8f5' : '#ffd27a');
+  ctx.beginPath();
+  ctx.arc(mapX(phase01), mapY(curSt.rvStar), 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  const shiftTag = curSt.rvStar > 0.005 ? '多普勒红移' : (curSt.rvStar < -0.005 ? '多普勒蓝移' : '横向零频移');
+  scope.setMeta(`${shiftTag} · v_r=${curSt.rvStar.toFixed(3)}`);
+}
+
+createDirectManipulator(engine, {
+  tipText: '在 YZ 子午面上拖拽琥珀色倾角手柄改变视线轨道倾角 i (0°–90°)',
+  targets: [
+    {
+      mesh: incHandle,
+      planeNormal: new THREE.Vector3(1, 0, 0),
+      planeOrigin: new THREE.Vector3(0, 0, 0),
+      hint: '拖拽调节轨道面相对观测者视线的倾角 i，观测 RV 半振幅 K₁∝sin i',
+      onDrag(hit) {
+        const ang = Math.atan2(Math.max(0, hit.y), Math.max(0, hit.z));
+        state.incDeg = Math.round((ang * 180) / Math.PI);
+        $('slInc').value = state.incDeg;
+        rebuildOrbits();
+      }
+    }
+  ]
+});
+
+['slQ', 'slEcc', 'slInc', 'slOmega'].forEach((id) => {
+  $(id).addEventListener('input', () => {
+    state.q = parseFloat($('slQ').value);
+    state.e = parseFloat($('slEcc').value);
+    state.incDeg = parseFloat($('slInc').value);
+    state.omegaDeg = parseFloat($('slOmega').value);
+    rebuildOrbits();
+  });
+});
+
+$('chkReduced').addEventListener('change', (e) => {
+  orbitReduced.visible = e.target.checked;
+  reducedBead.visible = e.target.checked;
+});
+
+$('playBtn').addEventListener('click', () => {
+  state.playing = !state.playing;
+  $('playBtn').textContent = state.playing ? '暂停' : '继续';
+});
+
+function setPreset(q, e, inc, om) {
+  state.q = q; state.e = e; state.incDeg = inc; state.omegaDeg = om;
+  $('slQ').value = q; $('slEcc').value = e; $('slInc').value = inc; $('slOmega').value = om;
+  rebuildOrbits();
+}
+$('presetHotJup').addEventListener('click', () => setPreset(0.08, 0.05, 86, 20));
+$('presetEccExo').addEventListener('click', () => setPreset(0.26, 0.68, 78, 45));
+$('presetBinary').addEventListener('click', () => setPreset(1.00, 0.38, 68, 30));
+$('presetFaceOn').addEventListener('click', () => setPreset(0.35, 0.42, 0, 35));
+
+rebuildOrbits();
+
+const _tmpV = new THREE.Vector3();
+const _starTint = new THREE.Color();
+
+function updateScene(dt, viewW, viewH) {
+  const prm = paramsObj();
+  if (state.playing) {
+    const st0 = Phys.twoBodyState(prm, state.meanAnomaly);
+    state.meanAnomaly = (state.meanAnomaly + st0.meanMotion * dt * 5.2) % (Math.PI * 2);
+  }
+  const st = Phys.twoBodyState(prm, state.meanAnomaly);
+  starMesh.position.set(st.starPos[0], st.starPos[1], st.starPos[2]);
+  planetMesh.position.set(st.planetPos[0], st.planetPos[1], st.planetPos[2]);
+  reducedBead.position.set(st.relPos[0], st.relPos[1], st.relPos[2]);
+
+  // Subtle Doppler tint on star emissive (warm coral redshift vs cool cyan-white blueshift)
+  const dopNorm = st.K1 > 1e-5 ? Math.max(-1, Math.min(1, st.rvStar / st.K1)) : 0;
+  if (dopNorm >= 0) _starTint.setRGB(0.96, 0.62 - 0.28 * dopNorm, 0.08);
+  else _starTint.setRGB(0.96 + 0.35 * dopNorm, 0.62 - 0.22 * dopNorm, 0.08 - 0.82 * dopNorm);
+  starMat.emissive.copy(_starTint);
+
+  const la = leverGeo.attributes.position;
+  la.setXYZ(0, st.starPos[0], st.starPos[1], st.starPos[2]);
+  la.setXYZ(1, st.planetPos[0], st.planetPos[1], st.planetPos[2]);
+  la.needsUpdate = true;
+
+  $('hudRV').textContent = (st.rvStar >= 0 ? '+' : '') + st.rvStar.toFixed(3);
+
+  labels.update(lblBary, _tmpV.set(0, -0.25, 0), engine.camera, viewW, viewH);
+  labels.update(lblStar, _tmpV.set(st.starPos[0], st.starPos[1] + 0.36, st.starPos[2]), engine.camera, viewW, viewH);
+  labels.update(lblPlanet, _tmpV.set(st.planetPos[0], st.planetPos[1] + 0.28, st.planetPos[2]), engine.camera, viewW, viewH);
+  labels.update(lblLos, _tmpV.set(0, 0.45, 5.1), engine.camera, viewW, viewH);
+  labels.update(lblInc, _tmpV.set(0, incHandle.position.y + 0.24, incHandle.position.z), engine.camera, viewW, viewH);
+
+  drawMiniScope(st);
+}
+
+function runSelfTest() {
+  const lines = [];
+  let passed = 0, failed = 0;
+  function check(name, ok, detail) {
+    if (ok) passed++; else failed++;
+    lines.push(`${ok ? 'PASS' : 'FAIL'} ${name} (${detail})`);
+  }
+
+  const s1 = Phys.twoBodyState({ M1: 1.5, M2: 0.5, a: 3.2, e: 0.55, incDeg: 75, omegaDeg: 40, G: 1 }, 1.25);
+  const cmErr = Math.hypot(
+    1.5 * s1.starPos[0] + 0.5 * s1.planetPos[0],
+    1.5 * s1.starPos[1] + 0.5 * s1.planetPos[1],
+    1.5 * s1.starPos[2] + 0.5 * s1.planetPos[2]
+  );
+  check('ST1 质心恒定位于原点 |M₁r₁+M₂r₂| = 0', cmErr < 1e-12, `err=${cmErr.toExponential(2)}`);
+  check('ST2 约化质量与半长轴拆分 a₁+a₂ = a', Math.abs(s1.a1 + s1.a2 - 3.2) < 1e-12 && Math.abs(s1.reducedMass - 0.375) < 1e-12,
+    `a1+a2=${(s1.a1 + s1.a2).toFixed(4)}, μ=${s1.reducedMass.toFixed(4)}`);
+
+  const tExpected = 2 * Math.PI * Math.sqrt(Math.pow(3.2, 3) / 2.0);
+  check('ST3 开普勒第三定律周期含总质量 M₁+M₂', Math.abs(s1.period - tExpected) < 1e-11, `T=${s1.period.toFixed(4)}`);
+
+  const sFace = Phys.twoBodyState({ M1: 1.5, M2: 0.5, a: 3.2, e: 0.55, incDeg: 0, omegaDeg: 40, G: 1 }, 0.8);
+  check('ST4 正对天球平面 i=0° 时视向速度恒为零', Math.abs(sFace.rvStar) < 1e-12, `v_r=${sFace.rvStar}`);
+
+  const E = Phys.solveKeplerEquation(1.7, 0.65);
+  check('ST5 开普勒方程牛顿迭代残差 < 1e-12', Math.abs(E - 0.65 * Math.sin(E) - 1.7) < 1e-12, `res=${Math.abs(E - 0.65 * Math.sin(E) - 1.7).toExponential(2)}`);
+
+  const dM = 1e-5;
+  const prmDop = { M1: 1.5, M2: 0.5, a: 3.2, e: 0.55, incDeg: 75, omegaDeg: 40, G: 1 };
+  const sMinus = Phys.twoBodyState(prmDop, 1.25 - dM);
+  const sPlus = Phys.twoBodyState(prmDop, 1.25 + dM);
+  const numRV = -((sPlus.starPos[2] - sMinus.starPos[2]) / (2 * dM)) * s1.meanMotion;
+  check('ST6 视向速度严格等于 +Z 观测者退行导数 -dz₁/dt', Math.abs(numRV - s1.rvStar) < 1e-6,
+    `v_r=${s1.rvStar.toFixed(5)} vs -dz₁/dt=${numRV.toFixed(5)}`);
+
+  const panel = $('selftestPanel');
+  panel.hidden = false;
+  panel.classList.toggle('fail', failed > 0);
+  panel.textContent = lines.join('\n') + `\nSELFTEST ${passed}/${passed + failed}`;
+  window.__selftest = { passed, failed, details: lines.join('\n') };
+}
+
+if (/[?&]selftest=1/.test(location.search)) {
+  setTimeout(runSelfTest, 80);
+}
+
+engine.startLoop((dt, viewW, viewH) => {
+  updateScene(dt, viewW, viewH);
+});
+</script>
+
+<script src="../../assets/tm-i18n-data.js"></script>
+<script src="../../assets/tm-i18n.js"></script>
+<script defer src="../../assets/tm-ai-panel.js"></script>
+<script defer src="../../assets/tm-seq.js"></script>
+</body>
+</html>
